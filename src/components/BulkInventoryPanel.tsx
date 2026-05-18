@@ -1,0 +1,146 @@
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import {
+  Alert,
+  Box,
+  Button,
+  FormControlLabel,
+  MenuItem,
+  Stack,
+  Switch,
+  TextField,
+  Typography,
+} from "@mui/material";
+import { useState } from "react";
+
+import type { BulkAddCategory, BulkAddOptions, BulkAddResult } from "../core/model";
+import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
+
+interface BulkInventoryPanelProps {
+  editor: RebirthSaveEditor;
+  onBulkAdd: () => void;
+}
+
+const defaultOptions: BulkAddOptions = {
+  allowDuplicates: false,
+  category: "weapons",
+  copiesPerEntry: 1,
+  materiaLevelMode: "max",
+  materiaTargetLevel: 1,
+};
+
+export function BulkInventoryPanel({ editor, onBulkAdd }: BulkInventoryPanelProps) {
+  const [options, setOptions] = useState<BulkAddOptions>(defaultOptions);
+  const [result, setResult] = useState<BulkAddResult | undefined>();
+  const categories = editor.getBulkAddCategories();
+  const isMateria = options.category === "materia";
+
+  function updateOptions(patch: Partial<BulkAddOptions>): void {
+    setOptions((current) => ({
+      ...current,
+      ...patch,
+    }));
+  }
+
+  function handleBulkAdd(): void {
+    const nextResult = editor.bulkAdd({
+      ...options,
+      copiesPerEntry: Math.max(1, Math.floor(options.copiesPerEntry || 1)),
+      materiaTargetLevel: Math.max(1, Math.floor(options.materiaTargetLevel || 1)),
+    });
+
+    setResult(nextResult);
+    onBulkAdd();
+  }
+
+  return (
+    <Box className="bulk-panel">
+      <Stack direction={{ xs: "column", lg: "row" }} spacing={1.5} sx={{ alignItems: { xs: "stretch", lg: "center" } }}>
+        <Box className="bulk-panel-copy">
+          <Typography variant="subtitle2">Bulk Inventory</Typography>
+        </Box>
+
+        <TextField
+          select
+          size="small"
+          label="Category"
+          value={options.category}
+          onChange={(event) => updateOptions({ category: event.target.value as BulkAddCategory })}
+          sx={{ minWidth: 210 }}
+        >
+          {categories.map((category) => (
+            <MenuItem key={category.id} value={category.id}>
+              {category.label}
+            </MenuItem>
+          ))}
+        </TextField>
+
+        <FormControlLabel
+          control={
+            <Switch
+              checked={options.allowDuplicates}
+              onChange={(event) => updateOptions({ allowDuplicates: event.target.checked })}
+            />
+          }
+          label="Allow duplicates"
+        />
+
+        <TextField
+          size="small"
+          type="number"
+          label="Copies"
+          value={options.copiesPerEntry}
+          disabled={!options.allowDuplicates}
+          onChange={(event) => updateOptions({ copiesPerEntry: Number(event.target.value) })}
+          slotProps={{
+            htmlInput: {
+              min: 1,
+              max: 99,
+            },
+          }}
+          sx={{ width: 112 }}
+        />
+
+        {isMateria && (
+          <>
+            <TextField
+              select
+              size="small"
+              label="Materia level"
+              value={options.materiaLevelMode}
+              onChange={(event) => updateOptions({ materiaLevelMode: event.target.value as BulkAddOptions["materiaLevelMode"] })}
+              sx={{ minWidth: 150 }}
+            >
+              <MenuItem value="max">Max level/AP</MenuItem>
+              <MenuItem value="specific">Specific level</MenuItem>
+            </TextField>
+            <TextField
+              size="small"
+              type="number"
+              label="Level"
+              value={options.materiaTargetLevel}
+              disabled={options.materiaLevelMode !== "specific"}
+              onChange={(event) => updateOptions({ materiaTargetLevel: Number(event.target.value) })}
+              slotProps={{
+                htmlInput: {
+                  min: 1,
+                  max: 5,
+                },
+              }}
+              sx={{ width: 110 }}
+            />
+          </>
+        )}
+
+        <Button startIcon={<AutoAwesomeIcon />} variant="contained" onClick={handleBulkAdd}>
+          Add All
+        </Button>
+      </Stack>
+
+      {result && (
+        <Alert severity={result.skippedNoSpace > 0 || result.skippedInvalid > 0 ? "warning" : "success"} className="bulk-result">
+          {result.messages[0]}
+        </Alert>
+      )}
+    </Box>
+  );
+}

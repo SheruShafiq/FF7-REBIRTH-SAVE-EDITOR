@@ -1,0 +1,364 @@
+import { getInt, setInt } from "../../core/byteOps";
+import { updateResources } from "../../core/editorContext";
+import type { BulkAddCategory, BulkAddOptions, BulkAddResult } from "../../core/model";
+import { itemList, materiaList, weaponList } from "./resource";
+
+const EMPTY = 0xffffffff;
+
+const ITEM_BASE = 0x4fa68;
+const ITEM_LENGTH = 0x20;
+const ITEM_SLOTS = 0x3e8;
+
+const WEAPON_DETAIL_BASE = 0x5fa68;
+const WEAPON_DETAIL_LENGTH = 0x20;
+const WEAPON_DATA_BASE = 0xb3a68;
+const WEAPON_DATA_LENGTH = 0x60;
+const WEAPON_SLOTS = 0x80;
+
+const MATERIA_DETAIL_BASE = 0x60a68;
+const MATERIA_DETAIL_LENGTH = 0x20;
+const MATERIA_DATA_BASE = 0xbfa68;
+const MATERIA_DATA_LENGTH = 0x20;
+const MATERIA_SLOTS = 0x3e8;
+
+const GENERIC_ITEM_MAX = 99;
+const TOKEN_ITEM_MAX = 9_999_999;
+
+export const bulkAddCategories: { id: BulkAddCategory; label: string; kind: "generic" | "materia" | "weapons"; itemType?: number }[] = [
+  { id: "weapons", label: "Weapons", kind: "weapons" },
+  { id: "materia", label: "Materia", kind: "materia" },
+  { id: "items", label: "Items", kind: "generic", itemType: 0x0 },
+  { id: "materials", label: "Materials", kind: "generic", itemType: 0x1 },
+  { id: "keyItems", label: "Key Items", kind: "generic", itemType: 0x2 },
+  { id: "armor", label: "Armor", kind: "generic", itemType: 0x4 },
+  { id: "accessories", label: "Accessories", kind: "generic", itemType: 0x5 },
+  { id: "tradingTokens", label: "Trading Tokens", kind: "generic", itemType: 0x8 },
+  { id: "outfits", label: "Outfits", kind: "generic", itemType: 0x9 },
+  { id: "transmuterChips", label: "Transmuter Chips", kind: "generic", itemType: 0xa },
+  { id: "foliosManuscripts", label: "Folios & Manuscripts", kind: "generic", itemType: 0xb },
+  { id: "chocoboGear", label: "Chocobo Gear", kind: "generic", itemType: 0xc },
+  { id: "queensBloodCards", label: "Queen's Blood Cards", kind: "generic", itemType: 0xd },
+  { id: "treasureTrove", label: "Treasure Trove", kind: "generic", itemType: 0xe },
+];
+
+export function bulkAdd(options: BulkAddOptions): BulkAddResult {
+  const result = createResult();
+  const category = bulkAddCategories.find((entry) => entry.id === options.category);
+
+  if (!category) {
+    result.skippedInvalid += 1;
+    result.messages.push("Unknown bulk add category.");
+    return result;
+  }
+
+  const copies = normalizeCopies(options);
+
+  if (category.kind === "weapons") {
+    addWeapons(copies, options.allowDuplicates, result);
+  } else if (category.kind === "materia") {
+    addMateria(copies, options, result);
+  } else {
+    addGenericItems(category.itemType!, copies, options.allowDuplicates, result);
+  }
+
+  refreshInventoryResources();
+  summarizeResult(category.label, result);
+
+  return result;
+}
+
+export function getInventorySnapshot() {
+  return {
+    items: scanGenericItemSlots(),
+    materia: scanMateriaSlots(),
+    weapons: scanWeaponSlots(),
+  };
+}
+
+function addWeapons(copies: number, allowDuplicates: boolean, result: BulkAddResult): void {
+  for (const weapon of weaponList) {
+    if (!allowDuplicates && scanWeaponSlots().some((slot) => slot.index === weapon.index)) {
+      result.skippedExisting += 1;
+      continue;
+    }
+
+    for (let copy = 0; copy < copies; copy += 1) {
+      const slot = findEmptyWeaponSlot();
+
+      if (slot === -1) {
+        result.skippedNoSpace += 1;
+        continue;
+      }
+
+      writeWeaponSlot(slot, weapon.index);
+      result.added += 1;
+    }
+  }
+}
+
+function addMateria(copies: number, options: BulkAddOptions, result: BulkAddResult): void {
+  for (const materia of materiaList) {
+    if (!options.allowDuplicates && scanMateriaSlots().some((slot) => slot.index === materia.index)) {
+      result.skippedExisting += 1;
+      continue;
+    }
+
+    const level = options.materiaLevelMode === "max" ? materia.ap.length : clamp(options.materiaTargetLevel, 1, materia.ap.length);
+    const ap = materia.ap[level - 1] ?? 0;
+
+    for (let copy = 0; copy < copies; copy += 1) {
+      const slot = findEmptyMateriaSlot();
+
+      if (slot === -1) {
+        result.skippedNoSpace += 1;
+        continue;
+      }
+
+      writeMateriaSlot(slot, materia.index, level, ap);
+      result.added += 1;
+    }
+  }
+}
+
+function addGenericItems(itemType: number, copies: number, allowDuplicates: boolean, result: BulkAddResult): void {
+  const candidates = itemList.filter((item) => item.type === itemType);
+
+  for (const item of candidates) {
+    const existing = scanGenericItemSlots().find((slot) => slot.index === item.index);
+
+    if (existing) {
+      if (!allowDuplicates) {
+        result.skippedExisting += 1;
+      } else {
+        const max = itemType === 0x8 ? TOKEN_ITEM_MAX : GENERIC_ITEM_MAX;
+        const nextQuantity = clamp(existing.quantity + copies, 0, max);
+
+        if (nextQuantity === existing.quantity) {
+          result.skippedInvalid += 1;
+        } else {
+          setInt(itemOffset(existing.slot, 0xc), "uint32", nextQuantity);
+          result.updated += 1;
+        }
+      }
+
+      continue;
+    }
+
+    const slot = findEmptyGenericItemSlot();
+
+    if (slot === -1) {
+      result.skippedNoSpace += 1;
+      continue;
+    }
+
+    writeGenericItemSlot(slot, item.index, item.type, allowDuplicates ? copies : 1);
+    result.added += 1;
+  }
+}
+
+function writeGenericItemSlot(slot: number, itemIndex: number, itemType: number, quantity: number): void {
+  const max = itemType === 0x8 ? TOKEN_ITEM_MAX : GENERIC_ITEM_MAX;
+  const offset = itemSlotOffset(slot);
+
+  setInt(offset + 0x2, "uint8", itemType);
+  setInt(offset + 0x8, "uint32", itemIndex);
+  setInt(offset + 0xc, "uint32", clamp(quantity, 0, max));
+  setInt(offset + 0x10, "uint32", nextGenericItemOrder());
+}
+
+function writeWeaponSlot(slot: number, weaponIndex: number): void {
+  const detailOffset = weaponDetailOffset(slot);
+  const dataOffset = weaponDataOffset(slot);
+  const id = getInt(detailOffset + 0x4, "uint32");
+
+  setInt(detailOffset + 0x2, "uint8", 0x3);
+  setInt(detailOffset + 0x8, "uint32", weaponIndex);
+  setInt(detailOffset + 0xc, "uint32", 1);
+  setInt(detailOffset + 0x10, "uint32", nextWeaponOrder());
+  setInt(dataOffset, "uint32", id);
+  setInt(dataOffset + 0x4, "uint32", weaponIndex);
+}
+
+function writeMateriaSlot(slot: number, materiaIndex: number, level: number, ap: number): void {
+  const detailOffset = materiaDetailOffset(slot);
+  const dataOffset = materiaDataOffset(slot);
+  const id = getInt(detailOffset + 0x4, "uint32");
+
+  setInt(detailOffset + 0x2, "uint8", 0x6);
+  setInt(detailOffset + 0x8, "uint32", materiaIndex);
+  setInt(detailOffset + 0xc, "uint32", 1);
+  setInt(detailOffset + 0x10, "uint32", nextMateriaOrder());
+  setInt(dataOffset, "uint32", id);
+  setInt(dataOffset + 0x4, "uint32", materiaIndex);
+  setInt(dataOffset + 0x8, "uint32", ap);
+  setInt(dataOffset + 0x10, "uint8", level);
+  setInt(dataOffset + 0x11, "uint8", 0x10);
+}
+
+function scanGenericItemSlots(): { index: number; quantity: number; slot: number; type: number }[] {
+  const slots: { index: number; quantity: number; slot: number; type: number }[] = [];
+
+  for (let slot = 0; slot < ITEM_SLOTS; slot += 1) {
+    const index = getInt(itemOffset(slot, 0x8), "uint32");
+
+    if (index !== EMPTY) {
+      slots.push({
+        index,
+        quantity: getInt(itemOffset(slot, 0xc), "uint32"),
+        slot,
+        type: getInt(itemOffset(slot, 0x2), "uint8"),
+      });
+    }
+  }
+
+  return slots;
+}
+
+function scanWeaponSlots(): { index: number; slot: number }[] {
+  const slots: { index: number; slot: number }[] = [];
+
+  for (let slot = 0; slot < WEAPON_SLOTS; slot += 1) {
+    const index = getInt(weaponDataOffset(slot) + 0x4, "uint32");
+
+    if (index !== EMPTY) {
+      slots.push({ index, slot });
+    }
+  }
+
+  return slots;
+}
+
+function scanMateriaSlots(): { ap: number; index: number; level: number; slot: number }[] {
+  const slots: { ap: number; index: number; level: number; slot: number }[] = [];
+
+  for (let slot = 0; slot < MATERIA_SLOTS; slot += 1) {
+    const index = getInt(materiaDataOffset(slot) + 0x4, "uint32");
+
+    if (index !== EMPTY) {
+      slots.push({
+        ap: getInt(materiaDataOffset(slot) + 0x8, "uint32"),
+        index,
+        level: getInt(materiaDataOffset(slot) + 0x10, "uint8"),
+        slot,
+      });
+    }
+  }
+
+  return slots;
+}
+
+function findEmptyGenericItemSlot(): number {
+  for (let slot = 0; slot < ITEM_SLOTS; slot += 1) {
+    if (getInt(itemOffset(slot, 0x8), "uint32") === EMPTY) {
+      return slot;
+    }
+  }
+
+  return -1;
+}
+
+function findEmptyWeaponSlot(): number {
+  for (let slot = 0; slot < WEAPON_SLOTS; slot += 1) {
+    if (getInt(weaponDataOffset(slot) + 0x4, "uint32") === EMPTY) {
+      return slot;
+    }
+  }
+
+  return -1;
+}
+
+function findEmptyMateriaSlot(): number {
+  for (let slot = 0; slot < MATERIA_SLOTS; slot += 1) {
+    if (getInt(materiaDataOffset(slot) + 0x4, "uint32") === EMPTY) {
+      return slot;
+    }
+  }
+
+  return -1;
+}
+
+function nextGenericItemOrder(): number {
+  return nextOrder(ITEM_SLOTS, (slot) => itemOffset(slot, 0x10));
+}
+
+function nextWeaponOrder(): number {
+  return nextOrder(WEAPON_SLOTS, (slot) => weaponDetailOffset(slot) + 0x10);
+}
+
+function nextMateriaOrder(): number {
+  return nextOrder(MATERIA_SLOTS, (slot) => materiaDetailOffset(slot) + 0x10);
+}
+
+function nextOrder(slots: number, offsetForSlot: (slot: number) => number): number {
+  let order = 0;
+
+  for (let slot = 0; slot < slots; slot += 1) {
+    order = Math.max(order, getInt(offsetForSlot(slot), "uint32"));
+  }
+
+  return order + 1;
+}
+
+function refreshInventoryResources(): void {
+  updateResources("accessories");
+  updateResources("armors");
+  updateResources("equippableMateriaNames");
+  updateResources("equippableWeaponNames");
+  updateResources("inventoryItemNames");
+  updateResources("inventoryMateriaNames");
+  updateResources("inventoryWeaponNames");
+  updateResources("summons");
+}
+
+function summarizeResult(label: string, result: BulkAddResult): void {
+  result.messages.push(
+    `${label}: ${result.added} added, ${result.updated} updated, ${result.skippedExisting} already owned, ${result.skippedNoSpace} skipped for space.`,
+  );
+}
+
+function normalizeCopies(options: BulkAddOptions): number {
+  if (!options.allowDuplicates) {
+    return 1;
+  }
+
+  return clamp(Math.floor(options.copiesPerEntry || 1), 1, 99);
+}
+
+function itemSlotOffset(slot: number): number {
+  return ITEM_BASE + slot * ITEM_LENGTH;
+}
+
+function itemOffset(slot: number, shift: number): number {
+  return itemSlotOffset(slot) + shift;
+}
+
+function weaponDetailOffset(slot: number): number {
+  return WEAPON_DETAIL_BASE + slot * WEAPON_DETAIL_LENGTH;
+}
+
+function weaponDataOffset(slot: number): number {
+  return WEAPON_DATA_BASE + slot * WEAPON_DATA_LENGTH;
+}
+
+function materiaDetailOffset(slot: number): number {
+  return MATERIA_DETAIL_BASE + slot * MATERIA_DETAIL_LENGTH;
+}
+
+function materiaDataOffset(slot: number): number {
+  return MATERIA_DATA_BASE + slot * MATERIA_DATA_LENGTH;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function createResult(): BulkAddResult {
+  return {
+    added: 0,
+    messages: [],
+    skippedExisting: 0,
+    skippedInvalid: 0,
+    skippedNoSpace: 0,
+    updated: 0,
+  };
+}

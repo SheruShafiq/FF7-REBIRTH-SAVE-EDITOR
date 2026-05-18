@@ -1,0 +1,226 @@
+.app-root {
+  min-height: 100svh;
+  background:
+    linear-gradient(90deg, rgba(8, 11, 13, 0.96), rgba(8, 11, 13, 0.82)),
+    url("/game-assets/rebirth-background.png") center/cover fixed;
+}
+
+.topbar {
+  border-bottom: 1px solid rgba(116, 225, 214, 0.2);
+  background: rgba(5, 10, 12, 0.88) !important;
+  backdrop-filter: blur(18px);
+}
+
+.topbar-toolbar {
+  min-height: 64px !important;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand-lockup {
+  min-width: 0;
+}
+
+.game-logo {
+  width: min(230px, 44vw);
+  max-height: 42px;
+  object-fit: contain;
+}
+
+.topbar-actions {
+  flex-shrink: 0;
+}
+
+.load-surface {
+  min-height: calc(100svh - 64px);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.load-panel {
+  width: min(560px, 100%);
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 36px;
+  border: 1px solid rgba(116, 225, 214, 0.28);
+  border-radius: 8px;
+  background: rgba(8, 14, 16, 0.78);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
+}
+
+.load-logo {
+  width: min(360px, 80vw);
+}
+
+.error-strip {
+  width: 100%;
+  justify-content: center;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 118, 109, 0.4);
+  border-radius: 8px;
+  background: rgba(96, 24, 22, 0.35);
+}
+
+.editor-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  min-height: calc(100svh - 64px);
+}
+
+.sidebar {
+  position: sticky;
+  top: 64px;
+  height: calc(100svh - 64px);
+  overflow: auto;
+  padding: 20px 12px;
+  border-right: 1px solid rgba(116, 225, 214, 0.18);
+  background: rgba(6, 12, 14, 0.78);
+  backdrop-filter: blur(16px);
+}
+
+.editor-main {
+  min-width: 0;
+  padding: 24px;
+}
+
+.section-header {
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(116, 225, 214, 0.18);
+}
+
+.bulk-panel {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(213, 179, 106, 0.24);
+  border-radius: 8px;
+  background: rgba(25, 23, 14, 0.42);
+}
+
+.bulk-panel-copy {
+  min-width: 180px;
+  margin-right: auto;
+}
+
+.bulk-result {
+  align-items: center;
+}
+
+.editor-tabs {
+  display: grid;
+  gap: 14px;
+}
+
+.editor-tabs:has(.vertical-tabs) {
+  grid-template-columns: minmax(190px, 260px) minmax(0, 1fr);
+  align-items: start;
+}
+
+.vertical-tabs {
+  position: sticky;
+  top: 88px;
+  max-height: calc(100svh - 120px);
+  overflow: auto;
+  border-right: 1px solid rgba(116, 225, 214, 0.16);
+}
+
+.tab-panel {
+  min-width: 0;
+}
+
+.vertical-panel {
+  min-width: 0;
+}
+
+.editor-section {
+  padding: 14px;
+  border: 1px solid rgba(116, 225, 214, 0.14);
+  border-radius: 8px;
+  background: rgba(9, 16, 18, 0.62);
+}
+
+.editor-section[data-depth="0"] {
+  background: rgba(10, 20, 22, 0.72);
+}
+
+.section-title {
+  margin-bottom: 12px !important;
+  color: #d5b36a;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.field-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.group-field,
+.bitflag-panel {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.control-label {
+  color: rgba(255, 255, 255, 0.72);
+  font-weight: 700 !important;
+}
+
+.compact-field {
+  width: 92px;
+}
+
+.bitflag-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 2px 12px;
+}
+
+@media (max-width: 900px) {
+  .topbar-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-block: 10px;
+  }
+
+  .editor-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+    height: auto;
+    max-height: 260px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(116, 225, 214, 0.18);
+  }
+
+  .editor-tabs:has(.vertical-tabs) {
+    grid-template-columns: 1fr;
+  }
+
+  .vertical-tabs {
+    position: static;
+    max-height: 260px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(116, 225, 214, 0.16);
+  }
+
+  .editor-main {
+    padding: 16px;
+  }
+}
