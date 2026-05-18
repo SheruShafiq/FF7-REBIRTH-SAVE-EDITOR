@@ -18,6 +18,7 @@ import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 interface BulkInventoryPanelProps {
   editor: RebirthSaveEditor;
   onBulkAdd: () => void;
+  preferredCategory?: BulkAddCategory;
 }
 
 const defaultOptions: BulkAddOptions = {
@@ -28,8 +29,11 @@ const defaultOptions: BulkAddOptions = {
   materiaTargetLevel: 1,
 };
 
-export function BulkInventoryPanel({ editor, onBulkAdd }: BulkInventoryPanelProps) {
-  const [options, setOptions] = useState<BulkAddOptions>(defaultOptions);
+export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: BulkInventoryPanelProps) {
+  const [options, setOptions] = useState<BulkAddOptions>(() => ({
+    ...defaultOptions,
+    category: preferredCategory || defaultOptions.category,
+  }));
   const [result, setResult] = useState<BulkAddResult | undefined>();
   const categories = editor.getBulkAddCategories();
   const isMateria = options.category === "materia";
@@ -54,12 +58,13 @@ export function BulkInventoryPanel({ editor, onBulkAdd }: BulkInventoryPanelProp
 
   return (
     <Box className="bulk-panel">
-      <Stack direction={{ xs: "column", lg: "row" }} spacing={1.5} sx={{ alignItems: { xs: "stretch", lg: "center" } }}>
+      <Stack className="bulk-panel-row" direction={{ xs: "column", lg: "row" }} spacing={1.5} sx={{ alignItems: { xs: "stretch", lg: "center" } }}>
         <Box className="bulk-panel-copy">
           <Typography variant="subtitle2">Bulk Inventory</Typography>
         </Box>
 
         <TextField
+          className="bulk-category-field"
           select
           size="small"
           label="Category"
@@ -85,6 +90,7 @@ export function BulkInventoryPanel({ editor, onBulkAdd }: BulkInventoryPanelProp
         />
 
         <TextField
+          className="bulk-copies-field"
           size="small"
           type="number"
           label="Copies"
@@ -103,6 +109,7 @@ export function BulkInventoryPanel({ editor, onBulkAdd }: BulkInventoryPanelProp
         {isMateria && (
           <>
             <TextField
+              className="bulk-materia-mode-field"
               select
               size="small"
               label="Materia level"
@@ -114,6 +121,7 @@ export function BulkInventoryPanel({ editor, onBulkAdd }: BulkInventoryPanelProp
               <MenuItem value="specific">Specific level</MenuItem>
             </TextField>
             <TextField
+              className="bulk-materia-level-field"
               size="small"
               type="number"
               label="Level"

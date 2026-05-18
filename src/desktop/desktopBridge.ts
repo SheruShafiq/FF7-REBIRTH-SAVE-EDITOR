@@ -1,0 +1,82 @@
+export const DESKTOP_SAVE_FILE_PATTERN = /^ff7rebirth([0-9]+)\.sav$/i;
+
+export interface DesktopOpenSaveResult {
+  bytes?: ArrayBuffer;
+  canceled: boolean;
+  error?: string;
+  filename?: string;
+  path?: string;
+}
+
+export interface DesktopSaveResult {
+  canceled: boolean;
+  error?: string;
+  filename?: string;
+  path?: string;
+  saved: boolean;
+}
+
+export interface DesktopUpdateInfo {
+  files?: unknown[];
+  releaseDate?: string;
+  releaseName?: string;
+  releaseNotes?: string;
+  version?: string;
+}
+
+export interface DesktopUpdateProgress {
+  bytesPerSecond?: number;
+  percent?: number;
+  total?: number;
+  transferred?: number;
+}
+
+export type DesktopUpdateEventType =
+  | "checking"
+  | "available"
+  | "not-available"
+  | "downloading"
+  | "downloaded"
+  | "error";
+
+export interface DesktopUpdateEvent {
+  error?: string;
+  info?: DesktopUpdateInfo;
+  manual?: boolean;
+  progress?: DesktopUpdateProgress;
+  type: DesktopUpdateEventType;
+}
+
+export interface DesktopBridge {
+  checkForUpdates: (manual?: boolean) => Promise<DesktopUpdateEvent>;
+  downloadUpdate: () => Promise<DesktopUpdateEvent>;
+  getAppVersion: () => Promise<string>;
+  installUpdate: () => Promise<void>;
+  onOpenRequest: (callback: () => void) => () => void;
+  onSaveRequest: (callback: () => void) => () => void;
+  onUpdateEvent: (callback: (event: DesktopUpdateEvent) => void) => () => void;
+  openSaveFile: () => Promise<DesktopOpenSaveResult>;
+  saveSaveFile: (bytes: ArrayBuffer, suggestedName: string) => Promise<DesktopSaveResult>;
+  saveSaveFileAs: (bytes: ArrayBuffer, suggestedName: string) => Promise<DesktopSaveResult>;
+}
+
+export function isValidDesktopSaveFilename(filename: string): boolean {
+  return DESKTOP_SAVE_FILE_PATTERN.test(filename);
+}
+
+export function isDesktopUpdateEvent(value: unknown): value is DesktopUpdateEvent {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+
+  const type = (value as { type?: unknown }).type;
+
+  return (
+    type === "checking" ||
+    type === "available" ||
+    type === "not-available" ||
+    type === "downloading" ||
+    type === "downloaded" ||
+    type === "error"
+  );
+}

@@ -10,6 +10,12 @@ test("loads, edits, and exports a Rebirth save", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "General" })).toBeVisible();
   await expect(page.getByText("Bulk Inventory")).toBeVisible();
 
+  await page.getByRole("button", { name: "All Fields" }).click();
+  await page.getByRole("button", { name: "Experimental" }).click();
+  await expect(page.getByText("Experimental Progress")).toBeVisible();
+  await expect(page.getByText("Quest / Story Candidates").first()).toBeVisible();
+  await page.locator(".main-menu-list").getByText("General", { exact: true }).click();
+
   await page.getByRole("button", { name: "Add All" }).click();
   await expect(page.getByText("Weapons:", { exact: false })).toBeVisible();
 

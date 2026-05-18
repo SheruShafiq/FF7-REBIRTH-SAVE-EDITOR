@@ -174,6 +174,55 @@ describe("RebirthSaveEditor", () => {
     expect(getInt(hiddenEvents.flags[0].offset, "bit", { bit: hiddenEvents.flags[0].bit })).toBe(1);
   });
 
+  it("scans experimental progress candidates without overlapping known fields", () => {
+    const editor = loadFixture();
+    const firstReport = editor.getExperimentalProgressReport();
+    const secondReport = editor.getExperimentalProgressReport();
+    const knownBits = new Set(firstReport.knownBitKeys);
+    const knownBytes = new Set(firstReport.knownByteOffsets);
+
+    expect(firstReport.candidates).toEqual(secondReport.candidates);
+    expect(firstReport.summary.totalCandidates).toBeGreaterThan(0);
+    expect(firstReport.ranges.map((range) => range.id)).toEqual([
+      "questStory",
+      "regionalEvents",
+      "unknownProgressBits",
+      "rawProgressValues",
+    ]);
+    expect(firstReport.candidates.some((candidate) => candidate.category === "questStory")).toBe(true);
+    expect(firstReport.candidates.some((candidate) => candidate.category === "rawProgressValues")).toBe(true);
+    expect(
+      firstReport.candidates.every((candidate) =>
+        candidate.dataType === "bit"
+          ? !knownBits.has(`${candidate.offset}:${candidate.bit}`)
+          : !knownBytes.has(candidate.offset),
+      ),
+    ).toBe(true);
+  });
+
+  it("writes experimental bit and raw value candidates and preserves them after reload", () => {
+    const editor = loadFixture();
+    const report = editor.getExperimentalProgressReport();
+    const bitCandidate = report.candidates.find((candidate) => candidate.editable && candidate.dataType === "bit")!;
+    const rawCandidate = report.candidates.find(
+      (candidate) => candidate.editable && candidate.dataType === "uint8" && candidate.offset !== bitCandidate.offset,
+    )!;
+
+    editor.writeExperimentalCandidate(bitCandidate.id, false);
+    editor.writeExperimentalCandidate(rawCandidate.id, Number(rawCandidate.currentValue) + 1);
+
+    expect(getInt(bitCandidate.offset, "bit", { bit: bitCandidate.bit })).toBe(0);
+    expect(getInt(rawCandidate.offset, "uint8")).toBe(Number(rawCandidate.currentValue) + 1);
+    expect(editor.getSaveFile().dirty).toBe(true);
+
+    const exported = editor.export();
+    const reloaded = new RebirthSaveEditor();
+    reloaded.loadArrayBuffer("ff7rebirth001.sav", exported);
+
+    expect(getInt(bitCandidate.offset, "bit", { bit: bitCandidate.bit })).toBe(0);
+    expect(getInt(rawCandidate.offset, "uint8")).toBe(Number(rawCandidate.currentValue) + 1);
+  });
+
   it("adds all missing weapons without duplicates", () => {
     const editor = loadFixture();
     const before = editor.getInventorySnapshot().weapons;

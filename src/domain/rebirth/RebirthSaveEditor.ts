@@ -12,9 +12,16 @@ import {
   utilsExists,
 } from "../../core/editorContext";
 import { clone } from "../../core/format";
-import type { BulkAddOptions, BulkAddResult, FeatureSection, SaveFile } from "../../core/model";
+import type {
+  BulkAddOptions,
+  BulkAddResult,
+  ExperimentalProgressReport,
+  FeatureSection,
+  SaveFile,
+} from "../../core/model";
 import type { GameJson, Item, ItemBitflag, ItemBitflagChecked, ItemBitflags, ItemInt } from "../../core/types";
 import { bulkAdd, bulkAddCategories, getInventorySnapshot } from "./bulkInventory";
+import { scanExperimentalProgress, writeExperimentalCandidate } from "./experimentalProgress";
 import * as hooks from "./hooks";
 import template from "./template";
 
@@ -81,11 +88,23 @@ export class RebirthSaveEditor {
     const gameJson = this.getGameJson();
     const rootTabs = gameJson.items.find((item) => item.type === "tabs") as Extract<Item, { type: "tabs" }> | undefined;
 
-    return (rootTabs?.items || []).map((tab, index) => ({
+    const sections: FeatureSection[] = (rootTabs?.items || []).map((tab, index) => ({
+      hidden: tab.hidden,
       id: tab.id || slugify(tab.name || `section-${index}`),
+      kind: "schema",
       label: tab.name || `Section ${index + 1}`,
       items: tab.items,
     }));
+
+    sections.push({
+      hidden: true,
+      id: "experimental-progress",
+      kind: "experimental",
+      label: "Experimental",
+      items: [],
+    });
+
+    return sections;
   }
 
   getBulkAddCategories(): typeof bulkAddCategories {
@@ -102,6 +121,26 @@ export class RebirthSaveEditor {
     this.assertLoaded();
 
     return bulkAdd(options);
+  }
+
+  getExperimentalProgressReport(): ExperimentalProgressReport {
+    this.assertLoaded();
+
+    return scanExperimentalProgress(this.getGameJson(), this.saveFile!.dataView);
+  }
+
+  writeExperimentalCandidate(id: string, value: boolean | number): void {
+    this.assertLoaded();
+
+    const report = this.getExperimentalProgressReport();
+    const candidate = report.candidates.find((entry) => entry.id === id);
+
+    if (!candidate) {
+      throw new Error(`Unknown experimental candidate: ${id}`);
+    }
+
+    writeExperimentalCandidate(candidate, value, this.saveFile!.dataView);
+    this.saveFile!.dirty = true;
   }
 
   read(path: string): unknown {
@@ -220,7 +259,7 @@ export class RebirthSaveEditor {
     return item;
   }
 
-  export(): ArrayBuffer {
+  export(options: { markClean?: boolean } = {}): ArrayBuffer {
     this.assertLoaded();
 
     const saveFile = this.saveFile!;
@@ -228,9 +267,24 @@ export class RebirthSaveEditor {
     const bytes = new Uint8Array(view.byteLength);
 
     bytes.set(new Uint8Array(view.buffer, view.byteOffset, view.byteLength));
-    saveFile.dirty = false;
+
+    if (options.markClean !== false) {
+      saveFile.dirty = false;
+    }
 
     return bytes.buffer;
+  }
+
+  markClean(filename?: string): SaveFile {
+    this.assertLoaded();
+
+    if (filename) {
+      this.saveFile!.filename = filename;
+    }
+
+    this.saveFile!.dirty = false;
+
+    return this.getSaveFile();
   }
 
   clone(): RebirthSaveEditor {

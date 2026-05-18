@@ -20,7 +20,9 @@ export interface FieldDescriptor {
 }
 
 export interface FeatureSection {
+  hidden?: boolean;
   id: string;
+  kind?: "experimental" | "schema";
   label: string;
   items: Item[];
 }
@@ -56,4 +58,47 @@ export interface BulkAddResult {
   skippedInvalid: number;
   skippedNoSpace: number;
   updated: number;
+}
+
+export type ExperimentalProgressCategory =
+  | "questStory"
+  | "regionalEvents"
+  | "unknownProgressBits"
+  | "rawProgressValues";
+
+export type ExperimentalProgressConfidence = "high" | "medium" | "low";
+
+export interface ExperimentalProgressCandidate {
+  bit?: number;
+  category: ExperimentalProgressCategory;
+  confidence: ExperimentalProgressConfidence;
+  currentValue: boolean | number;
+  dataType: "bit" | "uint8";
+  editable: boolean;
+  hexOffset: string;
+  id: string;
+  label: string;
+  nearbyLabels: string[];
+  offset: number;
+}
+
+export interface ExperimentalProgressRangeSummary {
+  candidateCount: number;
+  id: ExperimentalProgressCategory;
+  label: string;
+  nonZeroBytes: number;
+  range: string;
+}
+
+export interface ExperimentalProgressReport {
+  candidates: ExperimentalProgressCandidate[];
+  knownBitKeys: string[];
+  knownByteOffsets: number[];
+  ranges: ExperimentalProgressRangeSummary[];
+  summary: {
+    editableCandidates: number;
+    highConfidence: number;
+    rawValues: number;
+    totalCandidates: number;
+  };
 }

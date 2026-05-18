@@ -21,6 +21,7 @@ import { useMemo, useState } from "react";
 import { getCurrentGameJson, readCondition } from "../core/editorContext";
 import { getIntMax, getIntMin, objToArrayKeyValue, round } from "../core/format";
 import type { IntOperationConvert, ResourceGroups } from "../core/types";
+import { getResourceVisual, type ResourceVisual } from "../domain/rebirth/inventoryVisualAssets";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import type {
   Item,
@@ -41,7 +42,7 @@ interface EditorControlsProps {
 
 export function EditorControls(props: EditorControlsProps) {
   return (
-    <Stack spacing={1.5}>
+    <Stack spacing={1.5} className="editor-control-stack">
       {props.items.map((item, index) => (
         <ItemRenderer key={`${item.type}-${"id" in item ? item.id : ""}-${index}`} {...props} item={item} depth={0} />
       ))}
@@ -87,8 +88,23 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
   const visibleTabs = useMemo(
     () =>
       item.items
-        .map((tab, index) => ({ tab, index, label: getTabLabel(item, tab.name, index) }))
-        .filter(({ tab }) => (!tab.hidden || showHidden) && matchesItems(tab.items, query, editor, showHidden)),
+        .map((tab, index) => {
+          const label = getTabLabel(item, tab.name, index);
+
+          return {
+            tab,
+            index,
+            label,
+            visual: getResourceVisual(item.resource, index, label),
+          };
+        })
+        .filter(({ label, tab }) => {
+          if (isHiddenInventoryTab(item.resource, label, showHidden)) {
+            return false;
+          }
+
+          return (!tab.hidden || showHidden) && matchesItems(tab.items, query, editor, showHidden);
+        }),
     [editor, item, query, showHidden],
   );
   const [selectedIndex, setSelectedIndex] = useState(item.defaultIndex || 0);
@@ -98,10 +114,11 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
     return null;
   }
 
-  const largeSelector = visibleTabs.length > 24;
+  const inventoryPicker = isInventoryPickerResource(item.resource);
+  const largeSelector = visibleTabs.length > 24 && !(inventoryPicker && !showHidden);
 
   return (
-    <Box className="editor-tabs" data-depth={depth}>
+    <Box className={inventoryPicker ? "editor-tabs inventory-editor-tabs" : "editor-tabs"} data-depth={depth} data-resource={item.resource}>
       {largeSelector ? (
         <Autocomplete
           size="small"
@@ -110,6 +127,11 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
           getOptionLabel={(option) => option.label}
           isOptionEqualToValue={(a, b) => a.index === b.index}
           onChange={(_event, value) => value && setSelectedIndex(value.index)}
+          renderOption={(props, option) => (
+            <Box component="li" {...props}>
+              <ResourceLabel label={option.label} visual={option.visual} />
+            </Box>
+          )}
           renderInput={(params) => (
             <TextField
               {...params}
@@ -120,9 +142,15 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
                   ...params.slotProps.input,
                   startAdornment: (
                     <>
-                      <InputAdornment position="start">
-                        <SearchIcon fontSize="small" />
-                      </InputAdornment>
+                      {selected?.visual ? (
+                        <InputAdornment position="start">
+                          <ResourceIcon visual={selected.visual} compact />
+                        </InputAdornment>
+                      ) : (
+                        <InputAdornment position="start">
+                          <SearchIcon fontSize="small" />
+                        </InputAdornment>
+                      )}
                       {params.slotProps.input.startAdornment}
                     </>
                   ),
@@ -140,18 +168,18 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
           allowScrollButtonsMobile
           className={item.vertical ? "vertical-tabs" : ""}
         >
-          {visibleTabs.map(({ index, label, tab }) => (
+          {visibleTabs.map(({ index, label, tab, visual }) => (
             <Tab
               key={index}
               value={index}
-              label={label}
+              label={<ResourceLabel label={label} visual={visual} />}
               disabled={tab.disabled || readCondition(tab.disableTabIf)}
             />
           ))}
         </Tabs>
       )}
 
-      <Box className={item.vertical || largeSelector ? "tab-panel vertical-panel" : "tab-panel"}>
+      <Box className={`${item.vertical || largeSelector ? "tab-panel vertical-panel" : "tab-panel"}${inventoryPicker ? " inventory-detail-panel" : ""}`}>
         {selected && (
           <Stack spacing={1.25}>
             {selected.tab.items.map((child, index) => (
@@ -286,6 +314,7 @@ function IntField({ item, editor, onChange, compact }: IntFieldProps) {
   if (resource && typeof resource !== "string" && !Array.isArray(resource)) {
     const options = objToArrayKeyValue<string>(resource, resourceOrder);
     const selected = options.find((option) => Number(option.key) === Number(value)) || null;
+    const selectedVisual = selected ? getResourceVisual(prepared.resource, Number(selected.key), selected.value) : undefined;
 
     return (
       <Autocomplete
@@ -297,13 +326,39 @@ function IntField({ item, editor, onChange, compact }: IntFieldProps) {
         getOptionLabel={(option) => option.value}
         groupBy={(option) => groupForOption(Number(option.key), groups)}
         isOptionEqualToValue={(a, b) => a.key === b.key}
+        renderOption={(props, option) => (
+          <Box component="li" {...props}>
+            <ResourceLabel label={option.value} visual={getResourceVisual(prepared.resource, Number(option.key), option.value)} />
+          </Box>
+        )}
         onChange={(_event, option) => {
           if (option) {
             editor.writeInt(prepared, Number(option.key));
             onChange();
           }
         }}
-        renderInput={(params) => <TextField {...params} label={label} />}
+        renderInput={(params) => (
+          <TextField
+            {...params}
+            label={label}
+            slotProps={{
+              ...params.slotProps,
+              input: {
+                ...params.slotProps.input,
+                startAdornment: (
+                  <>
+                    {selectedVisual && (
+                      <InputAdornment position="start">
+                        <ResourceIcon visual={selectedVisual} compact />
+                      </InputAdornment>
+                    )}
+                    {params.slotProps.input.startAdornment}
+                  </>
+                ),
+              },
+            }}
+          />
+        )}
       />
     );
   }
@@ -348,7 +403,7 @@ export function EditorToolbar({
   showHidden: boolean;
 }) {
   return (
-    <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} sx={{ alignItems: { xs: "stretch", md: "center" } }}>
+    <Stack className="editor-toolbar" direction={{ xs: "column", md: "row" }} spacing={1.5} sx={{ alignItems: { xs: "stretch", md: "center" } }}>
       <TextField
         size="small"
         placeholder="Search"
@@ -431,6 +486,43 @@ function getTabLabel(parent: ItemTabs, name: string | undefined, index: number):
   }
 
   return parent.indexes ? `Slot ${index + 1}` : `Section ${index + 1}`;
+}
+
+function ResourceLabel({ label, visual }: { label: string; visual?: ResourceVisual }) {
+  return (
+    <Box className="resource-label">
+      {visual && <ResourceIcon visual={visual} />}
+      <Box className="resource-label-copy">
+        <Typography component="span" className="resource-label-name">
+          {label}
+        </Typography>
+        {visual && (
+          <Typography component="span" className="resource-label-kind">
+            {visual.label}
+          </Typography>
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+function ResourceIcon({ compact = false, visual }: { compact?: boolean; visual: ResourceVisual }) {
+  return (
+    <Box
+      className={`resource-icon resource-icon-${visual.kind} resource-tone-${visual.tone}${compact ? " resource-icon-compact" : ""}`}
+      sx={{ "--resource-accent": visual.accent }}
+    >
+      <Box component="img" src={visual.src} alt="" />
+    </Box>
+  );
+}
+
+function isInventoryPickerResource(resource?: string): boolean {
+  return resource === "inventoryMateriaNames" || resource === "inventoryItemNames";
+}
+
+function isHiddenInventoryTab(resource: string | undefined, label: string, showHidden: boolean): boolean {
+  return !showHidden && isInventoryPickerResource(resource) && (label === "-" || /^Slot \d+$/u.test(label));
 }
 
 function groupForOption(value: number, groups?: ResourceGroups): string {

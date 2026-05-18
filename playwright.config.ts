@@ -1,9 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
-  testDir: "./tests/e2e",
+  testDir: "./tests",
   webServer: {
-    command: "npm run dev -- --host 127.0.0.1",
+    command: "npm run build:electron && npm run dev:web -- --host 127.0.0.1",
     url: "http://127.0.0.1:5173",
     reuseExistingServer: true,
   },
@@ -13,8 +13,13 @@ export default defineConfig({
   },
   projects: [
     {
-      name: "chromium",
+      name: "web",
+      testMatch: /e2e\/.*\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "electron",
+      testMatch: /electron\/.*\.spec\.ts/,
     },
   ],
 });
