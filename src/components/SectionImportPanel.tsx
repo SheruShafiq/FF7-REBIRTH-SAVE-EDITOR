@@ -157,7 +157,7 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
               >
                 <Box sx={{ flex: 1 }}>
                   <Stack direction="row" spacing={0.75} sx={{ mb: 0.25, alignItems: "center" }}>
-                    <Typography variant="body2" fontWeight={600}>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
                       {section.label}
                     </Typography>
                     <Chip

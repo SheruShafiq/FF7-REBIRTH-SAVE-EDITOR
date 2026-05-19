@@ -40,7 +40,7 @@ function SectionDiffTable({ diff }: { diff: SectionDiff }) {
   return (
     <Box sx={{ mb: 2 }}>
       <Stack direction="row" spacing={1} sx={{ mb: 0.5, alignItems: "center" }}>
-        <Typography variant="subtitle2" fontWeight={600}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
           {diff.sectionLabel}
         </Typography>
         <Chip size="small" label={`${diff.changes.length} change${diff.changes.length !== 1 ? "s" : ""}`} />
@@ -159,7 +159,7 @@ export function SaveDiffPanel({
           {snapshotBytes && diff && diff.length > 0 && (
             <>
               <Stack direction="row" spacing={1} sx={{ mb: 2, alignItems: "center" }}>
-                <Typography variant="subtitle1" fontWeight={600}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                   {diff.length} section{diff.length !== 1 ? "s" : ""} changed
                 </Typography>
                 <Chip size="small" color="warning" label={`${totalChanges} total changes`} />

@@ -5,6 +5,33 @@ import { VitePWA } from 'vite-plugin-pwa'
 // https://vite.dev/config/
 export default defineConfig({
   base: './',
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('/react') || id.includes('/scheduler')) {
+              return 'react-vendor'
+            }
+
+            if (id.includes('/@mui/') || id.includes('/@emotion/')) {
+              return 'mui-vendor'
+            }
+
+            return 'vendor'
+          }
+
+          if (id.includes('/src/domain/rebirth/')) {
+            return 'rebirth-domain'
+          }
+
+          if (id.includes('/src/components/EditorControls')) {
+            return 'editor-controls'
+          }
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({

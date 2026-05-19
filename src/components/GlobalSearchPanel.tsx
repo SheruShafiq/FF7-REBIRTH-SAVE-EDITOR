@@ -89,7 +89,7 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
       anchor="right"
       open={open}
       onClose={onClose}
-      PaperProps={{ sx: { width: { xs: "100%", sm: 480 }, p: 0 } }}
+      slotProps={{ paper: { sx: { width: { xs: "100%", sm: 480 }, p: 0 } } }}
     >
       <Stack sx={{ height: "100%", overflow: "hidden" }}>
         {/* Header */}
@@ -111,19 +111,21 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
             placeholder="Search fields, flags, items…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon fontSize="small" />
-                </InputAdornment>
-              ),
-              endAdornment: query && (
-                <InputAdornment position="end">
-                  <IconButton size="small" onClick={() => setQuery("")} aria-label="Clear">
-                    <CloseIcon fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" />
+                  </InputAdornment>
+                ),
+                endAdornment: query ? (
+                  <InputAdornment position="end">
+                    <IconButton size="small" onClick={() => setQuery("")} aria-label="Clear">
+                      <CloseIcon fontSize="small" />
+                    </IconButton>
+                  </InputAdornment>
+                ) : undefined,
+              },
             }}
           />
         </Box>
@@ -180,10 +182,12 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
                         sx={{ pl: 2 }}
                       >
                         <ListItemText
-                          primary={entry.fieldLabel}
-                          secondary={entry.path || entry.sectionLabel}
-                          primaryTypographyProps={{ variant: "body2" }}
-                          secondaryTypographyProps={{ variant: "caption" }}
+                          primary={<Typography variant="body2">{entry.fieldLabel}</Typography>}
+                          secondary={(
+                            <Typography variant="caption" color="text.secondary">
+                              {entry.path || entry.sectionLabel}
+                            </Typography>
+                          )}
                         />
                         <Typography variant="caption" color="text.secondary" sx={{ ml: 1, whiteSpace: "nowrap" }}>
                           {value}

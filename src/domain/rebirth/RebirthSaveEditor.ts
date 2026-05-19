@@ -530,12 +530,15 @@ function slugify(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
+function isNumericVariableItem(item: Item): item is ItemInt {
+  return item.type === "variable" && item.dataType !== "boolean" && item.dataType !== "string";
+}
+
 /** Read a raw integer from a DataView without going through the hook chain. */
 function readRawInt(view: DataView, item: ItemInt): number {
   const { offset, dataType, bigEndian } = item;
   const le = !bigEndian;
   switch (dataType) {
-    case "boolean":
     case "bit":
     case "uint8":
     case "lower4":
@@ -581,9 +584,9 @@ function diffWalkItems(
           });
         }
       }
-    } else if (item.type === "variable") {
-      const vi = item as ItemInt;
-      if (!("offset" in vi) || vi.dataType === "string" || vi.dataType === "int64" || vi.dataType === "uint64") {
+    } else if (isNumericVariableItem(item)) {
+      const vi = item;
+      if (vi.dataType === "int64" || vi.dataType === "uint64") {
         continue;
       }
       try {

@@ -6,6 +6,10 @@
 import type { FeatureSection } from "../../core/model";
 import type { Item, ItemBitflag, ItemBitflags, ItemInt } from "../../core/types";
 
+function isNumericVariableItem(item: Item): item is ItemInt {
+  return item.type === "variable" && item.dataType !== "boolean" && item.dataType !== "string";
+}
+
 export interface SchemaIndexEntry {
   sectionId: string;
   sectionLabel: string;
@@ -48,9 +52,8 @@ function* walkItems(
           flag,
         };
       }
-    } else if (item.type === "variable") {
-      const vi = item as ItemInt;
-      if (!("offset" in vi) || vi.dataType === "string") continue;
+    } else if (isNumericVariableItem(item)) {
+      const vi = item;
       const label = (vi as unknown as { name?: string }).name ?? `int@0x${vi.offset.toString(16)}`;
       const id = (vi as unknown as { id?: string }).id;
       yield {

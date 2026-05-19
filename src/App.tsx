@@ -26,25 +26,26 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
 import { hasDesktopBridge, openBrowserFile, openDesktopSaveFile, saveEditedFile } from "./adapters/fileAdapter";
 import { BulkInventoryPanel } from "./components/BulkInventoryPanel";
-import { CompletionDashboard } from "./components/CompletionDashboard";
-import { DesktopUpdatePrompt } from "./components/DesktopUpdatePrompt";
 import { EditorControls, EditorToolbar, SectionSummary } from "./components/EditorControls";
-import { ExperimentalProgressPanel } from "./components/ExperimentalProgressPanel";
-import { GlobalSearchPanel } from "./components/GlobalSearchPanel";
-import { PresetsPanel } from "./components/PresetsPanel";
-import { SaveDiffPanel } from "./components/SaveDiffPanel";
-import { SectionImportPanel } from "./components/SectionImportPanel";
-import { WeaponsPanel } from "./components/WeaponsPanel";
 import { assetCssUrl, assetPath } from "./core/assets";
 import type { FeatureSection, SaveFile } from "./core/model";
 import { RebirthSaveEditor } from "./domain/rebirth/RebirthSaveEditor";
 import { partyMembers } from "./domain/rebirth/visualAssets";
 import { rebirthTheme } from "./theme/rebirthTheme";
 import "./App.css";
+
+const CompletionDashboard = lazy(async () => import("./components/CompletionDashboard").then((module) => ({ default: module.CompletionDashboard })));
+const DesktopUpdatePrompt = lazy(async () => import("./components/DesktopUpdatePrompt").then((module) => ({ default: module.DesktopUpdatePrompt })));
+const ExperimentalProgressPanel = lazy(async () => import("./components/ExperimentalProgressPanel").then((module) => ({ default: module.ExperimentalProgressPanel })));
+const GlobalSearchPanel = lazy(async () => import("./components/GlobalSearchPanel").then((module) => ({ default: module.GlobalSearchPanel })));
+const PresetsPanel = lazy(async () => import("./components/PresetsPanel").then((module) => ({ default: module.PresetsPanel })));
+const SaveDiffPanel = lazy(async () => import("./components/SaveDiffPanel").then((module) => ({ default: module.SaveDiffPanel })));
+const SectionImportPanel = lazy(async () => import("./components/SectionImportPanel").then((module) => ({ default: module.SectionImportPanel })));
+const WeaponsPanel = lazy(async () => import("./components/WeaponsPanel").then((module) => ({ default: module.WeaponsPanel })));
 
 function App() {
   const editor = useMemo(() => new RebirthSaveEditor(), []);
@@ -298,11 +299,17 @@ function App() {
                     )}
                   </Stack>
                   {activeSection.kind === "experimental" ? (
-                    <ExperimentalProgressPanel editor={editor} onChange={handleEditorChange} />
+                    <DeferredPanel>
+                      <ExperimentalProgressPanel editor={editor} onChange={handleEditorChange} />
+                    </DeferredPanel>
                   ) : activeSection.kind === "dashboard" ? (
-                    <CompletionDashboard editor={editor} onNavigate={handleNavigateToSection} />
+                    <DeferredPanel>
+                      <CompletionDashboard editor={editor} onNavigate={handleNavigateToSection} />
+                    </DeferredPanel>
                   ) : activeSection.id === "weapons" ? (
-                    <WeaponsPanel editor={editor} onChange={handleEditorChange} />
+                    <DeferredPanel>
+                      <WeaponsPanel editor={editor} onChange={handleEditorChange} />
+                    </DeferredPanel>
                   ) : (
                     <EditorControls
                       key={activeSection.id}
@@ -368,51 +375,69 @@ function App() {
             </Stack>
           </Box>
         )}
-        <DesktopUpdatePrompt />
+        <DeferredPanel>
+          <DesktopUpdatePrompt />
+        </DeferredPanel>
 
         {/* Phase 2: Global Search */}
         {saveFile?.validation.isValid && (
-          <GlobalSearchPanel
-            open={searchOpen}
-            editor={editor}
-            sections={sections}
-            onClose={() => setSearchOpen(false)}
-            onNavigate={handleNavigateToSection}
-          />
+          <DeferredPanel>
+            <GlobalSearchPanel
+              open={searchOpen}
+              editor={editor}
+              sections={sections}
+              onClose={() => setSearchOpen(false)}
+              onNavigate={handleNavigateToSection}
+            />
+          </DeferredPanel>
         )}
 
         {/* Phase 3: Save Diff */}
         {saveFile?.validation.isValid && (
-          <SaveDiffPanel
-            open={diffOpen}
-            editor={editor}
-            snapshotBytes={snapshotBytes}
-            onClose={() => setDiffOpen(false)}
-            onSnapshotTaken={setSnapshotBytes}
-          />
+          <DeferredPanel>
+            <SaveDiffPanel
+              open={diffOpen}
+              editor={editor}
+              snapshotBytes={snapshotBytes}
+              onClose={() => setDiffOpen(false)}
+              onSnapshotTaken={setSnapshotBytes}
+            />
+          </DeferredPanel>
         )}
 
         {/* Phase 4: Presets */}
         {saveFile?.validation.isValid && (
-          <PresetsPanel
-            open={presetsOpen}
-            editor={editor}
-            onClose={() => setPresetsOpen(false)}
-            onChange={handleEditorChange}
-          />
+          <DeferredPanel>
+            <PresetsPanel
+              open={presetsOpen}
+              editor={editor}
+              onClose={() => setPresetsOpen(false)}
+              onChange={handleEditorChange}
+            />
+          </DeferredPanel>
         )}
 
         {/* Phase 4: Section Import */}
         {saveFile?.validation.isValid && (
-          <SectionImportPanel
-            open={importOpen}
-            editor={editor}
-            onClose={() => setImportOpen(false)}
-            onChange={handleEditorChange}
-          />
+          <DeferredPanel>
+            <SectionImportPanel
+              open={importOpen}
+              editor={editor}
+              onClose={() => setImportOpen(false)}
+              onChange={handleEditorChange}
+            />
+          </DeferredPanel>
         )}
       </Box>
     </ThemeProvider>
+  );
+}
+
+function DeferredPanel({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<LinearProgress />}>
+      {children}
+    </Suspense>
   );
 }
 

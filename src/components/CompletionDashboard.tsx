@@ -40,7 +40,8 @@ function ProgressRow({
             onClick={() => onNavigate(sectionId)}
             sx={{ textTransform: "none", minWidth: 0, px: 0, width: '150px', textAlign: 'left', justifyContent: 'start' }}
           >
-            <Typography variant="body2" fontWeight={done ? 600 : 400} sx={{
+            <Typography variant="body2" sx={{
+                fontWeight: done ? 600 : 400,
                 paddingLeft: '5px'
             }}>
               {"         "}{label}
@@ -82,7 +83,7 @@ function DashCard({
       <CardContent>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 1.5 }}>
           {icon}
-          <Typography variant="subtitle1" fontWeight={600}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
             {title}
           </Typography>
           {headerChip}
