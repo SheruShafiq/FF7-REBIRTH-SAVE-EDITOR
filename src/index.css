@@ -12,6 +12,15 @@ body,
   min-width: 320px;
   min-height: 100%;
   margin: 0;
+  font-family: var(
+    --rebirth-font-body,
+    "Futura PT Medium",
+    "Futura PT",
+    Futura,
+    "Avenir Next",
+    "Segoe UI",
+    sans-serif
+  );
 }
 
 * {

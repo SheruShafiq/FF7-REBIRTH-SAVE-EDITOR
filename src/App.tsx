@@ -182,9 +182,7 @@ function App() {
           <AppBar position="sticky" elevation={0} className="topbar">
             <Toolbar className="topbar-toolbar">
               <Stack direction="row" spacing={1.5} className="brand-lockup" sx={{ alignItems: "center" }}>
-                <Box component="img" src={assetPath("game-assets/rebirth-logo.png")} alt="Final Fantasy VII Rebirth" className="game-logo" />
                 <Divider flexItem orientation="vertical" />
-                <Typography variant="subtitle2">Save Editor</Typography>
               </Stack>
             </Toolbar>
           </AppBar>

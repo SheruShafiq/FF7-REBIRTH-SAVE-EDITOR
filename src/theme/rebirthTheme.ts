@@ -13,6 +13,12 @@ const colors = {
   strokeFaint: "rgba(165, 231, 255, 0.16)",
 };
 
+const fonts = {
+  body: '"Futura PT Medium", "Futura PT", Futura, "Avenir Next", "Segoe UI", sans-serif',
+  display: '"Futura PT Book", "Futura PT", Futura, "Avenir Next", "Segoe UI", sans-serif',
+  label: '"Futura PT Demi", "Futura PT Medium", "Futura PT", Futura, "Avenir Next", "Segoe UI", sans-serif',
+};
+
 export const rebirthTheme = createTheme({
   palette: {
     mode: "dark",
@@ -37,34 +43,71 @@ export const rebirthTheme = createTheme({
     borderRadius: 4,
   },
   typography: {
-    fontFamily: "'Segoe UI', 'Inter', system-ui, sans-serif",
+    fontFamily: fonts.body,
     button: {
+      fontFamily: fonts.label,
       fontSize: 13,
-      fontWeight: 700,
+      fontWeight: 500,
       letterSpacing: 0,
       textTransform: "none",
     },
+    caption: {
+      fontFamily: fonts.label,
+    },
     body1: {
+      fontFamily: fonts.body,
       fontSize: 15,
       lineHeight: 1.35,
     },
     body2: {
+      fontFamily: fonts.body,
       fontSize: 14,
       lineHeight: 1.35,
     },
+    h1: {
+      fontFamily: fonts.display,
+      fontWeight: 400,
+      letterSpacing: 0,
+    },
+    h2: {
+      fontFamily: fonts.display,
+      fontWeight: 400,
+      letterSpacing: 0,
+    },
     h3: {
+      fontFamily: fonts.display,
       fontWeight: 300,
       letterSpacing: 0,
       textShadow: `0 0 14px ${colors.cyanSoft}`,
     },
+    h4: {
+      fontFamily: fonts.display,
+      fontWeight: 400,
+      letterSpacing: 0,
+    },
+    h5: {
+      fontFamily: fonts.display,
+      fontWeight: 400,
+      letterSpacing: 0,
+    },
+    h6: {
+      fontFamily: fonts.display,
+      fontWeight: 400,
+      letterSpacing: 0,
+    },
     overline: {
+      fontFamily: fonts.label,
       fontSize: 11,
       fontWeight: 700,
       letterSpacing: 0,
       lineHeight: 1.2,
       textTransform: "uppercase",
     },
+    subtitle1: {
+      fontFamily: fonts.display,
+    },
     subtitle2: {
+      fontFamily: fonts.display,
       fontSize: 13,
       fontWeight: 700,
       lineHeight: 1.25,
@@ -74,6 +117,9 @@ export const rebirthTheme = createTheme({
     MuiCssBaseline: {
       styleOverrides: {
         ":root": {
+          "--rebirth-font-body": fonts.body,
+          "--rebirth-font-display": fonts.display,
+          "--rebirth-font-label": fonts.label,
           "--rebirth-cyan": colors.cyan,
           "--rebirth-cyan-bright": colors.cyanBright,
           "--rebirth-cyan-soft": colors.cyanSoft,
@@ -93,6 +139,13 @@ export const rebirthTheme = createTheme({
         },
         body: {
           background: "#040915",
+          fontFamily: fonts.body,
+        },
+        "button, input, textarea, select": {
+          font: "inherit",
+        },
+        "h1, h2, h3, h4, h5, h6": {
+          fontFamily: fonts.display,
         },
         "::selection": {
           color: "#001827",
