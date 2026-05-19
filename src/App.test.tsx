@@ -26,7 +26,8 @@ describe("App", () => {
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     await user.upload(input, file);
 
-    expect(await screen.findByRole("heading", { name: "General" })).toBeInTheDocument();
+    // After loading, the Completion Dashboard is now the default view
+    expect(await screen.findByText("World Intel")).toBeInTheDocument();
     expect(screen.getByText("Main Menu")).toBeInTheDocument();
     expect(screen.getAllByText("Cloud").length).toBeGreaterThan(0);
     expect(screen.queryByText("Experimental")).not.toBeInTheDocument();

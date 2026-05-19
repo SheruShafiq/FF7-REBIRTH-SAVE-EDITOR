@@ -487,6 +487,7 @@
   min-width: 0;
   max-height: 80%;
   overflow-y: auto;
+  padding-top: 25px;
 }
 
 .inventory-detail-panel {
@@ -872,6 +873,7 @@
     max-height: 260px;
     border-right: 0;
     border-bottom: 1px solid var(--rebirth-stroke);
+    width: 324px;
   }
 
   .hero-render-layer {

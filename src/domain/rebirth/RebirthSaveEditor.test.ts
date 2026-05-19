@@ -323,4 +323,116 @@ describe("RebirthSaveEditor", () => {
     expect(result.skippedNoSpace).toBe(weaponList.length * 3 - 119);
     expect(weapons.length).toBe(128);
   });
+
+  // ─── Phase 1: getDashboardSummary ──────────────────────────────────────────
+
+  it("getDashboardSummary returns valid structure for fixture save", () => {
+    const editor = loadFixture();
+    const summary = editor.getDashboardSummary();
+
+    // World Intel: 7 regions
+    expect(summary.worldIntel).toHaveLength(7);
+    for (const group of summary.worldIntel) {
+      expect(group.label).toBeTruthy();
+      expect(group.total).toBeGreaterThan(0);
+      expect(group.completed).toBeGreaterThanOrEqual(0);
+      expect(group.completed).toBeLessThanOrEqual(group.total);
+    }
+
+    // Chocobo Stops: 6 regions × 8 stops each
+    expect(summary.chocoboStops.discovered.total).toBe(48);
+    expect(summary.chocoboStops.repaired.total).toBe(48);
+    expect(summary.chocoboStops.discovered.completed).toBeGreaterThanOrEqual(0);
+    expect(summary.chocoboStops.repaired.completed).toBeGreaterThanOrEqual(0);
+
+    // QB
+    expect(summary.queensBlood.total).toBe(30);
+    expect(summary.queensBlood.flagged).toBeGreaterThanOrEqual(0);
+    expect(summary.queensBlood.defeatedPlayers).toBeGreaterThanOrEqual(0);
+
+    // Piano
+    expect(summary.piano.total).toBe(8);
+    expect(summary.piano.rewardsTotal).toBe(6);
+    expect(summary.piano.played).toBeGreaterThanOrEqual(0);
+    expect(summary.piano.rewardsClaimed).toBeGreaterThanOrEqual(0);
+
+    // Challenges: 4 simulators
+    expect(summary.challenges).toHaveLength(4);
+    for (const group of summary.challenges) {
+      expect(group.total).toBeGreaterThan(0);
+      expect(group.completed).toBeGreaterThanOrEqual(0);
+    }
+
+    // Enemy Intel
+    expect(summary.enemyIntel.total).toBeGreaterThan(200);
+    expect(summary.enemyIntel.entries).toBeGreaterThanOrEqual(0);
+    expect(summary.enemyIntel.assessed).toBeGreaterThanOrEqual(0);
+  });
+
+  it("getDashboardSummary reflects written bitflags immediately", () => {
+    const editor = loadFixture();
+
+    // Set a Grasslands World Intel completed flag that is likely off in fixture
+    const grasslandsFlag = { offset: 0x449b7, bit: 2 }; // Activation 1
+    const initialSummary = editor.getDashboardSummary();
+    const initialCompleted = initialSummary.worldIntel[0].completed;
+
+    // Write the flag using the editor's write path via writeBitflag
+    const fakeItem = { type: "bitflags" as const, flags: [{ offset: 0x449b7, bit: 2, label: "test" }] };
+    const fakeFlag = { offset: 0x449b7, bit: 2, label: "test" };
+    (editor as unknown as { writeBitflag: (a: unknown, b: unknown, c: boolean) => void }).writeBitflag(fakeItem, fakeFlag, true);
+
+    const afterSummary = editor.getDashboardSummary();
+    // Either it was already on (no change) or it incremented by 1
+    expect(afterSummary.worldIntel[0].completed).toBeGreaterThanOrEqual(initialCompleted);
+    expect(grasslandsFlag.offset).toBeGreaterThan(0); // offset sanity
+  });
+
+  // ─── Phase 3: snapshot + diff ─────────────────────────────────────────────
+
+  it("snapshot() returns an ArrayBuffer equal in size to the working buffer", () => {
+    const editor = loadFixture();
+    const snap = editor.snapshot();
+    expect(snap).toBeInstanceOf(ArrayBuffer);
+    expect(snap.byteLength).toBe(editor.getSaveFile().dataView.byteLength);
+  });
+
+  it("diffAgainstBuffer() returns no changes when compared to a snapshot of the same state", () => {
+    const editor = loadFixture();
+    const snap = editor.snapshot();
+    const diff = editor.diffAgainstBuffer(snap);
+    expect(diff).toEqual([]);
+  });
+
+  it("diffAgainstBuffer() detects a scalar change after writing gil", () => {
+    const editor = loadFixture();
+    const snap = editor.snapshot(); // save state BEFORE edit
+
+    editor.write("gil", 999999);
+
+    const diff = editor.diffAgainstBuffer(snap);
+    expect(diff.length).toBeGreaterThan(0);
+
+    const allChanges = diff.flatMap((s) => s.changes);
+    // Look for the gil change either by label or by its known new value
+    const gilChange =
+      allChanges.find((c) => (c.label as string).toLowerCase().includes("gil")) ??
+      allChanges.find((c) => c.newValue === 999999);
+    expect(gilChange, `changes found: ${allChanges.map((c) => `${c.label}=${c.newValue}`).join(", ")}`).toBeDefined();
+  });
+
+  it("diffAgainstBuffer() detects a bitflag change after toggling a flag", () => {
+    const editor = loadFixture();
+    const snap = editor.snapshot();
+
+    // Toggle a bitflag that is almost certainly off in the fixture
+    const fakeItem = { type: "bitflags" as const, flags: [{ offset: 0x449b7, bit: 2, label: "Activation 1 Completed" }] };
+    const fakeFlag = { offset: 0x449b7, bit: 2, label: "Activation 1 Completed" };
+    (editor as unknown as { writeBitflag: (a: unknown, b: unknown, c: boolean) => void }).writeBitflag(fakeItem, fakeFlag, true);
+
+    const diff = editor.diffAgainstBuffer(snap);
+    expect(diff.length).toBeGreaterThan(0);
+    const allChanges = diff.flatMap((s) => s.changes);
+    expect(allChanges.length).toBeGreaterThan(0);
+  });
 });

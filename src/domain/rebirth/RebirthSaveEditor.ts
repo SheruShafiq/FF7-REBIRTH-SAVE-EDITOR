@@ -1,6 +1,6 @@
 import "../../core/prototype";
 
-import { getBitflag, getInt, setBitflag, setInt } from "../../core/byteOps";
+import { getBitflag, getInt, setActiveDataView, setBitflag, setInt } from "../../core/byteOps";
 import {
   getCurrentGameJson,
   getItem,
@@ -15,14 +15,23 @@ import { clone } from "../../core/format";
 import type {
   BulkAddOptions,
   BulkAddResult,
+  DashboardSummary,
+  DiffResult,
   ExperimentalProgressReport,
   FeatureSection,
   SaveFile,
 } from "../../core/model";
 import type { GameJson, Item, ItemBitflag, ItemBitflagChecked, ItemBitflags, ItemInt } from "../../core/types";
 import { bulkAdd, bulkAddCategories, getInventorySnapshot } from "./bulkInventory";
+import {
+  QUEENS_BLOOD_DEFEATED_OFFSET,
+  chocoboStopRegions,
+  queensBloodPlayerFlags,
+  worldIntelRegions,
+} from "./dashboardDefinitions";
 import { scanExperimentalProgress, writeExperimentalCandidate } from "./experimentalProgress";
 import * as hooks from "./hooks";
+import { challenges, enemies, pianoPieces } from "./resource";
 import template from "./template";
 
 const VALID_FILE_NAME = /^ff7rebirth([0-9]+)\.sav$/i;
@@ -95,6 +104,14 @@ export class RebirthSaveEditor {
       label: tab.name || `Section ${index + 1}`,
       items: tab.items,
     }));
+
+    sections.unshift({
+      hidden: false,
+      id: "completion-dashboard",
+      kind: "dashboard",
+      label: "Completion Dashboard",
+      items: [],
+    });
 
     sections.push({
       hidden: true,
@@ -298,10 +315,168 @@ export class RebirthSaveEditor {
     return editor;
   }
 
+  // ─── Phase 4: Section Transfer ────────────────────────────────────────────
+
+  /**
+   * Copy byte ranges from `sourceBytes` into this editor's working buffer.
+   * Only the specific byte ranges described by the `TransferableSection` are
+   * written; the rest of the save is untouched.
+   */
+  importSection(sourceBytes: ArrayBuffer, byteRanges: { start: number; end: number }[]): void {
+    this.assertLoaded();
+
+    const srcView = new DataView(sourceBytes);
+    const destView = this.saveFile!.dataView;
+
+    for (const range of byteRanges) {
+      const end = Math.min(range.end, srcView.byteLength, destView.byteLength);
+      for (let offset = range.start; offset < end; offset++) {
+        destView.setUint8(offset, srcView.getUint8(offset));
+      }
+    }
+
+    this.saveFile!.dirty = true;
+  }
+
   private assertLoaded(): void {
     if (!this.saveFile || !this.saveFile.validation.isValid || !this.gameJson) {
       throw new Error("No valid FF7 Rebirth save is loaded.");
     }
+  }
+
+  // ─── Phase 1: Completion Dashboard ────────────────────────────────────────
+
+  getDashboardSummary(): DashboardSummary {
+    this.assertLoaded();
+
+    // World Intel completed flags per region
+    const worldIntel = worldIntelRegions.map((region) => ({
+      label: region.label,
+      sectionId: region.sectionId,
+      completed: region.completedFlags.filter((f) => getBitflag(f.offset, f.bit)).length,
+      total: region.completedFlags.length,
+    }));
+
+    // Chocobo Stops (aggregate all regions into a single group each)
+    let totalDiscovered = 0;
+    let totalDiscoveredCompleted = 0;
+    let totalRepaired = 0;
+    let totalRepairedCompleted = 0;
+
+    for (const region of chocoboStopRegions) {
+      totalDiscovered += region.discoveredFlags.length;
+      totalDiscoveredCompleted += region.discoveredFlags.filter((f) => getBitflag(f.offset, f.bit)).length;
+      totalRepaired += region.repairedFlags.length;
+      totalRepairedCompleted += region.repairedFlags.filter((f) => getBitflag(f.offset, f.bit)).length;
+    }
+
+    const chocoboStops = {
+      discovered: {
+        label: "Discovered",
+        sectionId: "world-explorer",
+        completed: totalDiscoveredCompleted,
+        total: totalDiscovered,
+      },
+      repaired: {
+        label: "Repaired",
+        sectionId: "world-explorer",
+        completed: totalRepairedCompleted,
+        total: totalRepaired,
+      },
+    };
+
+    // Queen's Blood
+    const defeatedPlayersCounter = getInt(QUEENS_BLOOD_DEFEATED_OFFSET, "uint32");
+    const qbFlaggedCount = queensBloodPlayerFlags.filter((f) => getBitflag(f.offset, f.bit)).length;
+    const queensBlood = {
+      defeatedPlayers: defeatedPlayersCounter,
+      flagged: qbFlaggedCount,
+      total: queensBloodPlayerFlags.length,
+    };
+
+    // Piano – 8 pieces: rank > 0 means played; rewards only exist for pieces 0-5
+    let pianoPlayed = 0;
+    let pianoRewardsClaimed = 0;
+    const pianoRewardsTotal = 6; // only pieces 0-5 have rewards
+
+    for (let i = 0; i < pianoPieces.length; i++) {
+      const rank = getInt(0xe12cc + i * 0x10, "uint32");
+      if (rank > 0) pianoPlayed++;
+      if (i < pianoRewardsTotal) {
+        const rewardBitIndex = 6 + i;
+        const rewardOffset = 0x45067 + Math.floor(rewardBitIndex / 8);
+        const rewardBit = rewardBitIndex % 8;
+        if (getBitflag(rewardOffset, rewardBit)) pianoRewardsClaimed++;
+      }
+    }
+
+    const piano = {
+      played: pianoPlayed,
+      total: pianoPieces.length,
+      rewardsClaimed: pianoRewardsClaimed,
+      rewardsTotal: pianoRewardsTotal,
+    };
+
+    // Challenges per simulator
+    const challengeGroups = challenges.map((simulator) => {
+      let total = 0;
+      let completed = 0;
+      for (const type of simulator.types) {
+        for (const c of type.challenges) {
+          total++;
+          if (getBitflag(0x44f79 + c.completionIndex, c.completionBit)) completed++;
+        }
+      }
+      return { label: simulator.name, sectionId: "challenges", completed, total };
+    });
+
+    // Enemy Intel – entry (bit 0) and assessed (bit 1) per enemy
+    let enemyEntries = 0;
+    let enemyAssessed = 0;
+    for (const enemy of enemies) {
+      const base = 0x450d0 + enemy.index * 0x10;
+      if (getBitflag(base, 0)) enemyEntries++;
+      if (getBitflag(base, 1)) enemyAssessed++;
+    }
+
+    return {
+      worldIntel,
+      chocoboStops,
+      queensBlood,
+      piano,
+      challenges: challengeGroups,
+      enemyIntel: { entries: enemyEntries, assessed: enemyAssessed, total: enemies.length },
+    };
+  }
+
+  // ─── Phase 3: Save Diff ────────────────────────────────────────────────────
+
+  snapshot(): ArrayBuffer {
+    this.assertLoaded();
+    return this.export({ markClean: false });
+  }
+
+  diffAgainstBuffer(other: ArrayBuffer): DiffResult {
+    this.assertLoaded();
+
+    const myView = this.saveFile!.dataView;
+    const otherView = new DataView(other.slice(0));
+
+    const result: DiffResult = [];
+    const sections = this.getFeatureSections();
+
+    for (const section of sections) {
+      if (section.kind !== "schema" || !section.items?.length) continue;
+      const changes = diffWalkItems(section.items, myView, otherView);
+      if (changes.length > 0) {
+        result.push({ sectionLabel: section.label, changes });
+      }
+    }
+
+    // Restore this editor's DataView as active after any reads
+    setActiveDataView(myView);
+
+    return result;
   }
 }
 
@@ -325,6 +500,85 @@ export function validateRebirthSave(filename: string, buffer: ArrayBuffer): Save
 
 function slugify(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+/** Read a raw integer from a DataView without going through the hook chain. */
+function readRawInt(view: DataView, item: ItemInt): number {
+  const { offset, dataType, bigEndian } = item;
+  const le = !bigEndian;
+  switch (dataType) {
+    case "boolean":
+    case "bit":
+    case "uint8":
+    case "lower4":
+    case "upper4":
+      return view.getUint8(offset);
+    case "int8":
+      return view.getInt8(offset);
+    case "uint16":
+      return view.getUint16(offset, le);
+    case "int16":
+      return view.getInt16(offset, le);
+    case "uint32":
+      return view.getUint32(offset, le);
+    case "int32":
+      return view.getInt32(offset, le);
+    case "float32":
+      return view.getFloat32(offset, le);
+    default:
+      return 0;
+  }
+}
+
+/** Recursively walk schema items and collect diffs between two DataViews. */
+function diffWalkItems(
+  items: Item[],
+  myView: DataView,
+  otherView: DataView,
+): import("../../core/model").FieldDiff[] {
+  const changes: import("../../core/model").FieldDiff[] = [];
+
+  for (const item of items) {
+    if (item.type === "bitflags") {
+      const bf = item as ItemBitflags;
+      for (const flag of bf.flags) {
+        if (flag.disabled || flag.hidden) continue;
+        const myBit = (myView.getUint8(flag.offset) >> flag.bit) & 1;
+        const otherBit = (otherView.getUint8(flag.offset) >> flag.bit) & 1;
+        if (myBit !== otherBit) {
+          changes.push({
+            label: flag.label ?? `bit@0x${flag.offset.toString(16)}:${flag.bit}`,
+            oldValue: otherBit === 1,
+            newValue: myBit === 1,
+          });
+        }
+      }
+    } else if (item.type === "variable") {
+      const vi = item as ItemInt;
+      if (!("offset" in vi) || vi.dataType === "string" || vi.dataType === "int64" || vi.dataType === "uint64") {
+        continue;
+      }
+      try {
+        const myVal = readRawInt(myView, vi);
+        const otherVal = readRawInt(otherView, vi);
+        if (myVal !== otherVal) {
+          changes.push({
+            label: (vi as unknown as { name?: string }).name ?? `int@0x${vi.offset.toString(16)}`,
+            itemId: (vi as unknown as { id?: string }).id,
+            oldValue: otherVal,
+            newValue: myVal,
+          });
+        }
+      } catch {
+        // skip items that throw (e.g. out-of-bounds)
+      }
+    } else if ("items" in item && Array.isArray((item as unknown as { items: Item[] }).items)) {
+      const nested = diffWalkItems((item as unknown as { items: Item[] }).items, myView, otherView);
+      changes.push(...nested);
+    }
+  }
+
+  return changes;
 }
 
 export const rebirthTemplate = template;

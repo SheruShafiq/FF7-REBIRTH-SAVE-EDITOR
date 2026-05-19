@@ -1,7 +1,11 @@
+import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
+import { Copyright } from "@mui/icons-material";
+import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import EjectIcon from "@mui/icons-material/Eject";
 import FolderOpenIcon from "@mui/icons-material/FolderOpen";
 import SaveAsIcon from "@mui/icons-material/SaveAs";
 import SaveIcon from "@mui/icons-material/Save";
+import SearchIcon from "@mui/icons-material/Search";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import {
@@ -26,16 +30,20 @@ import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react"
 
 import { hasDesktopBridge, openBrowserFile, openDesktopSaveFile, saveEditedFile } from "./adapters/fileAdapter";
 import { BulkInventoryPanel } from "./components/BulkInventoryPanel";
+import { CompletionDashboard } from "./components/CompletionDashboard";
 import { DesktopUpdatePrompt } from "./components/DesktopUpdatePrompt";
 import { EditorControls, EditorToolbar, SectionSummary } from "./components/EditorControls";
 import { ExperimentalProgressPanel } from "./components/ExperimentalProgressPanel";
+import { GlobalSearchPanel } from "./components/GlobalSearchPanel";
+import { PresetsPanel } from "./components/PresetsPanel";
+import { SaveDiffPanel } from "./components/SaveDiffPanel";
+import { SectionImportPanel } from "./components/SectionImportPanel";
 import { assetCssUrl, assetPath } from "./core/assets";
 import type { FeatureSection, SaveFile } from "./core/model";
 import { RebirthSaveEditor } from "./domain/rebirth/RebirthSaveEditor";
 import { partyMembers } from "./domain/rebirth/visualAssets";
 import { rebirthTheme } from "./theme/rebirthTheme";
 import "./App.css";
-import { Copyright } from "@mui/icons-material";
 
 function App() {
   const editor = useMemo(() => new RebirthSaveEditor(), []);
@@ -48,6 +56,15 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const desktopRuntime = hasDesktopBridge();
+
+  // Phase 2: global search
+  const [searchOpen, setSearchOpen] = useState(false);
+  // Phase 3: diff / snapshot
+  const [diffOpen, setDiffOpen] = useState(false);
+  const [snapshotBytes, setSnapshotBytes] = useState<ArrayBuffer | null>(null);
+  // Phase 4: presets + section import
+  const [presetsOpen, setPresetsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const visibleSections = sections.filter((section) => !section.hidden || showHidden);
   const activeSection = visibleSections.find((section) => section.id === activeSectionId) || visibleSections[0];
@@ -134,6 +151,12 @@ function App() {
     setActiveSectionId("");
     setQuery("");
     setError("");
+    setSnapshotBytes(null);
+  }
+
+  function handleNavigateToSection(sectionId: string): void {
+    setActiveSectionId(sectionId);
+    setSearchOpen(false);
   }
 
   function handleEditorChange(): void {
@@ -264,7 +287,7 @@ function App() {
                         <Typography color="error">{error}</Typography>
                       </Stack>
                     )}
-                    {activeSection.kind !== "experimental" && (
+                    {activeSection.kind !== "experimental" && activeSection.kind !== "dashboard" && (
                       <BulkInventoryPanel
                         key={activeSection.id}
                         editor={editor}
@@ -275,6 +298,8 @@ function App() {
                   </Stack>
                   {activeSection.kind === "experimental" ? (
                     <ExperimentalProgressPanel editor={editor} onChange={handleEditorChange} />
+                  ) : activeSection.kind === "dashboard" ? (
+                    <CompletionDashboard editor={editor} onNavigate={handleNavigateToSection} />
                   ) : (
                     <EditorControls
                       key={activeSection.id}
@@ -299,6 +324,26 @@ function App() {
             </Stack>
             <Stack direction={'row'}><Copyright fontSize="small" /> {"  "}Created and maintained by {"Sheru "}</Stack>
             <Stack direction="row" spacing={1} className="hud-actions">
+              <Tooltip title="Global Search">
+                <IconButton color="default" onClick={() => setSearchOpen(true)} aria-label="Global search">
+                  <SearchIcon />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Presets / Quick Apply">
+                <IconButton color="primary" onClick={() => setPresetsOpen(true)} aria-label="Presets">
+                  <AutoFixHighIcon />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Import from Another Save">
+                <IconButton color="primary" onClick={() => setImportOpen(true)} aria-label="Section import">
+                  <UploadFileIcon />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Save Diff / Snapshot">
+                <IconButton color="default" onClick={() => setDiffOpen(true)} aria-label="Save diff">
+                  <CompareArrowsIcon />
+                </IconButton>
+              </Tooltip>
               <Button startIcon={<FolderOpenIcon />} variant="outlined" onClick={() => void handleOpenRequest()}>
                 Open
               </Button>
@@ -321,6 +366,48 @@ function App() {
           </Box>
         )}
         <DesktopUpdatePrompt />
+
+        {/* Phase 2: Global Search */}
+        {saveFile?.validation.isValid && (
+          <GlobalSearchPanel
+            open={searchOpen}
+            editor={editor}
+            sections={sections}
+            onClose={() => setSearchOpen(false)}
+            onNavigate={handleNavigateToSection}
+          />
+        )}
+
+        {/* Phase 3: Save Diff */}
+        {saveFile?.validation.isValid && (
+          <SaveDiffPanel
+            open={diffOpen}
+            editor={editor}
+            snapshotBytes={snapshotBytes}
+            onClose={() => setDiffOpen(false)}
+            onSnapshotTaken={setSnapshotBytes}
+          />
+        )}
+
+        {/* Phase 4: Presets */}
+        {saveFile?.validation.isValid && (
+          <PresetsPanel
+            open={presetsOpen}
+            editor={editor}
+            onClose={() => setPresetsOpen(false)}
+            onChange={handleEditorChange}
+          />
+        )}
+
+        {/* Phase 4: Section Import */}
+        {saveFile?.validation.isValid && (
+          <SectionImportPanel
+            open={importOpen}
+            editor={editor}
+            onClose={() => setImportOpen(false)}
+            onChange={handleEditorChange}
+          />
+        )}
       </Box>
     </ThemeProvider>
   );
