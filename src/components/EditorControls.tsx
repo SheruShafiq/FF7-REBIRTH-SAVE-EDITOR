@@ -161,15 +161,21 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
         />
       ) : (
         <Tabs
+        scrollButtons={false}
           value={selected?.index ?? visibleTabs[0].index}
           onChange={(_event, value) => setSelectedIndex(value)}
           orientation={item.vertical ? "vertical" : "horizontal"}
           variant="scrollable"
           allowScrollButtonsMobile
           className={item.vertical ? "vertical-tabs" : ""}
+          // sx={{
+          //   pt: '6px'
+          // }}
         >
           {visibleTabs.map(({ index, label, tab, visual }) => (
-            <Tab
+            <Tab sx={{
+              maxWidth: '100%'
+            }}
               key={index}
               value={index}
               label={<ResourceLabel label={label} visual={visual} />}

@@ -42,7 +42,7 @@ export default defineConfig({
               },
               expiration: {
                 maxAgeSeconds: 60 * 60 * 24 * 365,
-                maxEntries: 500,
+                maxEntries: 5000,
               },
             },
             urlPattern: ({ url }) => url.pathname.includes('/game-assets/'),

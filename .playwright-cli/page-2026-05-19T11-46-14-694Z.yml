@@ -1,0 +1,11 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - generic:
+        - separator
+  - generic [ref=e7]:
+    - img "Final Fantasy VII Rebirth" [ref=e8]
+    - button "Select Save File" [ref=e9] [cursor=pointer]:
+      - img [ref=e11]
+      - text: Select Save File
+    - paragraph [ref=e13]: Steam saves named ff7rebirth001.sav, ff7rebirth002.sav, and so on

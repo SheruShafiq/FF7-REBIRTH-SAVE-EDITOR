@@ -15,7 +15,6 @@ import {
   LinearProgress,
   List,
   ListItemButton,
-  ListItemIcon,
   ListItemText,
   Stack,
   ThemeProvider,
@@ -33,7 +32,7 @@ import { ExperimentalProgressPanel } from "./components/ExperimentalProgressPane
 import { assetCssUrl, assetPath } from "./core/assets";
 import type { FeatureSection, SaveFile } from "./core/model";
 import { RebirthSaveEditor } from "./domain/rebirth/RebirthSaveEditor";
-import { getSectionVisual, partyMembers } from "./domain/rebirth/visualAssets";
+import { partyMembers } from "./domain/rebirth/visualAssets";
 import { rebirthTheme } from "./theme/rebirthTheme";
 import "./App.css";
 import { Copyright } from "@mui/icons-material";
@@ -229,11 +228,7 @@ function App() {
                     selected={section.id === activeSection?.id}
                     onClick={() => setActiveSectionId(section.id)}
                   >
-                    <ListItemIcon className="menu-section-icon">
-                      {getSectionVisual(section.id) && (
-                        <Box component="img" src={getSectionVisual(section.id)!.icon} alt="" />
-                      )}
-                    </ListItemIcon>
+                    
                     <ListItemText primary={section.label} />
                   </ListItemButton>
                 ))}

@@ -145,7 +145,7 @@
   display: grid;
   grid-template-columns: clamp(320px, 24vw, 420px) minmax(0, 1fr);
   height: calc(100svh - 56px);
-  padding-bottom: 56px;
+  /* padding-bottom: 56px; */
 }
 
 .sidebar {
@@ -157,7 +157,7 @@
   grid-template-rows: auto 1fr auto;
   column-gap: var(--space-4);
   overflow: hidden auto;
-  padding: 38px var(--space-4) var(--space-4) var(--space-5);
+  padding: 14px var(--space-4) var(--space-4) var(--space-5);
   border-right: 1px solid var(--rebirth-stroke);
   background:
     linear-gradient(102deg, rgba(0, 76, 163, 0.78), rgba(0, 25, 72, 0.5) 56%, rgba(0, 0, 0, 0.28)),
@@ -193,7 +193,6 @@
   justify-self: center;
   align-self: stretch;
   padding-block: var(--space-4);
-  border-inline: 1px solid rgba(117, 220, 255, 0.44);
   font-size: 40px !important;
   font-weight: 100 !important;
   padding-top: 10px;
@@ -207,6 +206,8 @@
   align-content: start;
   margin-top: var(--space-2);
   padding: 0;
+  margin-left: -16px;
+  width: 111%;
 }
 
 .main-menu-list .MuiListItemButton-root {
@@ -238,9 +239,8 @@
 .party-rail {
   display: grid;
   gap: var(--space-2);
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--rebirth-stroke);
+  /* margin-top: var(--space-4); */
+  /* padding-top: var(--space-4); */
 }
 
 .party-rail-row {
@@ -315,7 +315,7 @@
   min-width: 0;
   overflow: auto;
   padding: 34px clamp(24px, 3vw, 44px) 92px;
-  overflow-y: scroll;
+  overflow-y: hidden;
 }
 
 .section-header,
@@ -485,6 +485,8 @@
 .tab-panel,
 .vertical-panel {
   min-width: 0;
+  max-height: 80%;
+  overflow-y: auto;
 }
 
 .inventory-detail-panel {
@@ -565,9 +567,25 @@
   border-radius: 999px;
 }
 
-.resource-icon-item {
+.resource-icon-accessory,
+.resource-icon-armor,
+.resource-icon-chip,
+.resource-icon-chocobo,
+.resource-icon-folio,
+.resource-icon-item,
+.resource-icon-key-item,
+.resource-icon-material,
+.resource-icon-token,
+.resource-icon-treasure,
+.resource-icon-weapon {
   border-radius: 4px;
   clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+
+.resource-icon-card,
+.resource-icon-character,
+.resource-icon-outfit {
+  border-radius: 6px;
 }
 
 .resource-icon-compact {
@@ -580,6 +598,24 @@
     height: 158%;
     object-fit: cover;
     object-position: center;
+}
+
+.resource-icon-accessory img,
+.resource-icon-armor img,
+.resource-icon-card img,
+.resource-icon-character img,
+.resource-icon-chip img,
+.resource-icon-chocobo img,
+.resource-icon-folio img,
+.resource-icon-key-item img,
+.resource-icon-material img,
+.resource-icon-outfit img,
+.resource-icon-token img,
+.resource-icon-treasure img,
+.resource-icon-weapon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .editor-section,
@@ -695,6 +731,12 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: var(--space-2) var(--space-3);
+}
+.field-grid{
+  height: 500px;
+  display: flex;
+  flex-direction: column;
+  grid-template-columns: none;
 }
 
 .field-stack {

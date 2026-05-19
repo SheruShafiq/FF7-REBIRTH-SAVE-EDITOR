@@ -1,4 +1,5 @@
 import { assetPath } from "../../core/assets";
+import { importedVisualAssetManifest } from "./importedVisualAssetManifest";
 
 export interface CharacterVisual {
   id: string;
@@ -47,19 +48,26 @@ export function getSectionVisual(sectionId: string): SectionVisual | undefined {
 }
 
 function character(id: string, label: string): CharacterVisual {
+  const imported = importedVisualAssetManifest.characters[id];
+
   return {
     id,
     label,
-    portrait: assetPath(`game-assets/characters/portraits/${id}.png`),
-    render: assetPath(`game-assets/characters/renders/${id}.png`),
+    portrait: visualAssetPath(imported?.portrait || `characters/portraits/${id}.png`),
+    render: visualAssetPath(imported?.render || `characters/renders/${id}.png`),
   };
 }
 
 function section(id: string): SectionVisual {
-  const art = assetPath(`game-assets/sections/${id}.png`);
+  const imported = importedVisualAssetManifest.sections[id];
+  const art = visualAssetPath(imported?.art || `sections/${id}.png`);
 
   return {
     art,
-    icon: assetPath(`game-assets/section-icons/${id}.png`),
+    icon: visualAssetPath(imported?.icon || `section-icons/${id}.png`),
   };
+}
+
+function visualAssetPath(path: string): string {
+  return assetPath(`game-assets/${path}`);
 }

@@ -11,7 +11,7 @@ describe("App", () => {
     render(<App />);
 
     expect(screen.getByRole("button", { name: /select save file/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /save editor/i })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /final fantasy vii rebirth/i })).toBeInTheDocument();
   });
 
   it("loads the Rebirth menu shell and reveals Experimental only in all-fields mode", async () => {
