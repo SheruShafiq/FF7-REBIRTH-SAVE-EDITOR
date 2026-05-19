@@ -206,7 +206,7 @@
   align-content: start;
   margin-top: var(--space-2);
   padding: 0;
-  margin-left: -16px;
+  margin-left: -16px !important;
   width: 111%;
 }
 
@@ -479,7 +479,7 @@
   max-height: calc(100svh - 160px);
   overflow: auto;
   padding-right: var(--space-2);
-  border-right: 1px solid var(--rebirth-stroke);
+  /* border-right: 1px solid var(--rebirth-stroke); */
 }
 
 .tab-panel,
@@ -502,7 +502,7 @@
 .inventory-editor-tabs > .vertical-tabs {
   max-height: calc(100svh - 312px);
   padding-right: 0;
-  border-right: 1px solid rgba(130, 244, 255, 0.42);
+  border-left: 1px solid rgba(130, 244, 255, 0.42);
   background: linear-gradient(90deg, rgba(0, 11, 35, 0.54), rgba(0, 27, 73, 0.18));
 }
 
@@ -515,6 +515,34 @@
 
 .inventory-editor-tabs > .vertical-tabs .MuiTab-root.Mui-selected {
   box-shadow: inset 3px 0 0 var(--rebirth-cyan), 0 0 18px rgba(30, 176, 255, 0.26);
+}
+
+.resource-preview {
+  --resource-preview-size: 112px;
+  width: fit-content;
+  max-width: 100%;
+  display: grid;
+  place-items: center;
+  padding: 2px 0 var(--space-2);
+}
+
+.resource-preview img {
+  width: var(--resource-preview-size);
+  height: var(--resource-preview-size);
+  max-width: min(var(--resource-preview-size), 38vw);
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.36));
+}
+
+.resource-preview-materia img {
+  --resource-preview-size: 96px;
+}
+
+.resource-preview-card img,
+.resource-preview-character img,
+.resource-preview-outfit img {
+  --resource-preview-size: 124px;
 }
 
 .resource-label {
@@ -826,6 +854,17 @@
 
   .editor-tabs:has(> .vertical-tabs) {
     grid-template-columns: 1fr;
+  }
+
+  .resource-preview {
+    justify-self: center;
+  }
+
+  .resource-preview img,
+  .resource-preview-card img,
+  .resource-preview-character img,
+  .resource-preview-outfit img {
+    --resource-preview-size: 96px;
   }
 
   .vertical-tabs {

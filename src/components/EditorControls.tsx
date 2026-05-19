@@ -188,6 +188,7 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
       <Box className={`${item.vertical || largeSelector ? "tab-panel vertical-panel" : "tab-panel"}${inventoryPicker ? " inventory-detail-panel" : ""}`}>
         {selected && (
           <Stack spacing={1.25}>
+            {selected.visual && <ResourcePreview label={selected.label} visual={selected.visual} />}
             {selected.tab.items.map((child, index) => (
               <ItemRenderer
                 key={`${selected.index}-${child.type}-${"id" in child ? child.id : ""}-${index}`}
@@ -492,6 +493,17 @@ function getTabLabel(parent: ItemTabs, name: string | undefined, index: number):
   }
 
   return parent.indexes ? `Slot ${index + 1}` : `Section ${index + 1}`;
+}
+
+function ResourcePreview({ label, visual }: { label: string; visual: ResourceVisual }) {
+  return (
+    <Box
+      className={`resource-preview resource-preview-${visual.kind} resource-tone-${visual.tone}`}
+      sx={{ "--resource-accent": visual.accent }}
+    >
+      <Box component="img" src={visual.src} alt={label} />
+    </Box>
+  );
 }
 
 function ResourceLabel({ label, visual }: { label: string; visual?: ResourceVisual }) {
