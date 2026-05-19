@@ -38,6 +38,7 @@ import { GlobalSearchPanel } from "./components/GlobalSearchPanel";
 import { PresetsPanel } from "./components/PresetsPanel";
 import { SaveDiffPanel } from "./components/SaveDiffPanel";
 import { SectionImportPanel } from "./components/SectionImportPanel";
+import { WeaponsPanel } from "./components/WeaponsPanel";
 import { assetCssUrl, assetPath } from "./core/assets";
 import type { FeatureSection, SaveFile } from "./core/model";
 import { RebirthSaveEditor } from "./domain/rebirth/RebirthSaveEditor";
@@ -300,6 +301,8 @@ function App() {
                     <ExperimentalProgressPanel editor={editor} onChange={handleEditorChange} />
                   ) : activeSection.kind === "dashboard" ? (
                     <CompletionDashboard editor={editor} onNavigate={handleNavigateToSection} />
+                  ) : activeSection.id === "weapons" ? (
+                    <WeaponsPanel editor={editor} onChange={handleEditorChange} />
                   ) : (
                     <EditorControls
                       key={activeSection.id}

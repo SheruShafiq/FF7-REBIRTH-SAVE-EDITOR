@@ -190,6 +190,34 @@ export class RebirthSaveEditor {
     }
   }
 
+  /** Returns the weapon game-index stored in inventory slot `slotIndex` (0–127).
+   *  Returns 0xffffffff when the slot is empty. */
+  getWeaponSlotIndex(slotIndex: number): number {
+    this.assertLoaded();
+    return Number(this.read(`weapon-${slotIndex}`) ?? 0xffffffff);
+  }
+
+  /** Returns the full weapons lookup: game-index → weapon name. */
+  getWeaponsResourceMap(): Record<number, string> {
+    const gameJson = this.getGameJson();
+    return (gameJson.resources?.["weapons"] ?? {}) as Record<number, string>;
+  }
+
+  /** Returns per-character weapon groupings from the schema. */
+  getWeaponsGroups(): Array<{ name: string; options: number[] }> {
+    const gameJson = this.getGameJson();
+    const groups = gameJson.resourcesGroups?.["weapons"];
+    if (!Array.isArray(groups)) return [];
+    return groups as Array<{ name: string; options: number[] }>;
+  }
+
+  /** Sets the weapon in inventory slot `slotIndex` to the given `weaponIndex`.
+   *  Pass 0xffffffff to clear the slot. */
+  setWeaponSlot(slotIndex: number, weaponIndex: number): void {
+    this.assertLoaded();
+    this.write(`weapon-${slotIndex}`, weaponIndex);
+  }
+
   readInt(item: ItemInt): number {
     const prepared = this.prepareItem(item);
     const overridden = runHook<[boolean, number | undefined]>("overrideGetInt", prepared);

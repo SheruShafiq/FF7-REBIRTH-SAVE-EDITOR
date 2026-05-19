@@ -22,7 +22,7 @@ export interface FieldDescriptor {
 export interface FeatureSection {
   hidden?: boolean;
   id: string;
-  kind?: "experimental" | "schema";
+  kind?: "dashboard" | "experimental" | "schema";
   label: string;
   items: Item[];
 }

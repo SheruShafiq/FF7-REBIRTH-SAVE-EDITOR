@@ -432,8 +432,8 @@ export function EditorToolbar({
         value={showHidden ? "all" : "standard"}
         onChange={(_event, value) => value && onShowHiddenChange(value === "all")}
       >
-        <ToggleButton value="standard">Standard</ToggleButton>
-        <ToggleButton value="all">All Fields</ToggleButton>
+        <ToggleButton value="standard">Parsed</ToggleButton>
+        <ToggleButton value="all">Experimental (MEMORY VIEW)</ToggleButton>
       </ToggleButtonGroup>
     </Stack>
   );

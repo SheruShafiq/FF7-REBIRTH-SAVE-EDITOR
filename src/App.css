@@ -323,6 +323,9 @@
 .experimental-panel {
   max-width: min(1100px, 100%);
 }
+.editor-control-stack{
+  height: 100%;
+}
 
 .hero-render-layer {
   pointer-events: none;
@@ -380,6 +383,11 @@
   position: relative;
   z-index: 1;
   padding: var(--space-4);
+}
+
+.experimental-panel{
+  overflow-y: auto;
+    max-height: 766px;
 }
 
 .section-header {
@@ -453,6 +461,8 @@
 .editor-tabs {
   position: relative;
   z-index: 1;
+  height: 100%;
+  gap: 0px !important
 }
 
 .editor-tabs > .MuiAutocomplete-root {
@@ -479,7 +489,8 @@
   max-height: calc(100svh - 160px);
   overflow: auto;
   padding-right: var(--space-2);
-  width: 326px;
+  min-width: 326px;
+  width: 100%;
   /* border-right: 1px solid var(--rebirth-stroke); */
 }
 
@@ -488,16 +499,18 @@
   min-width: 0;
   max-height: 80%;
   overflow-y: auto;
+  padding-top: 1rem;
 }
 
 .inventory-detail-panel {
   align-self: stretch;
   padding: var(--space-3);
   border: 1px solid var(--rebirth-stroke);
-  background:
+  border-bottom: none;
+  /* background:
     linear-gradient(110deg, rgba(0, 10, 30, 0.76), rgba(7, 35, 78, 0.48)),
     linear-gradient(180deg, rgba(130, 244, 255, 0.06), transparent 42%);
-  box-shadow: inset 0 0 24px rgba(80, 204, 255, 0.09);
+  box-shadow: inset 0 0 24px rgba(80, 204, 255, 0.09); */
 }
 
 .inventory-editor-tabs > .vertical-tabs {
@@ -763,10 +776,10 @@
   gap: var(--space-2) var(--space-3);
 }
 .field-grid{
-  height: 500px;
   display: flex;
   flex-direction: column;
   grid-template-columns: none;
+  padding-top: 1rem;
 }
 
 .field-stack {
@@ -916,4 +929,49 @@
     align-items: stretch;
     flex-direction: column;
   }
+}
+
+.tab-panel, .vertical-panel {
+  margin-left: 28px;
+}
+
+/* ── Weapons Panel ───────────────────────────────────────────── */
+
+.weapons-panel {
+  position: relative;
+  z-index: 1;
+  padding: var(--space-3);
+  padding-top: 0;
+}
+
+.weapons-panel-hint {
+  opacity: 0.72;
+}
+
+.weapon-slot-list {
+  max-width: 680px;
+  max-height: 650px;
+    overflow-y: auto;
+}
+
+.weapon-slot-row {
+  border-radius: 4px;
+  padding: 4px 6px;
+  transition: background 0.12s;
+}
+
+.weapon-slot-row:hover {
+  background: rgba(130, 220, 255, 0.05);
+}
+
+.weapon-slot-empty .MuiOutlinedInput-root {
+  opacity: 0.54;
+}
+
+.weapon-slot-number {
+  flex: 0 0 28px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.7rem;
+  user-select: none;
 }
