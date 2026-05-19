@@ -17,6 +17,7 @@ import {
   Divider,
   IconButton,
   LinearProgress,
+  Link,
   List,
   ListItemButton,
   ListItemText,
@@ -30,6 +31,7 @@ import { lazy, Suspense, type CSSProperties, useEffect, useMemo, useRef, useStat
 
 import { hasDesktopBridge, openBrowserFile, openDesktopSaveFile, saveEditedFile } from "./adapters/fileAdapter";
 import { BulkInventoryPanel } from "./components/BulkInventoryPanel";
+import { DeveloperPromoCard } from "./components/DeveloperPromoCard";
 import { EditorControls, EditorToolbar, SectionSummary } from "./components/EditorControls";
 import { assetCssUrl, assetPath } from "./core/assets";
 import type { FeatureSection, SaveFile } from "./core/model";
@@ -194,6 +196,7 @@ function App() {
           "--rebirth-menu-bg": assetCssUrl("game-assets/backgrounds/menu-bg.png"),
         } as CSSProperties}
       >
+
         <Box className="menu-vignette" />
         <input
           ref={fileInputRef}
@@ -211,7 +214,6 @@ function App() {
             </Toolbar>
           </AppBar>
         )}
-
         {isLoading && <LinearProgress />}
 
         {!saveFile?.validation.isValid ? (
@@ -223,8 +225,11 @@ function App() {
               void handleFile(event.dataTransfer.files[0]);
             }}
           >
+
+
             <Box className="load-panel">
               <Box component="img" src={assetPath("game-assets/rebirth-logo.png")} alt="Final Fantasy VII Rebirth" className="load-logo" />
+              <DeveloperPromoCard />
               <Button size="large" variant="contained" startIcon={<UploadFileIcon />} onClick={() => void handleOpenRequest()}>
                 Select Save File
               </Button>
@@ -240,90 +245,93 @@ function App() {
             </Box>
           </Box>
         ) : (
-          <Box className="editor-layout">
-            <Box component="aside" className="sidebar">
-              <Typography className="  menu-spine">Main Menu</Typography>
-              <Typography variant="overline" color="text.secondary">
-                {saveFile.filename}
-              </Typography>
-              <List dense className="main-menu-list">
-                {visibleSections.map((section) => (
-                  <ListItemButton
-                    key={section.id}
-                    selected={section.id === activeSection?.id}
-                    onClick={() => setActiveSectionId(section.id)}
-                  >
-                    
-                    <ListItemText primary={section.label} />
-                  </ListItemButton>
-                ))}
-              </List>
-              <PartyPortraitRail />
-            </Box>
+          <>
+            <Box className="editor-layout">
+              <Box component="aside" className="sidebar">
+                <Typography className="  menu-spine">Main Menu</Typography>
+                <Typography variant="overline" color="text.secondary">
+                  {saveFile.filename}
+                </Typography>
+                <List dense className="main-menu-list">
+                  {visibleSections.map((section) => (
+                    <ListItemButton
+                      key={section.id}
+                      selected={section.id === activeSection?.id}
+                      onClick={() => setActiveSectionId(section.id)}
+                    >
+                      
+                      <ListItemText primary={section.label} />
+                    </ListItemButton>
+                  ))}
+                </List>
+                <PartyPortraitRail />
+              </Box>
 
-            <Box component="main" className="editor-main">
-              {activeSection && (
-                <>
-                  <Stack className="section-header" spacing={1.5}>
-                    <Stack className="section-title-row" direction={{ xs: "column", md: "row" }} spacing={2}>
-                      <Box className="section-title-copy">
-                        <Typography variant="overline" className="section-kicker">
-                          Save Data
-                        </Typography>
-                        <Typography variant="h3" className="active-section-title">
-                          {activeSection.label}
-                        </Typography>
-                        {activeSection.kind !== "experimental" && <SectionSummary editor={editor} items={activeSection.items} />}
-                      </Box>
-                     
-                    <EditorToolbar
-                      query={query}
-                      showHidden={showHidden}
-                      onQueryChange={setQuery}
-                      onShowHiddenChange={setShowHidden}
-                    />
-                  </Stack>
-                    {error && (
-                      <Stack direction="row" spacing={1} className="error-strip" sx={{ alignItems: "center" }}>
-                        <WarningAmberIcon color="error" />
-                        <Typography color="error">{error}</Typography>
-                      </Stack>
-                    )}
-                    {activeSection.kind !== "experimental" && activeSection.kind !== "dashboard" && (
-                      <BulkInventoryPanel
+              <Box component="main" className="editor-main">
+                {activeSection && (
+                  <>
+                    <Stack className="section-header" spacing={1.5}>
+                      <Stack className="section-title-row" direction={{ xs: "column", md: "row" }} spacing={2}>
+                        <Box className="section-title-copy">
+                          <Typography variant="overline" className="section-kicker">
+                            Save Data
+                          </Typography>
+                          <Typography variant="h3" className="active-section-title">
+                            {activeSection.label}
+                          </Typography>
+                          {activeSection.kind !== "experimental" && <SectionSummary editor={editor} items={activeSection.items} />}
+                        </Box>
+                       
+                      <EditorToolbar
+                        query={query}
+                        showHidden={showHidden}
+                        onQueryChange={setQuery}
+                        onShowHiddenChange={setShowHidden}
+                      />
+                    </Stack>
+                      {error && (
+                        <Stack direction="row" spacing={1} className="error-strip" sx={{ alignItems: "center" }}>
+                          <WarningAmberIcon color="error" />
+                          <Typography color="error">{error}</Typography>
+                        </Stack>
+                      )}
+                      {activeSection.kind !== "experimental" && activeSection.kind !== "dashboard" && (
+                        <BulkInventoryPanel
+                          key={activeSection.id}
+                          editor={editor}
+                          preferredCategory={bulkCategoryForSection(activeSection.id)}
+                          onBulkAdd={handleEditorChange}
+                        />
+                      )}
+                    </Stack>
+                    {activeSection.kind === "experimental" ? (
+                      <DeferredPanel>
+                        <ExperimentalProgressPanel editor={editor} onChange={handleEditorChange} />
+                      </DeferredPanel>
+                    ) : activeSection.kind === "dashboard" ? (
+                      <DeferredPanel>
+                        <CompletionDashboard editor={editor} onNavigate={handleNavigateToSection} />
+                      </DeferredPanel>
+                    ) : activeSection.id === "weapons" ? (
+                      <DeferredPanel>
+                        <WeaponsPanel editor={editor} onChange={handleEditorChange} />
+                      </DeferredPanel>
+                    ) : (
+                      <EditorControls
                         key={activeSection.id}
                         editor={editor}
-                        preferredCategory={bulkCategoryForSection(activeSection.id)}
-                        onBulkAdd={handleEditorChange}
+                        items={activeSection.items}
+                        query={query}
+                        showHidden={showHidden}
+                        onChange={handleEditorChange}
                       />
                     )}
-                  </Stack>
-                  {activeSection.kind === "experimental" ? (
-                    <DeferredPanel>
-                      <ExperimentalProgressPanel editor={editor} onChange={handleEditorChange} />
-                    </DeferredPanel>
-                  ) : activeSection.kind === "dashboard" ? (
-                    <DeferredPanel>
-                      <CompletionDashboard editor={editor} onNavigate={handleNavigateToSection} />
-                    </DeferredPanel>
-                  ) : activeSection.id === "weapons" ? (
-                    <DeferredPanel>
-                      <WeaponsPanel editor={editor} onChange={handleEditorChange} />
-                    </DeferredPanel>
-                  ) : (
-                    <EditorControls
-                      key={activeSection.id}
-                      editor={editor}
-                      items={activeSection.items}
-                      query={query}
-                      showHidden={showHidden}
-                      onChange={handleEditorChange}
-                    />
-                  )}
-                </>
-              )}
+                  </>
+                )}
+              </Box>
             </Box>
-          </Box>
+            <DeveloperPromoCard compact />
+          </>
         )}
         {saveFile?.validation.isValid && (
           <Box className="hud-bar">
@@ -332,7 +340,11 @@ function App() {
               <Typography variant="body2">{gil.toLocaleString()} gil</Typography>
               <Chip size="small" color={saveFile.dirty ? "secondary" : "success"} label={saveFile.dirty ? "Unsaved" : "Saved"} />
             </Stack>
-            <Stack direction={'row'}><Copyright fontSize="small" /> {"  "}Created and maintained by {"Sheru "}</Stack>
+            <Link href="https://github.com/SheruShafiq" target="_blank" rel="noopener noreferrer">
+              <Stack direction={'row'} sx={{
+                gap: '5px'
+              }}><Copyright fontSize="small" /> {"  "}Created and maintained by {"Sheru "}</Stack>
+            </Link>
             <Stack direction="row" spacing={1} className="hud-actions">
               <Tooltip title="Global Search">
                 <IconButton color="default" onClick={() => setSearchOpen(true)} aria-label="Global search">
