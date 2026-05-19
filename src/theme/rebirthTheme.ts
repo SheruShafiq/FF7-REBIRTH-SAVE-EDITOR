@@ -280,6 +280,7 @@ export const rebirthTheme = createTheme({
         indicator: {
           backgroundColor: colors.cyan,
           boxShadow: `0 0 14px ${colors.cyanSoft}`,
+          bottom: '8px'
         },
       },
     },

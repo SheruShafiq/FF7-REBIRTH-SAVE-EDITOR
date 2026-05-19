@@ -479,6 +479,7 @@
   max-height: calc(100svh - 160px);
   overflow: auto;
   padding-right: var(--space-2);
+  width: 326px;
   /* border-right: 1px solid var(--rebirth-stroke); */
 }
 
@@ -487,7 +488,6 @@
   min-width: 0;
   max-height: 80%;
   overflow-y: auto;
-  padding-top: 25px;
 }
 
 .inventory-detail-panel {
@@ -654,6 +654,7 @@
   position: relative;
   z-index: 1;
   padding: var(--space-3);
+  padding-top: 0px;
 }
 
 .editor-section + .editor-section,
