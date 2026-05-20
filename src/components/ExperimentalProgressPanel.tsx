@@ -2,6 +2,7 @@ import ScienceIcon from "@mui/icons-material/Science";
 import {
   Alert,
   Box,
+  Button,
   Chip,
   Divider,
   MenuItem,
@@ -38,6 +39,7 @@ const categoryOrder = Object.keys(categoryLabels) as ExperimentalProgressCategor
 
 export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProgressPanelProps) {
   const [activeCategory, setActiveCategory] = useState<ExperimentalProgressCategory>("questStory");
+  const [gilgameshResult, setGilgameshResult] = useState<ReturnType<RebirthSaveEditor["applyGilgameshResetCandidate"]> | null>(null);
   const report = editor.getExperimentalProgressReport();
   const candidates = useMemo(
     () => report.candidates.filter((candidate) => candidate.category === activeCategory),
@@ -46,6 +48,11 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
 
   function handleCandidateChange(candidate: ExperimentalProgressCandidate, value: boolean | number): void {
     editor.writeExperimentalCandidate(candidate.id, value);
+    onChange();
+  }
+
+  function handleGilgameshReset(): void {
+    setGilgameshResult(editor.applyGilgameshResetCandidate());
     onChange();
   }
 
@@ -63,6 +70,24 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
 
       <Alert severity="warning" className="experimental-warning">
         Unknown quest/story meanings are not asserted unless the surrounding save map is strong enough.
+      </Alert>
+
+      <Alert
+        severity="warning"
+        className="experimental-warning"
+        action={(
+          <Button color="warning" size="small" variant="outlined" onClick={handleGilgameshReset}>
+            Apply
+          </Button>
+        )}
+      >
+        Gilgamesh rebattle candidate: clears known Meridian Ocean Gilgamesh intel, discovery, completion flags, and adjacent
+        unlabelled bytes seen in the supplied save diff. It does not remove rewards, items, materia, or port/place discoveries.
+        {gilgameshResult && (
+          <Typography component="span" variant="caption" sx={{ display: "block", mt: 0.75 }}>
+            Last applied: cleared {gilgameshResult.cleared}/{gilgameshResult.total} known flags and {gilgameshResult.rawCleared} raw bytes.
+          </Typography>
+        )}
       </Alert>
 
       <Tabs

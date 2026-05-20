@@ -29,7 +29,12 @@ import {
   queensBloodPlayerFlags,
   worldIntelRegions,
 } from "./dashboardDefinitions";
-import { scanExperimentalProgress, writeExperimentalCandidate } from "./experimentalProgress";
+import {
+  applyGilgameshResetCandidate,
+  scanExperimentalProgress,
+  type GilgameshResetCandidateResult,
+  writeExperimentalCandidate,
+} from "./experimentalProgress";
 import * as hooks from "./hooks";
 import { challenges, enemies, pianoPieces } from "./resource";
 import template from "./template";
@@ -158,6 +163,18 @@ export class RebirthSaveEditor {
 
     writeExperimentalCandidate(candidate, value, this.saveFile!.dataView);
     this.saveFile!.dirty = true;
+  }
+
+  applyGilgameshResetCandidate(): GilgameshResetCandidateResult {
+    this.assertLoaded();
+
+    const result = applyGilgameshResetCandidate(this.saveFile!.dataView);
+
+    if (result.cleared > 0 || result.rawCleared > 0) {
+      this.saveFile!.dirty = true;
+    }
+
+    return result;
   }
 
   read(path: string): unknown {

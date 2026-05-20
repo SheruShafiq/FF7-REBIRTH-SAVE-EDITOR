@@ -3,10 +3,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { getItem } from "../../core/editorContext";
-import { getInt } from "../../core/byteOps";
+import { getInt, setBitflag, setInt } from "../../core/byteOps";
 import { RebirthSaveEditor, validateRebirthSave } from "./RebirthSaveEditor";
 import type { BulkAddOptions } from "../../core/model";
 import type { Item, ItemBitflags, ItemInt } from "../../core/types";
+import { gilgameshResetCandidateFlags } from "./experimentalProgress";
 import { itemList, materiaList, weaponList } from "./resource";
 
 const fixturePath = path.resolve(process.cwd(), "src/test/fixtures/ff7rebirth001.sav");
@@ -221,6 +222,29 @@ describe("RebirthSaveEditor", () => {
 
     expect(getInt(bitCandidate.offset, "bit", { bit: bitCandidate.bit })).toBe(0);
     expect(getInt(rawCandidate.offset, "uint8")).toBe(Number(rawCandidate.currentValue) + 1);
+  });
+
+  it("applies the guarded Gilgamesh reset candidate flags", () => {
+    const editor = loadFixture();
+
+    gilgameshResetCandidateFlags.forEach((flag) => setBitflag(flag.offset, flag.bit, true));
+    [0x449e5, 0x449e6, 0x449e7].forEach((offset) => setInt(offset, "uint8", 0xff));
+
+    const result = editor.applyGilgameshResetCandidate();
+
+    expect(result).toEqual({
+      alreadyClear: 0,
+      cleared: gilgameshResetCandidateFlags.length,
+      rawCleared: 3,
+      total: gilgameshResetCandidateFlags.length,
+    });
+    gilgameshResetCandidateFlags.forEach((flag) => {
+      expect(getInt(flag.offset, "bit", { bit: flag.bit })).toBe(0);
+    });
+    [0x449e5, 0x449e6, 0x449e7].forEach((offset) => {
+      expect(getInt(offset, "uint8")).toBe(0);
+    });
+    expect(editor.getSaveFile().dirty).toBe(true);
   });
 
   it("adds all missing weapons without duplicates", () => {

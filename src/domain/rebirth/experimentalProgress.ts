@@ -28,6 +28,19 @@ interface KnownSaveMap {
   fields: KnownField[];
 }
 
+interface GilgameshFlag {
+  bit: number;
+  label: string;
+  offset: number;
+}
+
+export interface GilgameshResetCandidateResult {
+  alreadyClear: number;
+  cleared: number;
+  rawCleared: number;
+  total: number;
+}
+
 const BIT_RANGES: CandidateRange[] = [
   { id: "questStory", label: "Quest / Story Candidates", start: 0x448c0, end: 0x44980, confidence: "high" },
   { id: "regionalEvents", label: "Regional Event Flags", start: 0x44980, end: 0x45080, confidence: "medium" },
@@ -43,6 +56,23 @@ const RAW_VALUE_RANGE: CandidateRange = {
 };
 
 const MAX_CANDIDATES_PER_RANGE = 48;
+
+export const gilgameshResetCandidateFlags: GilgameshFlag[] = [
+  { offset: 0x44a2a, bit: 2, label: "Intel Entry: Gilgamesh Gardens" },
+  { offset: 0x449e3, bit: 0, label: "Intel Entry: Shrine of the Hazy Moon" },
+  { offset: 0x449e3, bit: 2, label: "Intel Entry: Shrine of the Moonbow" },
+  { offset: 0x449e3, bit: 3, label: "Intel Entry: Shrine of the Full Moon" },
+  { offset: 0x44f24, bit: 0, label: "Discovered: Shrine of the Hazy Moon" },
+  { offset: 0x44f24, bit: 1, label: "Discovered: Shrine of the Moonbow" },
+  { offset: 0x44f24, bit: 2, label: "Discovered: Shrine of the Full Moon" },
+  { offset: 0x44f24, bit: 3, label: "Discovered: Gilgamesh Gardens" },
+  { offset: 0x449e4, bit: 2, label: "Completed: The Bladesman of Legend" },
+  { offset: 0x449e4, bit: 3, label: "Completed: The Genji Armaments" },
+  { offset: 0x449e4, bit: 4, label: "Completed: Isle Out of Space-time" },
+  { offset: 0x449e4, bit: 5, label: "Completed: Fare Thee Well, Gilgamesh" },
+];
+
+const GILGAMESH_RESET_RAW_OFFSETS = [0x449e5, 0x449e6, 0x449e7];
 
 export function scanExperimentalProgress(gameJson: GameJson, dataView: DataView): ExperimentalProgressReport {
   const known = collectKnownSaveMap(gameJson.items);
@@ -72,6 +102,41 @@ export function scanExperimentalProgress(gameJson: GameJson, dataView: DataView)
       rawValues,
       totalCandidates: candidates.length,
     },
+  };
+}
+
+export function applyGilgameshResetCandidate(dataView: DataView): GilgameshResetCandidateResult {
+  let cleared = 0;
+  let alreadyClear = 0;
+  let rawCleared = 0;
+
+  for (const flag of gilgameshResetCandidateFlags) {
+    const current = dataView.getUint8(flag.offset);
+    const mask = 1 << flag.bit;
+
+    if ((current & mask) === 0) {
+      alreadyClear += 1;
+      continue;
+    }
+
+    dataView.setUint8(flag.offset, current & ~mask);
+    cleared += 1;
+  }
+
+  for (const offset of GILGAMESH_RESET_RAW_OFFSETS) {
+    if (dataView.getUint8(offset) === 0) {
+      continue;
+    }
+
+    dataView.setUint8(offset, 0);
+    rawCleared += 1;
+  }
+
+  return {
+    alreadyClear,
+    cleared,
+    rawCleared,
+    total: gilgameshResetCandidateFlags.length,
   };
 }
 

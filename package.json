@@ -1,7 +1,7 @@
 {
   "name": "ff7rebirthsaveeditor",
   "private": true,
-  "version": "0.1.2",
+  "version": "1.0.0",
   "description": "Final Fantasy VII Rebirth Steam save editor.",
   "author": "Sheru Shafiq",
   "type": "module",
