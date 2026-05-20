@@ -19,6 +19,7 @@ const patches = [
   { offset: 0x449ee, mask: 0x04, value: 0x00 },
   { offset: 0x44a29, mask: 0x01, value: 0x00 },
   { offset: 0x44d7d, mask: 0x01, value: 0x00 },
+  { offset: 0x44a41, mask: 0xe0, value: 0x00 },
   { offset: 0x44f21, mask: 0x80, value: 0x80 },
   { offset: 0x44f22, mask: 0x08, value: 0x00 },
   { offset: 0x44f24, mask: 0x08, value: 0x08 },
@@ -39,8 +40,25 @@ const patches = [
   { offset: 0x484c2, mask: 0x10, value: 0x00 },
   { offset: 0x48a12, mask: 0x10, value: 0x00 },
   { offset: 0x49a3c, mask: 0x02, value: 0x00 },
+  { offset: 0x4eec4, mask: 0x0f, value: 0x00 },
+  { offset: 0x4fe54, mask: 0xff, value: 0x1e },
   { offset: 0xe3a80, mask: 0x01, value: 0x00 },
-  { offset: 0xe3f71, mask: 0xff, value: 0x00 }, // Chadley spawn trigger
+  { offset: 0xe3f71, mask: 0xff, value: 0x00 },
+  // Reward slot A
+  ...[0xff].map((v, i) => ({ offset: 0x5506a + i, mask: 0xff, value: v })),
+  ...[0xff, 0xff, 0xff, 0xff].map((v, i) => ({ offset: 0x55070 + i, mask: 0xff, value: v })),
+  ...[0x00].map((v, i) => ({ offset: 0x55074 + i, mask: 0xff, value: v })),
+  ...[0x00, 0x00].map((v, i) => ({ offset: 0x55078 + i, mask: 0xff, value: v })),
+  // Reward slot B
+  ...[0xff].map((v, i) => ({ offset: 0x6212a + i, mask: 0xff, value: v })),
+  ...[0xff, 0xff, 0xff, 0xff].map((v, i) => ({ offset: 0x62130 + i, mask: 0xff, value: v })),
+  ...[0x00].map((v, i) => ({ offset: 0x62134 + i, mask: 0xff, value: v })),
+  ...[0x00, 0x00].map((v, i) => ({ offset: 0x62138 + i, mask: 0xff, value: v })),
+  // Reward slot C
+  ...[0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff].map((v, i) => ({ offset: 0xc1128 + i, mask: 0xff, value: v })),
+  // Post-battle actor state
+  ...[0x00, 0x00, 0x00, 0x00].map((v, i) => ({ offset: 0x10e308 + i, mask: 0xff, value: v })),
+  // Bitfields
   { offset: 0x13c55c4, mask: 0x01, value: 0x00 },
   { offset: 0x13c55c6, mask: 0x32, value: 0x00 },
   { offset: 0x13c55c7, mask: 0x05, value: 0x00 },
@@ -49,20 +67,26 @@ const patches = [
   { offset: 0x13c55ca, mask: 0xa1, value: 0x00 },
   { offset: 0x13c55cb, mask: 0x01, value: 0x00 },
   { offset: 0x13c579c, mask: 0x42, value: 0x00 },
-  // encounter triggers
+  // Encounter trigger
   ...[0x2b, 0x0d, 0x61, 0x42, 0x01].map((v, i) => ({ offset: 0xe1f84 + i, mask: 0xff, value: v })),
-  // scene IDs
+  // Scene IDs
   ...[0xdf, 0xf4].map((v, i) => ({ offset: 0xe3e78 + i, mask: 0xff, value: v })),
   ...[0xdd, 0xf4].map((v, i) => ({ offset: 0xe3e88 + i, mask: 0xff, value: v })),
   ...[0xde, 0xf4].map((v, i) => ({ offset: 0xe3ea0 + i, mask: 0xff, value: v })),
-  // world object scene state (0x627Dxx pairs only, NOT the active-state bytes)
+  // World object active-state (0x00 = boss-active) and scene-ID pairs
+  ...[0x00].map((v, i) => ({ offset: 0x627d53 + i, mask: 0xff, value: v })),
   ...[0x33, 0x86].map((v, i) => ({ offset: 0x627d69 + i, mask: 0xff, value: v })),
+  ...[0x00].map((v, i) => ({ offset: 0x627d93 + i, mask: 0xff, value: v })),
   ...[0x33, 0x86].map((v, i) => ({ offset: 0x627da9 + i, mask: 0xff, value: v })),
+  ...[0x00].map((v, i) => ({ offset: 0x627dd3 + i, mask: 0xff, value: v })),
   ...[0x33, 0x86].map((v, i) => ({ offset: 0x627de9 + i, mask: 0xff, value: v })),
+  ...[0x00].map((v, i) => ({ offset: 0x627e13 + i, mask: 0xff, value: v })),
   ...[0x33, 0x86].map((v, i) => ({ offset: 0x627e29 + i, mask: 0xff, value: v })),
+  ...[0x00].map((v, i) => ({ offset: 0x627e53 + i, mask: 0xff, value: v })),
   ...[0x33, 0x86].map((v, i) => ({ offset: 0x627e69 + i, mask: 0xff, value: v })),
+  ...[0x00].map((v, i) => ({ offset: 0x627e93 + i, mask: 0xff, value: v })),
   ...[0x33, 0x86].map((v, i) => ({ offset: 0x627ea9 + i, mask: 0xff, value: v })),
-  // shrine actor state
+  // Shrine actor state
   ...[0xcb, 0xff, 0x9f, 0x41, 0x10].map((v, i) => ({ offset: 0x628d34 + i, mask: 0xff, value: v })),
   ...[0x00, 0x92, 0x79].map((v, i) => ({ offset: 0x628d40 + i, mask: 0xff, value: v })),
   ...[0xa0, 0xfe].map((v, i) => ({ offset: 0x628d44 + i, mask: 0xff, value: v })),
@@ -70,7 +94,7 @@ const patches = [
   { offset: 0x628d4a, mask: 0xff, value: 0x83 },
   { offset: 0x628d58, mask: 0xff, value: 0x10 },
   { offset: 0x628d78, mask: 0xff, value: 0x10 },
-  // duplicated encounter trigger
+  // Duplicated encounter trigger
   ...[0x01, 0x2b, 0x0d, 0x61, 0x42].map((v, i) => ({ offset: 0x636863 + i, mask: 0xff, value: v })),
 ];
 

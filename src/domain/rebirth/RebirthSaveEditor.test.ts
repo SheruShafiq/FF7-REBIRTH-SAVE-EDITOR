@@ -233,7 +233,6 @@ describe("RebirthSaveEditor", () => {
     gilgameshResetCandidatePatches.forEach((patch) => {
       setInt(patch.offset, "uint8", (patch.value ^ patch.mask) & 0xff);
     });
-    setInt(0x44a41, "uint8", 0xff);
 
     const result = editor.applyGilgameshResetCandidate();
 
@@ -246,7 +245,7 @@ describe("RebirthSaveEditor", () => {
       expect(getInt(patch.offset, "uint8") & patch.mask).toBe(patch.value & patch.mask);
     });
 
-    expect(getInt(0x44a41, "uint8")).toBe(0xff);
+    expect(getInt(0x44a41, "uint8") & 0xe0).toBe(0x00); // Genji unlock upper bits cleared
     expect(getInt(0xe1f84, "uint8")).toBe(0x2b);
     expect(getInt(0xe1f88, "uint8")).toBe(0x01);
     expect(getInt(0xe3e78, "uint8")).toBe(0xdf);
