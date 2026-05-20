@@ -28,16 +28,33 @@ interface KnownSaveMap {
   fields: KnownField[];
 }
 
-interface GilgameshFlag {
-  bit: number;
+interface GilgameshPatch {
+  label: string;
+  mask: number;
+  offset: number;
+  value: number;
+}
+
+export interface GilgameshPatchChange {
+  from: number;
+  hexOffset: string;
   label: string;
   offset: number;
+  to: number;
+}
+
+export interface GilgameshResetCandidatePatch {
+  hexOffset: string;
+  label: string;
+  mask: number;
+  offset: number;
+  value: number;
 }
 
 export interface GilgameshResetCandidateResult {
-  alreadyClear: number;
-  cleared: number;
-  rawCleared: number;
+  alreadyTarget: number;
+  changed: number;
+  changes: GilgameshPatchChange[];
   total: number;
 }
 
@@ -57,22 +74,103 @@ const RAW_VALUE_RANGE: CandidateRange = {
 
 const MAX_CANDIDATES_PER_RANGE = 48;
 
-export const gilgameshResetCandidateFlags: GilgameshFlag[] = [
-  { offset: 0x44a2a, bit: 2, label: "Intel Entry: Gilgamesh Gardens" },
-  { offset: 0x449e3, bit: 0, label: "Intel Entry: Shrine of the Hazy Moon" },
-  { offset: 0x449e3, bit: 2, label: "Intel Entry: Shrine of the Moonbow" },
-  { offset: 0x449e3, bit: 3, label: "Intel Entry: Shrine of the Full Moon" },
-  { offset: 0x44f24, bit: 0, label: "Discovered: Shrine of the Hazy Moon" },
-  { offset: 0x44f24, bit: 1, label: "Discovered: Shrine of the Moonbow" },
-  { offset: 0x44f24, bit: 2, label: "Discovered: Shrine of the Full Moon" },
-  { offset: 0x44f24, bit: 3, label: "Discovered: Gilgamesh Gardens" },
-  { offset: 0x449e4, bit: 2, label: "Completed: The Bladesman of Legend" },
-  { offset: 0x449e4, bit: 3, label: "Completed: The Genji Armaments" },
-  { offset: 0x449e4, bit: 4, label: "Completed: Isle Out of Space-time" },
-  { offset: 0x449e4, bit: 5, label: "Completed: Fare Thee Well, Gilgamesh" },
+const gilgameshRebattlePatches: GilgameshPatch[] = [
+  {
+    offset: 0x449e4,
+    mask: 0x20,
+    value: 0x00,
+    label: "Clear final Meridian Ocean completion bit: Fare Thee Well, Gilgamesh",
+  },
+  {
+    offset: 0x449ee,
+    mask: 0x04,
+    value: 0x00,
+    label: "Restore final Gilgamesh quest branch flag to retry state",
+  },
+  {
+    offset: 0x44a29,
+    mask: 0x01,
+    value: 0x00,
+    label: "Restore final Gilgamesh quest unlock flag to retry state",
+  },
+  {
+    offset: 0x44d7d,
+    mask: 0x01,
+    value: 0x00,
+    label: "Restore final Gilgamesh event flag to retry state",
+  },
+  {
+    offset: 0x44f21,
+    mask: 0x80,
+    value: 0x80,
+    label: "Set final Gilgamesh encounter retry cue",
+  },
+  {
+    offset: 0x44f22,
+    mask: 0x08,
+    value: 0x00,
+    label: "Restore Gilgamesh Gardens retry marker",
+  },
+  {
+    offset: 0x44f24,
+    mask: 0x08,
+    value: 0x08,
+    label: "Keep Gilgamesh Gardens discovered for the final encounter",
+  },
+  {
+    offset: 0x44fc2,
+    mask: 0xff,
+    value: 0x20,
+    label: "Set Gilgamesh island encounter state to the supplied retry save value",
+  },
+  {
+    offset: 0x44fdb,
+    mask: 0x40,
+    value: 0x00,
+    label: "Restore final summon gauntlet handoff flag to retry state",
+  },
+  {
+    offset: 0x44fdd,
+    mask: 0x3c,
+    value: 0x00,
+    label: "Restore final Gilgamesh post-battle flags to retry state",
+  },
+  {
+    offset: 0x44fe4,
+    mask: 0x20,
+    value: 0x00,
+    label: "Restore final Gilgamesh event flag to retry state",
+  },
+  {
+    offset: 0x458c2,
+    mask: 0x10,
+    value: 0x00,
+    label: "Restore Eccentric Swordsman encounter intel to retry state",
+  },
+  {
+    offset: 0x458c4,
+    mask: 0x01,
+    value: 0x00,
+    label: "Restore Eccentric Swordsman encounter record to retry state",
+  },
+  {
+    offset: 0x459a0,
+    mask: 0x01,
+    value: 0x01,
+    label: "Restore paired Gilgamesh encounter record to retry state",
+  },
+  {
+    offset: 0x459a2,
+    mask: 0x10,
+    value: 0x00,
+    label: "Restore paired Gilgamesh encounter flag to retry state",
+  },
 ];
 
-const GILGAMESH_RESET_RAW_OFFSETS = [0x449e5, 0x449e6, 0x449e7];
+export const gilgameshResetCandidatePatches: GilgameshResetCandidatePatch[] = gilgameshRebattlePatches.map((patch) => ({
+  ...patch,
+  hexOffset: toHex(patch.offset),
+}));
 
 export function scanExperimentalProgress(gameJson: GameJson, dataView: DataView): ExperimentalProgressReport {
   const known = collectKnownSaveMap(gameJson.items);
@@ -106,37 +204,33 @@ export function scanExperimentalProgress(gameJson: GameJson, dataView: DataView)
 }
 
 export function applyGilgameshResetCandidate(dataView: DataView): GilgameshResetCandidateResult {
-  let cleared = 0;
-  let alreadyClear = 0;
-  let rawCleared = 0;
+  const changes: GilgameshPatchChange[] = [];
+  let alreadyTarget = 0;
 
-  for (const flag of gilgameshResetCandidateFlags) {
-    const current = dataView.getUint8(flag.offset);
-    const mask = 1 << flag.bit;
+  for (const patch of gilgameshRebattlePatches) {
+    const current = dataView.getUint8(patch.offset);
+    const next = (current & ~patch.mask) | (patch.value & patch.mask);
 
-    if ((current & mask) === 0) {
-      alreadyClear += 1;
+    if (current === next) {
+      alreadyTarget += 1;
       continue;
     }
 
-    dataView.setUint8(flag.offset, current & ~mask);
-    cleared += 1;
-  }
-
-  for (const offset of GILGAMESH_RESET_RAW_OFFSETS) {
-    if (dataView.getUint8(offset) === 0) {
-      continue;
-    }
-
-    dataView.setUint8(offset, 0);
-    rawCleared += 1;
+    dataView.setUint8(patch.offset, next);
+    changes.push({
+      from: current,
+      hexOffset: toHex(patch.offset),
+      label: patch.label,
+      offset: patch.offset,
+      to: next,
+    });
   }
 
   return {
-    alreadyClear,
-    cleared,
-    rawCleared,
-    total: gilgameshResetCandidateFlags.length,
+    alreadyTarget,
+    changed: changes.length,
+    changes,
+    total: gilgameshRebattlePatches.length,
   };
 }
 

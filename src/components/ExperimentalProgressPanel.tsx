@@ -81,11 +81,11 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
           </Button>
         )}
       >
-        Gilgamesh rebattle candidate: clears known Meridian Ocean Gilgamesh intel, discovery, completion flags, and adjacent
-        unlabelled bytes seen in the supplied save diff. It does not remove rewards, items, materia, or port/place discoveries.
+        Gilgamesh rebattle candidate: restores the late Gilgamesh island quest state to the supplied retry save, after the summon
+        gauntlet but before the final win. It leaves inventory rewards, materia, port/place discoveries, and Genji unlock flags alone.
         {gilgameshResult && (
           <Typography component="span" variant="caption" sx={{ display: "block", mt: 0.75 }}>
-            Last applied: cleared {gilgameshResult.cleared}/{gilgameshResult.total} known flags and {gilgameshResult.rawCleared} raw bytes.
+            Last applied: changed {gilgameshResult.changed}/{gilgameshResult.total} candidate bytes; {gilgameshResult.alreadyTarget} were already at the retry value.
           </Typography>
         )}
       </Alert>

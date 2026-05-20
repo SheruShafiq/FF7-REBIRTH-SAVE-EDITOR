@@ -170,7 +170,7 @@ export class RebirthSaveEditor {
 
     const result = applyGilgameshResetCandidate(this.saveFile!.dataView);
 
-    if (result.cleared > 0 || result.rawCleared > 0) {
+    if (result.changed > 0) {
       this.saveFile!.dirty = true;
     }
 
