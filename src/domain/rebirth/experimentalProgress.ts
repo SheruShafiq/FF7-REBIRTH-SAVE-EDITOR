@@ -76,6 +76,12 @@ const MAX_CANDIDATES_PER_RANGE = 48;
 
 const gilgameshRebattlePatches: GilgameshPatch[] = [
   {
+    offset: 0x32b24,
+    mask: 0xff,
+    value: 0x05,
+    label: "Restore final Gilgamesh ready/retry phase marker",
+  },
+  {
     offset: 0x449e4,
     mask: 0x20,
     value: 0x00,
@@ -164,6 +170,114 @@ const gilgameshRebattlePatches: GilgameshPatch[] = [
     mask: 0x10,
     value: 0x00,
     label: "Restore paired Gilgamesh encounter flag to retry state",
+  },
+  {
+    offset: 0x46772,
+    mask: 0x10,
+    value: 0x00,
+    label: "Restore post-Gilgamesh hidden battle flag to retry state",
+  },
+  {
+    offset: 0x46776,
+    mask: 0x04,
+    value: 0x00,
+    label: "Restore post-Gilgamesh hidden battle record to retry state",
+  },
+  {
+    offset: 0x4677e,
+    mask: 0x01,
+    value: 0x00,
+    label: "Restore post-Gilgamesh hidden battle record to retry state",
+  },
+  {
+    offset: 0x46b20,
+    mask: 0x01,
+    value: 0x00,
+    label: "Restore post-Gilgamesh hidden battle flag to retry state",
+  },
+  {
+    offset: 0x46b22,
+    mask: 0x10,
+    value: 0x00,
+    label: "Restore post-Gilgamesh hidden battle flag to retry state",
+  },
+  {
+    offset: 0x47912,
+    mask: 0x10,
+    value: 0x00,
+    label: "Restore post-Gilgamesh hidden battle flag to retry state",
+  },
+  {
+    offset: 0x484c2,
+    mask: 0x10,
+    value: 0x00,
+    label: "Restore post-Gilgamesh hidden battle flag to retry state",
+  },
+  {
+    offset: 0x48a12,
+    mask: 0x10,
+    value: 0x00,
+    label: "Restore post-Gilgamesh hidden battle flag to retry state",
+  },
+  {
+    offset: 0x49a3c,
+    mask: 0x02,
+    value: 0x00,
+    label: "Restore final Gilgamesh aftermath flag to retry state",
+  },
+  {
+    offset: 0xe3a80,
+    mask: 0x01,
+    value: 0x00,
+    label: "Restore final Gilgamesh aftermath phase to retry state",
+  },
+  {
+    offset: 0x13c55c4,
+    mask: 0x01,
+    value: 0x00,
+    label: "Restore Gilgamesh island local event bitfield to retry state",
+  },
+  {
+    offset: 0x13c55c6,
+    mask: 0x32,
+    value: 0x00,
+    label: "Restore Gilgamesh island local event bitfield to retry state",
+  },
+  {
+    offset: 0x13c55c7,
+    mask: 0x05,
+    value: 0x00,
+    label: "Restore Gilgamesh island local event bitfield to retry state",
+  },
+  {
+    offset: 0x13c55c8,
+    mask: 0xe0,
+    value: 0x00,
+    label: "Restore Gilgamesh island local event bitfield to retry state",
+  },
+  {
+    offset: 0x13c55c9,
+    mask: 0x08,
+    value: 0x00,
+    label: "Restore Gilgamesh island local event bitfield to retry state",
+  },
+  {
+    offset: 0x13c55ca,
+    mask: 0xa1,
+    value: 0x00,
+    label: "Restore Gilgamesh island local event bitfield to retry state",
+  },
+  {
+    offset: 0x13c55cb,
+    mask: 0x01,
+    value: 0x00,
+    label: "Restore Gilgamesh island local event bitfield to retry state",
+  },
+  {
+    offset: 0x13c579c,
+    mask: 0x42,
+    value: 0x00,
+    label: "Restore Gilgamesh island local aftermath bitfield to retry state",
   },
 ];
 

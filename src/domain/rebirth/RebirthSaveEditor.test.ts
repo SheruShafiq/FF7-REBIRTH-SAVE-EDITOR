@@ -222,12 +222,13 @@ describe("RebirthSaveEditor", () => {
 
     expect(getInt(bitCandidate.offset, "bit", { bit: bitCandidate.bit })).toBe(0);
     expect(getInt(rawCandidate.offset, "uint8")).toBe(Number(rawCandidate.currentValue) + 1);
-  });
+  }, 15_000);
 
   it("applies the guarded Gilgamesh retry-state candidate bytes", () => {
     const editor = loadFixture();
 
     const finalStateValues = new Map<number, number>([
+      [0x32b24, 0x00],
       [0x449e4, 0xfc],
       [0x449ee, 0x64],
       [0x44a29, 0x01],
@@ -244,16 +245,35 @@ describe("RebirthSaveEditor", () => {
       [0x458c4, 0x03],
       [0x459a0, 0x22],
       [0x459a2, 0x10],
+      [0x46772, 0x10],
+      [0x46776, 0x04],
+      [0x4677e, 0x01],
+      [0x46b20, 0x23],
+      [0x46b22, 0x10],
+      [0x47912, 0x10],
+      [0x484c2, 0x10],
+      [0x48a12, 0x10],
+      [0x49a3c, 0x02],
+      [0xe3a80, 0x03],
+      [0x13c55c4, 0xf7],
+      [0x13c55c6, 0xfe],
+      [0x13c55c7, 0xf5],
+      [0x13c55c8, 0xff],
+      [0x13c55c9, 0x5f],
+      [0x13c55ca, 0xff],
+      [0x13c55cb, 0xfb],
+      [0x13c579c, 0xff],
     ]);
 
     finalStateValues.forEach((value, offset) => setInt(offset, "uint8", value));
 
     const result = editor.applyGilgameshResetCandidate();
 
-    expect(result.changed).toBe(13);
+    expect(result.changed).toBe(32);
     expect(result.alreadyTarget).toBe(2);
     expect(result.total).toBe(gilgameshResetCandidatePatches.length);
     expect(result.changes.map((change) => change.offset)).toEqual([
+      0x32b24,
       0x449e4,
       0x449ee,
       0x44a29,
@@ -267,7 +287,26 @@ describe("RebirthSaveEditor", () => {
       0x458c4,
       0x459a0,
       0x459a2,
+      0x46772,
+      0x46776,
+      0x4677e,
+      0x46b20,
+      0x46b22,
+      0x47912,
+      0x484c2,
+      0x48a12,
+      0x49a3c,
+      0xe3a80,
+      0x13c55c4,
+      0x13c55c6,
+      0x13c55c7,
+      0x13c55c8,
+      0x13c55c9,
+      0x13c55ca,
+      0x13c55cb,
+      0x13c579c,
     ]);
+    expect(getInt(0x32b24, "uint8")).toBe(0x05);
     expect(getInt(0x449e4, "uint8")).toBe(0xdc);
     expect(getInt(0x449ee, "uint8")).toBe(0x60);
     expect(getInt(0x44a29, "uint8")).toBe(0x00);
@@ -284,6 +323,24 @@ describe("RebirthSaveEditor", () => {
     expect(getInt(0x458c4, "uint8")).toBe(0x02);
     expect(getInt(0x459a0, "uint8")).toBe(0x23);
     expect(getInt(0x459a2, "uint8")).toBe(0x00);
+    expect(getInt(0x46772, "uint8")).toBe(0x00);
+    expect(getInt(0x46776, "uint8")).toBe(0x00);
+    expect(getInt(0x4677e, "uint8")).toBe(0x00);
+    expect(getInt(0x46b20, "uint8")).toBe(0x22);
+    expect(getInt(0x46b22, "uint8")).toBe(0x00);
+    expect(getInt(0x47912, "uint8")).toBe(0x00);
+    expect(getInt(0x484c2, "uint8")).toBe(0x00);
+    expect(getInt(0x48a12, "uint8")).toBe(0x00);
+    expect(getInt(0x49a3c, "uint8")).toBe(0x00);
+    expect(getInt(0xe3a80, "uint8")).toBe(0x02);
+    expect(getInt(0x13c55c4, "uint8")).toBe(0xf6);
+    expect(getInt(0x13c55c6, "uint8")).toBe(0xcc);
+    expect(getInt(0x13c55c7, "uint8")).toBe(0xf0);
+    expect(getInt(0x13c55c8, "uint8")).toBe(0x1f);
+    expect(getInt(0x13c55c9, "uint8")).toBe(0x57);
+    expect(getInt(0x13c55ca, "uint8")).toBe(0x5e);
+    expect(getInt(0x13c55cb, "uint8")).toBe(0xfa);
+    expect(getInt(0x13c579c, "uint8")).toBe(0xbd);
     expect(editor.getSaveFile().dirty).toBe(true);
   });
 

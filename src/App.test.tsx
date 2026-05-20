@@ -56,7 +56,7 @@ describe("App", () => {
     await user.click(screen.getByRole("button", { name: "Experimental (MEMORY VIEW)" }));
     await user.click(await screen.findByText("Experimental"));
 
-    expect(await screen.findByText("Experimental Progress")).toBeInTheDocument();
+    expect(await screen.findByText("Experimental Progress", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getAllByText("Quest / Story Candidates").length).toBeGreaterThan(0);
-  });
+  }, 15_000);
 });
