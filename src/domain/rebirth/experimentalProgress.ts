@@ -279,7 +279,57 @@ const gilgameshRebattlePatches: GilgameshPatch[] = [
     value: 0x00,
     label: "Restore Gilgamesh island local aftermath bitfield to retry state",
   },
+  ...exactBytePatches(0xe1f84, [0x2b, 0x0d, 0x61, 0x42, 0x01], "Restore active Gilgamesh retry encounter trigger"),
+  ...exactBytePatches(0xe3e78, [0xdf, 0xf4], "Restore Gilgamesh retry island scene state id"),
+  ...exactBytePatches(0xe3e88, [0xdd, 0xf4], "Restore Gilgamesh retry island scene state id"),
+  ...exactBytePatches(0xe3ea0, [0xde, 0xf4], "Restore Gilgamesh retry island scene state id"),
+  ...exactBytePatches(0x10e2e8, [0x35, 0x00, 0xa0], "Restore Gilgamesh retry local actor transform"),
+  ...exactBytePatches(
+    0x10e2f4,
+    [0x66, 0xa0, 0x7b, 0xc2, 0xab, 0xb9, 0xa7, 0x35],
+    "Restore Gilgamesh retry local actor transform",
+  ),
+  ...exactBytePatches(
+    0x10e300,
+    [
+      0x8d, 0x9d, 0x84, 0x42, 0x00, 0x00, 0x00, 0x00,
+      0x00, 0x00, 0x00, 0x00, 0x5c, 0x72, 0xb9, 0x41,
+      0x44, 0xd3, 0xbf, 0x35,
+    ],
+    "Restore Gilgamesh retry local actor transform",
+  ),
+  ...exactBytePatches(0x10e318, [0x09, 0x5f, 0x95, 0xc0], "Restore Gilgamesh retry local actor transform"),
+  ...exactBytePatches(0x10e324, [0x97, 0xf5, 0x33, 0x43], "Restore Gilgamesh retry local actor transform"),
+  ...exactBytePatches(0x627d53, [0x00], "Restore Gilgamesh island world object active state"),
+  ...exactBytePatches(0x627d69, [0x33, 0x86], "Restore Gilgamesh island world object active state"),
+  ...exactBytePatches(0x627d93, [0x00], "Restore Gilgamesh island world object active state"),
+  ...exactBytePatches(0x627da9, [0x33, 0x86], "Restore Gilgamesh island world object active state"),
+  ...exactBytePatches(0x627dd3, [0x00], "Restore Gilgamesh island world object active state"),
+  ...exactBytePatches(0x627de9, [0x33, 0x86], "Restore Gilgamesh island world object active state"),
+  ...exactBytePatches(0x627e13, [0x00], "Restore Gilgamesh island world object active state"),
+  ...exactBytePatches(0x627e29, [0x33, 0x86], "Restore Gilgamesh island world object active state"),
+  ...exactBytePatches(0x627e53, [0x00], "Restore Gilgamesh island world object active state"),
+  ...exactBytePatches(0x627e69, [0x33, 0x86], "Restore Gilgamesh island world object active state"),
+  ...exactBytePatches(0x627e93, [0x00], "Restore Gilgamesh island world object active state"),
+  ...exactBytePatches(0x627ea9, [0x33, 0x86], "Restore Gilgamesh island world object active state"),
+  ...exactBytePatches(0x628d34, [0xcb, 0xff, 0x9f, 0x41, 0x10], "Restore Gilgamesh shrine actor state"),
+  ...exactBytePatches(0x628d40, [0x00, 0x92, 0x79], "Restore Gilgamesh shrine actor state"),
+  ...exactBytePatches(0x628d44, [0xa0, 0xfe], "Restore Gilgamesh shrine actor state"),
+  ...exactBytePatches(0x628d48, [0x00], "Restore Gilgamesh shrine actor state"),
+  ...exactBytePatches(0x628d4a, [0x83], "Restore Gilgamesh shrine actor state"),
+  ...exactBytePatches(0x628d58, [0x10], "Restore Gilgamesh shrine actor state"),
+  ...exactBytePatches(0x628d78, [0x10], "Restore Gilgamesh shrine actor state"),
+  ...exactBytePatches(0x636863, [0x01, 0x2b, 0x0d, 0x61, 0x42], "Restore duplicated active Gilgamesh retry encounter trigger"),
 ];
+
+function exactBytePatches(offset: number, values: readonly number[], label: string): GilgameshPatch[] {
+  return values.map((value, index) => ({
+    label,
+    mask: 0xff,
+    offset: offset + index,
+    value,
+  }));
+}
 
 export const gilgameshResetCandidatePatches: GilgameshResetCandidatePatch[] = gilgameshRebattlePatches.map((patch) => ({
   ...patch,
