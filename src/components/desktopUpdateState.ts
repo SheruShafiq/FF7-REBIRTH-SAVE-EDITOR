@@ -57,7 +57,7 @@ export function desktopUpdateReducer(state: DesktopUpdateState, event: DesktopUp
       ...state,
       error: event.error || "Unable to check for updates.",
       manual: Boolean(event.manual),
-      open: true,
+      open: Boolean(event.manual),
       status: "error",
     };
   }

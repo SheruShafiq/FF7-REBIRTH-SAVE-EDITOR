@@ -62,4 +62,49 @@ describe("desktopUpdateReducer", () => {
 
     expect(state.open).toBe(false);
   });
+
+  it("keeps silent background errors hidden", () => {
+    const state = desktopUpdateReducer(
+      {
+        manual: false,
+        open: false,
+        progress: 0,
+        status: "checking",
+      },
+      {
+        error: "Cannot find latest.yml",
+        manual: false,
+        type: "error",
+      },
+    );
+
+    expect(state).toMatchObject({
+      error: "Cannot find latest.yml",
+      open: false,
+      status: "error",
+    });
+  });
+
+  it("shows manual update errors", () => {
+    const state = desktopUpdateReducer(
+      {
+        manual: false,
+        open: false,
+        progress: 0,
+        status: "checking",
+      },
+      {
+        error: "Cannot find latest.yml",
+        manual: true,
+        type: "error",
+      },
+    );
+
+    expect(state).toMatchObject({
+      error: "Cannot find latest.yml",
+      manual: true,
+      open: true,
+      status: "error",
+    });
+  });
 });

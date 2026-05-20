@@ -331,12 +331,6 @@ if (!hasLock) {
   app.whenReady().then(() => {
     buildApplicationMenu();
     createWindow();
-
-    if (!isDev) {
-      setTimeout(() => {
-        void checkForUpdates(false);
-      }, 5000);
-    }
   });
 }
 
