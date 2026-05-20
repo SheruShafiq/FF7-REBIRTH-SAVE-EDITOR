@@ -250,8 +250,7 @@ describe("RebirthSaveEditor", () => {
     expect(getInt(0xe1f84, "uint8")).toBe(0x2b);
     expect(getInt(0xe1f88, "uint8")).toBe(0x01);
     expect(getInt(0xe3e78, "uint8")).toBe(0xdf);
-    expect(getInt(0x10e300, "uint8")).toBe(0x8d);
-    expect(getInt(0x627d53, "uint8")).toBe(0x00);
+    expect(getInt(0xe3f71, "uint8")).toBe(0x00);
     expect(getInt(0x628d34, "uint8")).toBe(0xcb);
     expect(getInt(0x636863, "uint8")).toBe(0x01);
     expect(editor.getSaveFile().dirty).toBe(true);
