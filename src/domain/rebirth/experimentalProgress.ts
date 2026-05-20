@@ -81,6 +81,13 @@ const gilgameshRebattlePatches: GilgameshPatch[] = [
     value: 0x05,
     label: "Restore final Gilgamesh ready/retry phase marker",
   },
+  // 0x3da8: set to 0x01 in the retry/lost state (save20), 0x00 after Gilgamesh beaten
+  {
+    offset: 0x0003da8,
+    mask: 0x01,
+    value: 0x01,
+    label: "Set retry-encounter-active flag to retry state",
+  },
   {
     offset: 0x449e4,
     mask: 0x20,
@@ -89,9 +96,23 @@ const gilgameshRebattlePatches: GilgameshPatch[] = [
   },
   {
     offset: 0x449ee,
-    mask: 0x04,
+    mask: 0x14,
     value: 0x00,
-    label: "Restore final Gilgamesh quest branch flag to retry state",
+    label: "Restore final Gilgamesh quest branch flag to retry state (bit2=quest done, bit4=post-Chadley)",
+  },
+  // 0x449af bit5: cleared by Chadley cutscene; 0 means 'area needs re-init', which re-spawns Chadley
+  {
+    offset: 0x449af,
+    mask: 0x20,
+    value: 0x20,
+    label: "Restore Gilgamesh island area-initialized flag to prevent Chadley re-spawn",
+  },
+  // 0x449f6 bits 5+6: set by the Chadley cutscene, absent in both save20 and save21
+  {
+    offset: 0x449f6,
+    mask: 0x60,
+    value: 0x00,
+    label: "Clear post-Chadley quest bits set during the Chadley cutscene",
   },
   {
     offset: 0x44a29,
