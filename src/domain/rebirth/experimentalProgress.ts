@@ -362,6 +362,45 @@ const gilgameshRebattlePatches: GilgameshPatch[] = [
   ...exactBytePatches(0x628d58, [0x10], "Restore Gilgamesh shrine actor state"),
   ...exactBytePatches(0x628d78, [0x10], "Restore Gilgamesh shrine actor state"),
   ...exactBytePatches(0x636863, [0x01, 0x2b, 0x0d, 0x61, 0x42], "Restore duplicated active Gilgamesh retry encounter trigger"),
+  // ── Island actor-data table (0x629xxx / 0x62axxx) ─────────────────────────
+  // 4-byte records at 0x10-stride in the world actor table that changed when
+  // Gilgamesh was beaten (save20→save21). Most are "consistent" — identical
+  // across save14, save19, and save20 (the entire pre-beat arc) — confirming
+  // they are island-specific state entries (including Chadley's spawn record)
+  // rather than volatile player-position floats.  Target: save20 values.
+  ...exactBytePatches(0x629dc4, [0x7f, 0x74, 0x8a, 0x19], "Restore island actor data block 0x629dc4"),
+  ...exactBytePatches(0x629dd4, [0x12, 0x95, 0xda, 0x06], "Restore island actor data block 0x629dd4"),
+  ...exactBytePatches(0x629de4, [0xef, 0xb8, 0x1a, 0x13], "Restore island actor data block 0x629de4"),
+  ...exactBytePatches(0x629df4, [0x01, 0x20, 0xb7, 0x08], "Restore island actor data block 0x629df4"),
+  ...exactBytePatches(0x629e04, [0xdd, 0x1c, 0xe3, 0x12], "Restore island actor data block 0x629e04"),
+  ...exactBytePatches(0x629e14, [0x58, 0x74, 0x32, 0x1f], "Restore island actor data block 0x629e14"),
+  ...exactBytePatches(0x629e44, [0x39, 0xc9], "Restore island actor data block 0x629e44"),
+  { offset: 0x629e47, mask: 0xff, value: 0x11, label: "Restore island actor data block 0x629e47" },
+  ...exactBytePatches(0x629eb4, [0x34, 0x53, 0x64, 0x28], "Restore island actor data block 0x629eb4"),
+  ...exactBytePatches(0x629ec4, [0x4e, 0x20, 0xa2, 0x17], "Restore island actor data block 0x629ec4"),
+  ...exactBytePatches(0x629ef4, [0x6a, 0x45, 0x33, 0x2c], "Restore island actor data block 0x629ef4"),
+  ...exactBytePatches(0x629f04, [0xf6, 0x0e, 0x0f, 0x2d], "Restore island actor data block 0x629f04"),
+  ...exactBytePatches(0x629f34, [0x7e, 0x27, 0x7e, 0x29], "Restore island actor data block 0x629f34"),
+  ...exactBytePatches(0x629f44, [0x1d, 0xc7, 0xf3, 0x19], "Restore island actor data block 0x629f44"),
+  ...exactBytePatches(0x629f74, [0x99, 0x82, 0x94, 0x39], "Restore island actor data block 0x629f74"),
+  ...exactBytePatches(0x629f84, [0xf1, 0x8e, 0x63, 0x38], "Restore island actor data block 0x629f84"),
+  ...exactBytePatches(0x629fb4, [0x73, 0x3b, 0xf9, 0x39], "Restore island actor data block 0x629fb4"),
+  ...exactBytePatches(0x629fc4, [0x5e, 0x67, 0xbf, 0x31], "Restore island actor data block 0x629fc4"),
+  ...exactBytePatches(0x629ff4, [0x1a, 0x56, 0x30, 0x16], "Restore island actor data block 0x629ff4"),
+  ...exactBytePatches(0x62a004, [0x0f, 0xad, 0xac, 0x23], "Restore island actor data block 0x62a004"),
+  ...exactBytePatches(0x62a064, [0x50, 0x8c, 0x06, 0x26], "Restore island actor data block 0x62a064"),
+  ...exactBytePatches(0x62a084, [0xa5, 0xd6, 0xa1, 0x0f], "Restore island actor data block 0x62a084"),
+  ...exactBytePatches(0x62a094, [0x9c, 0x23, 0x3b, 0x13], "Restore island actor data block 0x62a094"),
+  ...exactBytePatches(0x62a0a4, [0x39, 0x34, 0x1e, 0x38], "Restore island actor data block 0x62a0a4"),
+  ...exactBytePatches(0x62a0b4, [0xff, 0x1e, 0x46, 0x25], "Restore island actor data block 0x62a0b4"),
+  ...exactBytePatches(0x62a0e4, [0x64, 0x23, 0x42, 0x2e], "Restore island actor data block 0x62a0e4"),
+  ...exactBytePatches(0x62a134, [0x75, 0xad, 0x25, 0x34], "Restore island actor data block 0x62a134"),
+  ...exactBytePatches(0x62a144, [0xb8, 0x34, 0x20, 0x3b], "Restore island actor data block 0x62a144"),
+  ...exactBytePatches(0x62a154, [0xe0, 0x95, 0x0b, 0x39], "Restore island actor data block 0x62a154"),
+  ...exactBytePatches(0x62a164, [0xa5, 0xeb, 0x6b, 0x18], "Restore island actor data block 0x62a164"),
+  ...exactBytePatches(0x62a174, [0x9d, 0xd7, 0xd3, 0x0b], "Restore island actor data block 0x62a174"),
+  ...exactBytePatches(0x62a184, [0xa3, 0xee, 0xc6, 0x00], "Restore island actor data block 0x62a184"),
+  ...exactBytePatches(0x62a254, [0x8b, 0xb6, 0x09, 0x2a], "Restore island actor data block 0x62a254"),
 ];
 
 function exactBytePatches(offset: number, values: readonly number[], label: string): GilgameshPatch[] {
