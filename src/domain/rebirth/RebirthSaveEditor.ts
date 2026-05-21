@@ -32,6 +32,7 @@ import {
 import {
   applyGilgameshResetCandidate,
   scanExperimentalProgress,
+  type GilgameshIslandState,
   type GilgameshResetCandidateResult,
   writeExperimentalCandidate,
 } from "./experimentalProgress";
@@ -175,10 +176,10 @@ export class RebirthSaveEditor {
     this.saveFile!.dirty = true;
   }
 
-  applyGilgameshResetCandidate(): GilgameshResetCandidateResult {
+  applyGilgameshResetCandidate(state: GilgameshIslandState = "retry"): GilgameshResetCandidateResult {
     this.assertLoaded();
 
-    const result = applyGilgameshResetCandidate(this.saveFile!.dataView);
+    const result = applyGilgameshResetCandidate(this.saveFile!.dataView, state);
 
     if (result.changed > 0) {
       this.saveFile!.dirty = true;

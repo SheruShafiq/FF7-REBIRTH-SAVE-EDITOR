@@ -15,6 +15,8 @@ import {
   TableRow,
   Tabs,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from "@mui/material";
@@ -22,6 +24,7 @@ import { useMemo, useState } from "react";
 
 import type { ExperimentalProgressCandidate, ExperimentalProgressCategory } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
+import type { GilgameshIslandState } from "../domain/rebirth/experimentalProgress";
 import { playSfx } from "../sfx";
 
 interface ExperimentalProgressPanelProps {
@@ -40,6 +43,7 @@ const categoryOrder = Object.keys(categoryLabels) as ExperimentalProgressCategor
 
 export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProgressPanelProps) {
   const [activeCategory, setActiveCategory] = useState<ExperimentalProgressCategory>("questStory");
+  const [islandState, setIslandState] = useState<GilgameshIslandState>("retry");
   const [gilgameshResult, setGilgameshResult] = useState<ReturnType<RebirthSaveEditor["applyGilgameshResetCandidate"]> | null>(null);
   const report = editor.getExperimentalProgressReport();
   const candidates = useMemo(
@@ -53,7 +57,7 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
   }
 
   function handleGilgameshReset(): void {
-    setGilgameshResult(editor.applyGilgameshResetCandidate());
+    setGilgameshResult(editor.applyGilgameshResetCandidate(islandState));
     onChange();
   }
 
@@ -73,24 +77,63 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
         Unknown quest/story meanings are not asserted unless the surrounding save map is strong enough.
       </Alert>
 
-      <Alert
-        severity="warning"
-        className="experimental-warning"
-        action={(
-          <Button color="warning" size="small" variant="outlined" onClick={handleGilgameshReset}>
+      {/* ── Gilgamesh Island state selector ─────────────────────────────── */}
+      <Box
+        sx={{
+          border: 1,
+          borderColor: "warning.main",
+          borderRadius: 1,
+          p: 1.5,
+          mt: 0.5,
+          mb: 0.5,
+          bgcolor: "warning.main",
+          color: "warning.contrastText",
+          opacity: 0.92,
+        }}
+      >
+        <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+          Gilgamesh Island — Rebattle
+        </Typography>
+        <Typography variant="body2" sx={{ mb: 1, opacity: 0.85 }}>
+          Resets island quest, encounter triggers, scene actor state, and world objects. Leaves inventory rewards, materia, port/place discoveries, and Genji flags alone.
+        </Typography>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "center" } }}>
+          <ToggleButtonGroup
+            value={islandState}
+            exclusive
+            size="small"
+            onChange={(_e, v) => { if (v) setIslandState(v as GilgameshIslandState); }}
+            sx={{ bgcolor: "background.paper", borderRadius: 1 }}
+          >
+            <ToggleButton value="retry" sx={{ px: 2, fontSize: "0.75rem" }}>
+              Retry Gilgamesh
+            </ToggleButton>
+            <ToggleButton value="gauntlet" sx={{ px: 2, fontSize: "0.75rem" }}>
+              Redo Full Gauntlet
+            </ToggleButton>
+          </ToggleButtonGroup>
+          <Button
+            color="warning"
+            size="small"
+            variant="contained"
+            onClick={handleGilgameshReset}
+            sx={{ bgcolor: "background.paper", color: "warning.dark", "&:hover": { bgcolor: "grey.100" } }}
+          >
             Apply
           </Button>
-        )}
-      >
-        Gilgamesh rebattle candidate: restores the late Gilgamesh island quest, encounter trigger, and local scene actor state
-        to the supplied retry save, after the summon gauntlet but before the final win. It leaves inventory rewards, materia,
-        port/place discoveries, and Genji unlock flags alone.
+        </Stack>
+        <Typography variant="caption" sx={{ display: "block", mt: 0.75, opacity: 0.75 }}>
+          {islandState === "retry"
+            ? "Sets state to just before the Gilgamesh boss fight (after completing all 3 protorelic battles)."
+            : "Sets state to island arrival — redo all 3 protorelic battles AND the Gilgamesh fight."}
+        </Typography>
         {gilgameshResult && (
-          <Typography component="span" variant="caption" sx={{ display: "block", mt: 0.75 }}>
-            Last applied: changed {gilgameshResult.changed}/{gilgameshResult.total} candidate bytes; {gilgameshResult.alreadyTarget} were already at the retry value.
+          <Typography variant="caption" sx={{ display: "block", mt: 0.5 }}>
+            Last applied: changed {gilgameshResult.changed}/{gilgameshResult.total} bytes;{" "}
+            {gilgameshResult.alreadyTarget} were already at target.
           </Typography>
         )}
-      </Alert>
+      </Box>
 
       <Tabs
         value={activeCategory}

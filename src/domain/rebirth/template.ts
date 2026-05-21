@@ -109,6 +109,43 @@ const template: GameJson = {
                       flex: true,
                       items: [
                         {
+                          name: "Active Party Formation",
+                          type: "section",
+                          flex: true,
+                          items: [
+                            {
+                              name: "Slot 1",
+                              offset: 0x44700,
+                              type: "variable",
+                              dataType: "uint32",
+                              resource: "partyCharacters",
+                              autocomplete: true,
+                            },
+                            {
+                              name: "Slot 2",
+                              offset: 0x44704,
+                              type: "variable",
+                              dataType: "uint32",
+                              resource: "partyCharacters",
+                              autocomplete: true,
+                            },
+                            {
+                              name: "Slot 3",
+                              offset: 0x44708,
+                              type: "variable",
+                              dataType: "uint32",
+                              resource: "partyCharacters",
+                              autocomplete: true,
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                    {
+                      type: "section",
+                      flex: true,
+                      items: [
+                        {
                           name: "Unlocked Menus",
                           type: "bitflags",
                           flags: [
@@ -383,10 +420,13 @@ const template: GameJson = {
                             },
                             {
                               id: "relationship-%index%",
-                              name: "Relationship",
+                              name: "Affinity Score",
                               offset: 0xa8,
                               type: "variable",
                               dataType: "uint32",
+                              min: 0,
+                              suffix: "pts",
+                              hint: "Determines companion bond cutscenes and the chapter 12 date. The companion with the highest score becomes Cloud's chapter 12 date partner. Only applies to Barret, Tifa, Aerith, Red XIII, and Yuffie.",
                             },
                           ],
                         },

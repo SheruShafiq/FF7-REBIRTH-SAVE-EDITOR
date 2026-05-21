@@ -58,6 +58,8 @@ export interface GilgameshResetCandidateResult {
   total: number;
 }
 
+export type GilgameshIslandState = "retry" | "gauntlet";
+
 const BIT_RANGES: CandidateRange[] = [
   { id: "questStory", label: "Quest / Story Candidates", start: 0x448c0, end: 0x44980, confidence: "high" },
   { id: "regionalEvents", label: "Regional Event Flags", start: 0x44980, end: 0x45080, confidence: "medium" },
@@ -448,11 +450,178 @@ export function scanExperimentalProgress(gameJson: GameJson, dataView: DataView)
   };
 }
 
-export function applyGilgameshResetCandidate(dataView: DataView): GilgameshResetCandidateResult {
+// ─────────────────────────────────────────────────────────────────────────────
+// Gauntlet-start patches (save14 state: island just appeared, no battles done)
+// Derived from s14 vs s20 diff across all island-specific regions.
+// Applied to s26 to bring the island back to its freshest possible state.
+// ─────────────────────────────────────────────────────────────────────────────
+const gilgameshGauntletPatches: GilgameshPatch[] = [
+  // ── Core quest / phase flags (save14 values) ─────────────────────────────
+  { offset: 0x32b24, mask: 0xff, value: 0x00, label: "Clear Gilgamesh phase marker (gauntlet: not started)" },
+  { offset: 0x0003da8, mask: 0x01, value: 0x00, label: "Clear retry-encounter-active flag (gauntlet)" },
+  { offset: 0x449e3, mask: 0x0f, value: 0x00, label: "Clear Gilgamesh island quest progress bits (gauntlet)" },
+  { offset: 0x449e4, mask: 0x20, value: 0x00, label: "Clear final Meridian Ocean completion bit (gauntlet)" },
+  { offset: 0x449ee, mask: 0x14, value: 0x00, label: "Restore final Gilgamesh quest branch flag (gauntlet)" },
+  { offset: 0x449af, mask: 0x20, value: 0x20, label: "Restore Gilgamesh island area-initialized flag (gauntlet)" },
+  { offset: 0x449f6, mask: 0x60, value: 0x00, label: "Clear post-Chadley quest bits (gauntlet)" },
+  { offset: 0x44a29, mask: 0x01, value: 0x00, label: "Clear final Gilgamesh quest unlock flag (gauntlet)" },
+  { offset: 0x44d7d, mask: 0x01, value: 0x00, label: "Clear final Gilgamesh event flag (gauntlet)" },
+  { offset: 0x44a41, mask: 0xe0, value: 0x00, label: "Clear Genji rewards unlock bits (gauntlet)" },
+  // Additional gauntlet-only flags (bits set during protorelic battles, absent in save14)
+  { offset: 0x44abb, mask: 0x04, value: 0x00, label: "Clear Gilgamesh island activation bit (gauntlet)" },
+  { offset: 0x44fa3, mask: 0x01, value: 0x00, label: "Clear Gilgamesh island trigger bit (gauntlet)" },
+  { offset: 0x44fae, mask: 0x80, value: 0x00, label: "Clear Gilgamesh island state bit 7 (gauntlet)" },
+  { offset: 0x44faf, mask: 0x03, value: 0x00, label: "Clear Gilgamesh island state bits 0-1 (gauntlet)" },
+  // Encounter cues — all absent in save14
+  { offset: 0x44f21, mask: 0x80, value: 0x00, label: "Clear final Gilgamesh encounter retry cue (gauntlet)" },
+  { offset: 0x44f22, mask: 0x08, value: 0x00, label: "Clear Gilgamesh Gardens retry marker (gauntlet)" },
+  { offset: 0x44f24, mask: 0x08, value: 0x00, label: "Clear Gilgamesh Gardens discovery flag (gauntlet)" },
+  { offset: 0x44fc2, mask: 0xff, value: 0x04, label: "Set Gilgamesh island encounter state to initial (gauntlet)" },
+  { offset: 0x44fda, mask: 0xc0, value: 0x00, label: "Clear Gilgamesh island post-battle flags hi bits (gauntlet)" },
+  { offset: 0x44fdb, mask: 0xff, value: 0x00, label: "Clear summon gauntlet handoff flags (gauntlet)" },
+  { offset: 0x44fdc, mask: 0x07, value: 0x00, label: "Clear Gilgamesh island progress bits 0-2 (gauntlet)" },
+  { offset: 0x44fdd, mask: 0x3c, value: 0x00, label: "Clear final Gilgamesh post-battle flags (gauntlet)" },
+  { offset: 0x44fe4, mask: 0x20, value: 0x00, label: "Clear final Gilgamesh event flag (gauntlet)" },
+  // ── Combat encounter records (same as retry) ─────────────────────────────
+  { offset: 0x458c2, mask: 0x10, value: 0x00, label: "Clear Eccentric Swordsman encounter intel (gauntlet)" },
+  { offset: 0x458c4, mask: 0x01, value: 0x00, label: "Clear Eccentric Swordsman encounter record (gauntlet)" },
+  { offset: 0x459a0, mask: 0x01, value: 0x01, label: "Restore paired Gilgamesh encounter record (gauntlet)" },
+  { offset: 0x459a2, mask: 0x10, value: 0x00, label: "Clear paired Gilgamesh encounter flag (gauntlet)" },
+  { offset: 0x46772, mask: 0x10, value: 0x00, label: "Clear post-Gilgamesh hidden battle flag (gauntlet)" },
+  { offset: 0x46776, mask: 0x04, value: 0x00, label: "Clear post-Gilgamesh hidden battle record (gauntlet)" },
+  { offset: 0x4677e, mask: 0x01, value: 0x00, label: "Clear post-Gilgamesh hidden battle record (gauntlet)" },
+  { offset: 0x46b20, mask: 0x01, value: 0x00, label: "Clear post-Gilgamesh hidden battle flag (gauntlet)" },
+  { offset: 0x46b22, mask: 0x10, value: 0x00, label: "Clear post-Gilgamesh hidden battle flag (gauntlet)" },
+  { offset: 0x47912, mask: 0x10, value: 0x00, label: "Clear post-Gilgamesh hidden battle flag (gauntlet)" },
+  { offset: 0x484c2, mask: 0x10, value: 0x00, label: "Clear post-Gilgamesh hidden battle flag (gauntlet)" },
+  { offset: 0x48a12, mask: 0x10, value: 0x00, label: "Clear post-Gilgamesh hidden battle flag (gauntlet)" },
+  { offset: 0x49a3c, mask: 0x02, value: 0x00, label: "Clear final Gilgamesh aftermath flag (gauntlet)" },
+  { offset: 0x4eec4, mask: 0x0f, value: 0x01, label: "Restore Gilgamesh island encounter counter to initial value (gauntlet)" },
+  { offset: 0x4fe54, mask: 0xff, value: 0x00, label: "Clear Gilgamesh island progress byte (gauntlet)" },
+  { offset: 0xe3a80, mask: 0x01, value: 0x00, label: "Clear final Gilgamesh aftermath phase (gauntlet)" },
+  { offset: 0xe3f71, mask: 0xff, value: 0x00, label: "Clear Chadley island spawn trigger (gauntlet)" },
+  // ── Encounter trigger data (zeroed — no active encounter at gauntlet start) ─
+  ...exactBytePatches(0xe1f84, [0x00, 0x00, 0x00, 0x00, 0x00], "Clear active encounter trigger (gauntlet)"),
+  ...exactBytePatches(0xe3e78, [0xfe, 0xdc], "Restore island scene state id to pre-fight value (gauntlet)"),
+  ...exactBytePatches(0xe3e88, [0xfd, 0xdc], "Restore island scene state id to pre-fight value (gauntlet)"),
+  ...exactBytePatches(0xe3ea0, [0x1b, 0xd6], "Restore island scene state id to pre-fight value (gauntlet)"),
+  // ── Completion reward slots (same as retry — reset to empty) ─────────────
+  ...exactBytePatches(0x5506a, [0xff], "Reset Gilgamesh island completion reward slot A (gauntlet)"),
+  ...exactBytePatches(0x55070, [0xff, 0xff, 0xff, 0xff], "Reset completion reward slot A data (gauntlet)"),
+  ...exactBytePatches(0x55074, [0x00], "Reset completion reward slot A active flag (gauntlet)"),
+  ...exactBytePatches(0x55078, [0x00, 0x00], "Reset completion reward slot A extra (gauntlet)"),
+  ...exactBytePatches(0x6212a, [0xff], "Reset completion reward slot B (gauntlet)"),
+  ...exactBytePatches(0x62130, [0xff, 0xff, 0xff, 0xff], "Reset completion reward slot B data (gauntlet)"),
+  ...exactBytePatches(0x62134, [0x00], "Reset completion reward slot B active flag (gauntlet)"),
+  ...exactBytePatches(0x62138, [0x00, 0x00], "Reset completion reward slot B extra (gauntlet)"),
+  ...exactBytePatches(0xc1128, [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], "Reset completion reward slot C (gauntlet)"),
+  // ── Post-battle actor state ───────────────────────────────────────────────
+  ...exactBytePatches(0x10e308, [0x00, 0x00, 0x00, 0x00], "Reset Gilgamesh post-battle actor state (gauntlet)"),
+  // ── Local event bitfields (same as retry) ────────────────────────────────
+  { offset: 0x13c55c4, mask: 0x01, value: 0x00, label: "Clear Gilgamesh island local event bitfield (gauntlet)" },
+  { offset: 0x13c55c6, mask: 0x32, value: 0x00, label: "Clear Gilgamesh island local event bitfield (gauntlet)" },
+  { offset: 0x13c55c7, mask: 0x05, value: 0x00, label: "Clear Gilgamesh island local event bitfield (gauntlet)" },
+  { offset: 0x13c55c8, mask: 0xe0, value: 0x00, label: "Clear Gilgamesh island local event bitfield (gauntlet)" },
+  { offset: 0x13c55c9, mask: 0x08, value: 0x00, label: "Clear Gilgamesh island local event bitfield (gauntlet)" },
+  { offset: 0x13c55ca, mask: 0xa1, value: 0x00, label: "Clear Gilgamesh island local event bitfield (gauntlet)" },
+  { offset: 0x13c55cb, mask: 0x01, value: 0x00, label: "Clear Gilgamesh island local event bitfield (gauntlet)" },
+  { offset: 0x13c579c, mask: 0x42, value: 0x00, label: "Clear Gilgamesh island local aftermath bitfield (gauntlet)" },
+  // ── Duplicate encounter trigger (zeroed for gauntlet) ────────────────────
+  ...exactBytePatches(0x636863, [0x00, 0x00, 0x00, 0x00, 0x00], "Clear duplicated active encounter trigger (gauntlet)"),
+  // ── World objects (inactive/undiscovered in save14) ──────────────────────
+  ...exactBytePatches(0x627d53, [0x01], "Set world object to inactive/undiscovered state (gauntlet)"),
+  ...exactBytePatches(0x627d69, [0x33, 0x86], "Restore world object scene id (gauntlet)"),
+  ...exactBytePatches(0x627d93, [0x01], "Set world object to inactive state (gauntlet)"),
+  ...exactBytePatches(0x627da9, [0x33, 0x86], "Restore world object scene id (gauntlet)"),
+  ...exactBytePatches(0x627dd3, [0x01], "Set world object to inactive state (gauntlet)"),
+  ...exactBytePatches(0x627de9, [0x33, 0x86], "Restore world object scene id (gauntlet)"),
+  ...exactBytePatches(0x627e13, [0x01], "Set world object to inactive state (gauntlet)"),
+  ...exactBytePatches(0x627e29, [0x33, 0x86], "Restore world object scene id (gauntlet)"),
+  ...exactBytePatches(0x627e53, [0x01], "Set world object to inactive state (gauntlet)"),
+  ...exactBytePatches(0x627e69, [0x33, 0x86], "Restore world object scene id (gauntlet)"),
+  ...exactBytePatches(0x627e93, [0x01], "Set world object to inactive state (gauntlet)"),
+  ...exactBytePatches(0x627ea9, [0x33, 0x86], "Restore world object scene id (gauntlet)"),
+  // ── Shrine actor state (save14 values) ───────────────────────────────────
+  ...exactBytePatches(0x628d34, [0xce, 0xff, 0x9f, 0x41, 0x10], "Restore shrine actor state byte 0 (gauntlet)"),
+  ...exactBytePatches(0x628d40, [0x00, 0x92, 0x79], "Restore shrine actor state (gauntlet)"),
+  ...exactBytePatches(0x628d44, [0xa0, 0xfe], "Restore shrine actor state (gauntlet)"),
+  ...exactBytePatches(0x628d48, [0x00], "Restore shrine actor state (gauntlet)"),
+  ...exactBytePatches(0x628d4a, [0x83], "Restore shrine actor state (gauntlet)"),
+  ...exactBytePatches(0x628d50, [0x04], "Restore shrine activation counter to save14 state (gauntlet)"),
+  ...exactBytePatches(0x628d54, [0x00], "Clear shrine actor state flag (gauntlet)"),
+  ...exactBytePatches(0x628d56, [0x00, 0x00], "Clear shrine actor state flags (gauntlet)"),
+  ...exactBytePatches(0x628d58, [0x17], "Restore shrine actor state byte to save14 value (gauntlet)"),
+  ...exactBytePatches(0x628d60, [0x44, 0xb2, 0x71], "Restore shrine actor slot 1 data (gauntlet)"),
+  ...exactBytePatches(0x628d64, [0x7c, 0x14], "Restore shrine actor slot 1 data (gauntlet)"),
+  ...exactBytePatches(0x628d68, [0xe8, 0x4d, 0x80], "Restore shrine actor slot 2 data (gauntlet)"),
+  ...exactBytePatches(0x628d70, [0x00], "Clear shrine actor slot 2 count (gauntlet)"),
+  ...exactBytePatches(0x628d74, [0x00], "Clear shrine actor state flag (gauntlet)"),
+  ...exactBytePatches(0x628d76, [0x00, 0x00], "Clear shrine actor state flags (gauntlet)"),
+  ...exactBytePatches(0x628d78, [0x00], "Clear shrine actor state byte (gauntlet)"),
+  ...exactBytePatches(0x628d80, [0x00, 0x00, 0x00], "Clear shrine actor slot 3 data (gauntlet)"),
+  ...exactBytePatches(0x628d83, [0x00], "Clear shrine actor slot 3 data (gauntlet)"),
+  ...exactBytePatches(0x628d84, [0x00, 0x00], "Clear shrine actor slot 3 data (gauntlet)"),
+  ...exactBytePatches(0x628d86, [0x00, 0x00], "Clear shrine actor slot 4 data (gauntlet)"),
+  ...exactBytePatches(0x628d88, [0x00, 0x00, 0x00, 0x00], "Clear shrine actor slot 4-5 data (gauntlet)"),
+  // ── Island actor-data table (save14 values) ───────────────────────────────
+  // Blocks marked (s14=s20) are unchanged from protorelic battles — using same values as retry.
+  // Blocks marked (gauntlet) differ between save14 and save20 (changed during 3 protorelic fights).
+  ...exactBytePatches(0x629dc4, [0x7d, 0x1c, 0x90, 0x19], "Restore island actor block 0x629dc4 (gauntlet)"),
+  ...exactBytePatches(0x629dd4, [0x12, 0x95, 0xda, 0x06], "Restore island actor block 0x629dd4 (s14=s20)"),
+  ...exactBytePatches(0x629de4, [0xef, 0xb8, 0x1a, 0x13], "Restore island actor block 0x629de4 (s14=s20)"),
+  ...exactBytePatches(0x629df4, [0x01, 0x20, 0xb7, 0x08], "Restore island actor block 0x629df4 (s14=s20)"),
+  ...exactBytePatches(0x629e04, [0xdd, 0x1c, 0xe3, 0x12], "Restore island actor block 0x629e04 (s14=s20)"),
+  ...exactBytePatches(0x629e14, [0x58, 0x74, 0x32, 0x1f], "Restore island actor block 0x629e14 (s14=s20)"),
+  ...exactBytePatches(0x629e24, [0x83, 0xa2, 0x1e, 0x0c], "Restore island actor block 0x629e24 (gauntlet only)"),
+  ...exactBytePatches(0x629e44, [0xf8, 0xe5, 0x52, 0x17], "Restore island actor block 0x629e44 (gauntlet)"),
+  ...exactBytePatches(0x629e84, [0x7c, 0xbb, 0xcf, 0x2c], "Restore island actor block 0x629e84 (gauntlet only)"),
+  ...exactBytePatches(0x629e94, [0x3d, 0x56, 0x5a, 0x08], "Restore island actor block 0x629e94 (gauntlet only)"),
+  ...exactBytePatches(0x629eb4, [0x85, 0x2e, 0x69, 0x3b], "Restore island actor block 0x629eb4 (gauntlet)"),
+  ...exactBytePatches(0x629ec4, [0x4e, 0x20, 0xa2, 0x17], "Restore island actor block 0x629ec4 (s14=s20)"),
+  ...exactBytePatches(0x629ed4, [0xe1, 0x41, 0x8b, 0x15], "Restore island actor block 0x629ed4 (gauntlet only)"),
+  ...exactBytePatches(0x629ef4, [0x41, 0xe5, 0xd6, 0x01], "Restore island actor block 0x629ef4 (gauntlet)"),
+  ...exactBytePatches(0x629f04, [0xf6, 0x0e, 0x0f, 0x2d], "Restore island actor block 0x629f04 (s14=s20)"),
+  ...exactBytePatches(0x629f14, [0xd4, 0xfa, 0xc0, 0x2b], "Restore island actor block 0x629f14 (gauntlet only)"),
+  ...exactBytePatches(0x629f34, [0x88, 0x6e, 0x8f, 0x07], "Restore island actor block 0x629f34 (gauntlet)"),
+  ...exactBytePatches(0x629f44, [0x1d, 0xc7, 0xf3, 0x19], "Restore island actor block 0x629f44 (s14=s20)"),
+  ...exactBytePatches(0x629f54, [0xf5, 0x63, 0x57, 0x1a], "Restore island actor block 0x629f54 (gauntlet only)"),
+  ...exactBytePatches(0x629f74, [0xd8, 0x4e, 0x50, 0x32], "Restore island actor block 0x629f74 (gauntlet)"),
+  ...exactBytePatches(0x629f84, [0xf1, 0x8e, 0x63, 0x38], "Restore island actor block 0x629f84 (s14=s20)"),
+  ...exactBytePatches(0x629f94, [0xd1, 0x89, 0x87, 0x2c], "Restore island actor block 0x629f94 (gauntlet only)"),
+  ...exactBytePatches(0x629fb4, [0x25, 0x66, 0x65, 0x38], "Restore island actor block 0x629fb4 (gauntlet)"),
+  ...exactBytePatches(0x629fc4, [0x5e, 0x67, 0xbf, 0x31], "Restore island actor block 0x629fc4 (s14=s20)"),
+  ...exactBytePatches(0x629fd4, [0xa9, 0x31, 0x9b, 0x38], "Restore island actor block 0x629fd4 (gauntlet only)"),
+  ...exactBytePatches(0x629ff4, [0x1d, 0x12, 0xf7, 0x15], "Restore island actor block 0x629ff4 (gauntlet)"),
+  ...exactBytePatches(0x62a004, [0x0f, 0xad, 0xac, 0x23], "Restore island actor block 0x62a004 (s14=s20)"),
+  ...exactBytePatches(0x62a014, [0xf7, 0xbf, 0xde, 0x12], "Restore island actor block 0x62a014 (gauntlet only)"),
+  ...exactBytePatches(0x62a044, [0x0d, 0x2f, 0xe8, 0x3a], "Restore island actor block 0x62a044 (gauntlet only)"),
+  ...exactBytePatches(0x62a064, [0x80, 0x2f, 0x6a, 0x08], "Restore island actor block 0x62a064 (gauntlet)"),
+  ...exactBytePatches(0x62a074, [0x30, 0xe6, 0x5d, 0x29], "Restore island actor block 0x62a074 (gauntlet only)"),
+  ...exactBytePatches(0x62a084, [0xe3, 0x6e, 0xac, 0x15], "Restore island actor block 0x62a084 (gauntlet)"),
+  ...exactBytePatches(0x62a094, [0x9c, 0x23, 0x3b, 0x13], "Restore island actor block 0x62a094 (s14=s20)"),
+  ...exactBytePatches(0x62a0a4, [0x39, 0x34, 0x1e, 0x38], "Restore island actor block 0x62a0a4 (s14=s20)"),
+  ...exactBytePatches(0x62a0b4, [0xff, 0x1e, 0x46, 0x25], "Restore island actor block 0x62a0b4 (s14=s20)"),
+  { offset: 0x62a0c4, mask: 0xff, value: 0xf3, label: "Restore island actor block 0x62a0c4 byte 0 (gauntlet)" },
+  { offset: 0x62a0c6, mask: 0xff, value: 0x5e, label: "Restore island actor block 0x62a0c4 byte 2 (gauntlet)" },
+  { offset: 0x62a0c7, mask: 0xff, value: 0x2a, label: "Restore island actor block 0x62a0c4 byte 3 (gauntlet)" },
+  ...exactBytePatches(0x62a0d4, [0x24, 0xd7, 0x13, 0x1a], "Restore island actor block 0x62a0d4 (gauntlet only)"),
+  ...exactBytePatches(0x62a0e4, [0x64, 0x23, 0x42, 0x2e], "Restore island actor block 0x62a0e4 (s14=s20)"),
+  ...exactBytePatches(0x62a124, [0x38, 0x61, 0xca, 0x17], "Restore island actor block 0x62a124 (gauntlet only)"),
+  ...exactBytePatches(0x62a134, [0x3c, 0xb3, 0xe2, 0x20], "Restore island actor block 0x62a134 (gauntlet; s14=s26)"),
+  ...exactBytePatches(0x62a144, [0xb8, 0x34, 0x20, 0x3b], "Restore island actor block 0x62a144 (s14=s20)"),
+  ...exactBytePatches(0x62a154, [0x9d, 0xb1, 0xb6, 0x2a], "Restore island actor block 0x62a154 (gauntlet; s14=s26)"),
+  ...exactBytePatches(0x62a164, [0xa5, 0xeb, 0x6b, 0x18], "Restore island actor block 0x62a164 (s14=s20)"),
+  ...exactBytePatches(0x62a174, [0xb1, 0x37, 0xae, 0x19], "Restore island actor block 0x62a174 (gauntlet)"),
+  ...exactBytePatches(0x62a184, [0x28, 0xe4, 0xed, 0x0c], "Restore island actor block 0x62a184 (gauntlet)"),
+  ...exactBytePatches(0x62a254, [0xa0, 0xf2, 0x5e, 0x35], "Restore island actor block 0x62a254 (gauntlet)"),
+];
+
+export function applyGilgameshResetCandidate(dataView: DataView, state: GilgameshIslandState = "retry"): GilgameshResetCandidateResult {
+  const patches = state === "gauntlet" ? gilgameshGauntletPatches : gilgameshRebattlePatches;
   const changes: GilgameshPatchChange[] = [];
   let alreadyTarget = 0;
 
-  for (const patch of gilgameshRebattlePatches) {
+  for (const patch of patches) {
     const current = dataView.getUint8(patch.offset);
     const next = (current & ~patch.mask) | (patch.value & patch.mask);
 
@@ -475,7 +644,7 @@ export function applyGilgameshResetCandidate(dataView: DataView): GilgameshReset
     alreadyTarget,
     changed: changes.length,
     changes,
-    total: gilgameshRebattlePatches.length,
+    total: patches.length,
   };
 }
 
