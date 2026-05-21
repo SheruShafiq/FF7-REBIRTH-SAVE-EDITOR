@@ -3,6 +3,7 @@ import type { DesktopUpdateEvent, DesktopUpdateInfo } from "../desktop/desktopBr
 export interface DesktopUpdateState {
   error?: string;
   info?: DesktopUpdateInfo;
+  installable: boolean;
   manual: boolean;
   open: boolean;
   progress: number;
@@ -10,6 +11,7 @@ export interface DesktopUpdateState {
 }
 
 export const initialUpdateState: DesktopUpdateState = {
+  installable: false,
   manual: false,
   open: false,
   progress: 0,
@@ -27,6 +29,7 @@ export function desktopUpdateReducer(state: DesktopUpdateState, event: DesktopUp
   if (event.type === "checking") {
     return {
       ...state,
+      installable: false,
       manual: Boolean(event.manual),
       open: Boolean(event.manual),
       status: "checking",
@@ -37,6 +40,7 @@ export function desktopUpdateReducer(state: DesktopUpdateState, event: DesktopUp
     return {
       ...state,
       info: event.info,
+      installable: false,
       manual: Boolean(event.manual),
       open: Boolean(event.manual),
       status: "not-available",
@@ -46,6 +50,7 @@ export function desktopUpdateReducer(state: DesktopUpdateState, event: DesktopUp
   if (event.type === "downloading") {
     return {
       ...state,
+      installable: true,
       open: true,
       progress: event.progress?.percent ?? state.progress,
       status: "downloading",
@@ -56,6 +61,7 @@ export function desktopUpdateReducer(state: DesktopUpdateState, event: DesktopUp
     return {
       ...state,
       error: event.error || "Unable to check for updates.",
+      installable: false,
       manual: Boolean(event.manual),
       open: Boolean(event.manual),
       status: "error",
@@ -65,6 +71,7 @@ export function desktopUpdateReducer(state: DesktopUpdateState, event: DesktopUp
   return {
     ...state,
     info: event.info,
+    installable: event.installable ?? state.installable,
     manual: Boolean(event.manual),
     open: true,
     progress: event.type === "downloaded" ? 100 : state.progress,

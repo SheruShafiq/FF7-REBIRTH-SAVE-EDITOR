@@ -21,6 +21,7 @@ export interface DesktopUpdateInfo {
   releaseDate?: string;
   releaseName?: string;
   releaseNotes?: string;
+  releaseUrl?: string;
   version?: string;
 }
 
@@ -42,6 +43,7 @@ export type DesktopUpdateEventType =
 export interface DesktopUpdateEvent {
   error?: string;
   info?: DesktopUpdateInfo;
+  installable?: boolean;
   manual?: boolean;
   progress?: DesktopUpdateProgress;
   type: DesktopUpdateEventType;
@@ -52,6 +54,7 @@ export interface DesktopBridge {
   downloadUpdate: () => Promise<DesktopUpdateEvent>;
   getAppVersion: () => Promise<string>;
   installUpdate: () => Promise<void>;
+  openUpdatePage: () => Promise<void>;
   onOpenRequest: (callback: () => void) => () => void;
   onSaveRequest: (callback: () => void) => () => void;
   onUpdateEvent: (callback: (event: DesktopUpdateEvent) => void) => () => void;

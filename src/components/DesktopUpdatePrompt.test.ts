@@ -6,18 +6,21 @@ describe("desktopUpdateReducer", () => {
   it("shows update availability without starting a download", () => {
     const state = desktopUpdateReducer(
       {
+        installable: false,
         manual: false,
         open: false,
         progress: 0,
         status: "idle",
       },
       {
+        installable: true,
         info: { version: "1.2.3" },
         type: "available",
       },
     );
 
     expect(state).toMatchObject({
+      installable: true,
       open: true,
       status: "available",
     });
@@ -27,6 +30,7 @@ describe("desktopUpdateReducer", () => {
   it("tracks download progress and downloaded state", () => {
     const downloading = desktopUpdateReducer(
       {
+        installable: false,
         manual: false,
         open: true,
         progress: 0,
@@ -42,14 +46,42 @@ describe("desktopUpdateReducer", () => {
 
     expect(downloading.progress).toBe(54);
     expect(downloaded).toMatchObject({
+      installable: true,
       progress: 100,
       status: "downloaded",
+    });
+  });
+
+  it("shows GitHub-only release checks without enabling in-app installation", () => {
+    const state = desktopUpdateReducer(
+      {
+        installable: false,
+        manual: false,
+        open: false,
+        progress: 0,
+        status: "checking",
+      },
+      {
+        info: {
+          releaseUrl: "https://github.com/SheruShafiq/FF7-REBIRTH-SAVE-EDITOR/releases/latest",
+          version: "1.3.0",
+        },
+        installable: false,
+        type: "available",
+      },
+    );
+
+    expect(state).toMatchObject({
+      installable: false,
+      open: true,
+      status: "available",
     });
   });
 
   it("keeps silent background not-available checks hidden", () => {
     const state = desktopUpdateReducer(
       {
+        installable: false,
         manual: false,
         open: false,
         progress: 0,
@@ -66,6 +98,7 @@ describe("desktopUpdateReducer", () => {
   it("keeps silent background errors hidden", () => {
     const state = desktopUpdateReducer(
       {
+        installable: false,
         manual: false,
         open: false,
         progress: 0,
@@ -88,6 +121,7 @@ describe("desktopUpdateReducer", () => {
   it("shows manual update errors", () => {
     const state = desktopUpdateReducer(
       {
+        installable: false,
         manual: false,
         open: false,
         progress: 0,

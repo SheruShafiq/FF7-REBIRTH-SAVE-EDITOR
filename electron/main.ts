@@ -17,6 +17,19 @@ autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = false;
 
 const isDev = !app.isPackaged;
+const GITHUB_OWNER = "SheruShafiq";
+const GITHUB_REPO = "FF7-REBIRTH-SAVE-EDITOR";
+const GITHUB_RELEASES_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases`;
+const GITHUB_LATEST_RELEASE_URL = `${GITHUB_RELEASES_URL}/latest`;
+const GITHUB_LATEST_RELEASE_API_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;
+
+interface GitHubLatestRelease {
+  body?: unknown;
+  html_url?: unknown;
+  name?: unknown;
+  published_at?: unknown;
+  tag_name?: unknown;
+}
 
 if (process.env.PLAYWRIGHT_ELECTRON) {
   app.setPath("userData", path.join(app.getPath("temp"), "ff7-rebirth-save-editor-playwright"));
@@ -67,7 +80,9 @@ function emitUpdate(event: DesktopUpdateEvent): void {
 
 function toUpdateInfo(info: Record<string, unknown> | undefined): DesktopUpdateEvent["info"] {
   if (!info) {
-    return undefined;
+    return {
+      releaseUrl: GITHUB_LATEST_RELEASE_URL,
+    };
   }
 
   return {
@@ -75,6 +90,7 @@ function toUpdateInfo(info: Record<string, unknown> | undefined): DesktopUpdateE
     releaseDate: typeof info.releaseDate === "string" ? info.releaseDate : undefined,
     releaseName: typeof info.releaseName === "string" ? info.releaseName : undefined,
     releaseNotes: typeof info.releaseNotes === "string" ? info.releaseNotes : undefined,
+    releaseUrl: typeof info.releaseUrl === "string" ? info.releaseUrl : GITHUB_LATEST_RELEASE_URL,
     version: typeof info.version === "string" ? info.version : undefined,
   };
 }
@@ -82,8 +98,90 @@ function toUpdateInfo(info: Record<string, unknown> | undefined): DesktopUpdateE
 function updateError(error: unknown, manual = false): DesktopUpdateEvent {
   return {
     error: error instanceof Error ? error.message : "Unable to check for updates.",
+    installable: false,
     manual,
     type: "error",
+  };
+}
+
+function stringValue(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value : undefined;
+}
+
+function extractVersion(value: unknown): string | undefined {
+  const text = stringValue(value);
+  const match = text?.match(/\d+(?:\.\d+){0,3}/);
+
+  return match?.[0];
+}
+
+function versionParts(version: string | undefined): number[] | undefined {
+  if (!version) {
+    return undefined;
+  }
+
+  const parts = extractVersion(version)?.split(".").map((part) => Number(part));
+
+  if (!parts?.length || parts.some((part) => !Number.isFinite(part))) {
+    return undefined;
+  }
+
+  return parts;
+}
+
+function isNewerVersion(candidate: string | undefined, current: string): boolean {
+  const candidateParts = versionParts(candidate);
+  const currentParts = versionParts(current);
+
+  if (!candidateParts || !currentParts) {
+    return false;
+  }
+
+  const partCount = Math.max(candidateParts.length, currentParts.length);
+
+  for (let index = 0; index < partCount; index += 1) {
+    const candidatePart = candidateParts[index] ?? 0;
+    const currentPart = currentParts[index] ?? 0;
+
+    if (candidatePart > currentPart) {
+      return true;
+    }
+
+    if (candidatePart < currentPart) {
+      return false;
+    }
+  }
+
+  return false;
+}
+
+async function checkLatestGitHubRelease(manual: boolean): Promise<DesktopUpdateEvent> {
+  const response = await fetch(GITHUB_LATEST_RELEASE_API_URL, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      "User-Agent": `ff7-rebirth-save-editor/${app.getVersion()}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`GitHub release check failed with HTTP ${response.status}.`);
+  }
+
+  const release = await response.json() as GitHubLatestRelease;
+  const version = extractVersion(release.tag_name) || extractVersion(release.name);
+
+  return {
+    info: {
+      releaseDate: stringValue(release.published_at),
+      releaseName: stringValue(release.name) || stringValue(release.tag_name),
+      releaseNotes: stringValue(release.body),
+      releaseUrl: stringValue(release.html_url) || GITHUB_LATEST_RELEASE_URL,
+      version,
+    },
+    installable: false,
+    manual,
+    type: isNewerVersion(version, app.getVersion()) ? "available" : "not-available",
   };
 }
 
@@ -93,6 +191,7 @@ async function checkForUpdates(manual = false): Promise<DesktopUpdateEvent> {
 
   if (isDev) {
     const result: DesktopUpdateEvent = {
+      installable: false,
       manual,
       type: "not-available",
     };
@@ -106,8 +205,10 @@ async function checkForUpdates(manual = false): Promise<DesktopUpdateEvent> {
 
   try {
     const result = await autoUpdater.checkForUpdates();
+    const info = toUpdateInfo(result?.updateInfo as Record<string, unknown> | undefined);
     const event: DesktopUpdateEvent = {
-      info: toUpdateInfo(result?.updateInfo as Record<string, unknown> | undefined),
+      info,
+      installable: Boolean(result?.updateInfo),
       manual,
       type: result?.updateInfo ? "available" : "not-available",
     };
@@ -118,10 +219,20 @@ async function checkForUpdates(manual = false): Promise<DesktopUpdateEvent> {
 
     return event;
   } catch (error) {
-    const event = updateError(error, manual);
-    emitUpdate(event);
+    try {
+      const event = await checkLatestGitHubRelease(manual);
 
-    return event;
+      if (event.type === "available" || manual) {
+        emitUpdate(event);
+      }
+
+      return event;
+    } catch {
+      const event = updateError(error, manual);
+      emitUpdate(event);
+
+      return event;
+    }
   }
 }
 
@@ -156,6 +267,12 @@ function buildApplicationMenu(): void {
             void checkForUpdates(true);
           },
           label: "Check for Updates",
+        },
+        {
+          click: () => {
+            void shell.openExternal(GITHUB_LATEST_RELEASE_URL);
+          },
+          label: "Open GitHub Releases",
         },
         { role: "toggleDevTools" },
       ],
@@ -266,7 +383,7 @@ ipcMain.handle("desktop:get-app-version", () => app.getVersion());
 ipcMain.handle("desktop:check-for-updates", async (_event, manual?: boolean) => checkForUpdates(Boolean(manual)));
 
 ipcMain.handle("desktop:download-update", async (): Promise<DesktopUpdateEvent> => {
-  const event: DesktopUpdateEvent = { type: "downloading" };
+  const event: DesktopUpdateEvent = { installable: true, type: "downloading" };
   emitUpdate(event);
 
   try {
@@ -285,12 +402,16 @@ ipcMain.handle("desktop:install-update", () => {
   autoUpdater.quitAndInstall(false, true);
 });
 
+ipcMain.handle("desktop:open-update-page", async () => {
+  await shell.openExternal(GITHUB_LATEST_RELEASE_URL);
+});
+
 autoUpdater.on("update-available", (info) => {
-  emitUpdate({ info: toUpdateInfo(info as Record<string, unknown>), type: "available" });
+  emitUpdate({ info: toUpdateInfo(info as Record<string, unknown>), installable: true, type: "available" });
 });
 
 autoUpdater.on("update-not-available", (info) => {
-  emitUpdate({ info: toUpdateInfo(info as Record<string, unknown>), type: "not-available" });
+  emitUpdate({ info: toUpdateInfo(info as Record<string, unknown>), installable: false, type: "not-available" });
 });
 
 autoUpdater.on("download-progress", (progress) => {
@@ -301,12 +422,13 @@ autoUpdater.on("download-progress", (progress) => {
       total: progress.total,
       transferred: progress.transferred,
     },
+    installable: true,
     type: "downloading",
   });
 });
 
 autoUpdater.on("update-downloaded", (info) => {
-  emitUpdate({ info: toUpdateInfo(info as Record<string, unknown>), type: "downloaded" });
+  emitUpdate({ info: toUpdateInfo(info as Record<string, unknown>), installable: true, type: "downloaded" });
 });
 
 autoUpdater.on("error", (error) => {

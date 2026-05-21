@@ -192,7 +192,7 @@ function App() {
       <Box
         className={`app-root${saveFile?.validation.isValid ? " app-loaded" : ""}`}
         style={{
-          "--rebirth-bg": assetCssUrl("game-assets/rebirth-background.png"),
+          "--rebirth-bg": assetCssUrl("game-assets/backgrounds/menu-bg.png"),
           "--rebirth-menu-bg": assetCssUrl("game-assets/backgrounds/menu-bg.png"),
         } as CSSProperties}
       >

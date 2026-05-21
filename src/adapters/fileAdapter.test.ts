@@ -53,6 +53,7 @@ function createDesktopBridge(overrides: Partial<DesktopBridge> = {}): DesktopBri
     downloadUpdate: vi.fn(),
     getAppVersion: vi.fn(),
     installUpdate: vi.fn(),
+    openUpdatePage: vi.fn(),
     onOpenRequest: vi.fn(),
     onSaveRequest: vi.fn(),
     onUpdateEvent: vi.fn(),

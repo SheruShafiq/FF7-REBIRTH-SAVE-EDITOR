@@ -15,6 +15,12 @@ npm run build
 npm run build:desktop
 ```
 
+## Desktop Updates
+
+Packaged desktop builds check for updates on startup and every 4 hours while the app is open. If the GitHub release contains Electron updater metadata, users can download the update in-app and restart to install it. If the metadata is missing, the app falls back to GitHub's latest release endpoint and prompts users to open the latest release page manually.
+
+For automatic download/restart updates, publish releases with the Windows installer, its blockmap, and `latest.yml`. The existing `npm run dist:win` command is configured for GitHub Releases; run it with a GitHub token that can create releases and upload assets.
+
 ## Notes
 
 - UI: React, TypeScript, MUI/Emotion.

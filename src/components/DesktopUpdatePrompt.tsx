@@ -1,4 +1,5 @@
 import DownloadIcon from "@mui/icons-material/Download";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import {
   Alert,
@@ -17,6 +18,8 @@ import { useEffect, useReducer } from "react";
 import { hasDesktopBridge } from "../adapters/fileAdapter";
 import { desktopUpdateReducer, initialUpdateState, type DesktopUpdateState } from "./desktopUpdateState";
 
+const UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
+
 export function DesktopUpdatePrompt() {
   const [state, dispatch] = useReducer(desktopUpdateReducer, initialUpdateState);
 
@@ -27,8 +30,14 @@ export function DesktopUpdatePrompt() {
 
     const unsubscribe = window.ff7Desktop!.onUpdateEvent((event) => dispatch(event));
     void window.ff7Desktop!.checkForUpdates(false);
+    const updateCheckInterval = window.setInterval(() => {
+      void window.ff7Desktop!.checkForUpdates(false);
+    }, UPDATE_CHECK_INTERVAL_MS);
 
-    return unsubscribe;
+    return () => {
+      window.clearInterval(updateCheckInterval);
+      unsubscribe();
+    };
   }, []);
 
   if (!hasDesktopBridge()) {
@@ -51,10 +60,10 @@ export function DesktopUpdatePrompt() {
             <Button
               color="inherit"
               size="small"
-              startIcon={<DownloadIcon />}
-              onClick={() => void window.ff7Desktop!.downloadUpdate()}
+              startIcon={state.installable ? <DownloadIcon /> : <OpenInNewIcon />}
+              onClick={() => void (state.installable ? window.ff7Desktop!.downloadUpdate() : window.ff7Desktop!.openUpdatePage())}
             >
-              Download
+              {state.installable ? "Download" : "Open Releases"}
             </Button>
           ) : undefined}
           severity={state.status === "error" ? "error" : state.status === "available" ? "info" : "success"}
@@ -71,7 +80,7 @@ export function DesktopUpdatePrompt() {
         <DialogTitle>Update Ready</DialogTitle>
         <DialogContent>
           <Typography variant="body2">
-            {state.info?.version ? `Version ${state.info.version} is ready to install.` : "A desktop update is ready to install."}
+            {state.info?.version ? `Version ${state.info.version} has been downloaded and is ready to install.` : "A desktop update has been downloaded and is ready to install."}
           </Typography>
         </DialogContent>
         <DialogActions>
@@ -90,11 +99,15 @@ function getUpdateMessage(state: DesktopUpdateState): string {
     case "checking":
       return "Checking for desktop updates...";
     case "available":
-      return state.info?.version ? `Desktop update ${state.info.version} is available.` : "A desktop update is available.";
+      if (state.installable) {
+        return state.info?.version ? `Desktop update ${state.info.version} is available.` : "A desktop update is available.";
+      }
+
+      return state.info?.version ? `Desktop update ${state.info.version} is available on GitHub.` : "A desktop update is available on GitHub.";
     case "downloading":
       return `Downloading update ${Math.round(state.progress)}%`;
     case "downloaded":
-      return "Desktop update downloaded.";
+      return "Desktop update downloaded. Restart to install it.";
     case "error":
       return state.error || "Unable to check for updates.";
     case "not-available":

@@ -7,6 +7,7 @@ const bridge: DesktopBridge = {
   downloadUpdate: () => ipcRenderer.invoke("desktop:download-update"),
   getAppVersion: () => ipcRenderer.invoke("desktop:get-app-version"),
   installUpdate: () => ipcRenderer.invoke("desktop:install-update"),
+  openUpdatePage: () => ipcRenderer.invoke("desktop:open-update-page"),
   onOpenRequest: (callback: () => void) => {
     const listener = (): void => callback();
 
