@@ -22,6 +22,7 @@ import { useMemo, useState } from "react";
 
 import type { ExperimentalProgressCandidate, ExperimentalProgressCategory } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
+import { playSfx } from "../sfx";
 
 interface ExperimentalProgressPanelProps {
   editor: RebirthSaveEditor;
@@ -93,7 +94,7 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
 
       <Tabs
         value={activeCategory}
-        onChange={(_event, value) => setActiveCategory(value)}
+        onChange={(_event, value) => { playSfx("tab"); setActiveCategory(value); }}
         variant="scrollable"
         allowScrollButtonsMobile
         className="experimental-tabs"

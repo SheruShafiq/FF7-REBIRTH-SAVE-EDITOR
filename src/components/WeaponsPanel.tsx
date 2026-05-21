@@ -12,10 +12,11 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { getWeaponVisualByIndex } from "../domain/rebirth/inventoryVisualAssets";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
+import { playSfx } from "../sfx";
 
 const EMPTY_INDEX = 0xffffffff;
 
@@ -40,6 +41,13 @@ export function WeaponsPanel({ editor, onChange }: WeaponsPanelProps) {
   const [query, setQuery] = useState("");
   const [showEmpty, setShowEmpty] = useState(false);
   const [revision, setRevision] = useState(0);
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function handleQueryChange(value: string): void {
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = setTimeout(() => playSfx("typing"), 300);
+    setQuery(value);
+  }
 
   const weaponOptions: WeaponOption[] = useMemo(() => {
     const resource = editor.getWeaponsResourceMap();
@@ -85,12 +93,14 @@ export function WeaponsPanel({ editor, onChange }: WeaponsPanelProps) {
 
   function handleChange(slotIndex: number, option: WeaponOption | null): void {
     if (!option) return;
+    playSfx("select");
     editor.setWeaponSlot(slotIndex, option.key);
     onChange();
     setRevision((r) => r + 1);
   }
 
   function handleClear(slotIndex: number): void {
+    playSfx("clear");
     editor.setWeaponSlot(slotIndex, EMPTY_INDEX);
     onChange();
     setRevision((r) => r + 1);
@@ -107,7 +117,7 @@ export function WeaponsPanel({ editor, onChange }: WeaponsPanelProps) {
           size="small"
           placeholder="Filter by weapon name…"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => handleQueryChange(e.target.value)}
           slotProps={{
             input: {
               startAdornment: (
@@ -127,7 +137,7 @@ export function WeaponsPanel({ editor, onChange }: WeaponsPanelProps) {
             <Switch
               size="small"
               checked={showEmpty}
-              onChange={(e) => setShowEmpty(e.target.checked)}
+              onChange={(e) => { playSfx(e.target.checked ? "toggle_on" : "toggle_off"); setShowEmpty(e.target.checked); }}
             />
           }
           label={<Typography variant="body2">Show empty slots</Typography>}

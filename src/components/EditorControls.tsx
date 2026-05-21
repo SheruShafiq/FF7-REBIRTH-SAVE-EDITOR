@@ -16,10 +16,11 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { getCurrentGameJson, readCondition } from "../core/editorContext";
 import { getIntMax, getIntMin, objToArrayKeyValue, round } from "../core/format";
+import { playSfx } from "../sfx";
 import type { IntOperationConvert, ResourceGroups } from "../core/types";
 import { getResourceVisual, type ResourceVisual } from "../domain/rebirth/inventoryVisualAssets";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
@@ -126,7 +127,7 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
           options={visibleTabs}
           getOptionLabel={(option) => option.label}
           isOptionEqualToValue={(a, b) => a.index === b.index}
-          onChange={(_event, value) => value && setSelectedIndex(value.index)}
+          onChange={(_event, value) => { playSfx("tab"); setSelectedIndex(value.index); }}
           renderOption={(props, option) => (
             <Box component="li" {...props}>
               <ResourceLabel label={option.label} visual={option.visual} />
@@ -163,7 +164,7 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
         <Tabs
         scrollButtons={false}
           value={selected?.index ?? visibleTabs[0].index}
-          onChange={(_event, value) => setSelectedIndex(value)}
+          onChange={(_event, value) => { playSfx("tab"); setSelectedIndex(value); }}
           orientation={item.vertical ? "vertical" : "horizontal"}
           variant="scrollable"
           allowScrollButtonsMobile
@@ -289,6 +290,7 @@ function BitflagsRenderer({ item, editor, query, showHidden, onChange }: Pick<Ed
                 checked={flag.checked}
                 disabled={prepared.disabled || flag.disabled}
                 onChange={(event) => {
+                  playSfx(event.target.checked ? "toggle_on" : "toggle_off");
                   editor.writeBitflag(prepared, flag, event.target.checked);
                   onChange();
                 }}
@@ -353,6 +355,7 @@ function IntField({ item, editor, onChange, compact }: IntFieldProps) {
         )}
         onChange={(_event, option) => {
           if (option) {
+            playSfx("select");
             editor.writeInt(prepared, Number(option.key));
             onChange();
           }
@@ -403,6 +406,7 @@ function IntField({ item, editor, onChange, compact }: IntFieldProps) {
           },
         }}
         onChange={(event) => {
+          playSfx(Number(event.target.value) >= Number(displayValue) ? "value_up" : "value_down");
           editor.writeInt(prepared, event.target.value);
           onChange();
         }}
@@ -422,13 +426,20 @@ export function EditorToolbar({
   query: string;
   showHidden: boolean;
 }) {
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function handleQueryChange(value: string): void {
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = setTimeout(() => playSfx("typing"), 300);
+    onQueryChange(value);
+  }
   return (
     <Stack className="editor-toolbar" direction={{ xs: "column", md: "row" }} spacing={1.5} sx={{ alignItems: { xs: "stretch", md: "center" } }}>
       <TextField
         size="small"
         placeholder="Search"
         value={query}
-        onChange={(event) => onQueryChange(event.target.value)}
+            onChange={(event) => handleQueryChange(event.target.value)}
         slotProps={{
           input: {
             startAdornment: (
@@ -443,7 +454,7 @@ export function EditorToolbar({
         exclusive
         size="small"
         value={showHidden ? "all" : "standard"}
-        onChange={(_event, value) => value && onShowHiddenChange(value === "all")}
+        onChange={(_event, value) => value && (playSfx(value === "all" ? "toggle_on" : "toggle_off"), onShowHiddenChange(value === "all"))}
       >
         <ToggleButton value="standard">Parsed</ToggleButton>
         <ToggleButton value="all">Experimental (MEMORY VIEW)</ToggleButton>

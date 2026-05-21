@@ -14,11 +14,12 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import type { FeatureSection } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { type SchemaIndexEntry, buildSchemaIndex } from "../domain/rebirth/schemaIndex";
+import { playSfx } from "../sfx";
 
 interface GlobalSearchPanelProps {
   open: boolean;
@@ -68,6 +69,13 @@ function readEntryValue(editor: RebirthSaveEditor, entry: SchemaIndexEntry): str
 
 export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate }: GlobalSearchPanelProps) {
   const [query, setQuery] = useState("");
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function handleQueryChange(value: string): void {
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = setTimeout(() => playSfx("typing"), 300);
+    setQuery(value);
+  }
 
   const index = useMemo(() => buildSchemaIndex(sections), [sections]);
 
@@ -79,16 +87,22 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
 
   const grouped = useMemo(() => groupBySection(filtered), [filtered]);
 
-  function handleNavigate(sectionId: string): void {
-    onNavigate(sectionId);
+  function handleClose(): void {
+    playSfx("sidebar_close");
     onClose();
+  }
+
+  function handleNavigate(sectionId: string): void {
+    playSfx("nav");
+    onNavigate(sectionId);
+    handleClose();
   }
 
   return (
     <Drawer
       anchor="right"
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       slotProps={{ paper: { sx: { width: { xs: "100%", sm: 480 }, p: 0 } } }}
     >
       <Stack sx={{ height: "100%", overflow: "hidden" }}>
@@ -98,7 +112,7 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
           <Typography variant="h6" sx={{ flex: 1 }}>
             Global Search
           </Typography>
-          <IconButton size="small" onClick={onClose} aria-label="Close search">
+          <IconButton size="small" onClick={handleClose} aria-label="Close search">
             <CloseIcon />
           </IconButton>
         </Stack>
@@ -110,7 +124,7 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
             size="small"
             placeholder="Search fields, flags, items…"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => handleQueryChange(e.target.value)}
             slotProps={{
               input: {
                 startAdornment: (

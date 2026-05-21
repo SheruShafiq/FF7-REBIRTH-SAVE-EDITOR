@@ -30,6 +30,7 @@ import {
 import { lazy, Suspense, type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
 import { hasDesktopBridge, openBrowserFile, openDesktopSaveFile, saveEditedFile } from "./adapters/fileAdapter";
+import { playSfx } from "./sfx";
 import { BulkInventoryPanel } from "./components/BulkInventoryPanel";
 import { DeveloperPromoCard } from "./components/DeveloperPromoCard";
 import { EditorControls, EditorToolbar, SectionSummary } from "./components/EditorControls";
@@ -99,6 +100,7 @@ function App() {
       const featureSections = editor.getFeatureSections();
       setSections(featureSections);
       setActiveSectionId(featureSections.find((section) => !section.hidden)?.id || featureSections[0]?.id || "");
+      playSfx("file_load");
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Not a valid save file.");
     } finally {
@@ -141,6 +143,7 @@ function App() {
       }
 
       if (!result.canceled && result.saved) {
+        playSfx("file_save");
         setSaveFile(editor.markClean(result.filename));
       }
     } catch (saveError) {
@@ -149,6 +152,7 @@ function App() {
   }
 
   function handleEject(): void {
+    playSfx("eject");
     editor.reset();
     setSaveFile(undefined);
     setSections([]);
@@ -159,6 +163,7 @@ function App() {
   }
 
   function handleNavigateToSection(sectionId: string): void {
+    playSfx("sidebar_close");
     setActiveSectionId(sectionId);
     setSearchOpen(false);
   }
@@ -256,7 +261,7 @@ function App() {
                     <ListItemButton
                       key={section.id}
                       selected={section.id === activeSection?.id}
-                      onClick={() => setActiveSectionId(section.id)}
+                      onClick={() => { playSfx("nav"); setActiveSectionId(section.id); }}
                     >
                       
                       <ListItemText primary={section.label} />
@@ -346,22 +351,22 @@ function App() {
             </Link>
             <Stack direction="row" spacing={1} className="hud-actions">
               <Tooltip title="Global Search">
-                <IconButton color="default" onClick={() => setSearchOpen(true)} aria-label="Global search">
+                <IconButton color="default" onClick={() => { playSfx("sidebar_open"); setSearchOpen(true); }} aria-label="Global search">
                   <SearchIcon />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Presets / Quick Apply">
-                <IconButton color="primary" onClick={() => setPresetsOpen(true)} aria-label="Presets">
+                <IconButton color="primary" onClick={() => { playSfx("modal_open"); setPresetsOpen(true); }} aria-label="Presets">
                   <AutoFixHighIcon />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Import from Another Save">
-                <IconButton color="primary" onClick={() => setImportOpen(true)} aria-label="Section import">
+                <IconButton color="primary" onClick={() => { playSfx("modal_open"); setImportOpen(true); }} aria-label="Section import">
                   <UploadFileIcon />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Save Diff / Snapshot">
-                <IconButton color="default" onClick={() => setDiffOpen(true)} aria-label="Save diff">
+                <IconButton color="default" onClick={() => { playSfx("modal_open"); setDiffOpen(true); }} aria-label="Save diff">
                   <CompareArrowsIcon />
                 </IconButton>
               </Tooltip>

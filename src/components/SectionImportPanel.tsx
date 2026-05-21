@@ -18,6 +18,7 @@ import { useRef, useState } from "react";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { type TransferableSection, transferableSections } from "../domain/rebirth/dashboardDefinitions";
 import { validateRebirthSave } from "../domain/rebirth/RebirthSaveEditor";
+import { playSfx } from "../sfx";
 
 interface SectionImportPanelProps {
   open: boolean;
@@ -48,11 +49,13 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
   }
 
   function handleImportRequest(section: TransferableSection): void {
+    playSfx("modal_open");
     setConfirmSection(section);
   }
 
   function confirmImport(): void {
     if (!confirmSection || !sourceBytes) return;
+    playSfx("confirm");
     editor.importSection(sourceBytes, confirmSection.byteRanges);
     onChange();
     setLastImported(confirmSection.label);
@@ -82,7 +85,7 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
           </Alert>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setConfirmSection(null)}>Cancel</Button>
+          <Button onClick={() => { playSfx("cancel"); setConfirmSection(null); }}>Cancel</Button>
           <Button variant="contained" onClick={confirmImport}>
             Import
           </Button>
@@ -188,7 +191,7 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
         </DialogContent>
 
         <DialogActions>
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={() => { playSfx("modal_close"); onClose(); }}>Close</Button>
         </DialogActions>
       </Dialog>
     </>

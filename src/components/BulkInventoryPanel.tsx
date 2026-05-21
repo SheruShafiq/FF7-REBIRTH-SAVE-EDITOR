@@ -14,6 +14,7 @@ import { useState } from "react";
 
 import type { BulkAddCategory, BulkAddOptions, BulkAddResult } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
+import { playSfx } from "../sfx";
 
 interface BulkInventoryPanelProps {
   editor: RebirthSaveEditor;
@@ -46,6 +47,7 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
   }
 
   function handleBulkAdd(): void {
+    playSfx("bulk_add");
     const nextResult = editor.bulkAdd({
       ...options,
       copiesPerEntry: Math.max(1, Math.floor(options.copiesPerEntry || 1)),
@@ -69,7 +71,7 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
           size="small"
           label="Category"
           value={options.category}
-          onChange={(event) => updateOptions({ category: event.target.value as BulkAddCategory })}
+          onChange={(event) => { playSfx("select"); updateOptions({ category: event.target.value as BulkAddCategory }); }}
           sx={{ minWidth: 210 }}
         >
           {categories.map((category) => (
@@ -83,7 +85,7 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
           control={
             <Switch
               checked={options.allowDuplicates}
-              onChange={(event) => updateOptions({ allowDuplicates: event.target.checked })}
+              onChange={(event) => { playSfx(event.target.checked ? "toggle_on" : "toggle_off"); updateOptions({ allowDuplicates: event.target.checked }); }}
             />
           }
           label="Allow duplicates"
@@ -96,7 +98,7 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
           label="Copies"
           value={options.copiesPerEntry}
           disabled={!options.allowDuplicates}
-          onChange={(event) => updateOptions({ copiesPerEntry: Number(event.target.value) })}
+          onChange={(event) => { playSfx(Number(event.target.value) >= options.copiesPerEntry ? "value_up" : "value_down"); updateOptions({ copiesPerEntry: Number(event.target.value) }); }}
           slotProps={{
             htmlInput: {
               min: 1,
@@ -114,7 +116,7 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
               size="small"
               label="Materia level"
               value={options.materiaLevelMode}
-              onChange={(event) => updateOptions({ materiaLevelMode: event.target.value as BulkAddOptions["materiaLevelMode"] })}
+              onChange={(event) => { playSfx("select"); updateOptions({ materiaLevelMode: event.target.value as BulkAddOptions["materiaLevelMode"] }); }}
               sx={{ minWidth: 150 }}
             >
               <MenuItem value="max">Max level/AP</MenuItem>
@@ -127,7 +129,7 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
               label="Level"
               value={options.materiaTargetLevel}
               disabled={options.materiaLevelMode !== "specific"}
-              onChange={(event) => updateOptions({ materiaTargetLevel: Number(event.target.value) })}
+              onChange={(event) => { playSfx(Number(event.target.value) >= options.materiaTargetLevel ? "value_up" : "value_down"); updateOptions({ materiaTargetLevel: Number(event.target.value) }); }}
               slotProps={{
                 htmlInput: {
                   min: 1,

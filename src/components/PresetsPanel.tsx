@@ -17,6 +17,7 @@ import { useState } from "react";
 
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { type Preset, presets } from "../domain/rebirth/presets";
+import { playSfx } from "../sfx";
 
 interface PresetsPanelProps {
   open: boolean;
@@ -77,6 +78,7 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
 
   function handleApplyRequest(preset: Preset): void {
     if (preset.risk === "guarded") {
+      playSfx("modal_open");
       setConfirmPreset(preset);
     } else {
       applyPreset(preset);
@@ -84,6 +86,7 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
   }
 
   function applyPreset(preset: Preset): void {
+    playSfx("confirm");
     preset.apply(editor);
     onChange();
     setLastApplied(preset.label);
@@ -112,7 +115,7 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
           </Alert>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setConfirmPreset(null)}>Cancel</Button>
+          <Button onClick={() => { playSfx("cancel"); setConfirmPreset(null); }}>Cancel</Button>
           <Button
             variant="contained"
             color="warning"
@@ -173,7 +176,7 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
         </DialogContent>
 
         <DialogActions>
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={() => { playSfx("modal_close"); onClose(); }}>Close</Button>
         </DialogActions>
       </Dialog>
     </>

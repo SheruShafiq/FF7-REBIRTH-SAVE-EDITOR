@@ -1,0 +1,44 @@
+const SFX_FILES = {
+  nav: "sfx/deck_ui_navigation.wav",
+  tab: "sfx/deck_ui_tab_transition_01.wav",
+  toggle_on: "sfx/deck_ui_switch_toggle_on.wav",
+  toggle_off: "sfx/deck_ui_switch_toggle_off.wav",
+  value_up: "sfx/deck_ui_slider_up.wav",
+  value_down: "sfx/deck_ui_slider_down.wav",
+  select: "sfx/deck_ui_default_activation.wav",
+  modal_open: "sfx/deck_ui_show_modal.wav",
+  modal_close: "sfx/deck_ui_hide_modal.wav",
+  sidebar_open: "sfx/deck_ui_side_menu_fly_in.wav",
+  sidebar_close: "sfx/deck_ui_side_menu_fly_out.wav",
+  confirm: "sfx/confirmation_positive.wav",
+  cancel: "sfx/confirmation_negative.wav",
+  file_load: "sfx/deck_ui_into_game_detail.wav",
+  file_save: "sfx/deck_ui_launch_game.wav",
+  eject: "sfx/deck_ui_out_of_game_detail.wav",
+  bulk_add: "sfx/deck_ui_misc_01.wav",
+  clear: "sfx/deck_ui_misc_08.wav",
+  typing: "sfx/deck_ui_typing.wav",
+} as const;
+
+export type SfxName = keyof typeof SFX_FILES;
+
+const cache = new Map<SfxName, HTMLAudioElement>();
+
+function getAudio(name: SfxName): HTMLAudioElement {
+  let audio = cache.get(name);
+  if (!audio) {
+    audio = new Audio(SFX_FILES[name]);
+    audio.preload = "auto";
+    cache.set(name, audio);
+  }
+  return audio;
+}
+
+export function playSfx(name: SfxName): void {
+  try {
+    const clone = getAudio(name).cloneNode() as HTMLAudioElement;
+    void clone.play().catch(() => undefined);
+  } catch {
+    // Silently ignore — audio unavailable in test environments
+  }
+}
