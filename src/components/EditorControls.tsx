@@ -127,7 +127,7 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
           options={visibleTabs}
           getOptionLabel={(option) => option.label}
           isOptionEqualToValue={(a, b) => a.index === b.index}
-          onChange={(_event, value) => { playSfx("tab"); setSelectedIndex(value.index); }}
+          onChange={(_event, value) => { playSfx("tab"); setSelectedIndex(value!.index); }}
           renderOption={(props, option) => (
             <Box component="li" {...props}>
               <ResourceLabel label={option.label} visual={option.visual} />
