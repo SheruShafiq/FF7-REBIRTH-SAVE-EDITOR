@@ -44,6 +44,7 @@ const VALID_FILE_NAME = /^ff7rebirth([0-9]+)\.sav$/i;
 export class RebirthSaveEditor {
   private saveFile?: SaveFile;
   private gameJson?: GameJson;
+  private featureSections?: FeatureSection[];
 
   async load(file: File): Promise<SaveFile> {
     return this.loadArrayBuffer(file.name, await file.arrayBuffer());
@@ -53,6 +54,8 @@ export class RebirthSaveEditor {
     const validation = validateRebirthSave(filename, buffer);
     const workingBuffer = buffer.slice(0);
     const dataView = new DataView(workingBuffer);
+
+    this.featureSections = undefined;
 
     this.saveFile = {
       filename,
@@ -80,6 +83,7 @@ export class RebirthSaveEditor {
   reset(): void {
     this.saveFile = undefined;
     this.gameJson = undefined;
+    this.featureSections = undefined;
     resetEditorContext();
   }
 
@@ -99,6 +103,10 @@ export class RebirthSaveEditor {
   }
 
   getFeatureSections(): FeatureSection[] {
+    if (this.featureSections) {
+      return this.featureSections;
+    }
+
     const gameJson = this.getGameJson();
     const rootTabs = gameJson.items.find((item) => item.type === "tabs") as Extract<Item, { type: "tabs" }> | undefined;
 
@@ -126,7 +134,9 @@ export class RebirthSaveEditor {
       items: [],
     });
 
-    return sections;
+    this.featureSections = sections;
+
+    return this.featureSections;
   }
 
   getBulkAddCategories(): typeof bulkAddCategories {

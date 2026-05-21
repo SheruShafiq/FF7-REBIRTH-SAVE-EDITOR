@@ -59,6 +59,19 @@ describe("RebirthSaveEditor", () => {
     expect(editor.read("gil")).toBe(2000);
   });
 
+  it("reuses the same feature sections across ordinary edits until a new save is loaded", () => {
+    const editor = loadFixture();
+    const initialSections = editor.getFeatureSections();
+
+    editor.write("gil", 123456);
+
+    expect(editor.getFeatureSections()).toBe(initialSections);
+
+    editor.loadArrayBuffer("ff7rebirth001.sav", fixtureBuffer());
+
+    expect(editor.getFeatureSections()).not.toBe(initialSections);
+  });
+
   it("edits, exports, and reloads representative Rebirth fields", () => {
     const editor = loadFixture();
 

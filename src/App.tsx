@@ -165,7 +165,6 @@ function App() {
 
   function handleEditorChange(): void {
     setSaveFile(editor.getSaveFile());
-    setSections(editor.getFeatureSections());
   }
 
   useEffect(() => {

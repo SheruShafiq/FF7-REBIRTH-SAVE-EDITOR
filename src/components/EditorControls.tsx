@@ -314,28 +314,41 @@ function IntField({ item, editor, onChange, compact }: IntFieldProps) {
   const gameJson = getCurrentGameJson();
   const value = editor.readInt(prepared);
   const label = prepared.name ? stripHtml(prepared.name) : compact ? compactLabel(prepared) : `0x${prepared.offset.toHex()}`;
-  const resource = prepared.resource ? gameJson.resources?.[prepared.resource] : undefined;
-  const resourceOrder = prepared.resource ? gameJson.resourcesOrder?.[prepared.resource] : undefined;
-  const groups = prepared.resource ? (gameJson.resourcesGroups?.[prepared.resource] as ResourceGroups | undefined) : undefined;
+  const resourceKey = prepared.resource;
+  const resource = resourceKey ? gameJson.resources?.[resourceKey] : undefined;
+  const resourceOrder = resourceKey ? gameJson.resourcesOrder?.[resourceKey] : undefined;
+  const groups = resourceKey ? (gameJson.resourcesGroups?.[resourceKey] as ResourceGroups | undefined) : undefined;
+  const resourceOptions = useMemo(() => {
+    if (!resource || typeof resource === "string" || Array.isArray(resource)) {
+      return undefined;
+    }
 
-  if (resource && typeof resource !== "string" && !Array.isArray(resource)) {
     const options = objToArrayKeyValue<string>(resource, resourceOrder);
-    const selected = options.find((option) => Number(option.key) === Number(value)) || null;
-    const selectedVisual = selected ? getResourceVisual(prepared.resource, Number(selected.key), selected.value) : undefined;
+
+    return {
+      optionByKey: new Map(options.map((option) => [Number(option.key), option] as const)),
+      options,
+    };
+  }, [resource, resourceOrder]);
+  const optionGroups = useMemo(() => buildOptionGroupMap(groups), [groups]);
+
+  if (resourceOptions) {
+    const selected = resourceOptions.optionByKey.get(Number(value)) || null;
+    const selectedVisual = selected && resourceKey ? getResourceVisual(resourceKey, Number(selected.key), selected.value) : undefined;
 
     return (
       <Autocomplete
         className={compact ? "compact-field" : ""}
         size="small"
         disabled={prepared.disabled}
-        options={options}
+        options={resourceOptions.options}
         value={selected}
         getOptionLabel={(option) => option.value}
-        groupBy={(option) => groupForOption(Number(option.key), groups)}
+        groupBy={(option) => optionGroups.get(Number(option.key)) || ""}
         isOptionEqualToValue={(a, b) => a.key === b.key}
         renderOption={(props, option) => (
           <Box component="li" {...props}>
-            <ResourceLabel label={option.value} visual={getResourceVisual(prepared.resource, Number(option.key), option.value)} />
+            <ResourceLabel label={option.value} visual={getResourceVisual(resourceKey, Number(option.key), option.value)} />
           </Box>
         )}
         onChange={(_event, option) => {
@@ -543,10 +556,16 @@ function isHiddenInventoryTab(resource: string | undefined, label: string, showH
   return !showHidden && isInventoryPickerResource(resource) && (label === "-" || /^Slot \d+$/u.test(label));
 }
 
-function groupForOption(value: number, groups?: ResourceGroups): string {
-  const group = groups?.find((entry) => entry.options.includes(value));
+function buildOptionGroupMap(groups?: ResourceGroups): Map<number, string> {
+  const optionGroups = new Map<number, string>();
 
-  return group?.name || "";
+  groups?.forEach((group) => {
+    group.options.forEach((value) => {
+      optionGroups.set(value, group.name);
+    });
+  });
+
+  return optionGroups;
 }
 
 function compactLabel(item: ItemInt): string {
