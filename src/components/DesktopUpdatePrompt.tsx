@@ -67,6 +67,18 @@ export function DesktopUpdatePrompt() {
             </Button>
           ) : undefined}
           severity={state.status === "error" ? "error" : state.status === "available" ? "info" : "success"}
+          sx={{
+            color: "#effbff",
+            "& .MuiAlert-action": {
+              color: "inherit",
+            },
+            "& .MuiAlert-icon": {
+              color: "inherit",
+            },
+            "& .MuiButton-root": {
+              color: "inherit",
+            },
+          }}
           variant="filled"
         >
           <Stack spacing={0.75}>
