@@ -43,6 +43,7 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
   const isQueensBlood = options.category === "queensBloodCards";
   const isTreasureTrove = options.category === "treasureTrove";
   const canPrioritize = currentCategory?.kind === "generic";
+  const isBulkAddDisabled = Boolean(currentCategory?.disabledReason);
 
   function updateOptions(patch: Partial<BulkAddOptions>): void {
     setOptions((current) => ({
@@ -146,7 +147,7 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
           </>
         )}
 
-        <Button startIcon={<AutoAwesomeIcon />} variant="contained" onClick={handleBulkAdd}>
+        <Button startIcon={<AutoAwesomeIcon />} variant="contained" onClick={handleBulkAdd} disabled={isBulkAddDisabled}>
           Add All
         </Button>
 
@@ -167,13 +168,13 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
 
       {isQueensBlood && (
         <Alert severity="info" className="bulk-result">
-          Queen&apos;s Blood cards are tied to defeating NPC opponents. All NPC defeat records will be automatically synced when cards are added.
+          Queen&apos;s Blood cards are tied to defeating NPC opponents. Bulk add now creates only real cards, skips booster packs, and syncs NPC defeat records.
         </Alert>
       )}
 
       {isTreasureTrove && (
-        <Alert severity="warning" className="bulk-result">
-          Treasure Trove trophies are awarded for completing Chadley&apos;s challenges. Adding them without completing the related content may cause instability.
+        <Alert severity="error" className="bulk-result">
+          {currentCategory?.disabledReason || "Treasure Trove bulk add is blocked."}
         </Alert>
       )}
 

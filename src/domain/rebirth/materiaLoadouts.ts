@@ -1,0 +1,756 @@
+import type {
+  CharacterLoadoutRecipe,
+  LoadoutApplyConflict,
+  LoadoutApplyPlan,
+  LoadoutApplyResult,
+  LoadoutConflictResolution,
+  LoadoutFieldSelection,
+  LoadoutMateriaContainer,
+  MateriaLoadoutProfile,
+  MateriaInventoryRecord,
+  MateriaSlotRecipe,
+} from "../../core/model";
+import { getEquipmentMateriaSlotInfo, type EquipmentMateriaSlotInfo } from "./equipmentMateriaSlots";
+import { characters, materiaList, materias } from "./resource";
+
+const EMPTY = 0xffffffff;
+
+const CHARACTER_STRIDE = 0x100;
+const CHARACTER_COUNT = 9;
+const WEAPON_OFFSET = 0xcc;
+const ARMOR_OFFSET = 0xd0;
+const SUMMON_OFFSET = 0xd4;
+const ACCESSORY_OFFSET = 0xd8;
+const ARMOR_MATERIA_OFFSET = 0xac;
+const WEAPON_MATERIA_OFFSET = 0xf4;
+const EQUIPMENT_MATERIA_SLOTS = 8;
+
+const MATERIA_DETAIL_BASE = 0x60a68;
+const MATERIA_DETAIL_LENGTH = 0x20;
+const MATERIA_DATA_BASE = 0xbfa68;
+const MATERIA_DATA_LENGTH = 0x20;
+const MATERIA_SLOTS = 0x3e8;
+
+interface MateriaInventoryEntry {
+  ap: number;
+  equippedBy: number;
+  id: number;
+  index: number;
+  level: number;
+  slot: number;
+}
+
+interface ApplyMateriaResolution {
+  conflictId?: string;
+  materiaId?: number;
+  skipped: boolean;
+  usedResolution?: LoadoutConflictResolution;
+}
+
+interface ReservedMateriaUse {
+  characterId: number;
+  container: LoadoutMateriaContainer;
+  slot: number;
+}
+
+const DEFAULT_INCLUDE: Required<Pick<LoadoutFieldSelection, "armorMateria" | "summon" | "weaponMateria">> = {
+  armorMateria: true,
+  summon: true,
+  weaponMateria: true,
+};
+
+export function getCharacterLoadout(dataView: DataView, characterId: number, include: LoadoutFieldSelection = DEFAULT_INCLUDE): CharacterLoadoutRecipe {
+  const normalizedInclude = normalizeInclude(include);
+
+  return {
+    accessory: readCharacterValue(dataView, characterId, ACCESSORY_OFFSET),
+    armor: readCharacterValue(dataView, characterId, ARMOR_OFFSET),
+    armorMateria: readMateriaSlots(dataView, characterId, "armor"),
+    characterId,
+    include: normalizedInclude,
+    summon: readCharacterValue(dataView, characterId, SUMMON_OFFSET),
+    weapon: readCharacterValue(dataView, characterId, WEAPON_OFFSET),
+    weaponMateria: readMateriaSlots(dataView, characterId, "weapon"),
+  };
+}
+
+export function previewApplyLoadout(dataView: DataView, profile: MateriaLoadoutProfile, targets: number[]): LoadoutApplyPlan {
+  const conflicts: LoadoutApplyConflict[] = [];
+  const recipe = normalizeRecipe(profile.recipe);
+  const inventory = scanMateriaInventory(dataView);
+  const reserved = new Map<number, ReservedMateriaUse>();
+
+  for (const characterId of targets) {
+    collectCapacityConflicts(dataView, profile.id, characterId, recipe, "weapon", conflicts);
+    collectCapacityConflicts(dataView, profile.id, characterId, recipe, "armor", conflicts);
+
+    for (const materia of includedMateriaSlots(recipe, "weapon")) {
+      collectMateriaConflict(profile.id, characterId, materia, inventory, reserved, conflicts);
+    }
+
+    for (const materia of includedMateriaSlots(recipe, "armor")) {
+      collectMateriaConflict(profile.id, characterId, materia, inventory, reserved, conflicts);
+    }
+  }
+
+  return {
+    conflicts,
+    profileId: profile.id,
+    targets,
+    warnings: conflicts.filter((conflict) => conflict.severity === "warning"),
+  };
+}
+
+export function getMateriaInventory(dataView: DataView): MateriaInventoryRecord[] {
+  return scanMateriaInventory(dataView).map((entry) => ({
+    ...entry,
+    name: materiaName(entry.index),
+  }));
+}
+
+export function applyLoadout(
+  dataView: DataView,
+  profile: MateriaLoadoutProfile,
+  targets: number[],
+  resolutions: Record<string, LoadoutConflictResolution> = {},
+): LoadoutApplyResult {
+  let applied = 0;
+  let created = 0;
+  let skipped = 0;
+  const warnings: string[] = [];
+  const recipe = normalizeRecipe(profile.recipe);
+  const reserved = new Set<number>();
+
+  for (const characterId of targets) {
+    if (recipe.include.weapon && recipe.weapon !== undefined) {
+      writeCharacterValue(dataView, characterId, WEAPON_OFFSET, recipe.weapon);
+      applied += 1;
+    }
+
+    if (recipe.include.armor && recipe.armor !== undefined) {
+      writeCharacterValue(dataView, characterId, ARMOR_OFFSET, recipe.armor);
+      applied += 1;
+    }
+
+    if (recipe.include.accessory && recipe.accessory !== undefined) {
+      writeCharacterValue(dataView, characterId, ACCESSORY_OFFSET, recipe.accessory);
+      applied += 1;
+    }
+
+    if (recipe.include.summon && recipe.summon !== undefined) {
+      writeCharacterValue(dataView, characterId, SUMMON_OFFSET, recipe.summon);
+      applied += 1;
+    }
+
+    for (const materia of includedMateriaSlots(recipe, "weapon")) {
+      if (shouldSkipOverflowSlot(dataView, profile.id, characterId, recipe, materia, resolutions)) {
+        skipped += 1;
+        continue;
+      }
+
+      const resolution = resolveMateriaForApply(dataView, profile.id, characterId, materia, resolutions, reserved);
+
+      if (resolution.skipped || resolution.materiaId === undefined) {
+        skipped += 1;
+        continue;
+      }
+
+      clearMateriaFromAllCharacters(dataView, resolution.materiaId);
+      writeMateriaSlot(dataView, characterId, "weapon", materia.slot, resolution.materiaId);
+      if (resolution.materiaId !== EMPTY) {
+        markMateriaEquippedBy(dataView, resolution.materiaId, characterId);
+        reserved.add(resolution.materiaId);
+      }
+      applied += 1;
+
+      if (resolution.usedResolution === "auto-create") {
+        created += 1;
+      }
+    }
+
+    for (const materia of includedMateriaSlots(recipe, "armor")) {
+      if (shouldSkipOverflowSlot(dataView, profile.id, characterId, recipe, materia, resolutions)) {
+        skipped += 1;
+        continue;
+      }
+
+      const resolution = resolveMateriaForApply(dataView, profile.id, characterId, materia, resolutions, reserved);
+
+      if (resolution.skipped || resolution.materiaId === undefined) {
+        skipped += 1;
+        continue;
+      }
+
+      clearMateriaFromAllCharacters(dataView, resolution.materiaId);
+      writeMateriaSlot(dataView, characterId, "armor", materia.slot, resolution.materiaId);
+      if (resolution.materiaId !== EMPTY) {
+        markMateriaEquippedBy(dataView, resolution.materiaId, characterId);
+        reserved.add(resolution.materiaId);
+      }
+      applied += 1;
+
+      if (resolution.usedResolution === "auto-create") {
+        created += 1;
+      }
+    }
+  }
+
+  recomputeMateriaEquippedBy(dataView);
+
+  if (targets.some((characterId) => hasUnknownCapacity(dataView, characterId, recipe, "weapon") || hasUnknownCapacity(dataView, characterId, recipe, "armor"))) {
+    warnings.push("Some selected gear still has unmapped materia slot capacity; verify those builds in-game.");
+  }
+
+  return {
+    applied,
+    created,
+    skipped,
+    warnings,
+  };
+}
+
+export function normalizeInclude(include: LoadoutFieldSelection): LoadoutFieldSelection {
+  return {
+    accessory: Boolean(include.accessory),
+    armor: Boolean(include.armor),
+    armorMateria: include.armorMateria ?? DEFAULT_INCLUDE.armorMateria,
+    armorMateriaSlots: normalizeSlotInclude(include.armorMateriaSlots),
+    summon: include.summon ?? DEFAULT_INCLUDE.summon,
+    weapon: Boolean(include.weapon),
+    weaponMateria: include.weaponMateria ?? DEFAULT_INCLUDE.weaponMateria,
+    weaponMateriaSlots: normalizeSlotInclude(include.weaponMateriaSlots),
+  };
+}
+
+export function characterName(characterId: number): string {
+  return characters[characterId] || `Character ${characterId}`;
+}
+
+export function materiaName(index: number | undefined): string {
+  if (index === undefined || index === EMPTY) {
+    return "-";
+  }
+
+  return materias[index] || `Materia ${toHex(index)}`;
+}
+
+function readMateriaSlots(dataView: DataView, characterId: number, container: LoadoutMateriaContainer): MateriaSlotRecipe[] {
+  const inventoryById = new Map(scanMateriaInventory(dataView).map((entry) => [entry.id, entry]));
+
+  return Array.from({ length: EQUIPMENT_MATERIA_SLOTS }, (_, slot) => {
+    const materiaId = readMateriaSlot(dataView, characterId, container, slot);
+    const entry = inventoryById.get(materiaId);
+
+    return {
+      ap: entry?.ap,
+      container,
+      level: entry?.level,
+      materiaId,
+      materiaIndex: entry?.index,
+      name: entry ? materiaName(entry.index) : materiaId === EMPTY ? "-" : `Missing materia ${toHex(materiaId)}`,
+      slot,
+    };
+  });
+}
+
+function collectCapacityConflicts(
+  dataView: DataView,
+  profileId: string,
+  characterId: number,
+  recipe: CharacterLoadoutRecipe,
+  container: LoadoutMateriaContainer,
+  conflicts: LoadoutApplyConflict[],
+): void {
+  const materiaSlots = includedMateriaSlots(recipe, container).filter((slot) => slot.materiaId !== EMPTY);
+
+  if (!materiaSlots.length) {
+    return;
+  }
+
+  const slotInfo = getTargetEquipmentSlotInfo(dataView, characterId, recipe, container);
+
+  if (!slotInfo) {
+    conflicts.push(unverifiedCapacityConflict(profileId, characterId, container));
+    return;
+  }
+
+  const overflow = materiaSlots.filter((materia) => materia.slot >= slotInfo.totalSlots);
+
+  if (overflow.length) {
+    conflicts.push(overflowCapacityConflict(profileId, characterId, container, slotInfo, overflow));
+  }
+}
+
+function collectMateriaConflict(
+  profileId: string,
+  characterId: number,
+  materia: MateriaSlotRecipe,
+  inventory: MateriaInventoryEntry[],
+  reserved: Map<number, ReservedMateriaUse>,
+  conflicts: LoadoutApplyConflict[],
+): void {
+  if (materia.materiaId === EMPTY) {
+    return;
+  }
+
+  const exact = inventory.find((entry) => entry.id === materia.materiaId);
+  const conflictBase = {
+    characterId,
+    container: materia.container,
+    id: conflictId(profileId, characterId, materia),
+    materia,
+    slot: materia.slot,
+  };
+
+  if (!exact) {
+    conflicts.push({
+      ...conflictBase,
+      message: `${slotLabel(materia)} needs ${materia.name || "materia"}, but that exact materia instance is not in this save.`,
+      severity: "blocking",
+      type: "missing-materia",
+    });
+    return;
+  }
+
+  const reservedUse = reserved.get(exact.id);
+
+  if (reservedUse) {
+    conflicts.push({
+      ...conflictBase,
+      currentOwner: reservedUse.characterId,
+      message: `${slotLabel(materia)} uses ${materia.name || materiaName(exact.index)}, already planned for ${characterName(reservedUse.characterId)} ${reservedUse.container} slot ${reservedUse.slot + 1}.`,
+      severity: "blocking",
+      type: "materia-in-use",
+    });
+    return;
+  }
+
+  if (exact.equippedBy !== 0x10 && exact.equippedBy !== characterId) {
+    conflicts.push({
+      ...conflictBase,
+      currentOwner: exact.equippedBy,
+      message: `${slotLabel(materia)} uses ${materia.name || materiaName(exact.index)}, currently equipped by ${characterName(exact.equippedBy)}.`,
+      severity: "blocking",
+      type: "materia-in-use",
+    });
+    return;
+  }
+
+  reserved.set(exact.id, {
+    characterId,
+    container: materia.container,
+    slot: materia.slot,
+  });
+}
+
+function resolveMateriaForApply(
+  dataView: DataView,
+  profileId: string,
+  characterId: number,
+  materia: MateriaSlotRecipe,
+  resolutions: Record<string, LoadoutConflictResolution>,
+  reserved: Set<number>,
+): ApplyMateriaResolution {
+  if (materia.materiaId === EMPTY) {
+    return { materiaId: EMPTY, skipped: false };
+  }
+
+  const inventory = scanMateriaInventory(dataView);
+  const exact = inventory.find((entry) => entry.id === materia.materiaId);
+  const id = conflictId(profileId, characterId, materia);
+  const requestedResolution = resolutions[id];
+
+  if (exact && !reserved.has(exact.id) && (exact.equippedBy === 0x10 || exact.equippedBy === characterId)) {
+    return { materiaId: exact.id, skipped: false };
+  }
+
+  if (requestedResolution === "skip") {
+    return { conflictId: id, skipped: true, usedResolution: "skip" };
+  }
+
+  if (requestedResolution === "replace" && exact && !reserved.has(exact.id)) {
+    return { conflictId: id, materiaId: exact.id, skipped: false, usedResolution: "replace" };
+  }
+
+  if (requestedResolution === "auto-create") {
+    const created = createMateria(dataView, materia);
+
+    return created === undefined
+      ? { conflictId: id, skipped: true, usedResolution: "auto-create" }
+      : { conflictId: id, materiaId: created.id, skipped: false, usedResolution: "auto-create" };
+  }
+
+  const excluded = new Set(reserved);
+
+  if (exact) {
+    excluded.add(exact.id);
+  }
+
+  const match = findBestMateriaMatch(inventory, materia, characterId, excluded);
+
+  if (match) {
+    return { conflictId: id, materiaId: match.id, skipped: false, usedResolution: "best-match" };
+  }
+
+  return { conflictId: id, skipped: true, usedResolution: requestedResolution || "best-match" };
+}
+
+function findBestMateriaMatch(
+  inventory: MateriaInventoryEntry[],
+  materia: MateriaSlotRecipe,
+  characterId: number,
+  excludedIds: Set<number>,
+): MateriaInventoryEntry | undefined {
+  if (materia.materiaIndex === undefined || materia.materiaIndex === EMPTY) {
+    return undefined;
+  }
+
+  return inventory
+    .filter((entry) => (
+      !excludedIds.has(entry.id)
+      && entry.index === materia.materiaIndex
+      && (entry.equippedBy === 0x10 || entry.equippedBy === characterId)
+    ))
+    .toSorted((a, b) => {
+      const desiredLevel = materia.level ?? 1;
+      const desiredAp = materia.ap ?? 0;
+      const aMeets = a.level >= desiredLevel && a.ap >= desiredAp ? 1 : 0;
+      const bMeets = b.level >= desiredLevel && b.ap >= desiredAp ? 1 : 0;
+
+      return bMeets - aMeets || b.level - a.level || b.ap - a.ap || a.slot - b.slot;
+    })[0];
+}
+
+function createMateria(dataView: DataView, materia: MateriaSlotRecipe): MateriaInventoryEntry | undefined {
+  if (materia.materiaIndex === undefined || materia.materiaIndex === EMPTY) {
+    return undefined;
+  }
+
+  const slot = findEmptyMateriaInventorySlot(dataView);
+
+  if (slot === -1) {
+    return undefined;
+  }
+
+  const detailOffset = materiaDetailOffset(slot);
+  const dataOffset = materiaDataOffset(slot);
+  let id = dataView.getUint32(detailOffset + 0x4, true);
+
+  if (id === EMPTY) {
+    id = nextMateriaRecordId(dataView);
+    dataView.setUint32(detailOffset + 0x4, id, true);
+  }
+
+  const level = clamp(materia.level ?? levelForMateria(materia.materiaIndex, materia.ap ?? 0), 1, maxLevelForMateria(materia.materiaIndex));
+  const ap = materia.ap ?? apForLevel(materia.materiaIndex, level);
+
+  dataView.setUint8(detailOffset + 0x2, 0x6);
+  dataView.setUint32(detailOffset + 0x8, materia.materiaIndex, true);
+  dataView.setUint32(detailOffset + 0xc, 1, true);
+  dataView.setUint32(detailOffset + 0x10, nextMateriaOrder(dataView), true);
+  dataView.setUint32(dataOffset, id, true);
+  dataView.setUint32(dataOffset + 0x4, materia.materiaIndex, true);
+  dataView.setUint32(dataOffset + 0x8, ap, true);
+  dataView.setUint8(dataOffset + 0x10, level);
+  dataView.setUint8(dataOffset + 0x11, 0x10);
+
+  return {
+    ap,
+    equippedBy: 0x10,
+    id,
+    index: materia.materiaIndex,
+    level,
+    slot,
+  };
+}
+
+function scanMateriaInventory(dataView: DataView): MateriaInventoryEntry[] {
+  const entries: MateriaInventoryEntry[] = [];
+
+  for (let slot = 0; slot < MATERIA_SLOTS; slot += 1) {
+    const dataOffset = materiaDataOffset(slot);
+
+    if (dataOffset + MATERIA_DATA_LENGTH > dataView.byteLength) {
+      break;
+    }
+
+    const index = dataView.getUint32(dataOffset + 0x4, true);
+
+    if (index === EMPTY) {
+      continue;
+    }
+
+    entries.push({
+      ap: dataView.getUint32(dataOffset + 0x8, true),
+      equippedBy: dataView.getUint8(dataOffset + 0x11),
+      id: dataView.getUint32(dataOffset, true),
+      index,
+      level: dataView.getUint8(dataOffset + 0x10),
+      slot,
+    });
+  }
+
+  return entries;
+}
+
+function recomputeMateriaEquippedBy(dataView: DataView): void {
+  const inventoryById = new Map(scanMateriaInventory(dataView).map((entry) => [entry.id, entry]));
+
+  for (const entry of inventoryById.values()) {
+    dataView.setUint8(materiaDataOffset(entry.slot) + 0x11, 0x10);
+  }
+
+  for (let characterId = 0; characterId < CHARACTER_COUNT; characterId += 1) {
+    for (const container of ["weapon", "armor"] as const) {
+      for (let slot = 0; slot < EQUIPMENT_MATERIA_SLOTS; slot += 1) {
+        const materiaId = readMateriaSlot(dataView, characterId, container, slot);
+        const entry = inventoryById.get(materiaId);
+
+        if (entry) {
+          dataView.setUint8(materiaDataOffset(entry.slot) + 0x11, characterId);
+        }
+      }
+    }
+  }
+}
+
+function markMateriaEquippedBy(dataView: DataView, materiaId: number, characterId: number): void {
+  const entry = scanMateriaInventory(dataView).find((record) => record.id === materiaId);
+
+  if (entry) {
+    dataView.setUint8(materiaDataOffset(entry.slot) + 0x11, characterId);
+  }
+}
+
+function clearMateriaFromAllCharacters(dataView: DataView, materiaId: number): void {
+  if (materiaId === EMPTY) {
+    return;
+  }
+
+  for (let characterId = 0; characterId < CHARACTER_COUNT; characterId += 1) {
+    for (const container of ["weapon", "armor"] as const) {
+      for (let slot = 0; slot < EQUIPMENT_MATERIA_SLOTS; slot += 1) {
+        if (readMateriaSlot(dataView, characterId, container, slot) === materiaId) {
+          writeMateriaSlot(dataView, characterId, container, slot, EMPTY);
+        }
+      }
+    }
+  }
+}
+
+function normalizeRecipe(recipe: CharacterLoadoutRecipe): CharacterLoadoutRecipe {
+  return {
+    ...recipe,
+    include: normalizeInclude(recipe.include),
+  };
+}
+
+function includedMateriaSlots(recipe: CharacterLoadoutRecipe, container: LoadoutMateriaContainer): MateriaSlotRecipe[] {
+  const slots = container === "weapon" ? recipe.weaponMateria : recipe.armorMateria;
+
+  return slots.filter((slot) => isSlotIncluded(recipe.include, container, slot.slot));
+}
+
+function hasIncludedMateria(recipe: CharacterLoadoutRecipe, container: LoadoutMateriaContainer): boolean {
+  return includedMateriaSlots(recipe, container).some((slot) => slot.materiaId !== EMPTY);
+}
+
+function shouldSkipOverflowSlot(
+  dataView: DataView,
+  profileId: string,
+  characterId: number,
+  recipe: CharacterLoadoutRecipe,
+  materia: MateriaSlotRecipe,
+  resolutions: Record<string, LoadoutConflictResolution>,
+): boolean {
+  if (materia.materiaId === EMPTY || resolutions[capacityConflictId(profileId, characterId, materia.container)] !== "skip") {
+    return false;
+  }
+
+  const slotInfo = getTargetEquipmentSlotInfo(dataView, characterId, recipe, materia.container);
+
+  return Boolean(slotInfo && materia.slot >= slotInfo.totalSlots);
+}
+
+function hasUnknownCapacity(
+  dataView: DataView,
+  characterId: number,
+  recipe: CharacterLoadoutRecipe,
+  container: LoadoutMateriaContainer,
+): boolean {
+  return hasIncludedMateria(recipe, container) && !getTargetEquipmentSlotInfo(dataView, characterId, recipe, container);
+}
+
+function getTargetEquipmentSlotInfo(
+  dataView: DataView,
+  characterId: number,
+  recipe: CharacterLoadoutRecipe,
+  container: LoadoutMateriaContainer,
+): EquipmentMateriaSlotInfo | undefined {
+  const equipmentIndex = targetEquipmentIndex(dataView, characterId, recipe, container);
+
+  return getEquipmentMateriaSlotInfo(container, equipmentIndex);
+}
+
+function targetEquipmentIndex(
+  dataView: DataView,
+  characterId: number,
+  recipe: CharacterLoadoutRecipe,
+  container: LoadoutMateriaContainer,
+): number {
+  if (container === "weapon") {
+    return recipe.include.weapon && recipe.weapon !== undefined
+      ? recipe.weapon
+      : readCharacterValue(dataView, characterId, WEAPON_OFFSET);
+  }
+
+  return recipe.include.armor && recipe.armor !== undefined
+    ? recipe.armor
+    : readCharacterValue(dataView, characterId, ARMOR_OFFSET);
+}
+
+function isSlotIncluded(include: LoadoutFieldSelection, container: LoadoutMateriaContainer, slot: number): boolean {
+  if (container === "weapon") {
+    return Boolean(include.weaponMateria && (include.weaponMateriaSlots?.[slot] ?? true));
+  }
+
+  return Boolean(include.armorMateria && (include.armorMateriaSlots?.[slot] ?? true));
+}
+
+function readCharacterValue(dataView: DataView, characterId: number, offset: number): number {
+  return dataView.getUint32(characterOffset(characterId, offset), true);
+}
+
+function writeCharacterValue(dataView: DataView, characterId: number, offset: number, value: number): void {
+  dataView.setUint32(characterOffset(characterId, offset), value, true);
+}
+
+function readMateriaSlot(dataView: DataView, characterId: number, container: LoadoutMateriaContainer, slot: number): number {
+  return dataView.getUint32(characterOffset(characterId, materiaSlotOffset(container, slot)), true);
+}
+
+function writeMateriaSlot(dataView: DataView, characterId: number, container: LoadoutMateriaContainer, slot: number, materiaId: number): void {
+  dataView.setUint32(characterOffset(characterId, materiaSlotOffset(container, slot)), materiaId, true);
+}
+
+function characterOffset(characterId: number, offset: number): number {
+  return characterId * CHARACTER_STRIDE + offset;
+}
+
+function materiaSlotOffset(container: LoadoutMateriaContainer, slot: number): number {
+  return (container === "weapon" ? WEAPON_MATERIA_OFFSET : ARMOR_MATERIA_OFFSET) + slot * 0x4;
+}
+
+function normalizeSlotInclude(slots: boolean[] | undefined): boolean[] {
+  return Array.from({ length: EQUIPMENT_MATERIA_SLOTS }, (_, index) => slots?.[index] ?? true);
+}
+
+function findEmptyMateriaInventorySlot(dataView: DataView): number {
+  for (let slot = 0; slot < MATERIA_SLOTS; slot += 1) {
+    if (dataView.getUint32(materiaDataOffset(slot) + 0x4, true) === EMPTY) {
+      return slot;
+    }
+  }
+
+  return -1;
+}
+
+function nextMateriaRecordId(dataView: DataView): number {
+  return scanMateriaInventory(dataView).reduce((max, entry) => Math.max(max, entry.id), 0) + 1;
+}
+
+function nextMateriaOrder(dataView: DataView): number {
+  let order = 0;
+
+  for (let slot = 0; slot < MATERIA_SLOTS; slot += 1) {
+    order = Math.max(order, dataView.getUint32(materiaDetailOffset(slot) + 0x10, true));
+  }
+
+  return order + 1;
+}
+
+function materiaDetailOffset(slot: number): number {
+  return MATERIA_DETAIL_BASE + slot * MATERIA_DETAIL_LENGTH;
+}
+
+function materiaDataOffset(slot: number): number {
+  return MATERIA_DATA_BASE + slot * MATERIA_DATA_LENGTH;
+}
+
+function levelForMateria(materiaIndex: number, ap: number): number {
+  const materia = materiaList.find((entry) => entry.index === materiaIndex);
+
+  if (!materia) {
+    return 1;
+  }
+
+  let level = 1;
+
+  for (let index = 0; index < materia.ap.length; index += 1) {
+    if (ap >= materia.ap[index]) {
+      level = index + 1;
+    }
+  }
+
+  return level;
+}
+
+function maxLevelForMateria(materiaIndex: number): number {
+  return materiaList.find((entry) => entry.index === materiaIndex)?.ap.length ?? 1;
+}
+
+function apForLevel(materiaIndex: number, level: number): number {
+  const materia = materiaList.find((entry) => entry.index === materiaIndex);
+
+  return materia?.ap[level - 1] ?? 0;
+}
+
+function unverifiedCapacityConflict(profileId: string, characterId: number, container: LoadoutMateriaContainer): LoadoutApplyConflict {
+  return {
+    characterId,
+    container,
+    id: capacityConflictId(profileId, characterId, container),
+    message: `${characterName(characterId)} ${container} materia capacity is not verified for the selected gear. Overflow slots may be ignored by the game.`,
+    severity: "warning",
+    type: "unverified-capacity",
+  };
+}
+
+function overflowCapacityConflict(
+  profileId: string,
+  characterId: number,
+  container: LoadoutMateriaContainer,
+  slotInfo: EquipmentMateriaSlotInfo,
+  overflow: MateriaSlotRecipe[],
+): LoadoutApplyConflict {
+  const slots = overflow.map((materia) => materia.slot + 1).join(", ");
+
+  return {
+    characterId,
+    container,
+    id: capacityConflictId(profileId, characterId, container),
+    message: `${characterName(characterId)} ${container} gear (${slotInfo.name}) has ${slotInfo.totalSlots} materia slot${slotInfo.totalSlots === 1 ? "" : "s"} (${slotInfo.displayPattern || "none"}). Recipe slot${overflow.length === 1 ? "" : "s"} ${slots} would overflow.`,
+    severity: "warning",
+    type: "overflow-capacity",
+  };
+}
+
+function capacityConflictId(profileId: string, characterId: number, container: LoadoutMateriaContainer): string {
+  return `${profileId}:${characterId}:${container}:capacity`;
+}
+
+function conflictId(profileId: string, characterId: number, materia: MateriaSlotRecipe): string {
+  return `${profileId}:${characterId}:${materia.container}:${materia.slot}:${materia.materiaId}`;
+}
+
+function slotLabel(materia: MateriaSlotRecipe): string {
+  return `${materia.container === "weapon" ? "Weapon" : "Armor"} materia slot ${materia.slot + 1}`;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function toHex(value: number): string {
+  return `0x${value.toString(16)}`;
+}

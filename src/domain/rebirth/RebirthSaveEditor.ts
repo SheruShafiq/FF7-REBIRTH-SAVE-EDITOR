@@ -9,16 +9,24 @@ import {
   resetEditorContext,
   runHook,
   setEditorDataView,
+  updateResources,
   utilsExists,
 } from "../../core/editorContext";
 import { clone } from "../../core/format";
 import type {
   BulkAddOptions,
   BulkAddResult,
+  CharacterLoadoutRecipe,
   DashboardSummary,
   DiffResult,
   ExperimentalProgressReport,
   FeatureSection,
+  InventorySafetyReport,
+  LoadoutApplyResult,
+  LoadoutApplyPlan,
+  LoadoutConflictResolution,
+  MateriaInventoryRecord,
+  MateriaLoadoutProfile,
   SaveFile,
 } from "../../core/model";
 import type { GameJson, Item, ItemBitflag, ItemBitflagChecked, ItemBitflags, ItemInt } from "../../core/types";
@@ -37,6 +45,13 @@ import {
   writeExperimentalCandidate,
 } from "./experimentalProgress";
 import * as hooks from "./hooks";
+import { validateInventorySafety as validateRebirthInventorySafety } from "./inventorySafety";
+import {
+  applyLoadout,
+  getCharacterLoadout,
+  getMateriaInventory,
+  previewApplyLoadout,
+} from "./materiaLoadouts";
 import { challenges, enemies, pianoPieces } from "./resource";
 import template from "./template";
 
@@ -119,6 +134,17 @@ export class RebirthSaveEditor {
       items: tab.items,
     }));
 
+    const generalIndex = sections.findIndex((section) => section.id === "general");
+    const loadoutsSection: FeatureSection = {
+      hidden: false,
+      id: "materia-loadouts",
+      kind: "materia-loadouts",
+      label: "Materia Loadouts",
+      items: [],
+    };
+
+    sections.splice(generalIndex === -1 ? 1 : generalIndex + 1, 0, loadoutsSection);
+
     sections.unshift({
       hidden: false,
       id: "completion-dashboard",
@@ -160,6 +186,52 @@ export class RebirthSaveEditor {
     this.assertLoaded();
 
     return prioritizeCategory(category);
+  }
+
+  validateInventorySafety(): InventorySafetyReport {
+    this.assertLoaded();
+
+    return validateRebirthInventorySafety(
+      this.saveFile!.dataView,
+      new DataView(this.saveFile!.originalBytes),
+    );
+  }
+
+  getCharacterLoadout(characterId: number): CharacterLoadoutRecipe {
+    this.assertLoaded();
+
+    return getCharacterLoadout(this.saveFile!.dataView, characterId);
+  }
+
+  getMateriaInventory(): MateriaInventoryRecord[] {
+    this.assertLoaded();
+
+    return getMateriaInventory(this.saveFile!.dataView);
+  }
+
+  previewApplyLoadout(profile: MateriaLoadoutProfile, targets: number[]): LoadoutApplyPlan {
+    this.assertLoaded();
+
+    return previewApplyLoadout(this.saveFile!.dataView, profile, targets);
+  }
+
+  applyLoadout(
+    profile: MateriaLoadoutProfile,
+    targets: number[],
+    resolutions: Record<string, LoadoutConflictResolution> = {},
+  ): LoadoutApplyResult {
+    this.assertLoaded();
+
+    const result = applyLoadout(this.saveFile!.dataView, profile, targets, resolutions);
+
+    if (result.applied > 0 || result.created > 0) {
+      this.saveFile!.dirty = true;
+      updateResources("equippableMateriaNames");
+      updateResources("inventoryMateriaNames");
+      updateResources("summons");
+    }
+
+    return result;
   }
 
   getExperimentalProgressReport(): ExperimentalProgressReport {

@@ -1156,6 +1156,22 @@
   opacity: 0.72;
 }
 
+.materia-loadouts-panel {
+  max-height: 95%;
+  overflow-y: auto;
+  position: relative;
+  z-index: 1;
+  padding: var(--space-3);
+  padding-top: 0;
+}
+
+.loadout-surface {
+  border: 1px solid var(--rebirth-stroke);
+  border-radius: 8px;
+  background: rgba(3, 16, 34, 0.72);
+  padding: 16px;
+}
+
 .weapon-slot-list {
   max-width: 680px;
   max-height: 650px;

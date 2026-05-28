@@ -54,6 +54,7 @@ export interface DesktopBridge {
   downloadUpdate: () => Promise<DesktopUpdateEvent>;
   getAppVersion: () => Promise<string>;
   installUpdate: () => Promise<void>;
+  loadMateriaLoadoutProfiles: () => Promise<string | undefined>;
   openUpdatePage: () => Promise<void>;
   onOpenRequest: (callback: () => void) => () => void;
   onSaveRequest: (callback: () => void) => () => void;
@@ -61,6 +62,7 @@ export interface DesktopBridge {
   openSaveFile: () => Promise<DesktopOpenSaveResult>;
   saveSaveFile: (bytes: ArrayBuffer, suggestedName: string) => Promise<DesktopSaveResult>;
   saveSaveFileAs: (bytes: ArrayBuffer, suggestedName: string) => Promise<DesktopSaveResult>;
+  saveMateriaLoadoutProfiles: (contents: string) => Promise<void>;
 }
 
 export function isValidDesktopSaveFilename(filename: string): boolean {

@@ -1,6 +1,6 @@
 import { getInt, setInt } from "../../core/byteOps";
 import { updateResources } from "../../core/editorContext";
-import type { BulkAddCategory, BulkAddOptions, BulkAddResult } from "../../core/model";
+import type { BulkAddCategory, BulkAddCategoryDefinition, BulkAddOptions, BulkAddResult } from "../../core/model";
 import { itemList, materiaList, weaponList } from "./resource";
 import { QUEENS_BLOOD_DEFEATED_OFFSET, queensBloodPlayerFlags } from "./dashboardDefinitions";
 
@@ -25,7 +25,7 @@ const MATERIA_SLOTS = 0x3e8;
 const GENERIC_ITEM_MAX = 99;
 const TOKEN_ITEM_MAX = 9_999_999;
 
-export const bulkAddCategories: { id: BulkAddCategory; label: string; kind: "generic" | "materia" | "weapons"; itemType?: number }[] = [
+export const bulkAddCategories: BulkAddCategoryDefinition[] = [
   { id: "weapons", label: "Weapons", kind: "weapons" },
   { id: "materia", label: "Materia", kind: "materia" },
   { id: "items", label: "Items", kind: "generic", itemType: 0x0 },
@@ -38,8 +38,15 @@ export const bulkAddCategories: { id: BulkAddCategory; label: string; kind: "gen
   { id: "transmuterChips", label: "Transmuter Chips", kind: "generic", itemType: 0xa },
   { id: "foliosManuscripts", label: "Folios & Manuscripts", kind: "generic", itemType: 0xb },
   { id: "chocoboGear", label: "Chocobo Gear", kind: "generic", itemType: 0xc },
-  { id: "queensBloodCards", label: "Queen's Blood Cards", kind: "generic", itemType: 0xd },
-  { id: "treasureTrove", label: "Treasure Trove", kind: "generic", itemType: 0xe },
+  { id: "queensBloodCards", label: "Queen's Blood Cards", kind: "generic", itemType: 0xd, risk: "guarded" },
+  {
+    disabledReason: "Treasure Trove trophies are cross-checked by minigame and challenge progression, so bulk creation is blocked until trophy dependencies are mapped.",
+    id: "treasureTrove",
+    label: "Treasure Trove",
+    kind: "generic",
+    itemType: 0xe,
+    risk: "blocked",
+  },
 ];
 
 export function bulkAdd(options: BulkAddOptions): BulkAddResult {
@@ -122,7 +129,13 @@ function addMateria(copies: number, options: BulkAddOptions, result: BulkAddResu
 }
 
 function addGenericItems(itemType: number, copies: number, allowDuplicates: boolean, result: BulkAddResult): void {
-  const candidates = itemList.filter((item) => item.type === itemType);
+  if (itemType === 0xe) {
+    result.skippedInvalid += 1;
+    result.messages.push("Treasure Trove bulk add is blocked because trophy records are validated against game progression.");
+    return;
+  }
+
+  const candidates = itemList.filter((item) => item.type === itemType && isBulkSafeGenericItem(itemType, item.name));
 
   for (const item of candidates) {
     const existing = scanGenericItemSlots().find((slot) => slot.index === item.index);
@@ -156,9 +169,17 @@ function addGenericItems(itemType: number, copies: number, allowDuplicates: bool
     result.added += 1;
   }
 
-  if (itemType === 0xd && result.added > 0) {
+  if (itemType === 0xd && (result.added > 0 || result.updated > 0)) {
     syncQueensBloodDefeatedFlags();
   }
+}
+
+function isBulkSafeGenericItem(itemType: number, name: string): boolean {
+  if (itemType === 0xd) {
+    return /^Card\s+\d+:/u.test(name);
+  }
+
+  return true;
 }
 
 // Sets all Queen's Blood NPC defeat bitflags and updates the defeated-players counter.

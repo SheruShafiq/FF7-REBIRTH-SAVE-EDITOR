@@ -22,7 +22,7 @@ export interface FieldDescriptor {
 export interface FeatureSection {
   hidden?: boolean;
   id: string;
-  kind?: "dashboard" | "experimental" | "schema";
+  kind?: "dashboard" | "experimental" | "materia-loadouts" | "schema";
   label: string;
   items: Item[];
 }
@@ -58,6 +58,110 @@ export interface BulkAddResult {
   skippedInvalid: number;
   skippedNoSpace: number;
   updated: number;
+}
+
+export interface BulkAddCategoryDefinition {
+  disabledReason?: string;
+  id: BulkAddCategory;
+  itemType?: number;
+  kind: "generic" | "materia" | "weapons";
+  label: string;
+  risk?: "blocked" | "guarded" | "safe";
+}
+
+export interface InventorySafetyIssue {
+  details?: string[];
+  itemIndex?: number;
+  message: string;
+  severity: "error" | "warning";
+  slot?: number;
+  type: "capacity" | "invalid-entry" | "qb-booster" | "treasure-trove" | "zero-quantity";
+}
+
+export interface InventorySafetyReport {
+  errors: InventorySafetyIssue[];
+  issues: InventorySafetyIssue[];
+  safe: boolean;
+  warnings: InventorySafetyIssue[];
+}
+
+export type LoadoutMateriaContainer = "armor" | "weapon";
+export type LoadoutConflictResolution = "auto-create" | "best-match" | "replace" | "skip";
+
+export interface LoadoutFieldSelection {
+  accessory?: boolean;
+  armor?: boolean;
+  armorMateria?: boolean;
+  armorMateriaSlots?: boolean[];
+  summon?: boolean;
+  weapon?: boolean;
+  weaponMateria?: boolean;
+  weaponMateriaSlots?: boolean[];
+}
+
+export interface MateriaSlotRecipe {
+  ap?: number;
+  container: LoadoutMateriaContainer;
+  level?: number;
+  materiaId: number;
+  materiaIndex?: number;
+  name?: string;
+  slot: number;
+}
+
+export interface CharacterLoadoutRecipe {
+  accessory?: number;
+  armor?: number;
+  armorMateria: MateriaSlotRecipe[];
+  characterId: number;
+  include: LoadoutFieldSelection;
+  summon?: number;
+  weapon?: number;
+  weaponMateria: MateriaSlotRecipe[];
+}
+
+export interface MateriaLoadoutProfile {
+  createdAt: string;
+  id: string;
+  name: string;
+  recipe: CharacterLoadoutRecipe;
+  updatedAt: string;
+}
+
+export interface LoadoutApplyConflict {
+  characterId: number;
+  container?: LoadoutMateriaContainer;
+  currentOwner?: number;
+  id: string;
+  message: string;
+  materia?: MateriaSlotRecipe;
+  severity: "blocking" | "warning";
+  slot?: number;
+  type: "materia-in-use" | "missing-materia" | "overflow-capacity" | "unverified-capacity";
+}
+
+export interface LoadoutApplyPlan {
+  conflicts: LoadoutApplyConflict[];
+  profileId: string;
+  targets: number[];
+  warnings: LoadoutApplyConflict[];
+}
+
+export interface LoadoutApplyResult {
+  applied: number;
+  created: number;
+  skipped: number;
+  warnings: string[];
+}
+
+export interface MateriaInventoryRecord {
+  ap: number;
+  equippedBy: number;
+  id: number;
+  index: number;
+  level: number;
+  name: string;
+  slot: number;
 }
 
 export type ExperimentalProgressCategory =

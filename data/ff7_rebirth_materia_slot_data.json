@@ -1,0 +1,1755 @@
+{
+  "game": "Final Fantasy VII Rebirth",
+  "schemaVersion": "1.0.0",
+  "normalization": {
+    "linkedPairs": "Number of two-slot linked materia groups.",
+    "unlinkedSlots": "Number of standalone materia slots.",
+    "totalSlots": "linkedPairs * 2 + unlinkedSlots.",
+    "groupPattern": "L = linked pair group, S = standalone slot. Groups are stored in linked-first order matching the source slot notation.",
+    "displayPattern": "Human-readable version of groupPattern."
+  },
+  "assumptions": [
+    "Armor slots are static.",
+    "Weapon slots are level-dependent. The weapon entries here represent fully upgraded / weapon level 9 state.",
+    "At fully upgraded weapon level, all weapons are represented as 3 linked pairs / 6 total slots.",
+    "Cetran Bangle and Cetran Armband are represented as zero-slot armor."
+  ],
+  "armor": [
+    {
+      "id": "metal-bracer",
+      "name": "Metal Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 1,
+      "linkedPairs": 0,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "S"
+      ],
+      "displayPattern": "◯"
+    },
+    {
+      "id": "leather-bangle",
+      "name": "Leather Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 1,
+      "linkedPairs": 0,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "S"
+      ],
+      "displayPattern": "◯"
+    },
+    {
+      "id": "copper-bracer",
+      "name": "Copper Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 0,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯ ◯"
+    },
+    {
+      "id": "woodsprite-armlet",
+      "name": "Woodsprite Armlet",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 1,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L"
+      ],
+      "displayPattern": "◯-◯"
+    },
+    {
+      "id": "hunters-bangle",
+      "name": "Hunter's Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 0,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯ ◯"
+    },
+    {
+      "id": "bone-bracelet",
+      "name": "Bone Bracelet",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 0,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯ ◯"
+    },
+    {
+      "id": "enhanced-copper-bracer",
+      "name": "Enhanced Copper Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 0,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯ ◯"
+    },
+    {
+      "id": "enhanced-woodsprite-armlet",
+      "name": "Enhanced Woodsprite Armlet",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 1,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L"
+      ],
+      "displayPattern": "◯-◯"
+    },
+    {
+      "id": "enhanced-hunters-bangle",
+      "name": "Enhanced Hunter's Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 0,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯ ◯"
+    },
+    {
+      "id": "enhanced-bone-bracelet",
+      "name": "Enhanced Bone Bracelet",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 0,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯ ◯"
+    },
+    {
+      "id": "owl-bracer",
+      "name": "Owl Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 1,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L"
+      ],
+      "displayPattern": "◯-◯"
+    },
+    {
+      "id": "beastman-armband",
+      "name": "Beastman Armband",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 0,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯ ◯"
+    },
+    {
+      "id": "orchid-bracelet",
+      "name": "Orchid Bracelet",
+      "equipmentType": "armor",
+      "totalSlots": 3,
+      "linkedPairs": 1,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "L",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯"
+    },
+    {
+      "id": "sailors-bracer",
+      "name": "Sailor's Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 3,
+      "linkedPairs": 0,
+      "unlinkedSlots": 3,
+      "groupPattern": [
+        "S",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯ ◯ ◯"
+    },
+    {
+      "id": "gold-coral-armlet",
+      "name": "Gold Coral Armlet",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 1,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "L",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯ ◯"
+    },
+    {
+      "id": "elphadunk-bangle",
+      "name": "Elphadunk Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 1,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L"
+      ],
+      "displayPattern": "◯-◯"
+    },
+    {
+      "id": "wisefox-bracelet",
+      "name": "Wisefox Bracelet",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 1,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L"
+      ],
+      "displayPattern": "◯-◯"
+    },
+    {
+      "id": "enhanced-sailors-bracer",
+      "name": "Enhanced Sailor's Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 3,
+      "linkedPairs": 0,
+      "unlinkedSlots": 3,
+      "groupPattern": [
+        "S",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯ ◯ ◯"
+    },
+    {
+      "id": "enhanced-gold-coral-armlet",
+      "name": "Enhanced Gold Coral Armlet",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 1,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "L",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯ ◯"
+    },
+    {
+      "id": "enhanced-elphadunk-bangle",
+      "name": "Enhanced Elphadunk Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 1,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L"
+      ],
+      "displayPattern": "◯-◯"
+    },
+    {
+      "id": "enhanced-wisefox-bracelet",
+      "name": "Enhanced Wisefox Bracelet",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 1,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L"
+      ],
+      "displayPattern": "◯-◯"
+    },
+    {
+      "id": "queensguard-bangle",
+      "name": "Queensguard Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 1,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L"
+      ],
+      "displayPattern": "◯-◯"
+    },
+    {
+      "id": "fortress-bracer",
+      "name": "Fortress Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 1,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L"
+      ],
+      "displayPattern": "◯-◯"
+    },
+    {
+      "id": "beguiling-armlet",
+      "name": "Beguiling Armlet",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 1,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "L",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯ ◯"
+    },
+    {
+      "id": "abyssal-bangle",
+      "name": "Abyssal Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 3,
+      "linkedPairs": 1,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "L",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯"
+    },
+    {
+      "id": "oldebeast-bracelet",
+      "name": "Oldebeast Bracelet",
+      "equipmentType": "armor",
+      "totalSlots": 3,
+      "linkedPairs": 1,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "L",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯"
+    },
+    {
+      "id": "enhanced-fortress-bracer",
+      "name": "Enhanced Fortress Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 1,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L"
+      ],
+      "displayPattern": "◯-◯"
+    },
+    {
+      "id": "enhanced-beguiling-armlet",
+      "name": "Enhanced Beguiling Armlet",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 1,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "L",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯ ◯"
+    },
+    {
+      "id": "enhanced-abyssal-bangle",
+      "name": "Enhanced Abyssal Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 3,
+      "linkedPairs": 1,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "L",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯"
+    },
+    {
+      "id": "enhanced-oldebeast-bracelet",
+      "name": "Enhanced Oldebeast Bracelet",
+      "equipmentType": "armor",
+      "totalSlots": 3,
+      "linkedPairs": 1,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "L",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯"
+    },
+    {
+      "id": "illusionists-armband",
+      "name": "Illusionist's Armband",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 1,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L"
+      ],
+      "displayPattern": "◯-◯"
+    },
+    {
+      "id": "swallowsong-bracer",
+      "name": "Swallowsong Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 3,
+      "linkedPairs": 1,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "L",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯"
+    },
+    {
+      "id": "crucible-bracer",
+      "name": "Crucible Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 0,
+      "unlinkedSlots": 4,
+      "groupPattern": [
+        "S",
+        "S",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯ ◯ ◯ ◯"
+    },
+    {
+      "id": "witchs-armlet",
+      "name": "Witch's Armlet",
+      "equipmentType": "armor",
+      "totalSlots": 5,
+      "linkedPairs": 1,
+      "unlinkedSlots": 3,
+      "groupPattern": [
+        "L",
+        "S",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯ ◯ ◯"
+    },
+    {
+      "id": "outlaw-bangle",
+      "name": "Outlaw Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 1,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "L",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯ ◯"
+    },
+    {
+      "id": "crocodile-bracelet",
+      "name": "Crocodile Bracelet",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 1,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "L",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯ ◯"
+    },
+    {
+      "id": "enhanced-crucible-bracer",
+      "name": "Enhanced Crucible Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 0,
+      "unlinkedSlots": 4,
+      "groupPattern": [
+        "S",
+        "S",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯ ◯ ◯ ◯"
+    },
+    {
+      "id": "enhanced-witchs-armlet",
+      "name": "Enhanced Witch's Armlet",
+      "equipmentType": "armor",
+      "totalSlots": 5,
+      "linkedPairs": 1,
+      "unlinkedSlots": 3,
+      "groupPattern": [
+        "L",
+        "S",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯ ◯ ◯"
+    },
+    {
+      "id": "enhanced-outlaw-bangle",
+      "name": "Enhanced Outlaw Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 1,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "L",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯ ◯"
+    },
+    {
+      "id": "enhanced-crocodile-bracelet",
+      "name": "Enhanced Crocodile Bracelet",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 1,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "L",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯ ◯"
+    },
+    {
+      "id": "sage-armband",
+      "name": "Sage Armband",
+      "equipmentType": "armor",
+      "totalSlots": 3,
+      "linkedPairs": 0,
+      "unlinkedSlots": 3,
+      "groupPattern": [
+        "S",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯ ◯ ◯"
+    },
+    {
+      "id": "big-horn-bracelet",
+      "name": "Big Horn Bracelet",
+      "equipmentType": "armor",
+      "totalSlots": 3,
+      "linkedPairs": 1,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "L",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯"
+    },
+    {
+      "id": "chocobo-armband",
+      "name": "Chocobo Armband",
+      "equipmentType": "armor",
+      "totalSlots": 2,
+      "linkedPairs": 1,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L"
+      ],
+      "displayPattern": "◯-◯"
+    },
+    {
+      "id": "commanders-bracer",
+      "name": "Commander's Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 0,
+      "unlinkedSlots": 4,
+      "groupPattern": [
+        "S",
+        "S",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯ ◯ ◯ ◯"
+    },
+    {
+      "id": "spiritbound-armlet",
+      "name": "Spiritbound Armlet",
+      "equipmentType": "armor",
+      "totalSlots": 6,
+      "linkedPairs": 2,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "L",
+        "L",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯ ◯"
+    },
+    {
+      "id": "road-warrior-bangle",
+      "name": "Road Warrior Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 1,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "L",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯ ◯"
+    },
+    {
+      "id": "snailshell-bracelet",
+      "name": "Snailshell Bracelet",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 1,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "L",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯ ◯"
+    },
+    {
+      "id": "enhanced-commanders-bracer",
+      "name": "Enhanced Commander's Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 0,
+      "unlinkedSlots": 4,
+      "groupPattern": [
+        "S",
+        "S",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯ ◯ ◯ ◯"
+    },
+    {
+      "id": "enhanced-spiritbound-armlet",
+      "name": "Enhanced Spiritbound Armlet",
+      "equipmentType": "armor",
+      "totalSlots": 6,
+      "linkedPairs": 2,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "L",
+        "L",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯ ◯"
+    },
+    {
+      "id": "enhanced-road-warrior-bangle",
+      "name": "Enhanced Road Warrior Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 1,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "L",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯ ◯"
+    },
+    {
+      "id": "enhanced-snailshell-bracelet",
+      "name": "Enhanced Snailshell Bracelet",
+      "equipmentType": "armor",
+      "totalSlots": 4,
+      "linkedPairs": 1,
+      "unlinkedSlots": 2,
+      "groupPattern": [
+        "L",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯ ◯"
+    },
+    {
+      "id": "backbone-bracelet",
+      "name": "Backbone Bracelet",
+      "equipmentType": "armor",
+      "totalSlots": 5,
+      "linkedPairs": 2,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "L",
+        "L",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯"
+    },
+    {
+      "id": "celestial-bangle",
+      "name": "Celestial Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 6,
+      "linkedPairs": 1,
+      "unlinkedSlots": 4,
+      "groupPattern": [
+        "L",
+        "S",
+        "S",
+        "S",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯ ◯ ◯ ◯"
+    },
+    {
+      "id": "resplendent-bracer",
+      "name": "Resplendent Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 5,
+      "linkedPairs": 2,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "L",
+        "L",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯"
+    },
+    {
+      "id": "yggdrasill-armlet",
+      "name": "Yggdrasill Armlet",
+      "equipmentType": "armor",
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "garm-bangle",
+      "name": "Garm Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 5,
+      "linkedPairs": 2,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "L",
+        "L",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯"
+    },
+    {
+      "id": "varvados-bracelet",
+      "name": "Varvados Bracelet",
+      "equipmentType": "armor",
+      "totalSlots": 5,
+      "linkedPairs": 2,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "L",
+        "L",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯"
+    },
+    {
+      "id": "enhanced-resplendent-bracer",
+      "name": "Enhanced Resplendent Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 5,
+      "linkedPairs": 2,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "L",
+        "L",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯"
+    },
+    {
+      "id": "enhanced-yggdrasill-armlet",
+      "name": "Enhanced Yggdrasill Armlet",
+      "equipmentType": "armor",
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "enhanced-garm-bangle",
+      "name": "Enhanced Garm Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 5,
+      "linkedPairs": 2,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "L",
+        "L",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯"
+    },
+    {
+      "id": "enhanced-varvados-bracelet",
+      "name": "Enhanced Varvados Bracelet",
+      "equipmentType": "armor",
+      "totalSlots": 5,
+      "linkedPairs": 2,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "L",
+        "L",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯"
+    },
+    {
+      "id": "valkyrian-bangle",
+      "name": "Valkyrian Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "hades-armlet",
+      "name": "Hades Armlet",
+      "equipmentType": "armor",
+      "totalSlots": 7,
+      "linkedPairs": 3,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "L",
+        "L",
+        "L",
+        "S"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯ ◯"
+    },
+    {
+      "id": "cetran-bracer",
+      "name": "Cetran Bracer",
+      "equipmentType": "armor",
+      "totalSlots": 8,
+      "linkedPairs": 4,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "cetran-armlet",
+      "name": "Cetran Armlet",
+      "equipmentType": "armor",
+      "totalSlots": 8,
+      "linkedPairs": 4,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "cetran-bangle",
+      "name": "Cetran Bangle",
+      "equipmentType": "armor",
+      "totalSlots": 0,
+      "linkedPairs": 0,
+      "unlinkedSlots": 0,
+      "groupPattern": [],
+      "displayPattern": ""
+    },
+    {
+      "id": "cetran-armband",
+      "name": "Cetran Armband",
+      "equipmentType": "armor",
+      "totalSlots": 0,
+      "linkedPairs": 0,
+      "unlinkedSlots": 0,
+      "groupPattern": [],
+      "displayPattern": ""
+    }
+  ],
+  "weapons": [
+    {
+      "id": "buster-sword",
+      "name": "Buster Sword",
+      "character": "Cloud",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "sleek-saber",
+      "name": "Sleek Saber",
+      "character": "Cloud",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "rune-blade",
+      "name": "Rune Blade",
+      "character": "Cloud",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "umbral-blade",
+      "name": "Umbral Blade",
+      "character": "Cloud",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "crystal-sword",
+      "name": "Crystal Sword",
+      "character": "Cloud",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "igneous-saber",
+      "name": "Igneous Saber",
+      "character": "Cloud",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "slipstream-saber",
+      "name": "Slipstream Saber",
+      "character": "Cloud",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "gatling-gun",
+      "name": "Gatling Gun",
+      "character": "Barret",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "hi-caliber-rifle",
+      "name": "Hi-Caliber Rifle",
+      "character": "Barret",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "barrage-blaster",
+      "name": "Barrage Blaster",
+      "character": "Barret",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "vulcan-cannon",
+      "name": "Vulcan Cannon",
+      "character": "Barret",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "fafnir-rifle",
+      "name": "Fafnir Rifle",
+      "character": "Barret",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "calamitous-bazooka",
+      "name": "Calamitous Bazooka",
+      "character": "Barret",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "battle-cry",
+      "name": "Battle Cry",
+      "character": "Barret",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "leather-gloves",
+      "name": "Leather Gloves",
+      "character": "Tifa",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "sylph-gloves",
+      "name": "Sylph Gloves",
+      "character": "Tifa",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "kaiser-knuckles",
+      "name": "Kaiser Knuckles",
+      "character": "Tifa",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "dragon-claws",
+      "name": "Dragon Claws",
+      "character": "Tifa",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "tiger-fangs",
+      "name": "Tiger Fangs",
+      "character": "Tifa",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "crystal-gloves",
+      "name": "Crystal Gloves",
+      "character": "Tifa",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "jarngreipr",
+      "name": "Járngreipr",
+      "character": "Tifa",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "guard-stick",
+      "name": "Guard Stick",
+      "character": "Aerith",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "timeless-rod",
+      "name": "Timeless Rod",
+      "character": "Aerith",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "empresss-scepter",
+      "name": "Empress's Scepter",
+      "character": "Aerith",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "wizards-rod",
+      "name": "Wizard's Rod",
+      "character": "Aerith",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "ceremonial-staff",
+      "name": "Ceremonial Staff",
+      "character": "Aerith",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "plumose-rod",
+      "name": "Plumose Rod",
+      "character": "Aerith",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "gambanteinn",
+      "name": "Gambanteinn",
+      "character": "Aerith",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "mythril-collar",
+      "name": "Mythril Collar",
+      "character": "Red XIII",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "renegades-collar",
+      "name": "Renegade's Collar",
+      "character": "Red XIII",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "silver-collar",
+      "name": "Silver Collar",
+      "character": "Red XIII",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "amethyst-collar",
+      "name": "Amethyst Collar",
+      "character": "Red XIII",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "golden-collar",
+      "name": "Golden Collar",
+      "character": "Red XIII",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "mystic-collar",
+      "name": "Mystic Collar",
+      "character": "Red XIII",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "brisingamen",
+      "name": "Brisingamen",
+      "character": "Red XIII",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "4-point-shuriken",
+      "name": "4-Point Shuriken",
+      "character": "Yuffie",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "savage-dagger",
+      "name": "Savage Dagger",
+      "character": "Yuffie",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "twin-viper",
+      "name": "Twin Viper",
+      "character": "Yuffie",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "bird-of-prey",
+      "name": "Bird of Prey",
+      "character": "Yuffie",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "crescent-sickle",
+      "name": "Crescent Sickle",
+      "character": "Yuffie",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "crystalline-cross",
+      "name": "Crystalline Cross",
+      "character": "Yuffie",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "fuma-shuriken",
+      "name": "Fuma Shuriken",
+      "character": "Yuffie",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "yellow-megaphone",
+      "name": "Yellow Megaphone",
+      "character": "Cait Sith",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "iron-megaphone",
+      "name": "Iron Megaphone",
+      "character": "Cait Sith",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "red-megaphone",
+      "name": "Red Megaphone",
+      "character": "Cait Sith",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "resounding-megaphone",
+      "name": "Resounding Megaphone",
+      "character": "Cait Sith",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "crystal-megaphone",
+      "name": "Crystal Megaphone",
+      "character": "Cait Sith",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "golden-megaphone",
+      "name": "Golden Megaphone",
+      "character": "Cait Sith",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    },
+    {
+      "id": "gjallarhorn",
+      "name": "Gjallarhorn",
+      "character": "Cait Sith",
+      "equipmentType": "weapon",
+      "slotState": "fullyUpgraded",
+      "weaponLevel": 9,
+      "totalSlots": 6,
+      "linkedPairs": 3,
+      "unlinkedSlots": 0,
+      "groupPattern": [
+        "L",
+        "L",
+        "L"
+      ],
+      "displayPattern": "◯-◯ ◯-◯ ◯-◯"
+    }
+  ]
+}

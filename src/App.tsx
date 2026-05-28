@@ -9,12 +9,17 @@ import SearchIcon from "@mui/icons-material/Search";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import {
+  Alert,
   AppBar,
   Box,
   Button,
   Chip,
   CssBaseline,
   Divider,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   IconButton,
   LinearProgress,
   Link,
@@ -45,6 +50,7 @@ const CompletionDashboard = lazy(async () => import("./components/CompletionDash
 const DesktopUpdatePrompt = lazy(async () => import("./components/DesktopUpdatePrompt").then((module) => ({ default: module.DesktopUpdatePrompt })));
 const ExperimentalProgressPanel = lazy(async () => import("./components/ExperimentalProgressPanel").then((module) => ({ default: module.ExperimentalProgressPanel })));
 const GlobalSearchPanel = lazy(async () => import("./components/GlobalSearchPanel").then((module) => ({ default: module.GlobalSearchPanel })));
+const MateriaLoadoutsPanel = lazy(async () => import("./components/MateriaLoadoutsPanel").then((module) => ({ default: module.MateriaLoadoutsPanel })));
 const PresetsPanel = lazy(async () => import("./components/PresetsPanel").then((module) => ({ default: module.PresetsPanel })));
 const SaveDiffPanel = lazy(async () => import("./components/SaveDiffPanel").then((module) => ({ default: module.SaveDiffPanel })));
 const SectionImportPanel = lazy(async () => import("./components/SectionImportPanel").then((module) => ({ default: module.SectionImportPanel })));
@@ -70,6 +76,7 @@ function App() {
   // Phase 4: presets + section import
   const [presetsOpen, setPresetsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [pendingSafetyExport, setPendingSafetyExport] = useState<{ forceSaveAs: boolean; warnings: string[] } | null>(null);
 
   const visibleSections = sections.filter((section) => !section.hidden || showHidden);
   const activeSection = visibleSections.find((section) => section.id === activeSectionId) || visibleSections[0];
@@ -127,7 +134,7 @@ function App() {
     fileInputRef.current?.click();
   }
 
-  async function handleExport(forceSaveAs = false): Promise<void> {
+  async function handleExport(forceSaveAs = false, skipSafety = false): Promise<void> {
     if (!saveFile) {
       return;
     }
@@ -135,6 +142,25 @@ function App() {
     setError("");
 
     try {
+      if (!skipSafety) {
+        const safety = editor.validateInventorySafety();
+
+        if (safety.errors.length > 0) {
+          setError(safety.errors.map((issue) => issue.message).join(" "));
+          playSfx("cancel");
+          return;
+        }
+
+        if (safety.warnings.length > 0) {
+          setPendingSafetyExport({
+            forceSaveAs,
+            warnings: safety.warnings.map((issue) => issue.message),
+          });
+          playSfx("modal_open");
+          return;
+        }
+      }
+
       const result = await saveEditedFile(saveFile.filename, editor.export({ markClean: false }), forceSaveAs);
 
       if (result.error) {
@@ -276,14 +302,14 @@ function App() {
                   <>
                     <Stack className="section-header" spacing={1.5}>
                       <Stack className="section-title-row" direction={{ xs: "column", md: "row" }} spacing={2}>
-                        <Box className="section-title-copy">
+              <Box className="section-title-copy">
                           <Typography variant="overline" className="section-kicker">
                             Save Data
                           </Typography>
                           <Typography variant="h3" className="active-section-title">
                             {activeSection.label}
                           </Typography>
-                          {activeSection.kind !== "experimental" && <SectionSummary editor={editor} items={activeSection.items} />}
+                          {activeSection.kind !== "experimental" && activeSection.kind !== "materia-loadouts" && <SectionSummary editor={editor} items={activeSection.items} />}
                         </Box>
                        
                       <EditorToolbar
@@ -299,7 +325,7 @@ function App() {
                           <Typography color="error">{error}</Typography>
                         </Stack>
                       )}
-                      {activeSection.kind !== "experimental" && activeSection.kind !== "dashboard" && (
+                      {activeSection.kind !== "experimental" && activeSection.kind !== "dashboard" && activeSection.kind !== "materia-loadouts" && (
                         <BulkInventoryPanel
                           key={activeSection.id}
                           editor={editor}
@@ -315,6 +341,10 @@ function App() {
                     ) : activeSection.kind === "dashboard" ? (
                       <DeferredPanel>
                         <CompletionDashboard editor={editor} onNavigate={handleNavigateToSection} />
+                      </DeferredPanel>
+                    ) : activeSection.kind === "materia-loadouts" ? (
+                      <DeferredPanel>
+                        <MateriaLoadoutsPanel editor={editor} onChange={handleEditorChange} />
                       </DeferredPanel>
                     ) : activeSection.id === "weapons" ? (
                       <DeferredPanel>
@@ -444,6 +474,37 @@ function App() {
             />
           </DeferredPanel>
         )}
+        <Dialog open={!!pendingSafetyExport} onClose={() => setPendingSafetyExport(null)} maxWidth="sm" fullWidth>
+          <DialogTitle>Review Risky Inventory Changes</DialogTitle>
+          <DialogContent>
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              This save has inventory entries that may be cross-checked by the game. Review them before saving.
+            </Alert>
+            <Stack spacing={1}>
+              {(pendingSafetyExport?.warnings || []).map((warning, index) => (
+                <Typography key={`${warning}-${index}`} variant="body2">
+                  {warning}
+                </Typography>
+              ))}
+            </Stack>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => { playSfx("cancel"); setPendingSafetyExport(null); }}>Cancel</Button>
+            <Button
+              color="warning"
+              variant="contained"
+              onClick={() => {
+                const pending = pendingSafetyExport;
+                setPendingSafetyExport(null);
+                if (pending) {
+                  void handleExport(pending.forceSaveAs, true);
+                }
+              }}
+            >
+              Save Anyway
+            </Button>
+          </DialogActions>
+        </Dialog>
       </Box>
     </ThemeProvider>
   );

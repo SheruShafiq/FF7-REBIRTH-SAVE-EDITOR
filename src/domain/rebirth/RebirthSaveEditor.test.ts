@@ -37,6 +37,35 @@ function bulkOptions(options: Partial<BulkAddOptions>): BulkAddOptions {
   };
 }
 
+const TEST_EMPTY = 0xffffffff;
+const TEST_ITEM_BASE = 0x4fa68;
+const TEST_ITEM_LENGTH = 0x20;
+const TEST_ITEM_SLOTS = 0x3e8;
+
+function itemOffset(slot: number, shift = 0): number {
+  return TEST_ITEM_BASE + slot * TEST_ITEM_LENGTH + shift;
+}
+
+function clearInventoryType(itemType: number): void {
+  for (let slot = 0; slot < TEST_ITEM_SLOTS; slot += 1) {
+    if (getInt(itemOffset(slot, 0x2), "uint8") === itemType) {
+      setInt(itemOffset(slot, 0x2), "uint8", 0xff);
+      setInt(itemOffset(slot, 0x8), "uint32", TEST_EMPTY);
+      setInt(itemOffset(slot, 0xc), "uint32", 0);
+    }
+  }
+}
+
+function firstEmptyItemSlot(): number {
+  for (let slot = 0; slot < TEST_ITEM_SLOTS; slot += 1) {
+    if (getInt(itemOffset(slot, 0x8), "uint32") === TEST_EMPTY) {
+      return slot;
+    }
+  }
+
+  throw new Error("No empty item slots in fixture.");
+}
+
 function walkItems(items: Item[], callback: (item: Item) => void): void {
   items.forEach((item) => {
     callback(item);
@@ -134,7 +163,7 @@ describe("RebirthSaveEditor", () => {
     expect(unsupportedTypeItems).toEqual([]);
     expect([...unsupportedTypes]).toEqual([]);
     expect([...unsupportedDataTypes]).toEqual([]);
-    expect([...seenTypes].sort()).toEqual(["bitflags", "group", "section", "tabs", "variable"]);
+    expect([...seenTypes].sort()).toEqual(["bitflags", "group", "message", "section", "tabs", "variable"]);
     expect([...seenDataTypes].sort()).toEqual([...supportedDataTypes].sort());
     expect(variables).toBeGreaterThan(50_000);
     expect(bitflags).toBeGreaterThan(150);
@@ -358,6 +387,91 @@ describe("RebirthSaveEditor", () => {
     ).toBe(true);
   });
 
+  it("bulk adds only real Queen's Blood cards and skips booster packs", () => {
+    const editor = loadFixture();
+    clearInventoryType(0x0d);
+
+    const result = editor.bulkAdd(bulkOptions({ category: "queensBloodCards" }));
+    const cards = editor.getInventorySnapshot().items.filter((slot) => slot.type === 0x0d);
+    const realCardIndexes = new Set(
+      itemList
+        .filter((item) => item.type === 0x0d && /^Card\s+\d+:/u.test(item.name))
+        .map((item) => item.index),
+    );
+    const boosterIndexes = new Set(
+      itemList
+        .filter((item) => item.type === 0x0d && /^QB Booster Pack:/u.test(item.name))
+        .map((item) => item.index),
+    );
+
+    expect(result.added).toBe(realCardIndexes.size);
+    expect(cards).toHaveLength(realCardIndexes.size);
+    expect(cards.every((slot) => realCardIndexes.has(slot.index))).toBe(true);
+    expect(cards.some((slot) => boosterIndexes.has(slot.index))).toBe(false);
+  });
+
+  it("blocks Treasure Trove bulk add", () => {
+    const editor = loadFixture();
+    clearInventoryType(0x0e);
+
+    const result = editor.bulkAdd(bulkOptions({ category: "treasureTrove" }));
+
+    expect(result.added).toBe(0);
+    expect(result.skippedInvalid).toBe(1);
+    expect(editor.getInventorySnapshot().items.filter((slot) => slot.type === 0x0e)).toHaveLength(0);
+  });
+
+  it("reports inventory safety warnings for newly added Treasure Trove trophies", () => {
+    const editor = loadFixture();
+    const trophy = itemList.find((item) => item.type === 0x0e)!;
+    const slot = firstEmptyItemSlot();
+
+    setInt(itemOffset(slot, 0x2), "uint8", 0x0e);
+    setInt(itemOffset(slot, 0x8), "uint32", trophy.index);
+    setInt(itemOffset(slot, 0xc), "uint32", 1);
+
+    const report = editor.validateInventorySafety();
+
+    expect(report.errors).toHaveLength(0);
+    expect(report.warnings.some((issue) => issue.type === "treasure-trove" && issue.itemIndex === trophy.index)).toBe(true);
+  });
+
+  it("reports blocking inventory safety errors for bad type/index pairs", () => {
+    const editor = loadFixture();
+    const slot = editor.getInventorySnapshot().items.find((item) => item.type === 0x0)?.slot ?? 0;
+
+    setInt(itemOffset(slot, 0x2), "uint8", 0x05);
+
+    const report = editor.validateInventorySafety();
+
+    expect(report.safe).toBe(false);
+    expect(report.errors.some((issue) => issue.type === "invalid-entry")).toBe(true);
+  });
+
+  it("allows vanilla zero-quantity progression rows when saving unrelated edits", () => {
+    const editor = loadFixture();
+
+    editor.write("partyLevel", 5);
+
+    const report = editor.validateInventorySafety();
+
+    expect(report.errors.filter((issue) => issue.type === "zero-quantity")).toHaveLength(0);
+  });
+
+  it("reports blocking inventory safety errors for newly introduced zero-quantity rows", () => {
+    const editor = loadFixture();
+    const item = itemList.find((entry) => entry.type === 0x0)!;
+    const slot = firstEmptyItemSlot();
+
+    setInt(itemOffset(slot, 0x2), "uint8", item.type);
+    setInt(itemOffset(slot, 0x8), "uint32", item.index);
+    setInt(itemOffset(slot, 0xc), "uint32", 0);
+
+    const report = editor.validateInventorySafety();
+
+    expect(report.errors.some((issue) => issue.type === "zero-quantity" && issue.itemIndex === item.index)).toBe(true);
+  });
+
   it("reports capacity exhaustion without exceeding weapon slot capacity", () => {
     const editor = loadFixture();
 
@@ -369,7 +483,179 @@ describe("RebirthSaveEditor", () => {
     expect(weapons.length).toBe(128);
   });
 
+  it("captures and applies a partial materia loadout with equipped-by recomputation", () => {
+    const editor = loadFixture();
+    const materia = editor.getMateriaInventory().find((entry) => entry.equippedBy === 0) || editor.getMateriaInventory()[0];
+    const profile = {
+      createdAt: "2026-05-28T00:00:00.000Z",
+      id: "test-loadout",
+      name: "Test Loadout",
+      recipe: {
+        armorMateria: [],
+        characterId: 0,
+        include: {
+          armorMateria: false,
+          summon: false,
+          weaponMateria: true,
+          weaponMateriaSlots: [true, false, false, false, false, false, false, false],
+        },
+        weaponMateria: [{
+          ap: materia.ap,
+          container: "weapon" as const,
+          level: materia.level,
+          materiaId: materia.id,
+          materiaIndex: materia.index,
+          name: materia.name,
+          slot: 0,
+        }],
+      },
+      updatedAt: "2026-05-28T00:00:00.000Z",
+    };
+
+    const result = editor.applyLoadout(profile, [0]);
+    const loadout = editor.getCharacterLoadout(0);
+    const updatedMateria = editor.getMateriaInventory().find((entry) => entry.id === materia.id)!;
+
+    expect(result.applied).toBe(1);
+    expect(loadout.weaponMateria[0].materiaId).toBe(materia.id);
+    expect(updatedMateria.equippedBy).toBe(0);
+  });
+
+  it("best-matches a missing materia instance by materia index", () => {
+    const editor = loadFixture();
+    const materia = editor.getMateriaInventory().find((entry) => entry.equippedBy === 0x10 || entry.equippedBy === 0) || editor.getMateriaInventory()[0];
+    const missingId = 0x7ffffffe;
+    const profile = {
+      createdAt: "2026-05-28T00:00:00.000Z",
+      id: "test-loadout-missing",
+      name: "Missing Exact",
+      recipe: {
+        armorMateria: [],
+        characterId: 0,
+        include: {
+          armorMateria: false,
+          summon: false,
+          weaponMateria: true,
+          weaponMateriaSlots: [true, false, false, false, false, false, false, false],
+        },
+        weaponMateria: [{
+          ap: materia.ap,
+          container: "weapon" as const,
+          level: materia.level,
+          materiaId: missingId,
+          materiaIndex: materia.index,
+          name: materia.name,
+          slot: 0,
+        }],
+      },
+      updatedAt: "2026-05-28T00:00:00.000Z",
+    };
+    const plan = editor.previewApplyLoadout(profile, [0]);
+    const missingConflict = plan.conflicts.find((conflict) => conflict.type === "missing-materia")!;
+
+    const result = editor.applyLoadout(profile, [0], { [missingConflict.id]: "best-match" });
+    const loadout = editor.getCharacterLoadout(0);
+
+    expect(result.applied).toBe(1);
+    expect(loadout.weaponMateria[0].materiaId).toBe(materia.id);
+  });
+
   // ─── Phase 1: getDashboardSummary ──────────────────────────────────────────
+
+  it("does not reuse the same exact materia instance when applying to multiple targets", () => {
+    const editor = loadFixture();
+
+    editor.bulkAdd(bulkOptions({ allowDuplicates: true, category: "materia", copiesPerEntry: 2 }));
+
+    const inventory = editor.getMateriaInventory();
+    const materia = inventory.find((entry) => (
+      entry.equippedBy === 0x10
+      && inventory.some((candidate) => candidate.id !== entry.id && candidate.index === entry.index && candidate.equippedBy === 0x10)
+    ))!;
+    const profile = {
+      createdAt: "2026-05-28T00:00:00.000Z",
+      id: "test-loadout-multi-target",
+      name: "Multi Target",
+      recipe: {
+        armorMateria: [],
+        characterId: 0,
+        include: {
+          armorMateria: false,
+          summon: false,
+          weaponMateria: true,
+          weaponMateriaSlots: [true, false, false, false, false, false, false, false],
+        },
+        weaponMateria: [{
+          ap: materia.ap,
+          container: "weapon" as const,
+          level: materia.level,
+          materiaId: materia.id,
+          materiaIndex: materia.index,
+          name: materia.name,
+          slot: 0,
+        }],
+      },
+      updatedAt: "2026-05-28T00:00:00.000Z",
+    };
+
+    const result = editor.applyLoadout(profile, [0, 1]);
+    const cloudLoadout = editor.getCharacterLoadout(0);
+    const barretLoadout = editor.getCharacterLoadout(1);
+    const updatedInventory = editor.getMateriaInventory();
+
+    expect(result.applied).toBe(2);
+    expect(cloudLoadout.weaponMateria[0].materiaId).not.toBe(TEST_EMPTY);
+    expect(barretLoadout.weaponMateria[0].materiaId).not.toBe(TEST_EMPTY);
+    expect(cloudLoadout.weaponMateria[0].materiaId).not.toBe(barretLoadout.weaponMateria[0].materiaId);
+    expect(updatedInventory.find((entry) => entry.id === cloudLoadout.weaponMateria[0].materiaId)?.index).toBe(materia.index);
+    expect(updatedInventory.find((entry) => entry.id === barretLoadout.weaponMateria[0].materiaId)?.index).toBe(materia.index);
+  });
+
+  it("uses mapped armor capacity to warn and skip overflow materia slots", () => {
+    const editor = loadFixture();
+    const materia = editor.getMateriaInventory()[0];
+    const before = editor.getCharacterLoadout(0);
+    const profile = {
+      createdAt: "2026-05-28T00:00:00.000Z",
+      id: "test-loadout-overflow",
+      name: "Overflow Armor",
+      recipe: {
+        armor: 0x835,
+        armorMateria: [{
+          ap: materia.ap,
+          container: "armor" as const,
+          level: materia.level,
+          materiaId: materia.id,
+          materiaIndex: materia.index,
+          name: materia.name,
+          slot: 0,
+        }],
+        characterId: 0,
+        include: {
+          armor: true,
+          armorMateria: true,
+          armorMateriaSlots: [true, false, false, false, false, false, false, false],
+          summon: false,
+          weaponMateria: false,
+        },
+        weaponMateria: [],
+      },
+      updatedAt: "2026-05-28T00:00:00.000Z",
+    };
+    const plan = editor.previewApplyLoadout(profile, [0]);
+    const overflow = plan.conflicts.find((conflict) => conflict.type === "overflow-capacity")!;
+
+    expect(overflow.message).toContain("Cetran Bangle");
+    expect(plan.conflicts.some((conflict) => conflict.type === "unverified-capacity" && conflict.container === "armor")).toBe(false);
+
+    const result = editor.applyLoadout(profile, [0], { [overflow.id]: "skip" });
+    const after = editor.getCharacterLoadout(0);
+
+    expect(result.applied).toBe(1);
+    expect(result.skipped).toBe(1);
+    expect(after.armor).toBe(0x835);
+    expect(after.armorMateria[0].materiaId).toBe(before.armorMateria[0].materiaId);
+  });
 
   it("getDashboardSummary returns valid structure for fixture save", () => {
     const editor = loadFixture();

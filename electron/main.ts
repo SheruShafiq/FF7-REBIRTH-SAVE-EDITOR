@@ -298,6 +298,10 @@ function bytesToBuffer(bytes: ArrayBuffer | ArrayBufferView | number[]): Buffer 
   return Buffer.from(bytes);
 }
 
+function materiaLoadoutProfilesPath(): string {
+  return path.join(app.getPath("userData"), "materia-loadouts.json");
+}
+
 async function saveBytes(bytes: ArrayBuffer | ArrayBufferView | number[], targetPath: string): Promise<DesktopSaveResult> {
   const filename = path.basename(targetPath);
 
@@ -379,6 +383,23 @@ ipcMain.handle("desktop:save-save-file-as", async (_event, bytes: ArrayBuffer | 
 });
 
 ipcMain.handle("desktop:get-app-version", () => app.getVersion());
+
+ipcMain.handle("desktop:load-materia-loadout-profiles", async (): Promise<string | undefined> => {
+  try {
+    return await fs.readFile(materiaLoadoutProfilesPath(), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return undefined;
+    }
+
+    throw error;
+  }
+});
+
+ipcMain.handle("desktop:save-materia-loadout-profiles", async (_event, contents: string): Promise<void> => {
+  await fs.mkdir(app.getPath("userData"), { recursive: true });
+  await fs.writeFile(materiaLoadoutProfilesPath(), contents, "utf8");
+});
 
 ipcMain.handle("desktop:check-for-updates", async (_event, manual?: boolean) => checkForUpdates(Boolean(manual)));
 
