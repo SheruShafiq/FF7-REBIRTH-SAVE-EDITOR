@@ -95,7 +95,20 @@ export function overrideItem(item: Item): Item {
 }
 
 export function overrideGetInt(item: Item): [boolean, number | undefined] {
-  if ("id" in item && item.id === "gil") {
+  if ("id" in item && item.id?.startsWith("partySlot-")) {
+    // If all three party slots are zero the save is using a chapter-scripted party;
+    // display "-" (0x10) so the user isn't misled into thinking there are 3 Clouds.
+    const allUnset =
+      getInt(0x44700, "uint32") === 0 &&
+      getInt(0x44704, "uint32") === 0 &&
+      getInt(0x44708, "uint32") === 0;
+
+    if (allUnset) {
+      return [true, 0x10];
+    }
+
+    return [false, undefined];
+  } else if ("id" in item && item.id === "gil") {
     const itemInt = item as ItemInt;
 
     let int = 0;

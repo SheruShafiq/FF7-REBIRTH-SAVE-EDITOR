@@ -1,4 +1,5 @@
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import KeyboardDoubleArrowUpIcon from "@mui/icons-material/KeyboardDoubleArrowUp";
 import {
   Alert,
   Box,
@@ -37,7 +38,11 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
   }));
   const [result, setResult] = useState<BulkAddResult | undefined>();
   const categories = editor.getBulkAddCategories();
+  const currentCategory = categories.find((c) => c.id === options.category);
   const isMateria = options.category === "materia";
+  const isQueensBlood = options.category === "queensBloodCards";
+  const isTreasureTrove = options.category === "treasureTrove";
+  const canPrioritize = currentCategory?.kind === "generic";
 
   function updateOptions(patch: Partial<BulkAddOptions>): void {
     setOptions((current) => ({
@@ -144,7 +149,33 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
         <Button startIcon={<AutoAwesomeIcon />} variant="contained" onClick={handleBulkAdd}>
           Add All
         </Button>
+
+        {canPrioritize && (
+          <Button
+            startIcon={<KeyboardDoubleArrowUpIcon />}
+            variant="outlined"
+            onClick={() => {
+              playSfx("bulk_add");
+              editor.prioritizeCategory(options.category);
+              onBulkAdd();
+            }}
+          >
+            Prioritize in Battle
+          </Button>
+        )}
       </Stack>
+
+      {isQueensBlood && (
+        <Alert severity="info" className="bulk-result">
+          Queen&apos;s Blood cards are tied to defeating NPC opponents. All NPC defeat records will be automatically synced when cards are added.
+        </Alert>
+      )}
+
+      {isTreasureTrove && (
+        <Alert severity="warning" className="bulk-result">
+          Treasure Trove trophies are awarded for completing Chadley&apos;s challenges. Adding them without completing the related content may cause instability.
+        </Alert>
+      )}
 
       {result && (
         <Alert severity={result.skippedNoSpace > 0 || result.skippedInvalid > 0 ? "warning" : "success"} className="bulk-result">

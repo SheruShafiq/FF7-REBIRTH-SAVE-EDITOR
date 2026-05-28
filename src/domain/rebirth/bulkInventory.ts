@@ -2,6 +2,7 @@ import { getInt, setInt } from "../../core/byteOps";
 import { updateResources } from "../../core/editorContext";
 import type { BulkAddCategory, BulkAddOptions, BulkAddResult } from "../../core/model";
 import { itemList, materiaList, weaponList } from "./resource";
+import { QUEENS_BLOOD_DEFEATED_OFFSET, queensBloodPlayerFlags } from "./dashboardDefinitions";
 
 const EMPTY = 0xffffffff;
 
@@ -154,6 +155,21 @@ function addGenericItems(itemType: number, copies: number, allowDuplicates: bool
     writeGenericItemSlot(slot, item.index, item.type, allowDuplicates ? copies : 1);
     result.added += 1;
   }
+
+  if (itemType === 0xd && result.added > 0) {
+    syncQueensBloodDefeatedFlags();
+  }
+}
+
+// Sets all Queen's Blood NPC defeat bitflags and updates the defeated-players counter.
+// This prevents game-side inconsistency when cards are added without completing QB matches.
+function syncQueensBloodDefeatedFlags(): void {
+  setInt(QUEENS_BLOOD_DEFEATED_OFFSET, "uint32", queensBloodPlayerFlags.length);
+
+  for (const flag of queensBloodPlayerFlags) {
+    const current = getInt(flag.offset, "uint8");
+    setInt(flag.offset, "uint8", current | (1 << flag.bit));
+  }
 }
 
 function writeGenericItemSlot(slot: number, itemIndex: number, itemType: number, quantity: number): void {
@@ -297,6 +313,22 @@ function nextOrder(slots: number, offsetForSlot: (slot: number) => number): numb
   }
 
   return order + 1;
+}
+
+export function prioritizeCategory(category: BulkAddCategory): { count: number } {
+  const entry = bulkAddCategories.find((c) => c.id === category);
+
+  if (!entry || entry.kind !== "generic") {
+    return { count: 0 };
+  }
+
+  const items = scanGenericItemSlots().filter((slot) => slot.type === entry.itemType);
+
+  items.forEach((item, idx) => {
+    setInt(itemOffset(item.slot, 0x10), "uint32", idx);
+  });
+
+  return { count: items.length };
 }
 
 function refreshInventoryResources(): void {

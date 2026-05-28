@@ -22,7 +22,7 @@ import type {
   SaveFile,
 } from "../../core/model";
 import type { GameJson, Item, ItemBitflag, ItemBitflagChecked, ItemBitflags, ItemInt } from "../../core/types";
-import { bulkAdd, bulkAddCategories, getInventorySnapshot } from "./bulkInventory";
+import { bulkAdd, bulkAddCategories, getInventorySnapshot, prioritizeCategory } from "./bulkInventory";
 import {
   QUEENS_BLOOD_DEFEATED_OFFSET,
   chocoboStopRegions,
@@ -154,6 +154,12 @@ export class RebirthSaveEditor {
     this.assertLoaded();
 
     return bulkAdd(options);
+  }
+
+  prioritizeCategory(category: BulkAddOptions["category"]): { count: number } {
+    this.assertLoaded();
+
+    return prioritizeCategory(category);
   }
 
   getExperimentalProgressReport(): ExperimentalProgressReport {
