@@ -1,10 +1,11 @@
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import MusicNoteIcon from "@mui/icons-material/MusicNote";
 import PestControlIcon from "@mui/icons-material/PestControl";
 import SportsKabaddiIcon from "@mui/icons-material/SportsKabaddi";
 import StyleIcon from "@mui/icons-material/Style";
 import TravelExploreIcon from "@mui/icons-material/TravelExplore";
-import { Box, Button, Card, CardContent, Chip, LinearProgress, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Card, CardContent, Chip, LinearProgress, Stack, Tooltip, Typography } from "@mui/material";
 import { useMemo } from "react";
 
 import type { CompletionGroup, DashboardSummary } from "../core/model";
@@ -30,40 +31,72 @@ function ProgressRow({
   const done = completed === total;
 
   return (
-    <Stack spacing={0.5} className="dash-progress-row">
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
-          {done && <CheckCircleIcon fontSize="small" color="success" />}
-          <Button
-            variant="text"
-            size="small"
-            onClick={() => onNavigate(sectionId)}
-            sx={{ textTransform: "none", minWidth: 0, px: 0, width: '150px', textAlign: 'left', justifyContent: 'start' }}
+    <Box
+      onClick={() => onNavigate(sectionId)}
+      sx={{
+        cursor: "pointer",
+        px: 1.25,
+        py: 0.75,
+        mx: -1.25,
+        position: "relative",
+        transition: "background 150ms",
+        "&:hover": {
+          background: "linear-gradient(90deg, rgba(77, 232, 255, 0.09), rgba(0, 30, 80, 0.15))",
+          "& .nav-chevron": { opacity: 1, transform: "translateX(0px)" },
+        },
+      }}
+    >
+      <Stack spacing={0.4}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+          {done && <CheckCircleIcon fontSize="small" color="success" sx={{ flexShrink: 0 }} />}
+          <Typography
+            variant="body2"
+            sx={{
+              flex: 1,
+              fontWeight: done ? 600 : 400,
+              color: done ? "primary.main" : "rgba(220, 245, 255, 0.88)",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
           >
-            <Typography variant="body2" sx={{
-                fontWeight: done ? 600 : 400,
-                paddingLeft: '5px'
-            }}>
-              {"         "}{label}
-            </Typography>
-          </Button>
+            {label}
+          </Typography>
+          <Chip
+            size="small"
+            label={`${completed} / ${total}`}
+            color={done ? "success" : "default"}
+            variant={done ? "filled" : "outlined"}
+            sx={{ flexShrink: 0 }}
+          />
+          <ChevronRightIcon
+            className="nav-chevron"
+            fontSize="small"
+            sx={{
+              color: "primary.main",
+              opacity: 0,
+              transform: "translateX(-6px)",
+              transition: "opacity 150ms, transform 150ms",
+              flexShrink: 0,
+            }}
+          />
         </Stack>
-        <Chip
-          size="small"
-          label={`${completed} / ${total}`}
-          color={done ? "success" : "default"}
-          variant={done ? "filled" : "outlined"}
-        />
+        <Tooltip title={`${percent}%`} placement="right">
+          <LinearProgress
+            variant="determinate"
+            value={percent}
+            color={done ? "success" : "primary"}
+            sx={{
+              height: 3,
+              borderRadius: 0,
+              ...(done && {
+                "& .MuiLinearProgress-bar": { boxShadow: "0 0 6px rgba(76, 175, 80, 0.55)" },
+              }),
+            }}
+          />
+        </Tooltip>
       </Stack>
-      <Tooltip title={`${percent}%`} placement="right">
-        <LinearProgress
-          variant="determinate"
-          value={percent}
-          color={done ? "success" : "primary"}
-          sx={{ height: 6, borderRadius: 3 }}
-        />
-      </Tooltip>
-    </Stack>
+    </Box>
   );
 }
 
@@ -79,11 +112,11 @@ function DashCard({
   headerChip?: React.ReactNode;
 }) {
   return (
-    <Card variant="outlined" className="dash-card" sx={{ mb: 2 }}>
+    <Card sx={{ mb: 2 }}>
       <CardContent>
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 1.5 }}>
-          {icon}
-          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 2 }}>
+          <Box sx={{ color: "primary.main", display: "flex" }}>{icon}</Box>
+          <Typography variant="overline" sx={{ fontSize: 11, letterSpacing: "0.1em", color: "primary.main" }}>
             {title}
           </Typography>
           {headerChip}
@@ -105,7 +138,7 @@ export function CompletionDashboard({ editor, onNavigate }: CompletionDashboardP
   const completedChallenges = summary.challenges.reduce((a, g) => a + g.completed, 0);
 
   return (
-    <Box className="completion-dashboard" sx={{ maxWidth: 900, mx: "auto", px: 2, py: 3, overflowY: "auto", height: '90%' }}>
+    <Box sx={{ maxWidth: 900, mx: "auto", px: 2, py: 3 }}>
       {/* ─── World Intel ─────────────────────────────────────────────────── */}
       <DashCard
         icon={<TravelExploreIcon color="primary" />}

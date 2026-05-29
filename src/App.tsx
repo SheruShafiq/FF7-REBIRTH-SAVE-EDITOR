@@ -3,11 +3,12 @@ import { Copyright } from "@mui/icons-material";
 import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import EjectIcon from "@mui/icons-material/Eject";
 import FolderOpenIcon from "@mui/icons-material/FolderOpen";
+import MenuIcon from "@mui/icons-material/Menu";
+import MenuOpenIcon from "@mui/icons-material/MenuOpen";
 import SaveAsIcon from "@mui/icons-material/SaveAs";
 import SaveIcon from "@mui/icons-material/Save";
 import SearchIcon from "@mui/icons-material/Search";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
-import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import {
   Alert,
   AppBar,
@@ -15,48 +16,59 @@ import {
   Button,
   Chip,
   CssBaseline,
-  Divider,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   IconButton,
   LinearProgress,
   Link,
-  List,
-  ListItemButton,
-  ListItemText,
   Stack,
   ThemeProvider,
   Toolbar,
   Tooltip,
   Typography,
 } from "@mui/material";
-import { lazy, Suspense, type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { hasDesktopBridge, openBrowserFile, openDesktopSaveFile, saveEditedFile } from "./adapters/fileAdapter";
 import { playSfx } from "./sfx";
-import { BulkInventoryPanel } from "./components/BulkInventoryPanel";
 import { DeveloperPromoCard } from "./components/DeveloperPromoCard";
 import { EditorControls, EditorToolbar, SectionSummary } from "./components/EditorControls";
+import { BulkInventoryFab } from "./components/shell/BulkInventoryFab";
+import { NavigationDrawer } from "./components/shell/NavigationDrawer";
+import { SectionSkeleton } from "./components/common/SectionSkeleton";
+import { ToastProvider, useToast } from "./providers/ToastProvider";
 import { assetCssUrl, assetPath } from "./core/assets";
 import type { FeatureSection, SaveFile } from "./core/model";
 import { RebirthSaveEditor } from "./domain/rebirth/RebirthSaveEditor";
 import { partyMembers } from "./domain/rebirth/visualAssets";
 import { rebirthTheme } from "./theme/rebirthTheme";
-import "./App.css";
 
-const CompletionDashboard = lazy(async () => import("./components/CompletionDashboard").then((module) => ({ default: module.CompletionDashboard })));
-const DesktopUpdatePrompt = lazy(async () => import("./components/DesktopUpdatePrompt").then((module) => ({ default: module.DesktopUpdatePrompt })));
-const ExperimentalProgressPanel = lazy(async () => import("./components/ExperimentalProgressPanel").then((module) => ({ default: module.ExperimentalProgressPanel })));
-const GlobalSearchPanel = lazy(async () => import("./components/GlobalSearchPanel").then((module) => ({ default: module.GlobalSearchPanel })));
-const MateriaLoadoutsPanel = lazy(async () => import("./components/MateriaLoadoutsPanel").then((module) => ({ default: module.MateriaLoadoutsPanel })));
-const PresetsPanel = lazy(async () => import("./components/PresetsPanel").then((module) => ({ default: module.PresetsPanel })));
-const SaveDiffPanel = lazy(async () => import("./components/SaveDiffPanel").then((module) => ({ default: module.SaveDiffPanel })));
-const SectionImportPanel = lazy(async () => import("./components/SectionImportPanel").then((module) => ({ default: module.SectionImportPanel })));
-const WeaponsPanel = lazy(async () => import("./components/WeaponsPanel").then((module) => ({ default: module.WeaponsPanel })));
+const CompletionDashboard = lazy(async () => import("./components/CompletionDashboard").then((m) => ({ default: m.CompletionDashboard })));
+const DesktopUpdatePrompt = lazy(async () => import("./components/DesktopUpdatePrompt").then((m) => ({ default: m.DesktopUpdatePrompt })));
+const ExperimentalProgressPanel = lazy(async () => import("./components/ExperimentalProgressPanel").then((m) => ({ default: m.ExperimentalProgressPanel })));
+const GlobalSearchPanel = lazy(async () => import("./components/GlobalSearchPanel").then((m) => ({ default: m.GlobalSearchPanel })));
+const MateriaLoadoutsPanel = lazy(async () => import("./components/MateriaLoadoutsPanel").then((m) => ({ default: m.MateriaLoadoutsPanel })));
+const PresetsPanel = lazy(async () => import("./components/PresetsPanel").then((m) => ({ default: m.PresetsPanel })));
+const SaveDiffPanel = lazy(async () => import("./components/SaveDiffPanel").then((m) => ({ default: m.SaveDiffPanel })));
+const SectionImportPanel = lazy(async () => import("./components/SectionImportPanel").then((m) => ({ default: m.SectionImportPanel })));
+const WeaponsPanel = lazy(async () => import("./components/WeaponsPanel").then((m) => ({ default: m.WeaponsPanel })));
 
 function App() {
+  return (
+    <ThemeProvider theme={rebirthTheme}>
+      <CssBaseline />
+      <ToastProvider>
+        <AppInner />
+      </ToastProvider>
+    </ThemeProvider>
+  );
+}
+
+function AppInner() {
+  const toast = useToast();
   const editor = useMemo(() => new RebirthSaveEditor(), []);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [saveFile, setSaveFile] = useState<SaveFile | undefined>();
@@ -65,115 +77,86 @@ function App() {
   const [query, setQuery] = useState("");
   const [showHidden, setShowHidden] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [drawerCollapsed, setDrawerCollapsed] = useState(false);
   const desktopRuntime = hasDesktopBridge();
 
-  // Phase 2: global search
   const [searchOpen, setSearchOpen] = useState(false);
-  // Phase 3: diff / snapshot
   const [diffOpen, setDiffOpen] = useState(false);
   const [snapshotBytes, setSnapshotBytes] = useState<ArrayBuffer | null>(null);
-  // Phase 4: presets + section import
   const [presetsOpen, setPresetsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [pendingSafetyExport, setPendingSafetyExport] = useState<{ forceSaveAs: boolean; warnings: string[] } | null>(null);
 
-  const visibleSections = sections.filter((section) => !section.hidden || showHidden);
-  const activeSection = visibleSections.find((section) => section.id === activeSectionId) || visibleSections[0];
-  const gil = saveFile?.validation.isValid ? Number(editor.read("gil") || 0) : 0;
-  const playtimeSeconds = saveFile?.validation.isValid ? saveFile.dataView.getUint32(0x3c30, true) : 0;
+  const isValidSave = saveFile?.validation.isValid;
+  const visibleSections = sections.filter((s) => !s.hidden || showHidden);
+  const activeSection = visibleSections.find((s) => s.id === activeSectionId) ?? visibleSections[0];
+  const gil = isValidSave ? Number(editor.read("gil") || 0) : 0;
+  const playtimeSeconds = isValidSave ? saveFile!.dataView.getUint32(0x3c30, true) : 0;
+
+  const handleEditorChange = useCallback(() => {
+    setSaveFile(editor.getSaveFile());
+  }, [editor]);
 
   async function handleFile(file: File | undefined): Promise<void> {
-    if (!file) {
-      return;
-    }
-
+    if (!file) return;
     setIsLoading(true);
-    setError("");
-
     try {
       const browserFile = await openBrowserFile(file);
       const loaded = await editor.load(browserFile);
-
       setSaveFile(loaded);
-
       if (!loaded.validation.isValid) {
-        setError(loaded.validation.message || "Not a valid save file.");
+        toast.error(loaded.validation.message || "Not a valid save file.");
         setSections([]);
         setActiveSectionId("");
         return;
       }
-
       const featureSections = editor.getFeatureSections();
       setSections(featureSections);
-      setActiveSectionId(featureSections.find((section) => !section.hidden)?.id || featureSections[0]?.id || "");
+      setActiveSectionId(featureSections.find((s) => !s.hidden)?.id ?? featureSections[0]?.id ?? "");
       playSfx("file_load");
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Not a valid save file.");
+      toast.error(loadError instanceof Error ? loadError.message : "Not a valid save file.");
     } finally {
       setIsLoading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   }
 
   async function handleOpenRequest(): Promise<void> {
     if (desktopRuntime) {
-      setError("");
-
       try {
         await handleFile(await openDesktopSaveFile());
       } catch (openError) {
-        setError(openError instanceof Error ? openError.message : "The save file could not be opened.");
+        toast.error(openError instanceof Error ? openError.message : "The save file could not be opened.");
       }
-
       return;
     }
-
     fileInputRef.current?.click();
   }
 
   async function handleExport(forceSaveAs = false, skipSafety = false): Promise<void> {
-    if (!saveFile) {
-      return;
-    }
-
-    setError("");
-
+    if (!saveFile) return;
     try {
       if (!skipSafety) {
         const safety = editor.validateInventorySafety();
-
         if (safety.errors.length > 0) {
-          setError(safety.errors.map((issue) => issue.message).join(" "));
-          playSfx("cancel");
+          toast.error(safety.errors.map((i) => i.message).join(" "));
           return;
         }
-
         if (safety.warnings.length > 0) {
-          setPendingSafetyExport({
-            forceSaveAs,
-            warnings: safety.warnings.map((issue) => issue.message),
-          });
+          setPendingSafetyExport({ forceSaveAs, warnings: safety.warnings.map((i) => i.message) });
           playSfx("modal_open");
           return;
         }
       }
-
       const result = await saveEditedFile(saveFile.filename, editor.export({ markClean: false }), forceSaveAs);
-
-      if (result.error) {
-        setError(result.error);
-        return;
-      }
-
+      if (result.error) { toast.error(result.error); return; }
       if (!result.canceled && result.saved) {
-        playSfx("file_save");
+        toast.success(`Saved: ${result.filename ?? saveFile.filename}`);
         setSaveFile(editor.markClean(result.filename));
       }
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "The save file could not be written.");
+      toast.error(saveError instanceof Error ? saveError.message : "The save file could not be written.");
     }
   }
 
@@ -184,393 +167,487 @@ function App() {
     setSections([]);
     setActiveSectionId("");
     setQuery("");
-    setError("");
     setSnapshotBytes(null);
   }
 
   function handleNavigateToSection(sectionId: string): void {
-    playSfx("sidebar_close");
+    playSfx("nav");
     setActiveSectionId(sectionId);
     setSearchOpen(false);
   }
 
-  function handleEditorChange(): void {
-    setSaveFile(editor.getSaveFile());
-  }
-
   useEffect(() => {
-    if (!desktopRuntime) {
-      return undefined;
-    }
-
-    const unsubscribeOpen = window.ff7Desktop!.onOpenRequest(() => {
-      void handleOpenRequest();
-    });
-    const unsubscribeSave = window.ff7Desktop!.onSaveRequest(() => {
-      void handleExport(false);
-    });
-
-    return () => {
-      unsubscribeOpen();
-      unsubscribeSave();
-    };
+    if (!desktopRuntime) return undefined;
+    const unsubOpen = window.ff7Desktop!.onOpenRequest(() => { void handleOpenRequest(); });
+    const unsubSave = window.ff7Desktop!.onSaveRequest(() => { void handleExport(false); });
+    return () => { unsubOpen(); unsubSave(); };
   });
 
+  const bgStyle: CSSProperties = {
+    "--rebirth-bg": assetCssUrl("game-assets/rebirth-background.png"),
+    "--rebirth-menu-bg": assetCssUrl("game-assets/backgrounds/menu-bg.png"),
+  } as CSSProperties;
+
   return (
-    <ThemeProvider theme={rebirthTheme}>
-      <CssBaseline />
+    <Box
+      sx={{
+        height: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        position: "relative",
+        overflow: "hidden",
+        color: "#effbff",
+        background: [
+          "radial-gradient(circle at 64% 24%, rgba(100, 222, 255, 0.18), transparent 26%)",
+          "radial-gradient(circle at 18% 18%, rgba(18, 115, 225, 0.26), transparent 30%)",
+          "linear-gradient(90deg, rgba(0, 8, 22, 0.92), rgba(2, 20, 56, 0.6), rgba(0, 0, 0, 0.84))",
+          "var(--rebirth-menu-bg, transparent) center/cover fixed no-repeat",
+          "var(--rebirth-bg, transparent) center/cover fixed no-repeat",
+        ].join(", "),
+      }}
+      style={bgStyle}
+    >
+      {/* Decorative grid overlay */}
       <Box
-        className={`app-root${saveFile?.validation.isValid ? " app-loaded" : ""}`}
-        style={{
-          "--rebirth-bg": assetCssUrl("game-assets/rebirth-background.png"),
-          "--rebirth-menu-bg": assetCssUrl("game-assets/backgrounds/menu-bg.png"),
-        } as CSSProperties}
-      >
-
-        <Box className="menu-vignette" />
-        <input
-          ref={fileInputRef}
-          hidden
-          type="file"
-          accept=".sav"
-          onChange={(event) => void handleFile(event.target.files?.[0])}
+        sx={{
+          position: "fixed",
+          inset: 0,
+          pointerEvents: "none",
+          zIndex: 0,
+          background:
+            "linear-gradient(rgba(112, 218, 255, 0.06) 1px, transparent 1px) 0 0 / 100% 54px, linear-gradient(90deg, rgba(112, 218, 255, 0.05) 1px, transparent 1px) 0 0 / 90px 100%",
+          maskImage: "linear-gradient(90deg, black, rgba(0, 0, 0, 0.5), transparent 88%)",
+        }}
+      />
+      {/* Decorative dot overlay */}
+      <Box
+        sx={{
+          position: "fixed",
+          inset: 0,
+          pointerEvents: "none",
+          zIndex: 0,
+          background: "radial-gradient(circle, rgba(160, 239, 255, 0.2) 0 1px, transparent 1.5px) 0 0 / 64px 64px",
+          opacity: 0.28,
+        }}
+      />
+      {/* Vignette border */}
+      {isValidSave && (
+        <Box
+          sx={{
+            position: "fixed",
+            inset: "34px 42px 58px",
+            pointerEvents: "none",
+            zIndex: 0,
+            border: "1px solid rgba(151, 230, 255, 0.38)",
+            boxShadow: "inset 0 0 24px rgba(49, 173, 255, 0.14), 0 0 28px rgba(49, 173, 255, 0.1)",
+            "&::before": {
+              content: '""',
+              position: "absolute",
+              width: 9,
+              height: 9,
+              border: "1px solid #82f4ff",
+              boxShadow: "0 0 14px rgba(130, 244, 255, 0.34)",
+              transform: "rotate(45deg)",
+              top: -5,
+              right: -5,
+            },
+            "&::after": {
+              content: '""',
+              position: "absolute",
+              width: 9,
+              height: 9,
+              border: "1px solid #82f4ff",
+              boxShadow: "0 0 14px rgba(130, 244, 255, 0.34)",
+              transform: "rotate(45deg)",
+              bottom: -5,
+              left: -5,
+            },
+          }}
         />
-        {!saveFile?.validation.isValid && (
-          <AppBar position="sticky" elevation={0} className="topbar">
-            <Toolbar className="topbar-toolbar">
-              <Stack direction="row" spacing={1.5} className="brand-lockup" sx={{ alignItems: "center" }}>
-                <Divider flexItem orientation="vertical" />
-              </Stack>
-            </Toolbar>
-          </AppBar>
-        )}
-        {isLoading && <LinearProgress />}
+      )}
 
-        {!saveFile?.validation.isValid ? (
+      {/* Hidden file input */}
+      <input
+        ref={fileInputRef}
+        hidden
+        type="file"
+        accept=".sav"
+        onChange={(e) => void handleFile(e.target.files?.[0])}
+      />
+
+      {/* Loading bar */}
+      {isLoading && <LinearProgress sx={{ position: "fixed", inset: "0 0 auto", zIndex: 9999 }} />}
+
+      {/* AppBar */}
+      <AppBar position="static" elevation={0} sx={{ zIndex: 1, flexShrink: 0 }}>
+        <Toolbar sx={{ minHeight: 56, px: "clamp(14px, 2.5vw, 28px)", gap: 1 }}>
+          {isValidSave && (
+            <IconButton
+              size="small"
+              edge="start"
+              onClick={() => {
+                playSfx(drawerCollapsed ? "sidebar_open" : "sidebar_close");
+                setDrawerCollapsed((c) => !c);
+              }}
+              sx={{ mr: 0.5, color: "rgba(237, 249, 255, 0.7)" }}
+              aria-label="Toggle navigation"
+            >
+              {drawerCollapsed ? <MenuIcon fontSize="small" /> : <MenuOpenIcon fontSize="small" />}
+            </IconButton>
+          )}
           <Box
-            className="load-surface"
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault();
-              void handleFile(event.dataTransfer.files[0]);
+            component="img"
+            src={assetPath("game-assets/rebirth-logo.png")}
+            alt="Final Fantasy VII Rebirth"
+            sx={{
+              height: 30,
+              width: "auto",
+              objectFit: "contain",
+              filter: "drop-shadow(0 0 8px rgba(83, 208, 255, 0.35))",
             }}
-          >
-
-
-            <Box className="load-panel">
-              <Box component="img" src={assetPath("game-assets/rebirth-logo.png")} alt="Final Fantasy VII Rebirth" className="load-logo" />
-              <DeveloperPromoCard />
-              <Button size="large" variant="contained" startIcon={<UploadFileIcon />} onClick={() => void handleOpenRequest()}>
-                Select Save File
-              </Button>
-              <Typography variant="body2" color="text.secondary">
-                Steam saves named ff7rebirth001.sav, ff7rebirth002.sav, and so on
+          />
+          {isValidSave && (
+            <>
+              <Chip
+                size="small"
+                label={saveFile!.filename}
+                variant="outlined"
+                sx={{
+                  ml: 1,
+                  height: 20,
+                  fontSize: 10,
+                  fontFamily: '"Cascadia Mono", "Consolas", monospace',
+                  borderColor: "rgba(165, 231, 255, 0.28)",
+                  color: "rgba(220, 245, 255, 0.7)",
+                  display: { xs: "none", sm: "flex" },
+                }}
+              />
+              <Chip
+                size="small"
+                color={saveFile!.dirty ? "secondary" : "success"}
+                label={saveFile!.dirty ? "Unsaved" : "Saved"}
+                sx={{ height: 20, fontSize: 10 }}
+              />
+            </>
+          )}
+          <Box sx={{ flex: 1 }} />
+          {isValidSave && (
+            <>
+              <Typography
+                variant="caption"
+                sx={{
+                  fontFamily: '"Cascadia Mono", "Consolas", monospace',
+                  color: "rgba(237, 249, 255, 0.55)",
+                  mr: 0.5,
+                  display: { xs: "none", md: "block" },
+                }}
+              >
+                {formatDuration(playtimeSeconds)}
               </Typography>
-              {error && (
-                <Stack direction="row" spacing={1} className="error-strip" sx={{ alignItems: "center" }}>
-                  <WarningAmberIcon color="error" />
-                  <Typography color="error">{error}</Typography>
-                </Stack>
-              )}
-            </Box>
-          </Box>
-        ) : (
-          <>
-            <Box className="editor-layout">
-              <Box component="aside" className="sidebar">
-                <Typography className="  menu-spine">Main Menu</Typography>
-                <Typography variant="overline" color="text.secondary">
-                  {saveFile.filename}
-                </Typography>
-                <List dense className="main-menu-list">
-                  {visibleSections.map((section) => (
-                    <ListItemButton
-                      key={section.id}
-                      selected={section.id === activeSection?.id}
-                      onClick={() => { playSfx("nav"); setActiveSectionId(section.id); }}
-                    >
-                      
-                      <ListItemText primary={section.label} />
-                    </ListItemButton>
-                  ))}
-                </List>
-                <PartyPortraitRail />
-              </Box>
-
-              <Box component="main" className="editor-main">
-                {activeSection && (
-                  <>
-                    <Stack className="section-header" spacing={1.5}>
-                      <Stack className="section-title-row" direction={{ xs: "column", md: "row" }} spacing={2}>
-              <Box className="section-title-copy">
-                          <Typography variant="overline" className="section-kicker">
-                            Save Data
-                          </Typography>
-                          <Typography variant="h3" className="active-section-title">
-                            {activeSection.label}
-                          </Typography>
-                          {activeSection.kind !== "experimental" && activeSection.kind !== "materia-loadouts" && <SectionSummary editor={editor} items={activeSection.items} />}
-                        </Box>
-                       
-                      <EditorToolbar
-                        query={query}
-                        showHidden={showHidden}
-                        onQueryChange={setQuery}
-                        onShowHiddenChange={setShowHidden}
-                      />
-                    </Stack>
-                      {error && (
-                        <Stack direction="row" spacing={1} className="error-strip" sx={{ alignItems: "center" }}>
-                          <WarningAmberIcon color="error" />
-                          <Typography color="error">{error}</Typography>
-                        </Stack>
-                      )}
-                      {activeSection.kind !== "experimental" && activeSection.kind !== "dashboard" && activeSection.kind !== "materia-loadouts" && (
-                        <BulkInventoryPanel
-                          key={activeSection.id}
-                          editor={editor}
-                          preferredCategory={bulkCategoryForSection(activeSection.id)}
-                          onBulkAdd={handleEditorChange}
-                        />
-                      )}
-                    </Stack>
-                    {activeSection.kind === "experimental" ? (
-                      <DeferredPanel>
-                        <ExperimentalProgressPanel editor={editor} onChange={handleEditorChange} />
-                      </DeferredPanel>
-                    ) : activeSection.kind === "dashboard" ? (
-                      <DeferredPanel>
-                        <CompletionDashboard editor={editor} onNavigate={handleNavigateToSection} />
-                      </DeferredPanel>
-                    ) : activeSection.kind === "materia-loadouts" ? (
-                      <DeferredPanel>
-                        <MateriaLoadoutsPanel editor={editor} onChange={handleEditorChange} />
-                      </DeferredPanel>
-                    ) : activeSection.id === "weapons" ? (
-                      <DeferredPanel>
-                        <WeaponsPanel editor={editor} onChange={handleEditorChange} />
-                      </DeferredPanel>
-                    ) : (
-                      <EditorControls
-                        key={activeSection.id}
-                        editor={editor}
-                        items={activeSection.items}
-                        query={query}
-                        showHidden={showHidden}
-                        onChange={handleEditorChange}
-                      />
-                    )}
-                  </>
-                )}
-              </Box>
-            </Box>
-            <DeveloperPromoCard compact />
-          </>
-        )}
-        {saveFile?.validation.isValid && (
-          <Box className="hud-bar">
-            <Stack direction="row" spacing={2} className="hud-metrics">
-              <Typography variant="body2">{formatDuration(playtimeSeconds)}</Typography>
-              <Typography variant="body2">{gil.toLocaleString()} gil</Typography>
-              <Chip size="small" color={saveFile.dirty ? "secondary" : "success"} label={saveFile.dirty ? "Unsaved" : "Saved"} />
-            </Stack>
-            <Link href="https://github.com/SheruShafiq" target="_blank" rel="noopener noreferrer">
-              <Stack direction={'row'} sx={{
-                gap: '5px'
-              }}><Copyright fontSize="small" /> {"  "}Created and maintained by {"Sheru "}</Stack>
-            </Link>
-            <Stack direction="row" spacing={1} className="hud-actions">
+              <Typography
+                variant="caption"
+                sx={{
+                  fontFamily: '"Cascadia Mono", "Consolas", monospace',
+                  color: "rgba(237, 249, 255, 0.55)",
+                  mr: 1,
+                  display: { xs: "none", md: "block" },
+                }}
+              >
+                {gil.toLocaleString()} gil
+              </Typography>
+              <Divider orientation="vertical" flexItem sx={{ mx: 0.5, opacity: 0.3 }} />
               <Tooltip title="Global Search">
-                <IconButton color="default" onClick={() => { playSfx("sidebar_open"); setSearchOpen(true); }} aria-label="Global search">
-                  <SearchIcon />
+                <IconButton
+                  size="small"
+                  onClick={() => { playSfx("sidebar_open"); setSearchOpen(true); }}
+                  aria-label="Global search"
+                  sx={{ color: "rgba(237, 249, 255, 0.7)" }}
+                >
+                  <SearchIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Presets / Quick Apply">
-                <IconButton color="primary" onClick={() => { playSfx("modal_open"); setPresetsOpen(true); }} aria-label="Presets">
-                  <AutoFixHighIcon />
+                <IconButton
+                  size="small"
+                  color="primary"
+                  onClick={() => { playSfx("modal_open"); setPresetsOpen(true); }}
+                  aria-label="Presets"
+                >
+                  <AutoFixHighIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Import from Another Save">
-                <IconButton color="primary" onClick={() => { playSfx("modal_open"); setImportOpen(true); }} aria-label="Section import">
-                  <UploadFileIcon />
+                <IconButton
+                  size="small"
+                  color="primary"
+                  onClick={() => { playSfx("modal_open"); setImportOpen(true); }}
+                  aria-label="Section import"
+                >
+                  <UploadFileIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Save Diff / Snapshot">
-                <IconButton color="default" onClick={() => { playSfx("modal_open"); setDiffOpen(true); }} aria-label="Save diff">
-                  <CompareArrowsIcon />
+                <IconButton
+                  size="small"
+                  onClick={() => { playSfx("modal_open"); setDiffOpen(true); }}
+                  aria-label="Save diff"
+                  sx={{ color: "rgba(237, 249, 255, 0.7)" }}
+                >
+                  <CompareArrowsIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
-              <Button startIcon={<FolderOpenIcon />} variant="outlined" onClick={() => void handleOpenRequest()}>
+              <Divider orientation="vertical" flexItem sx={{ mx: 0.5, opacity: 0.3 }} />
+              <Button
+                size="small"
+                startIcon={<FolderOpenIcon />}
+                variant="outlined"
+                onClick={() => void handleOpenRequest()}
+                sx={{ display: { xs: "none", sm: "inline-flex" } }}
+              >
                 Open
               </Button>
-              <Tooltip title="Eject">
-                <IconButton color="error" onClick={handleEject} aria-label="Eject save">
-                  <EjectIcon />
+              <Tooltip title="Eject save file">
+                <IconButton size="small" color="error" onClick={handleEject} aria-label="Eject save">
+                  <EjectIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
               {desktopRuntime && (
                 <Tooltip title="Save As">
-                  <IconButton color="primary" onClick={() => void handleExport(true)} aria-label="Save As">
-                    <SaveAsIcon />
+                  <IconButton size="small" color="primary" onClick={() => void handleExport(true)} aria-label="Save As">
+                    <SaveAsIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
               )}
-              <Button startIcon={<SaveIcon />} variant="contained" onClick={() => void handleExport(false)}>
+              <Button size="small" startIcon={<SaveIcon />} variant="contained" onClick={() => void handleExport(false)}>
                 Save
               </Button>
-            </Stack>
-          </Box>
-        )}
-        <DeferredPanel>
-          <DesktopUpdatePrompt />
-        </DeferredPanel>
-
-        {/* Phase 2: Global Search */}
-        {saveFile?.validation.isValid && (
-          <DeferredPanel>
-            <GlobalSearchPanel
-              open={searchOpen}
-              editor={editor}
-              sections={sections}
-              onClose={() => setSearchOpen(false)}
-              onNavigate={handleNavigateToSection}
-            />
-          </DeferredPanel>
-        )}
-
-        {/* Phase 3: Save Diff */}
-        {saveFile?.validation.isValid && (
-          <DeferredPanel>
-            <SaveDiffPanel
-              open={diffOpen}
-              editor={editor}
-              snapshotBytes={snapshotBytes}
-              onClose={() => setDiffOpen(false)}
-              onSnapshotTaken={setSnapshotBytes}
-            />
-          </DeferredPanel>
-        )}
-
-        {/* Phase 4: Presets */}
-        {saveFile?.validation.isValid && (
-          <DeferredPanel>
-            <PresetsPanel
-              open={presetsOpen}
-              editor={editor}
-              onClose={() => setPresetsOpen(false)}
-              onChange={handleEditorChange}
-            />
-          </DeferredPanel>
-        )}
-
-        {/* Phase 4: Section Import */}
-        {saveFile?.validation.isValid && (
-          <DeferredPanel>
-            <SectionImportPanel
-              open={importOpen}
-              editor={editor}
-              onClose={() => setImportOpen(false)}
-              onChange={handleEditorChange}
-            />
-          </DeferredPanel>
-        )}
-        <Dialog open={!!pendingSafetyExport} onClose={() => setPendingSafetyExport(null)} maxWidth="sm" fullWidth>
-          <DialogTitle>Review Risky Inventory Changes</DialogTitle>
-          <DialogContent>
-            <Alert severity="warning" sx={{ mb: 2 }}>
-              This save has inventory entries that may be cross-checked by the game. Review them before saving.
-            </Alert>
-            <Stack spacing={1}>
-              {(pendingSafetyExport?.warnings || []).map((warning, index) => (
-                <Typography key={`${warning}-${index}`} variant="body2">
-                  {warning}
-                </Typography>
-              ))}
-            </Stack>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => { playSfx("cancel"); setPendingSafetyExport(null); }}>Cancel</Button>
-            <Button
-              color="warning"
-              variant="contained"
-              onClick={() => {
-                const pending = pendingSafetyExport;
-                setPendingSafetyExport(null);
-                if (pending) {
-                  void handleExport(pending.forceSaveAs, true);
-                }
+            </>
+          )}
+          {!isValidSave && (
+            <Link
+              href="https://github.com/SheruShafiq"
+              target="_blank"
+              rel="noopener noreferrer"
+              sx={{
+                ml: 1,
+                color: "rgba(237, 249, 255, 0.44)",
+                fontSize: 12,
+                display: "flex",
+                alignItems: "center",
+                gap: 0.5,
+                textDecoration: "none",
+                "&:hover": { color: "rgba(237, 249, 255, 0.85)" },
               }}
             >
-              Save Anyway
-            </Button>
-          </DialogActions>
-        </Dialog>
-      </Box>
-    </ThemeProvider>
-  );
-}
+              <Copyright sx={{ fontSize: 13 }} /> Sheru
+            </Link>
+          )}
+        </Toolbar>
+      </AppBar>
 
-function DeferredPanel({ children }: { children: React.ReactNode }) {
-  return (
-    <Suspense fallback={<LinearProgress />}>
-      {children}
-    </Suspense>
-  );
-}
-
-function PartyPortraitRail() {
-  return (
-    <Box className="party-rail">
-      {partyMembers.map((member, index) => (
-        <Stack key={member.id} direction="row" spacing={1.25} className="party-rail-row" sx={{ alignItems: "center" }}>
-          <AssetSlot src={member.portrait} label={member.label} className="portrait-slot" />
-          <Typography variant="body2">{member.label}</Typography>
-          {index === 0 && <Chip size="small" label="Leader" className="leader-chip" />}
-        </Stack>
-      ))}
-    </Box>
-  );
-}
-
-function AssetSlot({ className, label, src }: { className: string; label: string; src: string }) {
-  const [failed, setFailed] = useState(false);
-
-  return (
-    <Box className={`${className} asset-slot${failed ? " asset-missing" : ""}`}>
-      {!failed && (
+      {/* Main body */}
+      {!isValidSave ? (
         <Box
-          component="img"
-          src={src}
-          alt={label}
-          onError={() => setFailed(true)}
-        />
+          sx={{ flex: 1, display: "grid", placeItems: "center", p: 3, position: "relative", zIndex: 1, overflowY: "auto" }}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => { e.preventDefault(); void handleFile(e.dataTransfer.files[0]); }}
+        >
+          <Stack spacing={3} sx={{ alignItems: "center", width: "min(560px, 100%)", py: 4 }}>
+            <Box
+              component="img"
+              src={assetPath("game-assets/rebirth-logo.png")}
+              alt="Final Fantasy VII Rebirth"
+              sx={{ width: "min(360px, 80vw)", height: "auto", filter: "drop-shadow(0 0 10px rgba(83, 208, 255, 0.35))" }}
+            />
+            <DeveloperPromoCard />
+            <Button size="large" variant="contained" startIcon={<UploadFileIcon />} onClick={() => void handleOpenRequest()}>
+              Select Save File
+            </Button>
+            <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center" }}>
+              Steam saves named ff7rebirth001.sav, ff7rebirth002.sav, and so on
+            </Typography>
+          </Stack>
+        </Box>
+      ) : (
+        <Box sx={{ flex: 1, display: "flex", overflow: "hidden", position: "relative", zIndex: 1 }}>
+          <NavigationDrawer
+            collapsed={drawerCollapsed}
+            sections={visibleSections}
+            activeSectionId={activeSection?.id ?? ""}
+            partyMembers={partyMembers}
+            onNavigate={handleNavigateToSection}
+          />
+          <Box
+            component="main"
+            sx={{
+              flex: 1,
+              overflowY: "auto",
+              overflowX: "hidden",
+              display: "flex",
+              flexDirection: "column",
+              minWidth: 0,
+              "&::-webkit-scrollbar": { width: 6 },
+              "&::-webkit-scrollbar-track": { background: "transparent" },
+              "&::-webkit-scrollbar-thumb": { background: "rgba(130, 244, 255, 0.18)", borderRadius: 3 },
+            }}
+          >
+            {activeSection && (
+              <>
+                <Box
+                  sx={{
+                    px: "clamp(20px, 3vw, 40px)",
+                    pt: 2.5,
+                    pb: 2,
+                    position: "sticky",
+                    top: 0,
+                    zIndex: 2,
+                    background: "rgba(0, 5, 16, 0.88)",
+                    backdropFilter: "blur(14px)",
+                    borderBottom: "1px solid rgba(165, 231, 255, 0.1)",
+                  }}
+                >
+                  <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ alignItems: { md: "center" } }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography variant="overline" sx={{ color: "rgba(220, 245, 255, 0.42)", lineHeight: 1.2, display: "block", fontSize: "0.6rem", letterSpacing: "0.1em" }}>
+                        {saveFile?.filename}
+                      </Typography>
+                      <Typography variant="h5" sx={{ lineHeight: 1.1, mt: 0.25, mb: 0.5 }}>
+                        {activeSection.label}
+                      </Typography>
+                      {activeSection.kind !== "experimental" && activeSection.kind !== "materia-loadouts" && (
+                        <SectionSummary editor={editor} items={activeSection.items} />
+                      )}
+                    </Box>
+                    <EditorToolbar query={query} showHidden={showHidden} onQueryChange={setQuery} onShowHiddenChange={setShowHidden} />
+                  </Stack>
+                </Box>
+                <Box sx={{ px: "clamp(20px, 3vw, 40px)", py: 3, flex: 1 }}>
+                  {activeSection.kind === "experimental" ? (
+                    <Suspense fallback={<SectionSkeleton />}>
+                      <ExperimentalProgressPanel editor={editor} onChange={handleEditorChange} />
+                    </Suspense>
+                  ) : activeSection.kind === "dashboard" ? (
+                    <Suspense fallback={<SectionSkeleton />}>
+                      <CompletionDashboard editor={editor} onNavigate={handleNavigateToSection} />
+                    </Suspense>
+                  ) : activeSection.kind === "materia-loadouts" ? (
+                    <Suspense fallback={<SectionSkeleton />}>
+                      <MateriaLoadoutsPanel editor={editor} onChange={handleEditorChange} />
+                    </Suspense>
+                  ) : activeSection.id === "weapons" ? (
+                    <Suspense fallback={<SectionSkeleton />}>
+                      <WeaponsPanel editor={editor} onChange={handleEditorChange} />
+                    </Suspense>
+                  ) : (
+                    <EditorControls
+                      key={activeSection.id}
+                      editor={editor}
+                      items={activeSection.items}
+                      query={query}
+                      showHidden={showHidden}
+                      onChange={handleEditorChange}
+                    />
+                  )}
+                </Box>
+              </>
+            )}
+          </Box>
+        </Box>
       )}
-      {failed && <span>{label.charAt(0)}</span>}
+
+      {/* Bulk Inventory FAB */}
+      {isValidSave &&
+        activeSection &&
+        activeSection.kind !== "dashboard" &&
+        activeSection.kind !== "experimental" &&
+        activeSection.kind !== "materia-loadouts" && (
+          <BulkInventoryFab
+            editor={editor}
+            preferredCategory={bulkCategoryForSection(activeSection.id)}
+            onBulkAdd={handleEditorChange}
+          />
+        )}
+
+      {/* Desktop auto-update prompt */}
+      <Suspense fallback={null}>
+        <DesktopUpdatePrompt />
+      </Suspense>
+
+      {/* Global search */}
+      {isValidSave && (
+        <Suspense fallback={null}>
+          <GlobalSearchPanel open={searchOpen} editor={editor} sections={sections} onClose={() => setSearchOpen(false)} onNavigate={handleNavigateToSection} />
+        </Suspense>
+      )}
+
+      {/* Save diff */}
+      {isValidSave && (
+        <Suspense fallback={null}>
+          <SaveDiffPanel open={diffOpen} editor={editor} snapshotBytes={snapshotBytes} onClose={() => setDiffOpen(false)} onSnapshotTaken={setSnapshotBytes} />
+        </Suspense>
+      )}
+
+      {/* Presets */}
+      {isValidSave && (
+        <Suspense fallback={null}>
+          <PresetsPanel open={presetsOpen} editor={editor} onClose={() => setPresetsOpen(false)} onChange={handleEditorChange} />
+        </Suspense>
+      )}
+
+      {/* Section import */}
+      {isValidSave && (
+        <Suspense fallback={null}>
+          <SectionImportPanel open={importOpen} editor={editor} onClose={() => setImportOpen(false)} onChange={handleEditorChange} />
+        </Suspense>
+      )}
+
+      {/* Safety export dialog */}
+      <Dialog open={!!pendingSafetyExport} onClose={() => setPendingSafetyExport(null)} maxWidth="sm" fullWidth>
+        <DialogTitle>Review Risky Inventory Changes</DialogTitle>
+        <DialogContent>
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            This save has inventory entries that may be cross-checked by the game. Review them before saving.
+          </Alert>
+          <Stack spacing={1}>
+            {(pendingSafetyExport?.warnings ?? []).map((warning, index) => (
+              <Typography key={`${warning}-${index}`} variant="body2">{warning}</Typography>
+            ))}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => { playSfx("cancel"); setPendingSafetyExport(null); }}>Cancel</Button>
+          <Button
+            color="warning"
+            variant="contained"
+            onClick={() => {
+              const pending = pendingSafetyExport;
+              setPendingSafetyExport(null);
+              if (pending) void handleExport(pending.forceSaveAs, true);
+            }}
+          >
+            Save Anyway
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }
-
 function formatDuration(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
-
   return `${String(hours).padStart(3, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
 function bulkCategoryForSection(sectionId: string) {
   switch (sectionId) {
-    case "weapons":
-      return "weapons";
-    case "materia":
-      return "materia";
-    case "inventory":
-      return "items";
-    case "item-transmuter":
-      return "transmuterChips";
-    default:
-      return undefined;
+    case "weapons": return "weapons";
+    case "materia": return "materia";
+    case "inventory": return "items";
+    case "item-transmuter": return "transmuterChips";
+    default: return undefined;
   }
 }
 
 export default App;
+

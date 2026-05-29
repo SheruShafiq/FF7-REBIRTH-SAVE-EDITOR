@@ -1,3 +1,5 @@
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import DownloadIcon from "@mui/icons-material/Download";
 import ScienceIcon from "@mui/icons-material/Science";
 import {
   Alert,
@@ -45,6 +47,7 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
   const [activeCategory, setActiveCategory] = useState<ExperimentalProgressCategory>("questStory");
   const [islandState, setIslandState] = useState<GilgameshIslandState>("retry");
   const [gilgameshResult, setGilgameshResult] = useState<ReturnType<RebirthSaveEditor["applyGilgameshResetCandidate"]> | null>(null);
+  const [diagnosticsStatus, setDiagnosticsStatus] = useState<string>("");
   const report = editor.getExperimentalProgressReport();
   const candidates = useMemo(
     () => report.candidates.filter((candidate) => candidate.category === activeCategory),
@@ -61,9 +64,40 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
     onChange();
   }
 
+  function diagnosticsJson(kind: "gauntlet" | "party"): string {
+    const payload = kind === "party"
+      ? editor.getPartyFormationDiagnostics()
+      : editor.getGilgameshGauntletDiagnostics();
+
+    return JSON.stringify(payload, null, 2);
+  }
+
+  async function handleCopyDiagnostics(kind: "gauntlet" | "party"): Promise<void> {
+    const label = kind === "party" ? "Party" : "Gauntlet";
+
+    try {
+      await navigator.clipboard.writeText(diagnosticsJson(kind));
+      setDiagnosticsStatus(`${label} diagnostics copied.`);
+    } catch {
+      setDiagnosticsStatus(`${label} diagnostics could not be copied in this environment; use Export JSON instead.`);
+    }
+  }
+
+  function handleExportDiagnostics(kind: "gauntlet" | "party"): void {
+    const blob = new Blob([diagnosticsJson(kind)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `${kind}-diagnostics.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setDiagnosticsStatus(`${kind === "party" ? "Party" : "Gauntlet"} diagnostics exported.`);
+  }
+
   return (
-    <Box className="experimental-panel">
-      <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} className="experimental-summary">
+    <Box>
+      <Stack direction={{ xs: "column", md: "row" }} spacing={1.5}>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <ScienceIcon fontSize="small" />
           <Typography variant="subtitle2">Experimental Progress</Typography>
@@ -73,28 +107,34 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
         <Chip size="small" color="secondary" label={`${report.summary.editableCandidates} editable`} />
       </Stack>
 
-      <Alert severity="warning" className="experimental-warning">
+      <Alert severity="warning">
         Unknown quest/story meanings are not asserted unless the surrounding save map is strong enough.
       </Alert>
 
       {/* ── Gilgamesh Island state selector ─────────────────────────────── */}
       <Box
         sx={{
-          border: 1,
-          borderColor: "warning.main",
-          borderRadius: 1,
+          position: "relative",
+          overflow: "hidden",
+          border: "1px solid rgba(255, 165, 40, 0.38)",
+          borderRadius: 0,
           p: 1.5,
           mt: 0.5,
           mb: 0.5,
-          bgcolor: "warning.main",
-          color: "warning.contrastText",
-          opacity: 0.92,
+          background: "linear-gradient(135deg, rgba(120, 55, 0, 0.22), rgba(0, 8, 24, 0.55))",
+          "&::before": {
+            content: '""',
+            position: "absolute",
+            left: 0, top: 0, bottom: 0,
+            width: 3,
+            background: "linear-gradient(180deg, rgba(255, 165, 40, 0.9), rgba(255, 165, 40, 0.12))",
+          },
         }}
       >
-        <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+        <Typography variant="subtitle2" sx={{ mb: 0.5, color: "rgba(255, 200, 100, 0.92)" }}>
           Gilgamesh Island — Rebattle
         </Typography>
-        <Typography variant="body2" sx={{ mb: 1, opacity: 0.85 }}>
+        <Typography variant="body2" sx={{ mb: 1, color: "rgba(220, 245, 255, 0.72)" }}>
           Resets island quest, encounter triggers, scene actor state, and world objects. Leaves inventory rewards, materia, port/place discoveries, and Genji flags alone.
         </Typography>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "center" } }}>
@@ -108,21 +148,22 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
             <ToggleButton value="retry" sx={{ px: 2, fontSize: "0.75rem" }}>
               Retry Gilgamesh
             </ToggleButton>
-            <ToggleButton value="gauntlet" sx={{ px: 2, fontSize: "0.75rem" }}>
+            <ToggleButton value="gauntlet" disabled sx={{ px: 2, fontSize: "0.75rem" }}>
               Redo Full Gauntlet
             </ToggleButton>
           </ToggleButtonGroup>
           <Button
             color="warning"
             size="small"
-            variant="contained"
+            variant="outlined"
+            disabled={islandState === "gauntlet"}
             onClick={handleGilgameshReset}
-            sx={{ bgcolor: "background.paper", color: "warning.dark", "&:hover": { bgcolor: "grey.100" } }}
+            sx={{ borderColor: "rgba(255, 165, 40, 0.5)", color: "rgba(255, 200, 100, 0.9)", "&:hover": { borderColor: "rgba(255, 165, 40, 0.8)" } }}
           >
             Apply
           </Button>
         </Stack>
-        <Typography variant="caption" sx={{ display: "block", mt: 0.75, opacity: 0.75 }}>
+        <Typography variant="caption" sx={{ display: "block", mt: 0.75, color: "rgba(220, 245, 255, 0.6)" }}>
           {islandState === "retry"
             ? "Sets state to just before the Gilgamesh boss fight (after completing all 3 protorelic battles)."
             : "Sets state to island arrival — redo all 3 protorelic battles AND the Gilgamesh fight."}
@@ -135,12 +176,48 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
         )}
       </Box>
 
+      <Box
+        sx={{
+          border: "1px solid rgba(165, 231, 255, 0.18)",
+          borderRadius: 0,
+          p: 1.5,
+          mb: 1,
+          background: "rgba(0, 8, 24, 0.38)",
+        }}
+      >
+        <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+          Diagnostics
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          Read-only reports for the parked party editor and full gauntlet reset. These do not modify the save.
+        </Typography>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+          <Button size="small" variant="outlined" startIcon={<ContentCopyIcon />} onClick={() => { void handleCopyDiagnostics("party"); }}>
+            Copy Party JSON
+          </Button>
+          <Button size="small" variant="outlined" startIcon={<DownloadIcon />} onClick={() => handleExportDiagnostics("party")}>
+            Export Party JSON
+          </Button>
+          <Button size="small" variant="outlined" startIcon={<ContentCopyIcon />} onClick={() => { void handleCopyDiagnostics("gauntlet"); }}>
+            Copy Gauntlet JSON
+          </Button>
+          <Button size="small" variant="outlined" startIcon={<DownloadIcon />} onClick={() => handleExportDiagnostics("gauntlet")}>
+            Export Gauntlet JSON
+          </Button>
+        </Stack>
+        {diagnosticsStatus && (
+          <Typography variant="caption" sx={{ display: "block", mt: 0.75 }} color="text.secondary">
+            {diagnosticsStatus}
+          </Typography>
+        )}
+      </Box>
+
       <Tabs
         value={activeCategory}
         onChange={(_event, value) => { playSfx("tab"); setActiveCategory(value); }}
         variant="scrollable"
         allowScrollButtonsMobile
-        className="experimental-tabs"
+        sx={{ borderBottom: "1px solid rgba(165, 231, 255, 0.18)", mb: 1 }}
       >
         {categoryOrder.map((category) => (
           <Tab
@@ -151,18 +228,24 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
         ))}
       </Tabs>
 
-      <Box className="experimental-range-strip">
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, my: 1 }}>
         {report.ranges.map((range) => (
-          <Box key={range.id} className={range.id === activeCategory ? "range-chip active" : "range-chip"}>
+          <Box key={range.id} sx={{
+            p: "4px 10px",
+            borderRadius: 0,
+            border: "1px solid",
+            borderColor: range.id === activeCategory ? "rgba(130, 244, 255, 0.45)" : "rgba(165, 231, 255, 0.12)",
+            background: range.id === activeCategory ? "rgba(130, 244, 255, 0.08)" : "rgba(0, 8, 24, 0.28)",
+          }}>
             <Typography variant="caption">{range.label}</Typography>
             <Typography variant="caption" color="text.secondary">
-              {range.range} - {range.nonZeroBytes} nonzero - {range.candidateCount} shown
+            {range.range} — {range.nonZeroBytes} nonzero — {range.candidateCount} shown
             </Typography>
           </Box>
         ))}
       </Box>
 
-      <Table size="small" className="experimental-table">
+      <Table size="small">
         <TableHead>
           <TableRow>
             <TableCell>Candidate</TableCell>
@@ -187,7 +270,7 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
               </TableCell>
               <TableCell>{renderEditor(candidate, handleCandidateChange)}</TableCell>
               <TableCell>
-                <Typography variant="body2" className="mono-value">
+                <Typography variant="body2" sx={{ fontFamily: '"Cascadia Mono", "Consolas", monospace' }}>
                   {candidate.hexOffset}
                   {candidate.bit !== undefined ? `.${candidate.bit}` : ""}
                 </Typography>

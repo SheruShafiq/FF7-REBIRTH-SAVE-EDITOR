@@ -18,6 +18,12 @@ const SFX_FILES = {
   bulk_add: "sfx/deck_ui_misc_01.wav",
   clear: "sfx/deck_ui_misc_08.wav",
   typing: "sfx/deck_ui_typing.wav",
+  achievement: "sfx/deck_ui_achievement_toast.wav",
+  toast: "sfx/deck_ui_toast.wav",
+  toast_info: "sfx/deck_ui_message_toast.wav",
+  bumper: "sfx/bumper_end.wav",
+  bumper_alt: "sfx/deck_ui_bumper_end_02.wav",
+  misc: "sfx/deck_ui_misc_10.wav",
 } as const;
 
 export type SfxName = keyof typeof SFX_FILES;

@@ -39,19 +39,31 @@ import {
 } from "./dashboardDefinitions";
 import {
   applyGilgameshResetCandidate,
+  scanGilgameshGauntletDiagnostics,
   scanExperimentalProgress,
+  scanPartyFormationDiagnostics,
+  type DiagnosticsReferenceSave,
+  type GauntletDiagnosticsReport,
   type GilgameshIslandState,
   type GilgameshResetCandidateResult,
+  type PartyFormationDiagnosticsReport,
   writeExperimentalCandidate,
 } from "./experimentalProgress";
 import * as hooks from "./hooks";
 import { validateInventorySafety as validateRebirthInventorySafety } from "./inventorySafety";
 import {
   applyLoadout,
+  getCharacterEquipmentSlotInfo,
   getCharacterLoadout,
   getMateriaInventory,
   previewApplyLoadout,
 } from "./materiaLoadouts";
+import {
+  readPartyFormation,
+  writePartyFormation,
+  type PartyFormationSnapshot,
+  type PartyFormationWriteResult,
+} from "./partyFormation";
 import { challenges, enemies, pianoPieces } from "./resource";
 import template from "./template";
 
@@ -197,6 +209,30 @@ export class RebirthSaveEditor {
     );
   }
 
+  getPartyFormation(): PartyFormationSnapshot {
+    this.assertLoaded();
+
+    return readPartyFormation(this.saveFile!.dataView);
+  }
+
+  applyPartyFormation(formation: readonly number[]): PartyFormationWriteResult {
+    this.assertLoaded();
+
+    const result = writePartyFormation(this.saveFile!.dataView, formation);
+
+    if (result.contextsWritten.length > 0) {
+      this.saveFile!.dirty = true;
+    }
+
+    return result;
+  }
+
+  getCharacterEquipmentSlotInfo(characterId: number, container: "weapon" | "armor"): import("./equipmentMateriaSlots").EquipmentMateriaSlotInfo | undefined {
+    this.assertLoaded();
+
+    return getCharacterEquipmentSlotInfo(this.saveFile!.dataView, characterId, container);
+  }
+
   getCharacterLoadout(characterId: number): CharacterLoadoutRecipe {
     this.assertLoaded();
 
@@ -240,6 +276,32 @@ export class RebirthSaveEditor {
     return scanExperimentalProgress(this.getGameJson(), this.saveFile!.dataView);
   }
 
+  getPartyFormationDiagnostics(referenceSaves: DiagnosticsReferenceSave[] = []): PartyFormationDiagnosticsReport {
+    this.assertLoaded();
+
+    return scanPartyFormationDiagnostics([
+      {
+        dataView: this.saveFile!.dataView,
+        id: this.saveFile!.filename,
+        label: "Current save",
+      },
+      ...referenceSaves,
+    ]);
+  }
+
+  getGilgameshGauntletDiagnostics(referenceSaves: DiagnosticsReferenceSave[] = []): GauntletDiagnosticsReport {
+    this.assertLoaded();
+
+    return scanGilgameshGauntletDiagnostics([
+      {
+        dataView: this.saveFile!.dataView,
+        id: this.saveFile!.filename,
+        label: "Current save",
+      },
+      ...referenceSaves,
+    ]);
+  }
+
   writeExperimentalCandidate(id: string, value: boolean | number): void {
     this.assertLoaded();
 
@@ -256,6 +318,10 @@ export class RebirthSaveEditor {
 
   applyGilgameshResetCandidate(state: GilgameshIslandState = "retry"): GilgameshResetCandidateResult {
     this.assertLoaded();
+
+    if (state === "gauntlet") {
+      throw new Error("Full gauntlet reset is disabled pending diagnostics.");
+    }
 
     const result = applyGilgameshResetCandidate(this.saveFile!.dataView, state);
 

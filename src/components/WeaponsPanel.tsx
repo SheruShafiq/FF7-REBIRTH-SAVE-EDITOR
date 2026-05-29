@@ -12,11 +12,25 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { useMemo, useRef, useState } from "react";
 
 import { getWeaponVisualByIndex } from "../domain/rebirth/inventoryVisualAssets";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { playSfx } from "../sfx";
+
+const WEAPON_ROW_HEIGHT = 54;
+const WEAPON_ICON_SX = {
+  width: 28,
+  height: 28,
+  overflow: "hidden",
+  flexShrink: 0,
+  position: "relative" as const,
+  background: "linear-gradient(145deg, rgba(5, 17, 38, 0.82), rgba(0, 0, 0, 0.65))",
+  border: "1px solid rgba(165, 231, 255, 0.3)",
+  borderRadius: "4px",
+  clipPath: "polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%)",
+};
 
 const EMPTY_INDEX = 0xffffffff;
 
@@ -42,6 +56,7 @@ export function WeaponsPanel({ editor, onChange }: WeaponsPanelProps) {
   const [showEmpty, setShowEmpty] = useState(false);
   const [revision, setRevision] = useState(0);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const listParentRef = useRef<HTMLDivElement>(null);
 
   function handleQueryChange(value: string): void {
     if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
@@ -106,8 +121,23 @@ export function WeaponsPanel({ editor, onChange }: WeaponsPanelProps) {
     setRevision((r) => r + 1);
   }
 
+  const rowVirtualizer = useVirtualizer({
+    count: visibleSlots.length,
+    getScrollElement: () => listParentRef.current,
+    estimateSize: () => WEAPON_ROW_HEIGHT,
+    overscan: 12,
+  });
+
+  const virtualItems = rowVirtualizer.getVirtualItems();
+  const lastItem = virtualItems[virtualItems.length - 1];
+  const prevLastIndexRef = useRef(-1);
+  if (lastItem && lastItem.index >= visibleSlots.length - 1 && prevLastIndexRef.current !== lastItem.index) {
+    prevLastIndexRef.current = lastItem.index;
+    playSfx("bumper");
+  }
+
   return (
-    <Stack spacing={2} className="weapons-panel">
+    <Stack spacing={2}>
       <Stack
         direction={{ xs: "column", sm: "row" }}
         spacing={1.5}
@@ -144,31 +174,56 @@ export function WeaponsPanel({ editor, onChange }: WeaponsPanelProps) {
         />
       </Stack>
 
-      <Typography variant="body2" color="text.secondary" className="weapons-panel-hint">
+      <Typography variant="body2" color="text.secondary">
         Each row is an inventory slot. Use the dropdown to assign a weapon to that slot, or{" "}
         <strong>×</strong> to remove it.
       </Typography>
 
-      <Stack spacing={0.5} className="weapon-slot-list">
-        {visibleSlots.map((slot) => (
-          <WeaponSlotRow
-            key={slot.slotIndex}
-            slot={slot}
-            weaponOptions={weaponOptions}
-            onWeaponChange={(option) => handleChange(slot.slotIndex, option)}
-            onClear={() => handleClear(slot.slotIndex)}
-          />
-        ))}
+      <Box
+        ref={listParentRef}
+        sx={{
+          height: "calc(100vh - 300px)",
+          minHeight: 300,
+          overflowY: "auto",
+          position: "relative",
+          "&::-webkit-scrollbar": { width: 6 },
+          "&::-webkit-scrollbar-track": { background: "transparent" },
+          "&::-webkit-scrollbar-thumb": { background: "rgba(130, 244, 255, 0.18)", borderRadius: 3 },
+        }}
+      >
+        <Box sx={{ height: rowVirtualizer.getTotalSize(), position: "relative" }}>
+          {virtualItems.map((virtualItem) => {
+            const slot = visibleSlots[virtualItem.index];
+            return (
+              <Box
+                key={virtualItem.key}
+                data-index={virtualItem.index}
+                ref={rowVirtualizer.measureElement}
+                sx={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  transform: `translateY(${virtualItem.start}px)`,
+                  pb: 0.5,
+                }}
+              >
+                <WeaponSlotRow
+                  slot={slot}
+                  weaponOptions={weaponOptions}
+                  onWeaponChange={(option) => handleChange(slot.slotIndex, option)}
+                  onClear={() => handleClear(slot.slotIndex)}
+                />
+              </Box>
+            );
+          })}
+        </Box>
         {visibleSlots.length === 0 && (
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ py: 3, textAlign: "center" }}
-          >
+          <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
             No weapon slots match your filter.
           </Typography>
         )}
-      </Stack>
+      </Box>
     </Stack>
   );
 }
@@ -188,12 +243,17 @@ function WeaponSlotRow({ slot, weaponOptions, onWeaponChange, onClear }: WeaponS
     : (weaponOptions.find((o) => o.key === slot.weaponIndex) ?? null);
 
   return (
-    <Box className={`weapon-slot-row${isEmpty ? " weapon-slot-empty" : ""}`}>
+    <Box sx={{
+      p: "4px 6px",
+      borderRadius: 1,
+      border: "1px solid rgba(165, 231, 255, 0.1)",
+      background: isEmpty ? "transparent" : "rgba(0, 18, 46, 0.4)",
+    }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
         <Typography
           variant="caption"
           color="text.secondary"
-          className="weapon-slot-number"
+          sx={{ width: 28, textAlign: "right", flexShrink: 0, fontFamily: '"Cascadia Mono", "Consolas", monospace', fontSize: "0.65rem" }}
           title={`Inventory slot ${slot.slotIndex + 1}`}
         >
           {slot.slotIndex + 1}
@@ -212,11 +272,8 @@ function WeaponSlotRow({ slot, weaponOptions, onWeaponChange, onClear }: WeaponS
             return (
               <Box component="li" {...props}>
                 <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                  <Box
-                    className="resource-icon resource-icon-weapon resource-icon-compact"
-                    sx={optVisual ? { "--resource-accent": optVisual.accent } : undefined}
-                  >
-                    {optVisual && <Box component="img" src={optVisual.src} alt="" />}
+                  <Box sx={{ ...WEAPON_ICON_SX, ...(optVisual ? { "--resource-accent": optVisual.accent } : {}) }}>
+                    {optVisual && <Box component="img" src={optVisual.src} alt="" sx={{ width: "100%", height: "100%", objectFit: "contain" }} />}
                   </Box>
                   <span>{option.label}</span>
                 </Stack>
@@ -236,11 +293,8 @@ function WeaponSlotRow({ slot, weaponOptions, onWeaponChange, onClear }: WeaponS
                   startAdornment: (
                     <>
                       <InputAdornment position="start">
-                        <Box
-                          className="resource-icon resource-icon-weapon resource-icon-compact"
-                          sx={visual ? { "--resource-accent": visual.accent } : undefined}
-                        >
-                          {visual && <Box component="img" src={visual.src} alt="" />}
+                        <Box sx={{ ...WEAPON_ICON_SX, ...(visual ? { "--resource-accent": visual.accent } : {}) }}>
+                          {visual && <Box component="img" src={visual.src} alt="" sx={{ width: "100%", height: "100%", objectFit: "contain" }} />}
                         </Box>
                       </InputAdornment>
                       {params.slotProps.input.startAdornment}

@@ -1,0 +1,95 @@
+{
+  "createdAt": "2026-05-29T08:50:51.238Z",
+  "sourcePairs": [
+    {
+      "base": "ff7rebirth004.sav",
+      "target": "ff7rebirth005.sav",
+      "expected": "save 5 party from save 4 base"
+    },
+    {
+      "base": "ff7rebirth005.sav",
+      "target": "ff7rebirth006.sav",
+      "expected": "save 6 party from save 5 base"
+    }
+  ],
+  "candidates": [
+    {
+      "suffix": "a-visible-context-only",
+      "copied": [
+        "0x450c0",
+        "0xe0184",
+        "0xe0195",
+        "0xe0196",
+        "0xe0197",
+        "0xe01a4",
+        "0xe01a5",
+        "0xe01a6",
+        "0xe01a7",
+        "0xe01a8",
+        "0xe01a9",
+        "0xe0744",
+        "0xe0755",
+        "0xe0756",
+        "0xe0757",
+        "0xe0764",
+        "0xe0765",
+        "0xe0766",
+        "0xe0767",
+        "0xe0768",
+        "0xe0769",
+        "0xe0d04",
+        "0xe0d15",
+        "0xe0d16",
+        "0xe0d17",
+        "0xe0d24",
+        "0xe0d25",
+        "0xe0d26",
+        "0xe0d27",
+        "0xe0d28",
+        "0xe0d29"
+      ]
+    },
+    {
+      "suffix": "b-context-and-mirror",
+      "copiedRanges": [
+        [
+          "0x450c0",
+          "0x450c0"
+        ],
+        [
+          "0xe0744",
+          "0xe0769"
+        ],
+        [
+          "0x10e21c",
+          "0x10e221"
+        ]
+      ]
+    },
+    {
+      "suffix": "c-context-mirror-and-122e-state",
+      "copiedRanges": [
+        [
+          "0x450c0",
+          "0x450c0"
+        ],
+        [
+          "0xe0744",
+          "0xe0769"
+        ],
+        [
+          "0x10e21c",
+          "0x10e221"
+        ],
+        [
+          "0x122ef8",
+          "0x122efd"
+        ],
+        [
+          "0x122f08",
+          "0x122f0d"
+        ]
+      ]
+    }
+  ]
+}

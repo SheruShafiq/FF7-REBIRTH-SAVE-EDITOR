@@ -38,7 +38,18 @@ function formatValue(v: number | boolean): string {
 
 function SectionDiffTable({ diff }: { diff: SectionDiff }) {
   return (
-    <Box sx={{ mb: 2 }}>
+    <Box sx={{
+      mb: 2,
+      position: "relative",
+      pl: 1.5,
+      "&::before": {
+        content: '""',
+        position: "absolute",
+        left: 0, top: 0, bottom: 0,
+        width: 3,
+        background: "linear-gradient(180deg, rgba(130, 244, 255, 0.65), transparent)",
+      },
+    }}>
       <Stack direction="row" spacing={1} sx={{ mb: 0.5, alignItems: "center" }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
           {diff.sectionLabel}

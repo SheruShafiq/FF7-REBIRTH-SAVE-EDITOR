@@ -402,5 +402,152 @@ export const rebirthTheme = createTheme({
         },
       },
     },
+    MuiDrawer: {
+      styleOverrides: {
+        paper: {
+          backgroundImage: "none",
+          background: "rgba(0, 8, 24, 0.96)",
+        },
+      },
+    },
+    MuiFab: {
+      styleOverrides: {
+        root: {
+          borderRadius: 4,
+        },
+      },
+    },
+    MuiSnackbar: {
+      styleOverrides: {
+        root: {
+          zIndex: 9999,
+        },
+      },
+    },
+    MuiSkeleton: {
+      styleOverrides: {
+        root: {
+          backgroundColor: "rgba(130, 244, 255, 0.08)",
+          "&::after": {
+            background:
+              "linear-gradient(90deg, transparent, rgba(130, 244, 255, 0.06), transparent)",
+          },
+        },
+      },
+    },
+    MuiAvatar: {
+      styleOverrides: {
+        root: {
+          background: "linear-gradient(145deg, rgba(17, 60, 120, 0.88), rgba(1, 9, 24, 0.92))",
+          border: `1px solid ${colors.strokeFaint}`,
+          fontSize: 12,
+          fontFamily: fonts.display,
+        },
+      },
+    },
+    MuiDivider: {
+      styleOverrides: {
+        root: {
+          borderColor: colors.strokeFaint,
+        },
+      },
+    },
+    MuiLinearProgress: {
+      styleOverrides: {
+        root: {
+          borderRadius: 0,
+          height: 3,
+          backgroundColor: "rgba(130, 244, 255, 0.12)",
+        },
+        bar: {
+          background: `linear-gradient(90deg, ${colors.cyan}, #63bfff)`,
+        },
+      },
+    },
+    MuiDialog: {
+      styleOverrides: {
+        paper: {
+          border: `1px solid ${colors.stroke}`,
+          background: "linear-gradient(160deg, rgba(0, 20, 56, 0.98), rgba(0, 8, 24, 0.98))",
+          backdropFilter: "blur(24px)",
+        },
+      },
+    },
+    MuiCard: {
+      styleOverrides: {
+        root: {
+          position: "relative",
+          background: "linear-gradient(160deg, rgba(0, 18, 50, 0.94), rgba(0, 5, 18, 0.97))",
+          border: `1px solid ${colors.stroke}`,
+          borderRadius: 0,
+          boxShadow: "0 2px 24px rgba(0, 0, 0, 0.55)",
+          overflow: "hidden",
+          "&::before": {
+            content: '""',
+            position: "absolute",
+            top: 0,
+            left: 0,
+            bottom: 0,
+            width: 3,
+            background: `linear-gradient(180deg, ${colors.cyan}, rgba(130, 244, 255, 0.15) 65%, transparent)`,
+            zIndex: 1,
+          },
+        },
+      },
+    },
+    MuiCardContent: {
+      styleOverrides: {
+        root: {
+          padding: "16px 20px",
+          "&:last-child": {
+            paddingBottom: 16,
+          },
+        },
+      },
+    },
+    MuiCardHeader: {
+      styleOverrides: {
+        root: {
+          padding: "10px 20px 8px",
+          borderBottom: `1px solid ${colors.strokeFaint}`,
+        },
+        title: {
+          fontSize: 11,
+          fontWeight: 700,
+          letterSpacing: 1.2,
+          textTransform: "uppercase" as const,
+          color: colors.cyan,
+          fontFamily: fonts.label,
+        },
+        action: {
+          marginTop: 0,
+          marginRight: -6,
+          alignSelf: "center",
+        },
+      },
+    },
+    MuiList: {
+      styleOverrides: {
+        root: {
+          padding: 0,
+        },
+      },
+    },
+    MuiDialogTitle: {
+      styleOverrides: {
+        root: {
+          borderBottom: `1px solid ${colors.strokeFaint}`,
+          paddingBottom: 12,
+        },
+      },
+    },
+    MuiDialogActions: {
+      styleOverrides: {
+        root: {
+          borderTop: `1px solid ${colors.strokeFaint}`,
+          padding: "12px 16px",
+        },
+      },
+    },
   },
 });

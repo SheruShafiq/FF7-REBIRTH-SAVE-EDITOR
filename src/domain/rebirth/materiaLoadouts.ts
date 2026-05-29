@@ -31,6 +31,20 @@ const MATERIA_DATA_BASE = 0xbfa68;
 const MATERIA_DATA_LENGTH = 0x20;
 const MATERIA_SLOTS = 0x3e8;
 
+// Weapon inventory layout (0x80 weapon slots, stride 0x60)
+// Each slot: [instance_id @ -4, type_index @ +0, ...]
+const WEAPON_ITEM_ID_BASE = 0xb3a68;    // uint32 instance ID
+const WEAPON_ITEM_TYPE_BASE = 0xb3a6c;  // uint32 type index (0x3e9 = Buster Sword, etc.)
+const WEAPON_ITEM_STRIDE = 0x60;
+const WEAPON_INVENTORY_COUNT = 0x80;
+
+// Item inventory layout (0x3e8 item slots, stride 0x20) — armors are type 4
+// Each slot: [instance_id @ -4, type_index @ +0, ...]
+const ITEM_ID_BASE = 0x4fa6c;           // uint32 instance ID
+const ITEM_TYPE_BASE = 0x4fa70;         // uint32 type index (0x7d0 = Metal Bracer, etc.)
+const ITEM_STRIDE = 0x20;
+const ITEM_INVENTORY_COUNT = 0x3e8;
+
 interface MateriaInventoryEntry {
   ap: number;
   equippedBy: number;
@@ -58,6 +72,42 @@ const DEFAULT_INCLUDE: Required<Pick<LoadoutFieldSelection, "armorMateria" | "su
   summon: true,
   weaponMateria: true,
 };
+
+export function getCharacterEquipmentSlotInfo(
+  dataView: DataView,
+  characterId: number,
+  container: LoadoutMateriaContainer,
+): EquipmentMateriaSlotInfo | undefined {
+  const instanceId = readCharacterValue(dataView, characterId, container === "weapon" ? WEAPON_OFFSET : ARMOR_OFFSET);
+
+  if (instanceId === EMPTY) {
+    return undefined;
+  }
+
+  if (container === "weapon") {
+    for (let i = 0; i < WEAPON_INVENTORY_COUNT; i += 1) {
+      const id = dataView.getUint32(WEAPON_ITEM_ID_BASE + i * WEAPON_ITEM_STRIDE, true);
+
+      if (id === instanceId) {
+        const typeIndex = dataView.getUint32(WEAPON_ITEM_TYPE_BASE + i * WEAPON_ITEM_STRIDE, true);
+
+        return typeIndex !== EMPTY ? getEquipmentMateriaSlotInfo(container, typeIndex) : undefined;
+      }
+    }
+  } else {
+    for (let i = 0; i < ITEM_INVENTORY_COUNT; i += 1) {
+      const id = dataView.getUint32(ITEM_ID_BASE + i * ITEM_STRIDE, true);
+
+      if (id === instanceId) {
+        const typeIndex = dataView.getUint32(ITEM_TYPE_BASE + i * ITEM_STRIDE, true);
+
+        return typeIndex !== EMPTY ? getEquipmentMateriaSlotInfo(container, typeIndex) : undefined;
+      }
+    }
+  }
+
+  return undefined;
+}
 
 export function getCharacterLoadout(dataView: DataView, characterId: number, include: LoadoutFieldSelection = DEFAULT_INCLUDE): CharacterLoadoutRecipe {
   const normalizedInclude = normalizeInclude(include);

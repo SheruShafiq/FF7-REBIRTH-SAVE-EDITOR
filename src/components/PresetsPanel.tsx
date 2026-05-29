@@ -145,25 +145,52 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
           )}
 
           {/* Group presets by risk */}
-          <Typography variant="overline" color="text.secondary">
-            Safe Presets
-          </Typography>
-          {presets
-            .filter((p) => p.risk === "safe")
-            .map((preset) => (
-              <Box key={preset.id}>
-                <PresetRow preset={preset} onApply={handleApplyRequest} />
-                <Divider />
-              </Box>
-            ))}
+          <Box sx={{
+            mb: 2,
+            border: "1px solid rgba(165, 231, 255, 0.18)",
+            background: "rgba(0, 8, 24, 0.35)",
+            position: "relative",
+            "&::before": {
+              content: '""',
+              position: "absolute",
+              left: 0, top: 0, bottom: 0,
+              width: 3,
+              background: "linear-gradient(180deg, rgba(130, 244, 255, 0.65), transparent)",
+            },
+          }}>
+            <Typography variant="overline" sx={{ display: "block", px: 2, pt: 1.5, pb: 0.5, color: "primary.main", fontSize: 10, letterSpacing: "0.1em" }}>
+              Safe Presets
+            </Typography>
+            {presets
+              .filter((p) => p.risk === "safe")
+              .map((preset) => (
+                <Box key={preset.id}>
+                  <PresetRow preset={preset} onApply={handleApplyRequest} />
+                  <Divider />
+                </Box>
+              ))}
+          </Box>
 
-          <Box sx={{ mt: 2 }}>
-            <Typography variant="overline" color="warning.main">
-              Guarded Presets
-            </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
-              These presets require confirmation — the game may validate the written values.
-            </Typography>
+          <Box sx={{
+            border: "1px solid rgba(255, 165, 40, 0.28)",
+            background: "rgba(120, 55, 0, 0.10)",
+            position: "relative",
+            "&::before": {
+              content: '""',
+              position: "absolute",
+              left: 0, top: 0, bottom: 0,
+              width: 3,
+              background: "linear-gradient(180deg, rgba(255, 165, 40, 0.8), transparent)",
+            },
+          }}>
+            <Box sx={{ px: 2, pt: 1.5, pb: 0.5 }}>
+              <Typography variant="overline" sx={{ color: "rgba(255, 200, 100, 0.88)", fontSize: 10, letterSpacing: "0.1em" }}>
+                Guarded Presets
+              </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.25 }}>
+                These presets require confirmation — the game may validate the written values.
+              </Typography>
+            </Box>
             {presets
               .filter((p) => p.risk === "guarded")
               .map((preset) => (

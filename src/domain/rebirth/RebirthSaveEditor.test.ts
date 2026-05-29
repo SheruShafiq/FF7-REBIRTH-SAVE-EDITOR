@@ -7,7 +7,20 @@ import { getInt, setInt } from "../../core/byteOps";
 import { RebirthSaveEditor, validateRebirthSave } from "./RebirthSaveEditor";
 import type { BulkAddOptions } from "../../core/model";
 import type { Item, ItemBitflags, ItemInt } from "../../core/types";
-import { gilgameshResetCandidatePatches } from "./experimentalProgress";
+import {
+  gilgameshResetCandidatePatches,
+  scanGilgameshGauntletDiagnostics,
+  scanPartyFormationDiagnostics,
+} from "./experimentalProgress";
+import {
+  PARTY_FORMATION_ACTIVE_OFFSET,
+  PARTY_FORMATION_CONTEXTS,
+  PARTY_FORMATION_EMPTY_ID,
+  PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET,
+  PARTY_FORMATION_PRIMARY_OFFSET,
+  PARTY_FORMATION_RESERVE_OFFSET,
+  PARTY_FORMATION_RESERVE_SLOTS,
+} from "./partyFormation";
 import { itemList, materiaList, weaponList } from "./resource";
 
 const fixturePath = path.resolve(process.cwd(), "src/test/fixtures/ff7rebirth001.sav");
@@ -64,6 +77,19 @@ function firstEmptyItemSlot(): number {
   }
 
   throw new Error("No empty item slots in fixture.");
+}
+
+function expectBuffersEqual(actual: ArrayBuffer, expected: ArrayBuffer): void {
+  const actualBytes = new Uint8Array(actual);
+  const expectedBytes = new Uint8Array(expected);
+
+  expect(actualBytes.byteLength).toBe(expectedBytes.byteLength);
+
+  for (let index = 0; index < actualBytes.byteLength; index += 1) {
+    if (actualBytes[index] !== expectedBytes[index]) {
+      throw new Error(`Buffers differ at 0x${index.toString(16)}: ${actualBytes[index]} !== ${expectedBytes[index]}`);
+    }
+  }
 }
 
 function walkItems(items: Item[], callback: (item: Item) => void): void {
@@ -167,6 +193,114 @@ describe("RebirthSaveEditor", () => {
     expect([...seenDataTypes].sort()).toEqual([...supportedDataTypes].sort());
     expect(variables).toBeGreaterThan(50_000);
     expect(bitflags).toBeGreaterThan(150);
+  });
+
+  it("exposes experimental party formation controls and parks battle order", () => {
+    const editor = loadFixture();
+    let partyFormationSection: Item | undefined;
+    const partySlots: ItemInt[] = [];
+    let battleOrder: ItemInt | undefined;
+
+    walkItems(editor.getGameJson().items, (item) => {
+      if (item.type === "section" && item.name === "Active Party Formation") {
+        partyFormationSection = item;
+      }
+
+      if (item.type === "variable") {
+        const itemInt = item as ItemInt;
+
+        if (itemInt.id?.startsWith("partySlot-")) {
+          partySlots.push(itemInt);
+        }
+
+        if (itemInt.name === "Battle Order" && itemInt.offset === 0x4fa78) {
+          battleOrder = itemInt;
+        }
+      }
+    });
+
+    expect(partyFormationSection).toBeDefined();
+    expect(partyFormationSection?.hidden).not.toBe(true);
+    expect(partySlots).toHaveLength(3);
+    expect(partySlots.map((slot) => slot.offset)).toEqual([0xe0755, 0xe0756, 0xe0757]);
+    expect(partySlots.every((slot) => slot.dataType === "uint8" && !slot.disabled && !slot.hidden)).toBe(true);
+    expect(battleOrder).toMatchObject({ disabled: true, hidden: true });
+  });
+
+  it("writes party formation into the discovered party context table", () => {
+    const editor = loadFixture();
+    const result = editor.applyPartyFormation([7, 8, 0]);
+
+    expect(result.formation).toEqual([7, 8, 0]);
+    expect(result.contextsWritten).toEqual(PARTY_FORMATION_CONTEXTS.map((context) => context.id));
+    expect(result.contextsSkipped).toEqual([]);
+    expect(getInt(PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET, "uint8")).toBe(7);
+
+    PARTY_FORMATION_CONTEXTS.forEach((context) => {
+      const activeOffset = context.base + PARTY_FORMATION_ACTIVE_OFFSET;
+      const reserveOffset = context.base + PARTY_FORMATION_RESERVE_OFFSET;
+      const active = [0, 1, 2].map((slot) => getInt(activeOffset + slot, "uint8"));
+      const reserve = Array.from({ length: PARTY_FORMATION_RESERVE_SLOTS }, (_, slot) => getInt(reserveOffset + slot, "uint8"));
+      const filledReserve = reserve.filter((character) => character !== PARTY_FORMATION_EMPTY_ID);
+
+      expect(getInt(context.base + PARTY_FORMATION_PRIMARY_OFFSET, "uint8")).toBe(7);
+      expect(active).toEqual([7, 8, 0]);
+      expect(filledReserve).not.toContain(7);
+      expect(filledReserve).not.toContain(8);
+      expect(filledReserve).not.toContain(0);
+      expect(new Set(filledReserve).size).toBe(filledReserve.length);
+    });
+
+    expect(editor.getPartyFormation().active).toEqual([7, 8, 0]);
+    expect(editor.read("partySlot-0")).toBe(7);
+    expect(editor.read("partySlot-1")).toBe(8);
+    expect(editor.read("partySlot-2")).toBe(0);
+    expect(editor.getSaveFile().dirty).toBe(true);
+  });
+
+  it("normalizes duplicate and gapped party formation writes", () => {
+    const editor = loadFixture();
+    const result = editor.applyPartyFormation([PARTY_FORMATION_EMPTY_ID, 8, 8]);
+
+    expect(result.formation).toEqual([8, PARTY_FORMATION_EMPTY_ID, PARTY_FORMATION_EMPTY_ID]);
+    expect(editor.getPartyFormation().active).toEqual([8, PARTY_FORMATION_EMPTY_ID, PARTY_FORMATION_EMPTY_ID]);
+    expect(getInt(PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET, "uint8")).toBe(8);
+    expect(getInt(PARTY_FORMATION_CONTEXTS[0].base + PARTY_FORMATION_PRIMARY_OFFSET, "uint8")).toBe(8);
+  });
+
+  it("reads the controlled-swap party context for schema edits", () => {
+    const editor = loadFixture();
+    const context0ActiveOffset = PARTY_FORMATION_CONTEXTS[0].base + PARTY_FORMATION_ACTIVE_OFFSET;
+    const context1ActiveOffset = PARTY_FORMATION_CONTEXTS[1].base + PARTY_FORMATION_ACTIVE_OFFSET;
+    const context2ActiveOffset = PARTY_FORMATION_CONTEXTS[2].base + PARTY_FORMATION_ACTIVE_OFFSET;
+
+    [1, 5, 3].forEach((character, slot) => setInt(context0ActiveOffset + slot, "uint8", character));
+    [2, 1, 4].forEach((character, slot) => setInt(context1ActiveOffset + slot, "uint8", character));
+    [3, 4, 5].forEach((character, slot) => setInt(context2ActiveOffset + slot, "uint8", character));
+    setInt(PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET, "uint8", 2);
+
+    expect(editor.getPartyFormation().active).toEqual([2, 1, 4]);
+    expect(editor.read("partySlot-0")).toBe(2);
+    expect(editor.read("partySlot-1")).toBe(1);
+    expect(editor.read("partySlot-2")).toBe(4);
+  });
+
+  it("mirrors schema party slot edits into every known party context", () => {
+    const editor = loadFixture();
+
+    editor.write("partySlot-0", 7);
+    editor.write("partySlot-1", 8);
+    editor.write("partySlot-2", PARTY_FORMATION_EMPTY_ID);
+
+    expect(editor.getPartyFormation().active).toEqual([7, 8, PARTY_FORMATION_EMPTY_ID]);
+
+    PARTY_FORMATION_CONTEXTS.forEach((context) => {
+      const activeOffset = context.base + PARTY_FORMATION_ACTIVE_OFFSET;
+
+      expect(getInt(activeOffset, "uint8")).toBe(7);
+      expect(getInt(activeOffset + 1, "uint8")).toBe(8);
+      expect(getInt(activeOffset + 2, "uint8")).toBe(PARTY_FORMATION_EMPTY_ID);
+    });
   });
 
   it("safely writes representative editable behavior families", () => {
@@ -297,6 +431,67 @@ describe("RebirthSaveEditor", () => {
     expect(editor.getSaveFile().dirty).toBe(true);
   });
 
+  it("blocks the failed full-gauntlet write path without mutating the save", () => {
+    const editor = loadFixture();
+    const before = editor.snapshot();
+
+    expect(() => editor.applyGilgameshResetCandidate("gauntlet")).toThrow("Full gauntlet reset is disabled");
+    expectBuffersEqual(editor.snapshot(), before);
+    expect(editor.getSaveFile().dirty).toBe(false);
+  });
+
+  it("creates read-only party and gauntlet diagnostics without mutating the save", () => {
+    const editor = loadFixture();
+    const before = editor.snapshot();
+    const partyReport = editor.getPartyFormationDiagnostics();
+    const gauntletReport = editor.getGilgameshGauntletDiagnostics();
+
+    expect(partyReport.candidates.some((candidate) => candidate.status === "rejected" && candidate.offset === 0x44700)).toBe(true);
+    expect(gauntletReport.summary.unverifiedChecks).toBeGreaterThan(0);
+    expectBuffersEqual(editor.snapshot(), before);
+    expect(editor.getSaveFile().dirty).toBe(false);
+  });
+
+  it("scores synthetic Zack and Sephiroth party candidates from reference saves", () => {
+    const normal = new DataView(new ArrayBuffer(0x5000));
+    const guest = new DataView(new ArrayBuffer(0x5000));
+    new Uint8Array(normal.buffer).fill(0xff);
+    new Uint8Array(guest.buffer).fill(0xff);
+
+    normal.setUint8(0x3c20, 0);
+    normal.setUint8(0x3c21, 1);
+    normal.setUint8(0x3c22, 2);
+    guest.setUint8(0x3c20, 0);
+    guest.setUint8(0x3c21, 7);
+    guest.setUint8(0x3c22, 8);
+
+    const report = scanPartyFormationDiagnostics([
+      { dataView: normal, id: "normal", label: "Normal party" },
+      { dataView: guest, id: "guest", label: "Guest party" },
+    ]);
+    const candidate = report.candidates.find((entry) => entry.offset === 0x3c20 && entry.encoding === "uint8-triplet");
+
+    expect(candidate).toBeDefined();
+    expect(candidate?.confidence).toBe("high");
+    expect(candidate?.values[1].names).toEqual(["Cloud Strife", "Zack Fair", "Sephiroth"]);
+  });
+
+  it("flags gauntlet dojo and fight checks as suspect until verified", () => {
+    const cutsceneOnly = new DataView(new ArrayBuffer(0x636900));
+
+    cutsceneOnly.setUint8(0x32b24, 0x00);
+    cutsceneOnly.setUint8(0x44fc2, 0x04);
+    cutsceneOnly.setUint8(0x627d53, 0x00);
+
+    const report = scanGilgameshGauntletDiagnostics([
+      { dataView: cutsceneOnly, id: "cutscene-only", label: "Cutscene-only reset" },
+    ]);
+
+    expect(report.summary.suspectGroups).toContain("dojoDoor");
+    expect(report.summary.suspectGroups).toContain("fightAvailability");
+    expect(report.checks.find((check) => check.id === "world-object-a")?.matchesGauntlet).toBe(false);
+  });
+
   it("adds all missing weapons without duplicates", () => {
     const editor = loadFixture();
     const before = editor.getInventorySnapshot().weapons;
@@ -385,6 +580,17 @@ describe("RebirthSaveEditor", () => {
     expect(
       accessories.every((slot) => slot.quantity === Math.min((afterCreate.get(slot.index) ?? 0) + 3, 99)),
     ).toBe(true);
+  });
+
+  it("leaves battle ordering untouched while prioritization is disabled", () => {
+    const editor = loadFixture();
+    const itemSlot = editor.getInventorySnapshot().items.find((slot) => slot.type === 0x0)!;
+    const beforeOrder = getInt(itemOffset(itemSlot.slot, 0x10), "uint32");
+
+    const result = editor.prioritizeCategory("items");
+
+    expect(result.count).toBe(0);
+    expect(getInt(itemOffset(itemSlot.slot, 0x10), "uint32")).toBe(beforeOrder);
   });
 
   it("bulk adds only real Queen's Blood cards and skips booster packs", () => {

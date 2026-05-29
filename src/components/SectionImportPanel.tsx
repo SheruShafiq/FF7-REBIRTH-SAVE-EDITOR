@@ -105,7 +105,7 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
 
         <DialogContent dividers>
           {/* Step 1: pick source save */}
-          <Typography variant="subtitle2" gutterBottom>
+          <Typography variant="overline" sx={{ color: "primary.main", fontSize: 10, letterSpacing: "0.1em", display: "block", mb: 1.5 }}>
             Step 1: Select source save file
           </Typography>
           <Stack direction="row" spacing={1.5} sx={{ mb: 2, alignItems: "center" }}>
@@ -141,7 +141,7 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
           <Divider sx={{ mb: 2 }} />
 
           {/* Step 2: pick sections to import */}
-          <Typography variant="subtitle2" gutterBottom>
+          <Typography variant="overline" sx={{ color: "primary.main", fontSize: 10, letterSpacing: "0.1em", display: "block", mb: 1.5 }}>
             Step 2: Choose sections to import
           </Typography>
 
@@ -151,12 +151,24 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
             </Alert>
           )}
 
+          <Box sx={{
+            border: "1px solid rgba(165, 231, 255, 0.18)",
+            background: "rgba(0, 8, 24, 0.35)",
+            position: "relative",
+            "&::before": {
+              content: '""',
+              position: "absolute",
+              left: 0, top: 0, bottom: 0,
+              width: 3,
+              background: "linear-gradient(180deg, rgba(130, 244, 255, 0.65), transparent)",
+            },
+          }}>
           {transferableSections.map((section) => (
             <Box key={section.id}>
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 spacing={1.5}
-                sx={{ py: 1.5, alignItems: { sm: "flex-start" } }}
+                sx={{ py: 1.5, px: 2, alignItems: { sm: "flex-start" } }}
               >
                 <Box sx={{ flex: 1 }}>
                   <Stack direction="row" spacing={0.75} sx={{ mb: 0.25, alignItems: "center" }}>
@@ -188,6 +200,7 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
               <Divider />
             </Box>
           ))}
+          </Box>
         </DialogContent>
 
         <DialogActions>

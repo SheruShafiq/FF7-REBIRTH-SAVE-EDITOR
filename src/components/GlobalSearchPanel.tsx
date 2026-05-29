@@ -169,9 +169,16 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
                 <Stack
                   direction="row"
                   spacing={1}
-                  sx={{ px: 2, py: 0.75, alignItems: "center", bgcolor: "action.hover" }}
+                  sx={{
+                    px: 2,
+                    py: 0.75,
+                    alignItems: "center",
+                    background: "linear-gradient(90deg, rgba(0, 10, 28, 0.82), rgba(0, 30, 70, 0.35))",
+                    borderBottom: "1px solid rgba(165, 231, 255, 0.12)",
+                    borderTop: "1px solid rgba(165, 231, 255, 0.08)",
+                  }}
                 >
-                  <Typography variant="overline" sx={{ fontSize: "0.65rem" }}>
+                  <Typography variant="overline" sx={{ fontSize: "0.65rem", color: "primary.main", letterSpacing: "0.1em" }}>
                     {sectionLabel}
                   </Typography>
                   <Chip size="small" label={entries.length} />

@@ -4,7 +4,6 @@ import {
   Box,
   Checkbox,
   Chip,
-  Divider,
   FormControlLabel,
   InputAdornment,
   Stack,
@@ -43,7 +42,7 @@ interface EditorControlsProps {
 
 export function EditorControls(props: EditorControlsProps) {
   return (
-    <Stack spacing={1.5} className="editor-control-stack">
+    <Stack spacing={1.5}>
       {props.items.map((item, index) => (
         <ItemRenderer key={`${item.type}-${"id" in item ? item.id : ""}-${index}`} {...props} item={item} depth={0} />
       ))}
@@ -119,7 +118,18 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
   const largeSelector = visibleTabs.length > 24 && !(inventoryPicker && !showHidden);
 
   return (
-    <Box className={inventoryPicker ? "editor-tabs inventory-editor-tabs" : "editor-tabs"} data-depth={depth} data-resource={item.resource}>
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: inventoryPicker
+          ? "minmax(320px, 380px) minmax(0, 1fr)"
+          : "minmax(230px, 300px) minmax(0, 1fr)",
+        gridTemplateRows: "max-content auto",
+        gap: 0,
+      }}
+      data-depth={depth}
+      data-resource={item.resource}
+    >
       {largeSelector ? (
         <Autocomplete
           size="small"
@@ -168,10 +178,14 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
           orientation={item.vertical ? "vertical" : "horizontal"}
           variant="scrollable"
           allowScrollButtonsMobile
-          className={item.vertical ? "vertical-tabs" : ""}
-          // sx={{
-          //   pt: '6px'
-          // }}
+          sx={item.vertical ? {
+            borderRight: "1px solid rgba(165, 231, 255, 0.2)",
+            overflowY: "auto",
+            maxHeight: "calc(100vh - 120px)",
+            position: "sticky",
+            top: 0,
+            minWidth: 280,
+          } : {}}
         >
           {visibleTabs.map(({ index, label, tab, visual }) => (
             <Tab sx={{
@@ -186,7 +200,12 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
         </Tabs>
       )}
 
-      <Box className={`${item.vertical || largeSelector ? "tab-panel vertical-panel" : "tab-panel"}${inventoryPicker ? " inventory-detail-panel" : ""}`}>
+      <Box sx={{
+        p: item.vertical || largeSelector ? 2 : "0 12px",
+        borderLeft: inventoryPicker ? "1px solid rgba(165, 231, 255, 0.32)" : "none",
+        minWidth: 0,
+        pt: 2,
+      }}>
         {selected && (
           <Stack spacing={1.25}>
             {selected.visual && <ResourcePreview label={selected.label} visual={selected.visual} />}
@@ -210,13 +229,44 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
 
 function SectionRenderer({ item, editor, query, showHidden, onChange, depth }: SharedEditorProps & { depth: number; item: ItemSection }) {
   return (
-    <Box className="editor-section" data-depth={depth}>
+    <Box
+      sx={{
+        position: "relative",
+        p: 1.5,
+        pt: 0,
+        overflow: "hidden",
+        "&::before": {
+          content: '""',
+          position: "absolute",
+          left: 0, top: 0, bottom: 0,
+          width: 3,
+          background: "linear-gradient(to bottom, #82f4ff, transparent)",
+          opacity: depth === 1 ? 0.7 : depth === 2 ? 0.3 : 0,
+          transition: "opacity 150ms",
+        },
+      }}
+      data-depth={depth}
+    >
       {item.name && (
-        <Typography className="section-title" variant="subtitle2">
+        <Typography
+          variant="subtitle2"
+          sx={{
+            position: "sticky",
+            top: 0,
+            fontSize: "0.7rem",
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            color: "primary.main",
+            px: 1.5,
+            py: 1,
+            pl: 0,
+            zIndex: 1,
+          }}
+        >
           {stripHtml(item.name)}
         </Typography>
       )}
-      <Box className={item.flex ? "field-grid" : "field-stack"}>
+      <Box sx={item.flex ? { display: "flex", flexDirection: "column", pt: 2 } : { display: "grid", gap: 2 }}>
         {item.items.map((child, index) => (
           <ItemRenderer
             key={`${child.type}-${"id" in child ? child.id : ""}-${index}`}
@@ -241,10 +291,23 @@ function GroupRenderer({ item, editor, query, showHidden, onChange }: SharedEdit
   }
 
   return (
-    <Box className="group-field">
+    <Box sx={{
+      position: "relative",
+      p: "10px 14px 6px",
+      borderRadius: 1,
+      border: "1px solid rgba(165, 231, 255, 0.12)",
+      "&::before": {
+        content: '""',
+        position: "absolute",
+        left: 0, top: 0, bottom: 0,
+        width: 3,
+        borderRadius: "1px 0 0 1px",
+        background: "linear-gradient(to bottom, rgba(130, 244, 255, 0.6), transparent)",
+      },
+    }}>
       {item.name && (
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-          <Typography variant="caption" className="control-label">
+          <Typography variant="caption" sx={{ color: "rgba(220, 245, 255, 0.65)" }}>
             {stripHtml(item.name)}
           </Typography>
           {item.mode && <Chip size="small" label={item.mode} />}
@@ -274,13 +337,13 @@ function BitflagsRenderer({ item, editor, query, showHidden, onChange }: Pick<Ed
   }
 
   return (
-    <Box className="bitflag-panel">
+    <Box sx={{ position: "relative", p: "10px 14px 6px" }}>
       {prepared.name && (
-        <Typography variant="caption" className="control-label">
+        <Typography variant="caption" sx={{ color: "rgba(220, 245, 255, 0.65)" }}>
           {stripHtml(prepared.name)}
         </Typography>
       )}
-      <Box className="bitflag-grid">
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: "8px 12px" }}>
         {flags.map((flag) => (
           <FormControlLabel
             key={`${flag.offset}-${flag.bit}-${flag.label}`}
@@ -340,7 +403,7 @@ function IntField({ item, editor, onChange, compact }: IntFieldProps) {
 
     return (
       <Autocomplete
-        className={compact ? "compact-field" : ""}
+        sx={compact ? { width: 92 } : {}}
         size="small"
         disabled={prepared.disabled}
         options={resourceOptions.options}
@@ -391,7 +454,7 @@ function IntField({ item, editor, onChange, compact }: IntFieldProps) {
   return (
     <Tooltip title={prepared.hint || ""} disableHoverListener={!prepared.hint}>
       <TextField
-        className={compact ? "compact-field" : ""}
+        sx={compact ? { width: 92 } : {}}
         size="small"
         type="number"
         label={label}
@@ -434,7 +497,7 @@ export function EditorToolbar({
     onQueryChange(value);
   }
   return (
-    <Stack className="editor-toolbar" direction={{ xs: "column", md: "row" }} spacing={1.5} sx={{ alignItems: { xs: "stretch", md: "center" } }}>
+    <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} sx={{ alignItems: { xs: "stretch", md: "center" } }}>
       <TextField
         size="small"
         placeholder="Search"
@@ -457,7 +520,7 @@ export function EditorToolbar({
         onChange={(_event, value) => value && (playSfx(value === "all" ? "toggle_on" : "toggle_off"), onShowHiddenChange(value === "all"))}
       >
         <ToggleButton value="standard">Parsed</ToggleButton>
-        <ToggleButton value="all">Experimental (MEMORY VIEW)</ToggleButton>
+        <ToggleButton value="all">Show Hidden Fields</ToggleButton>
       </ToggleButtonGroup>
     </Stack>
   );
@@ -466,12 +529,16 @@ export function EditorToolbar({
 export function SectionSummary({ items, editor }: { editor: RebirthSaveEditor; items: Item[] }) {
   const counts = useMemo(() => countItems(items, editor), [editor, items]);
 
+  const parts: string[] = [];
+  if (counts.variables > 0) parts.push(`${counts.variables} fields`);
+  if (counts.bitflags > 0) parts.push(`${counts.bitflags} flags`);
+
+  if (!parts.length) return null;
+
   return (
-    <Stack direction="row" spacing={1} divider={<Divider orientation="vertical" flexItem />}>
-      <Typography variant="caption">{counts.variables} values</Typography>
-      <Typography variant="caption">{counts.bitflags} flags</Typography>
-      <Typography variant="caption">{counts.groups} groups</Typography>
-    </Stack>
+    <Typography variant="caption" sx={{ color: "rgba(220, 245, 255, 0.45)", letterSpacing: "0.04em" }}>
+      {parts.join("  ·  ")}
+    </Typography>
   );
 }
 
@@ -519,27 +586,73 @@ function getTabLabel(parent: ItemTabs, name: string | undefined, index: number):
   return parent.indexes ? `Slot ${index + 1}` : `Section ${index + 1}`;
 }
 
+function getPreviewSx(visual: ResourceVisual): object {
+  const isChar = visual.kind === "character" || visual.kind === "outfit";
+  const isCard = visual.kind === "card";
+  const isMateria = visual.kind === "materia";
+  if (isChar || isCard) {
+    return { background: "none", p: 0, borderRadius: isChar ? 0 : "6px" };
+  }
+  if (isMateria) {
+    return {
+      "--resource-preview-size": "98px",
+      borderRadius: "999px",
+      background: "linear-gradient(145deg, rgba(17, 60, 120, 0.88), rgba(1, 9, 24, 0.92))",
+      border: "1px solid rgba(165, 231, 255, 0.22)",
+      p: 1,
+    };
+  }
+  return {
+    borderRadius: "6px",
+    background: "linear-gradient(145deg, rgba(17, 60, 120, 0.88), rgba(1, 9, 24, 0.92))",
+    border: "1px solid rgba(165, 231, 255, 0.22)",
+    p: 1,
+  };
+}
+
+function getPreviewImgSx(visual: ResourceVisual): object {
+  const size = "var(--resource-preview-size, 128px)";
+  if (visual.kind === "materia") {
+    return { width: "106%", height: "158%", objectFit: "cover" };
+  }
+  return { width: size, height: size, objectFit: "contain" };
+}
+
+function getIconShape(visual: ResourceVisual): object {
+  if (visual.kind === "materia") return { borderRadius: "999px" };
+  if (visual.kind === "card" || visual.kind === "character" || visual.kind === "outfit") return { borderRadius: "6px" };
+  return { borderRadius: "4px", clipPath: "polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%)" };
+}
+
 function ResourcePreview({ label, visual }: { label: string; visual: ResourceVisual }) {
   return (
     <Box
-      className={`resource-preview resource-preview-${visual.kind} resource-tone-${visual.tone}`}
-      sx={{ "--resource-accent": visual.accent }}
+      sx={{
+        position: "relative",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "flex-start",
+        overflow: "hidden",
+        gap: "12px",
+        "--resource-accent": visual.accent,
+        ...getPreviewSx(visual),
+      }}
     >
-      <Box component="img" src={visual.src} alt={label} />
+      <Box component="img" src={visual.src} alt={label} sx={getPreviewImgSx(visual)} />
     </Box>
   );
 }
 
 function ResourceLabel({ label, visual }: { label: string; visual?: ResourceVisual }) {
   return (
-    <Box className="resource-label">
+    <Box sx={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: "10px", alignItems: "center" }}>
       {visual && <ResourceIcon visual={visual} />}
-      <Box className="resource-label-copy">
-        <Typography component="span" className="resource-label-name">
+      <Box sx={{ minWidth: 0, display: "grid", gap: "1px" }}>
+        <Typography component="span" sx={{ fontSize: "0.8125rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", lineHeight: 1.3 }}>
           {label}
         </Typography>
         {visual && (
-          <Typography component="span" className="resource-label-kind">
+          <Typography component="span" sx={{ fontSize: "0.6875rem", color: "rgba(255,255,255,0.5)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", lineHeight: 1.2 }}>
             {visual.label}
           </Typography>
         )}
@@ -549,12 +662,31 @@ function ResourceLabel({ label, visual }: { label: string; visual?: ResourceVisu
 }
 
 function ResourceIcon({ compact = false, visual }: { compact?: boolean; visual: ResourceVisual }) {
+  const size = compact ? 28 : 38;
   return (
     <Box
-      className={`resource-icon resource-icon-${visual.kind} resource-tone-${visual.tone}${compact ? " resource-icon-compact" : ""}`}
-      sx={{ "--resource-accent": visual.accent }}
+      sx={{
+        width: size,
+        height: size,
+        overflow: "hidden",
+        flexShrink: 0,
+        position: "relative",
+        background: "linear-gradient(145deg, rgba(5, 17, 38, 0.82), rgba(0, 0, 0, 0.65))",
+        border: "1px solid",
+        borderColor: visual.accent ? "transparent" : "rgba(165, 231, 255, 0.3)",
+        "--resource-accent": visual.accent,
+        ...getIconShape(visual),
+      }}
     >
-      <Box component="img" src={visual.src} alt="" />
+      <Box
+        component="img"
+        src={visual.src}
+        alt=""
+        sx={visual.kind === "materia"
+          ? { width: "106%", height: "158%", objectFit: "cover" }
+          : { width: "100%", height: "100%", objectFit: "contain" }
+        }
+      />
     </Box>
   );
 }

@@ -337,19 +337,11 @@ function nextOrder(slots: number, offsetForSlot: (slot: number) => number): numb
 }
 
 export function prioritizeCategory(category: BulkAddCategory): { count: number } {
-  const entry = bulkAddCategories.find((c) => c.id === category);
+  void category;
 
-  if (!entry || entry.kind !== "generic") {
-    return { count: 0 };
-  }
-
-  const items = scanGenericItemSlots().filter((slot) => slot.type === entry.itemType);
-
-  items.forEach((item, idx) => {
-    setInt(itemOffset(item.slot, 0x10), "uint32", idx);
-  });
-
-  return { count: items.length };
+  // Disabled pending diagnostics: user testing confirmed this order field does
+  // not control the in-game battle or inventory presentation order.
+  return { count: 0 };
 }
 
 function refreshInventoryResources(): void {

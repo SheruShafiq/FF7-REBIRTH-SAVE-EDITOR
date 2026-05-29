@@ -23,6 +23,7 @@ import {
   partyLevels,
   pianoPieces,
 } from "./resource";
+import { readActivePartyFormation, writeActivePartyFormation } from "./partyFormation";
 
 export function overrideParseItem(item: Item): Item {
   if ("id" in item && item.id?.match(/relationship-/)) {
@@ -96,18 +97,10 @@ export function overrideItem(item: Item): Item {
 
 export function overrideGetInt(item: Item): [boolean, number | undefined] {
   if ("id" in item && item.id?.startsWith("partySlot-")) {
-    // If all three party slots are zero the save is using a chapter-scripted party;
-    // display "-" (0x10) so the user isn't misled into thinking there are 3 Clouds.
-    const allUnset =
-      getInt(0x44700, "uint32") === 0 &&
-      getInt(0x44704, "uint32") === 0 &&
-      getInt(0x44708, "uint32") === 0;
+    const [slot] = item.id.splitInt();
+    const formation = readActivePartyFormation();
 
-    if (allUnset) {
-      return [true, 0x10];
-    }
-
-    return [false, undefined];
+    return [true, formation.active[slot] ?? 0x10];
   } else if ("id" in item && item.id === "gil") {
     const itemInt = item as ItemInt;
 
@@ -214,7 +207,15 @@ export function overrideGetInt(item: Item): [boolean, number | undefined] {
 }
 
 export function overrideSetInt(item: Item, value: string): boolean {
-  if ("id" in item && item.id === "gil") {
+  if ("id" in item && item.id?.startsWith("partySlot-")) {
+    const [slot] = item.id.splitInt();
+    const formation = readActivePartyFormation().active;
+
+    formation[slot] = parseInt(value, 10);
+    writeActivePartyFormation(formation);
+
+    return true;
+  } else if ("id" in item && item.id === "gil") {
     const itemInt = item as ItemInt;
 
     for (let i = 0x0; i < 0x800; i += 0x1) {

@@ -1,5 +1,4 @@
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
-import KeyboardDoubleArrowUpIcon from "@mui/icons-material/KeyboardDoubleArrowUp";
 import {
   Alert,
   Box,
@@ -42,7 +41,6 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
   const isMateria = options.category === "materia";
   const isQueensBlood = options.category === "queensBloodCards";
   const isTreasureTrove = options.category === "treasureTrove";
-  const canPrioritize = currentCategory?.kind === "generic";
   const isBulkAddDisabled = Boolean(currentCategory?.disabledReason);
 
   function updateOptions(patch: Partial<BulkAddOptions>): void {
@@ -65,14 +63,13 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
   }
 
   return (
-    <Box className="bulk-panel">
-      <Stack className="bulk-panel-row" direction={{ xs: "column", lg: "row" }} spacing={1.5} sx={{ alignItems: { xs: "stretch", lg: "center" } }}>
-        <Box className="bulk-panel-copy">
+    <Box>
+      <Stack direction={{ xs: "column", lg: "row" }} spacing={1.5} sx={{ alignItems: { xs: "stretch", lg: "center" } }}>
+        <Box>
           <Typography variant="subtitle2">Bulk Inventory</Typography>
         </Box>
 
         <TextField
-          className="bulk-category-field"
           select
           size="small"
           label="Category"
@@ -98,7 +95,6 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
         />
 
         <TextField
-          className="bulk-copies-field"
           size="small"
           type="number"
           label="Copies"
@@ -117,7 +113,6 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
         {isMateria && (
           <>
             <TextField
-              className="bulk-materia-mode-field"
               select
               size="small"
               label="Materia level"
@@ -129,7 +124,6 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
               <MenuItem value="specific">Specific level</MenuItem>
             </TextField>
             <TextField
-              className="bulk-materia-level-field"
               size="small"
               type="number"
               label="Level"
@@ -151,35 +145,22 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
           Add All
         </Button>
 
-        {canPrioritize && (
-          <Button
-            startIcon={<KeyboardDoubleArrowUpIcon />}
-            variant="outlined"
-            onClick={() => {
-              playSfx("bulk_add");
-              editor.prioritizeCategory(options.category);
-              onBulkAdd();
-            }}
-          >
-            Prioritize in Battle
-          </Button>
-        )}
       </Stack>
 
       {isQueensBlood && (
-        <Alert severity="info" className="bulk-result">
+        <Alert severity="info">
           Queen&apos;s Blood cards are tied to defeating NPC opponents. Bulk add now creates only real cards, skips booster packs, and syncs NPC defeat records.
         </Alert>
       )}
 
       {isTreasureTrove && (
-        <Alert severity="error" className="bulk-result">
+        <Alert severity="error">
           {currentCategory?.disabledReason || "Treasure Trove bulk add is blocked."}
         </Alert>
       )}
 
       {result && (
-        <Alert severity={result.skippedNoSpace > 0 || result.skippedInvalid > 0 ? "warning" : "success"} className="bulk-result">
+        <Alert severity={result.skippedNoSpace > 0 || result.skippedInvalid > 0 ? "warning" : "success"}>
           {result.messages[0]}
         </Alert>
       )}
