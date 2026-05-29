@@ -15,11 +15,15 @@ import {
 import {
   PARTY_FORMATION_ACTIVE_OFFSET,
   PARTY_FORMATION_CONTEXTS,
+  PARTY_FORMATION_CURRENT_OFFSET,
   PARTY_FORMATION_EMPTY_ID,
   PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET,
   PARTY_FORMATION_PRIMARY_OFFSET,
   PARTY_FORMATION_RESERVE_OFFSET,
   PARTY_FORMATION_RESERVE_SLOTS,
+  PARTY_FORMATION_SLOT_MAP_LENGTH,
+  PARTY_FORMATION_SLOT_MAP_OFFSET,
+  PARTY_FORMATION_UNASSIGNED_SLOT,
 } from "./partyFormation";
 import { itemList, materiaList, weaponList } from "./resource";
 
@@ -57,6 +61,36 @@ const TEST_ITEM_SLOTS = 0x3e8;
 
 function itemOffset(slot: number, shift = 0): number {
   return TEST_ITEM_BASE + slot * TEST_ITEM_LENGTH + shift;
+}
+
+function readPartySlotMap(): number[] {
+  return Array.from({ length: PARTY_FORMATION_SLOT_MAP_LENGTH }, (_, index) => (
+    getInt(PARTY_FORMATION_SLOT_MAP_OFFSET + index, "uint8")
+  ));
+}
+
+function writePartySlotMap(formation: readonly number[]): void {
+  for (let index = 0; index < PARTY_FORMATION_SLOT_MAP_LENGTH; index += 1) {
+    setInt(PARTY_FORMATION_SLOT_MAP_OFFSET + index, "uint8", PARTY_FORMATION_UNASSIGNED_SLOT);
+  }
+
+  formation.forEach((character, slot) => {
+    if (character !== PARTY_FORMATION_EMPTY_ID) {
+      setInt(PARTY_FORMATION_SLOT_MAP_OFFSET + character, "uint8", slot);
+    }
+  });
+}
+
+function expectPartySlotMap(formation: readonly number[]): void {
+  const expected = Array.from({ length: PARTY_FORMATION_SLOT_MAP_LENGTH }, () => PARTY_FORMATION_UNASSIGNED_SLOT);
+
+  formation.forEach((character, slot) => {
+    if (character !== PARTY_FORMATION_EMPTY_ID) {
+      expected[character] = slot;
+    }
+  });
+
+  expect(readPartySlotMap()).toEqual(expected);
 }
 
 function clearInventoryType(itemType: number): void {
@@ -227,14 +261,16 @@ describe("RebirthSaveEditor", () => {
     expect(battleOrder).toMatchObject({ disabled: true, hidden: true });
   });
 
-  it("writes party formation into the discovered party context table", () => {
+  it("writes party formation into the authoritative slot map and legacy cache table", () => {
     const editor = loadFixture();
     const result = editor.applyPartyFormation([7, 8, 0]);
 
     expect(result.formation).toEqual([7, 8, 0]);
+    expect(result.slotMapWritten).toBe(true);
     expect(result.contextsWritten).toEqual(PARTY_FORMATION_CONTEXTS.map((context) => context.id));
     expect(result.contextsSkipped).toEqual([]);
     expect(getInt(PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET, "uint8")).toBe(7);
+    expectPartySlotMap([7, 8, 0]);
 
     PARTY_FORMATION_CONTEXTS.forEach((context) => {
       const activeOffset = context.base + PARTY_FORMATION_ACTIVE_OFFSET;
@@ -244,6 +280,7 @@ describe("RebirthSaveEditor", () => {
       const filledReserve = reserve.filter((character) => character !== PARTY_FORMATION_EMPTY_ID);
 
       expect(getInt(context.base + PARTY_FORMATION_PRIMARY_OFFSET, "uint8")).toBe(7);
+      expect(getInt(context.base + PARTY_FORMATION_CURRENT_OFFSET, "uint8")).toBe(7);
       expect(active).toEqual([7, 8, 0]);
       expect(filledReserve).not.toContain(7);
       expect(filledReserve).not.toContain(8);
@@ -252,6 +289,7 @@ describe("RebirthSaveEditor", () => {
     });
 
     expect(editor.getPartyFormation().active).toEqual([7, 8, 0]);
+    expect(editor.getPartyFormation().source).toBe("slot-map");
     expect(editor.read("partySlot-0")).toBe(7);
     expect(editor.read("partySlot-1")).toBe(8);
     expect(editor.read("partySlot-2")).toBe(0);
@@ -264,25 +302,45 @@ describe("RebirthSaveEditor", () => {
 
     expect(result.formation).toEqual([8, PARTY_FORMATION_EMPTY_ID, PARTY_FORMATION_EMPTY_ID]);
     expect(editor.getPartyFormation().active).toEqual([8, PARTY_FORMATION_EMPTY_ID, PARTY_FORMATION_EMPTY_ID]);
+    expectPartySlotMap([8, PARTY_FORMATION_EMPTY_ID, PARTY_FORMATION_EMPTY_ID]);
     expect(getInt(PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET, "uint8")).toBe(8);
     expect(getInt(PARTY_FORMATION_CONTEXTS[0].base + PARTY_FORMATION_PRIMARY_OFFSET, "uint8")).toBe(8);
+    expect(getInt(PARTY_FORMATION_CONTEXTS[0].base + PARTY_FORMATION_CURRENT_OFFSET, "uint8")).toBe(8);
   });
 
-  it("reads the controlled-swap party context for schema edits", () => {
+  it("reads the authoritative slot map before the legacy party cache", () => {
     const editor = loadFixture();
     const context0ActiveOffset = PARTY_FORMATION_CONTEXTS[0].base + PARTY_FORMATION_ACTIVE_OFFSET;
     const context1ActiveOffset = PARTY_FORMATION_CONTEXTS[1].base + PARTY_FORMATION_ACTIVE_OFFSET;
     const context2ActiveOffset = PARTY_FORMATION_CONTEXTS[2].base + PARTY_FORMATION_ACTIVE_OFFSET;
 
     [1, 5, 3].forEach((character, slot) => setInt(context0ActiveOffset + slot, "uint8", character));
+    [0, 5, 4].forEach((character, slot) => setInt(context1ActiveOffset + slot, "uint8", character));
+    [3, 4, 5].forEach((character, slot) => setInt(context2ActiveOffset + slot, "uint8", character));
+    setInt(PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET, "uint8", 2);
+    writePartySlotMap([2, 1, 4]);
+
+    expect(editor.getPartyFormation().active).toEqual([2, 1, 4]);
+    expect(editor.getPartyFormation().source).toBe("slot-map");
+    expect(editor.read("partySlot-0")).toBe(2);
+    expect(editor.read("partySlot-1")).toBe(1);
+    expect(editor.read("partySlot-2")).toBe(4);
+  });
+
+  it("falls back to the controlled-swap party context when no slot map is active", () => {
+    const editor = loadFixture();
+    const context0ActiveOffset = PARTY_FORMATION_CONTEXTS[0].base + PARTY_FORMATION_ACTIVE_OFFSET;
+    const context1ActiveOffset = PARTY_FORMATION_CONTEXTS[1].base + PARTY_FORMATION_ACTIVE_OFFSET;
+    const context2ActiveOffset = PARTY_FORMATION_CONTEXTS[2].base + PARTY_FORMATION_ACTIVE_OFFSET;
+
+    writePartySlotMap([PARTY_FORMATION_EMPTY_ID, PARTY_FORMATION_EMPTY_ID, PARTY_FORMATION_EMPTY_ID]);
+    [1, 5, 3].forEach((character, slot) => setInt(context0ActiveOffset + slot, "uint8", character));
     [2, 1, 4].forEach((character, slot) => setInt(context1ActiveOffset + slot, "uint8", character));
     [3, 4, 5].forEach((character, slot) => setInt(context2ActiveOffset + slot, "uint8", character));
     setInt(PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET, "uint8", 2);
 
     expect(editor.getPartyFormation().active).toEqual([2, 1, 4]);
-    expect(editor.read("partySlot-0")).toBe(2);
-    expect(editor.read("partySlot-1")).toBe(1);
-    expect(editor.read("partySlot-2")).toBe(4);
+    expect(editor.getPartyFormation().source).toBe("context");
   });
 
   it("mirrors schema party slot edits into every known party context", () => {
@@ -293,6 +351,7 @@ describe("RebirthSaveEditor", () => {
     editor.write("partySlot-2", PARTY_FORMATION_EMPTY_ID);
 
     expect(editor.getPartyFormation().active).toEqual([7, 8, PARTY_FORMATION_EMPTY_ID]);
+    expectPartySlotMap([7, 8, PARTY_FORMATION_EMPTY_ID]);
 
     PARTY_FORMATION_CONTEXTS.forEach((context) => {
       const activeOffset = context.base + PARTY_FORMATION_ACTIVE_OFFSET;

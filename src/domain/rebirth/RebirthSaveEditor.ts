@@ -220,7 +220,7 @@ export class RebirthSaveEditor {
 
     const result = writePartyFormation(this.saveFile!.dataView, formation);
 
-    if (result.contextsWritten.length > 0) {
+    if (result.slotMapWritten || result.contextsWritten.length > 0) {
       this.saveFile!.dirty = true;
     }
 

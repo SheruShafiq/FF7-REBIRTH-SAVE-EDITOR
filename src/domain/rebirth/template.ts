@@ -115,7 +115,7 @@ const template: GameJson = {
                           items: [
                             {
                               type: "message",
-                              message: "Experimental party probe: writes the current candidate party-state offsets from controlled save diffs. This is not confirmed yet; use it for testing across saves.",
+                              message: "Experimental party editor: writes the party slot map at 0x122ef8 and mirrors the older party cache fields for display compatibility.",
                             },
                             {
                               id: "partySlot-0",
@@ -125,7 +125,7 @@ const template: GameJson = {
                               dataType: "uint8",
                               resource: "partyCharacters",
                               autocomplete: true,
-                              hint: "Experimental: writes the candidate active slot and mirrors the party candidate offsets.",
+                              hint: "Experimental: reads from the authoritative slot map at 0x122ef8 and mirrors legacy party cache fields on save.",
                             },
                             {
                               id: "partySlot-1",

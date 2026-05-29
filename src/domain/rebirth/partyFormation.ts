@@ -5,7 +5,11 @@ export const PARTY_FORMATION_DEFAULT_LEADER_ID = 0x0;
 export const PARTY_FORMATION_ACTIVE_SLOTS = 3;
 export const PARTY_FORMATION_RESERVE_SLOTS = 6;
 export const PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET = 0x450c0;
+export const PARTY_FORMATION_SLOT_MAP_OFFSET = 0x122ef8;
+export const PARTY_FORMATION_SLOT_MAP_LENGTH = 9;
+export const PARTY_FORMATION_UNASSIGNED_SLOT = 0xff;
 export const PARTY_FORMATION_PRIMARY_OFFSET = 0x184;
+export const PARTY_FORMATION_CURRENT_OFFSET = 0x18c;
 export const PARTY_FORMATION_ACTIVE_OFFSET = 0x195;
 export const PARTY_FORMATION_RESERVE_OFFSET = 0x1a4;
 
@@ -20,6 +24,7 @@ export const PARTY_FORMATION_PLAYABLE_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const
 export interface PartyFormationContextState {
   active: number[];
   base: number;
+  current: number;
   id: string;
   label: string;
   primary: number;
@@ -30,12 +35,15 @@ export interface PartyFormationSnapshot {
   active: number[];
   contexts: PartyFormationContextState[];
   primary: number;
+  slotMap: number[];
+  source: "slot-map" | "context";
 }
 
 export interface PartyFormationWriteResult {
   contextsSkipped: string[];
   contextsWritten: string[];
   formation: number[];
+  slotMapWritten: boolean;
 }
 
 interface ByteAccess {
@@ -119,6 +127,7 @@ function readPartyFormationFromAccess(access: ByteAccess): PartyFormationSnapsho
     return [{
       active: readBytes(access, context.base + PARTY_FORMATION_ACTIVE_OFFSET, PARTY_FORMATION_ACTIVE_SLOTS),
       base: context.base,
+      current: access.readByte(context.base + PARTY_FORMATION_CURRENT_OFFSET),
       id: context.id,
       label: context.label,
       primary: access.readByte(context.base + PARTY_FORMATION_PRIMARY_OFFSET),
@@ -128,12 +137,16 @@ function readPartyFormationFromAccess(access: ByteAccess): PartyFormationSnapsho
   const primary = isByteInBounds(access, PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET)
     ? access.readByte(PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET)
     : PARTY_FORMATION_DEFAULT_LEADER_ID;
+  const slotMap = readPartySlotMap(access);
+  const authoritativeActive = readActiveFormationFromSlotMap(slotMap);
   const selectedContext = selectPartyFormationContext(contexts, primary);
 
   return {
-    active: normalizePartyFormation(selectedContext?.active ?? []),
+    active: authoritativeActive ?? normalizePartyFormation(selectedContext?.active ?? []),
     contexts,
     primary,
+    slotMap,
+    source: authoritativeActive ? "slot-map" : "context",
   };
 }
 
@@ -147,6 +160,7 @@ function writePartyFormationToAccess(access: ByteAccess, requestedFormation: rea
   const formation = normalizePartyFormation(requestedFormation);
   const contextsSkipped: string[] = [];
   const contextsWritten: string[] = [];
+  const slotMapWritten = writePartySlotMap(access, formation);
 
   if (isByteInBounds(access, PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET)) {
     writeByte(PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET, formation[0]);
@@ -162,6 +176,7 @@ function writePartyFormationToAccess(access: ByteAccess, requestedFormation: rea
     const reserve = buildReserveRoster(currentReserve, formation);
 
     writeByte(context.base + PARTY_FORMATION_PRIMARY_OFFSET, formation[0]);
+    writeByte(context.base + PARTY_FORMATION_CURRENT_OFFSET, formation[0]);
 
     formation.forEach((character, slot) => {
       writeByte(context.base + PARTY_FORMATION_ACTIVE_OFFSET + slot, character);
@@ -178,7 +193,58 @@ function writePartyFormationToAccess(access: ByteAccess, requestedFormation: rea
     contextsSkipped,
     contextsWritten,
     formation,
+    slotMapWritten,
   };
+}
+
+function readPartySlotMap(access: ByteAccess): number[] {
+  if (!isPartySlotMapInBounds(access)) {
+    return [];
+  }
+
+  return readBytes(access, PARTY_FORMATION_SLOT_MAP_OFFSET, PARTY_FORMATION_SLOT_MAP_LENGTH);
+}
+
+function readActiveFormationFromSlotMap(slotMap: readonly number[]): number[] | undefined {
+  if (slotMap.length < PARTY_FORMATION_SLOT_MAP_LENGTH) {
+    return undefined;
+  }
+
+  const active = Array.from({ length: PARTY_FORMATION_ACTIVE_SLOTS }, () => PARTY_FORMATION_EMPTY_ID);
+
+  PARTY_FORMATION_PLAYABLE_IDS.forEach((character) => {
+    const slot = slotMap[character];
+
+    if (slot >= 0 && slot < PARTY_FORMATION_ACTIVE_SLOTS && active[slot] === PARTY_FORMATION_EMPTY_ID) {
+      active[slot] = character;
+    }
+  });
+
+  return active.some((character) => character !== PARTY_FORMATION_EMPTY_ID)
+    ? normalizePartyFormation(active)
+    : undefined;
+}
+
+function writePartySlotMap(access: ByteAccess, formation: readonly number[]): boolean {
+  const writeByte = access.writeByte;
+
+  if (!writeByte || !isPartySlotMapInBounds(access)) {
+    return false;
+  }
+
+  for (let index = 0; index < PARTY_FORMATION_SLOT_MAP_LENGTH; index += 1) {
+    writeByte(PARTY_FORMATION_SLOT_MAP_OFFSET + index, PARTY_FORMATION_UNASSIGNED_SLOT);
+  }
+
+  formation.forEach((character, slot) => {
+    if (character === PARTY_FORMATION_EMPTY_ID) {
+      return;
+    }
+
+    writeByte(PARTY_FORMATION_SLOT_MAP_OFFSET + character, slot);
+  });
+
+  return true;
 }
 
 function selectPartyFormationContext(contexts: PartyFormationContextState[], primary: number): PartyFormationContextState | undefined {
@@ -239,6 +305,10 @@ function readBytes(access: ByteAccess, offset: number, count: number): number[] 
 
 function isContextInBounds(access: ByteAccess, base: number): boolean {
   return base + PARTY_FORMATION_RESERVE_OFFSET + PARTY_FORMATION_RESERVE_SLOTS <= access.byteLength;
+}
+
+function isPartySlotMapInBounds(access: ByteAccess): boolean {
+  return PARTY_FORMATION_SLOT_MAP_OFFSET + PARTY_FORMATION_SLOT_MAP_LENGTH <= access.byteLength;
 }
 
 function isByteInBounds(access: ByteAccess, offset: number): boolean {
