@@ -12,11 +12,13 @@ export const PARTY_FORMATION_PRIMARY_OFFSET = 0x184;
 export const PARTY_FORMATION_CURRENT_OFFSET = 0x18c;
 export const PARTY_FORMATION_ACTIVE_OFFSET = 0x195;
 export const PARTY_FORMATION_RESERVE_OFFSET = 0x1a4;
+export const PARTY_FORMATION_SCENE_SOURCE_ROW_LENGTH = 4;
+export const PARTY_FORMATION_SCENE_SOURCE_OFFSETS = [0x8512c5, 0x851885] as const;
 
 export const PARTY_FORMATION_CONTEXTS = [
-  { base: 0xe0000, id: "context-0", label: "Party context 0" },
-  { base: 0xe05c0, id: "context-1", label: "Party context 1", preferred: true },
-  { base: 0xe0b80, id: "context-2", label: "Party context 2" },
+  { base: 0xe0000, id: "context-0", label: "Preset 1" },
+  { base: 0xe05c0, id: "context-1", label: "Preset 2", preferred: true },
+  { base: 0xe0b80, id: "context-2", label: "Preset 3" },
 ] as const;
 
 export const PARTY_FORMATION_PLAYABLE_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
@@ -43,6 +45,7 @@ export interface PartyFormationWriteResult {
   contextsSkipped: string[];
   contextsWritten: string[];
   formation: number[];
+  sceneSourceRowsWritten: number[];
   slotMapWritten: boolean;
 }
 
@@ -158,6 +161,14 @@ function writePartyFormationToAccess(access: ByteAccess, requestedFormation: rea
   }
 
   const formation = normalizePartyFormation(requestedFormation);
+  const previousSnapshot = readPartyFormationFromAccess(access);
+  const previousFormation = previousSnapshot.active;
+  const selectedContext = selectPartyFormationContext(previousSnapshot.contexts, previousSnapshot.primary);
+  const matchingContextIds = new Set(
+    previousSnapshot.contexts
+      .filter((context) => rowsContainSameActiveMembers(context.active, previousFormation))
+      .map((context) => context.id),
+  );
   const contextsSkipped: string[] = [];
   const contextsWritten: string[] = [];
   const slotMapWritten = writePartySlotMap(access, formation);
@@ -169,6 +180,18 @@ function writePartyFormationToAccess(access: ByteAccess, requestedFormation: rea
   for (const context of PARTY_FORMATION_CONTEXTS) {
     if (!isContextInBounds(access, context.base)) {
       contextsSkipped.push(context.id);
+      continue;
+    }
+
+    if (previousSnapshot.source === "slot-map" && matchingContextIds.size > 0 && !matchingContextIds.has(context.id)) {
+      continue;
+    }
+
+    if (previousSnapshot.source === "slot-map" && matchingContextIds.size === 0 && context.id !== selectedContext?.id) {
+      continue;
+    }
+
+    if (previousSnapshot.source === "context" && context.id !== selectedContext?.id) {
       continue;
     }
 
@@ -189,10 +212,13 @@ function writePartyFormationToAccess(access: ByteAccess, requestedFormation: rea
     contextsWritten.push(context.id);
   }
 
+  const sceneSourceRowsWritten = writeSceneSourceRows(access, previousFormation, formation);
+
   return {
     contextsSkipped,
     contextsWritten,
     formation,
+    sceneSourceRowsWritten,
     slotMapWritten,
   };
 }
@@ -245,6 +271,59 @@ function writePartySlotMap(access: ByteAccess, formation: readonly number[]): bo
   });
 
   return true;
+}
+
+function writeSceneSourceRows(
+  access: ByteAccess,
+  previousFormation: readonly number[],
+  formation: readonly number[],
+): number[] {
+  const writeByte = access.writeByte;
+
+  if (!writeByte) {
+    return [];
+  }
+
+  const nextRow = [...formation.slice(0, PARTY_FORMATION_ACTIVE_SLOTS), PARTY_FORMATION_EMPTY_ID];
+  const written: number[] = [];
+
+  PARTY_FORMATION_SCENE_SOURCE_OFFSETS.forEach((offset) => {
+    if (!isRangeInBounds(access, offset, PARTY_FORMATION_SCENE_SOURCE_ROW_LENGTH)) {
+      return;
+    }
+
+    const currentRow = readBytes(access, offset, PARTY_FORMATION_SCENE_SOURCE_ROW_LENGTH);
+
+    if (
+      currentRow[PARTY_FORMATION_ACTIVE_SLOTS] !== PARTY_FORMATION_EMPTY_ID ||
+      !rowsContainSameActiveMembers(currentRow, previousFormation)
+    ) {
+      return;
+    }
+
+    nextRow.forEach((character, index) => {
+      writeByte(offset + index, character);
+    });
+    written.push(offset);
+  });
+
+  return written;
+}
+
+function rowsContainSameActiveMembers(row: readonly number[], formation: readonly number[]): boolean {
+  const rowCharacters = row
+    .slice(0, PARTY_FORMATION_ACTIVE_SLOTS)
+    .filter((character) => character !== PARTY_FORMATION_EMPTY_ID)
+    .toSorted((a, b) => a - b);
+  const formationCharacters = formation
+    .slice(0, PARTY_FORMATION_ACTIVE_SLOTS)
+    .filter((character) => character !== PARTY_FORMATION_EMPTY_ID)
+    .toSorted((a, b) => a - b);
+
+  return (
+    rowCharacters.length === formationCharacters.length &&
+    rowCharacters.every((character, index) => character === formationCharacters[index])
+  );
 }
 
 function selectPartyFormationContext(contexts: PartyFormationContextState[], primary: number): PartyFormationContextState | undefined {
@@ -313,4 +392,8 @@ function isPartySlotMapInBounds(access: ByteAccess): boolean {
 
 function isByteInBounds(access: ByteAccess, offset: number): boolean {
   return offset >= 0 && offset < access.byteLength;
+}
+
+function isRangeInBounds(access: ByteAccess, offset: number, length: number): boolean {
+  return offset >= 0 && offset + length <= access.byteLength;
 }

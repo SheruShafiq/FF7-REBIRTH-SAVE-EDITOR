@@ -39,7 +39,8 @@ import { EditorControls, EditorToolbar, SectionSummary } from "./components/Edit
 import { BulkInventoryFab } from "./components/shell/BulkInventoryFab";
 import { NavigationDrawer } from "./components/shell/NavigationDrawer";
 import { SectionSkeleton } from "./components/common/SectionSkeleton";
-import { ToastProvider, useToast } from "./providers/ToastProvider";
+import { ToastProvider } from "./providers/ToastProvider";
+import { useToast } from "./providers/toastContext";
 import { assetCssUrl, assetPath } from "./core/assets";
 import type { FeatureSection, SaveFile } from "./core/model";
 import { RebirthSaveEditor } from "./domain/rebirth/RebirthSaveEditor";
@@ -47,6 +48,7 @@ import { partyMembers } from "./domain/rebirth/visualAssets";
 import { rebirthTheme } from "./theme/rebirthTheme";
 
 const CompletionDashboard = lazy(async () => import("./components/CompletionDashboard").then((m) => ({ default: m.CompletionDashboard })));
+const ActivePartyPanel = lazy(async () => import("./components/ActivePartyPanel").then((m) => ({ default: m.ActivePartyPanel })));
 const DesktopUpdatePrompt = lazy(async () => import("./components/DesktopUpdatePrompt").then((m) => ({ default: m.DesktopUpdatePrompt })));
 const ExperimentalProgressPanel = lazy(async () => import("./components/ExperimentalProgressPanel").then((m) => ({ default: m.ExperimentalProgressPanel })));
 const GlobalSearchPanel = lazy(async () => import("./components/GlobalSearchPanel").then((m) => ({ default: m.GlobalSearchPanel })));
@@ -298,7 +300,8 @@ function AppInner() {
           <Box
             component="img"
             src={assetPath("game-assets/rebirth-logo.png")}
-            alt="Final Fantasy VII Rebirth"
+            alt=""
+            aria-hidden="true"
             sx={{
               height: 30,
               width: "auto",
@@ -514,7 +517,7 @@ function AppInner() {
                       <Typography variant="h5" sx={{ lineHeight: 1.1, mt: 0.25, mb: 0.5 }}>
                         {activeSection.label}
                       </Typography>
-                      {activeSection.kind !== "experimental" && activeSection.kind !== "materia-loadouts" && (
+                      {activeSection.kind !== "active-party" && activeSection.kind !== "experimental" && activeSection.kind !== "materia-loadouts" && (
                         <SectionSummary editor={editor} items={activeSection.items} />
                       )}
                     </Box>
@@ -522,7 +525,11 @@ function AppInner() {
                   </Stack>
                 </Box>
                 <Box sx={{ px: "clamp(20px, 3vw, 40px)", py: 3, flex: 1 }}>
-                  {activeSection.kind === "experimental" ? (
+                  {activeSection.kind === "active-party" ? (
+                    <Suspense fallback={<SectionSkeleton />}>
+                      <ActivePartyPanel editor={editor} onChange={handleEditorChange} />
+                    </Suspense>
+                  ) : activeSection.kind === "experimental" ? (
                     <Suspense fallback={<SectionSkeleton />}>
                       <ExperimentalProgressPanel editor={editor} onChange={handleEditorChange} />
                     </Suspense>
@@ -559,6 +566,7 @@ function AppInner() {
       {isValidSave &&
         activeSection &&
         activeSection.kind !== "dashboard" &&
+        activeSection.kind !== "active-party" &&
         activeSection.kind !== "experimental" &&
         activeSection.kind !== "materia-loadouts" && (
           <BulkInventoryFab

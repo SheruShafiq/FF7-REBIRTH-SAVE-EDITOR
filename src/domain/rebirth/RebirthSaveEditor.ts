@@ -29,7 +29,7 @@ import type {
   MateriaLoadoutProfile,
   SaveFile,
 } from "../../core/model";
-import type { GameJson, Item, ItemBitflag, ItemBitflagChecked, ItemBitflags, ItemInt } from "../../core/types";
+import type { GameJson, Item, ItemBitflag, ItemBitflagChecked, ItemBitflags, ItemInt, ItemSection } from "../../core/types";
 import { bulkAdd, bulkAddCategories, getInventorySnapshot, prioritizeCategory } from "./bulkInventory";
 import {
   QUEENS_BLOOD_DEFEATED_OFFSET,
@@ -73,6 +73,7 @@ export class RebirthSaveEditor {
   private saveFile?: SaveFile;
   private gameJson?: GameJson;
   private featureSections?: FeatureSection[];
+  private experimentalProgressReport?: ExperimentalProgressReport;
 
   async load(file: File): Promise<SaveFile> {
     return this.loadArrayBuffer(file.name, await file.arrayBuffer());
@@ -84,6 +85,7 @@ export class RebirthSaveEditor {
     const dataView = new DataView(workingBuffer);
 
     this.featureSections = undefined;
+    this.experimentalProgressReport = undefined;
 
     this.saveFile = {
       filename,
@@ -112,6 +114,7 @@ export class RebirthSaveEditor {
     this.saveFile = undefined;
     this.gameJson = undefined;
     this.featureSections = undefined;
+    this.experimentalProgressReport = undefined;
     resetEditorContext();
   }
 
@@ -137,6 +140,7 @@ export class RebirthSaveEditor {
 
     const gameJson = this.getGameJson();
     const rootTabs = gameJson.items.find((item) => item.type === "tabs") as Extract<Item, { type: "tabs" }> | undefined;
+    const activePartyFormation = findSectionByName(gameJson.items, "Active Party Formation");
 
     const sections: FeatureSection[] = (rootTabs?.items || []).map((tab, index) => ({
       hidden: tab.hidden,
@@ -156,6 +160,23 @@ export class RebirthSaveEditor {
     };
 
     sections.splice(generalIndex === -1 ? 1 : generalIndex + 1, 0, loadoutsSection);
+
+    if (activePartyFormation) {
+      const partyIndex = sections.findIndex((section) => section.id === "party");
+      const loadoutsIndex = sections.findIndex((section) => section.id === "materia-loadouts");
+      const insertIndex = partyIndex === -1
+        ? (loadoutsIndex === -1 ? sections.length : loadoutsIndex + 1)
+        : partyIndex;
+
+      activePartyFormation.hidden = true;
+      sections.splice(insertIndex, 0, {
+        hidden: false,
+        id: "active-party",
+        kind: "active-party",
+        label: "Active Party",
+        items: activePartyFormation.items,
+      });
+    }
 
     sections.unshift({
       hidden: false,
@@ -191,7 +212,14 @@ export class RebirthSaveEditor {
   bulkAdd(options: BulkAddOptions): BulkAddResult {
     this.assertLoaded();
 
-    return bulkAdd(options);
+    const result = bulkAdd(options);
+
+    if (result.added > 0 || result.updated > 0) {
+      this.saveFile!.dirty = true;
+      this.invalidateDerivedState();
+    }
+
+    return result;
   }
 
   prioritizeCategory(category: BulkAddOptions["category"]): { count: number } {
@@ -220,8 +248,9 @@ export class RebirthSaveEditor {
 
     const result = writePartyFormation(this.saveFile!.dataView, formation);
 
-    if (result.slotMapWritten || result.contextsWritten.length > 0) {
+    if (result.slotMapWritten || result.contextsWritten.length > 0 || result.sceneSourceRowsWritten.length > 0) {
       this.saveFile!.dirty = true;
+      this.invalidateDerivedState();
     }
 
     return result;
@@ -262,6 +291,7 @@ export class RebirthSaveEditor {
 
     if (result.applied > 0 || result.created > 0) {
       this.saveFile!.dirty = true;
+      this.invalidateDerivedState();
       updateResources("equippableMateriaNames");
       updateResources("inventoryMateriaNames");
       updateResources("summons");
@@ -273,7 +303,11 @@ export class RebirthSaveEditor {
   getExperimentalProgressReport(): ExperimentalProgressReport {
     this.assertLoaded();
 
-    return scanExperimentalProgress(this.getGameJson(), this.saveFile!.dataView);
+    if (!this.experimentalProgressReport) {
+      this.experimentalProgressReport = scanExperimentalProgress(this.getGameJson(), this.saveFile!.dataView);
+    }
+
+    return this.experimentalProgressReport;
   }
 
   getPartyFormationDiagnostics(referenceSaves: DiagnosticsReferenceSave[] = []): PartyFormationDiagnosticsReport {
@@ -314,6 +348,7 @@ export class RebirthSaveEditor {
 
     writeExperimentalCandidate(candidate, value, this.saveFile!.dataView);
     this.saveFile!.dirty = true;
+    this.invalidateDerivedState();
   }
 
   applyGilgameshResetCandidate(state: GilgameshIslandState = "retry"): GilgameshResetCandidateResult {
@@ -327,6 +362,7 @@ export class RebirthSaveEditor {
 
     if (result.changed > 0) {
       this.saveFile!.dirty = true;
+      this.invalidateDerivedState();
     }
 
     return result;
@@ -433,6 +469,7 @@ export class RebirthSaveEditor {
     }
 
     notifyAfterSet(prepared);
+    this.invalidateDerivedState();
   }
 
   readBitflags(item: ItemBitflags): ItemBitflagChecked[] {
@@ -466,6 +503,7 @@ export class RebirthSaveEditor {
     }
 
     notifyAfterSet(prepared, flag);
+    this.invalidateDerivedState();
   }
 
   prepareItem<T extends Item>(item: T): T {
@@ -536,12 +574,17 @@ export class RebirthSaveEditor {
     }
 
     this.saveFile!.dirty = true;
+    this.invalidateDerivedState();
   }
 
   private assertLoaded(): void {
     if (!this.saveFile || !this.saveFile.validation.isValid || !this.gameJson) {
       throw new Error("No valid FF7 Rebirth save is loaded.");
     }
+  }
+
+  private invalidateDerivedState(): void {
+    this.experimentalProgressReport = undefined;
   }
 
   // ─── Phase 1: Completion Dashboard ────────────────────────────────────────
@@ -700,6 +743,24 @@ export function validateRebirthSave(filename: string, buffer: ArrayBuffer): Save
 
 function slugify(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function findSectionByName(items: readonly Item[], name: string): ItemSection | undefined {
+  for (const item of items) {
+    if (item.type === "section" && item.name === name) {
+      return item as ItemSection;
+    }
+
+    if ("items" in item && Array.isArray((item as { items?: Item[] }).items)) {
+      const nested = findSectionByName((item as { items: Item[] }).items, name);
+
+      if (nested) {
+        return nested;
+      }
+    }
+  }
+
+  return undefined;
 }
 
 function isNumericVariableItem(item: Item): item is ItemInt {

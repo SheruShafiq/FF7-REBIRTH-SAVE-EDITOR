@@ -23,7 +23,7 @@ import {
   partyLevels,
   pianoPieces,
 } from "./resource";
-import { readActivePartyFormation, writeActivePartyFormation } from "./partyFormation";
+import { PARTY_FORMATION_EMPTY_ID, readActivePartyFormation, writeActivePartyFormation } from "./partyFormation";
 
 export function overrideParseItem(item: Item): Item {
   if ("id" in item && item.id?.match(/relationship-/)) {
@@ -209,9 +209,18 @@ export function overrideGetInt(item: Item): [boolean, number | undefined] {
 export function overrideSetInt(item: Item, value: string): boolean {
   if ("id" in item && item.id?.startsWith("partySlot-")) {
     const [slot] = item.id.splitInt();
-    const formation = readActivePartyFormation().active;
+    const formation = [...readActivePartyFormation().active];
 
-    formation[slot] = parseInt(value, 10);
+    const character = parsePartyCharacterValue(value);
+
+    if (character === PARTY_FORMATION_EMPTY_ID) {
+      for (let index = slot; index < formation.length; index += 1) {
+        formation[index] = PARTY_FORMATION_EMPTY_ID;
+      }
+    } else {
+      formation[slot] = character;
+    }
+
     writeActivePartyFormation(formation);
 
     return true;
@@ -297,6 +306,18 @@ export function overrideSetInt(item: Item, value: string): boolean {
   }
 
   return false;
+}
+
+function parsePartyCharacterValue(value: string): number {
+  const trimmed = value.trim();
+
+  if (!trimmed) {
+    return PARTY_FORMATION_EMPTY_ID;
+  }
+
+  const parsed = Number(trimmed);
+
+  return Number.isFinite(parsed) ? parsed : PARTY_FORMATION_EMPTY_ID;
 }
 
 export function afterSetInt(item: Item, flag: ItemBitflag): void {

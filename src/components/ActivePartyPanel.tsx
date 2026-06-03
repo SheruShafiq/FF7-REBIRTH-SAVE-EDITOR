@@ -1,0 +1,235 @@
+import GroupIcon from "@mui/icons-material/Group";
+import {
+  Avatar,
+  Box,
+  Chip,
+  Divider,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
+import { useMemo, useState } from "react";
+
+import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
+import {
+  PARTY_FORMATION_ACTIVE_SLOTS,
+  PARTY_FORMATION_EMPTY_ID,
+  PARTY_FORMATION_PLAYABLE_IDS,
+} from "../domain/rebirth/partyFormation";
+import { getCharacterVisualByIndex } from "../domain/rebirth/inventoryVisualAssets";
+import { playSfx } from "../sfx";
+
+interface ActivePartyPanelProps {
+  editor: RebirthSaveEditor;
+  onChange: () => void;
+}
+
+const slotLabels = ["Slot 1", "Slot 2", "Slot 3"];
+const EMPTY_OPTION = { id: PARTY_FORMATION_EMPTY_ID, label: "Empty" };
+
+export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
+  const [snapshotVersion, setSnapshotVersion] = useState(0);
+  const snapshot = useMemo(() => {
+    void snapshotVersion;
+    return editor.getPartyFormation();
+  }, [editor, snapshotVersion]);
+  const characterNames = useMemo(() => {
+    const resources = editor.getGameJson().resources?.partyCharacters;
+    const names = new Map<number, string>();
+
+    if (resources && typeof resources === "object" && !Array.isArray(resources)) {
+      Object.entries(resources).forEach(([key, label]) => {
+        names.set(Number(key), String(label));
+      });
+    }
+
+    return names;
+  }, [editor]);
+  const characterOptions = useMemo(
+    () => [
+      ...PARTY_FORMATION_PLAYABLE_IDS.map((id) => ({
+        id,
+        label: characterNames.get(id) ?? `Character ${id}`,
+      })),
+      EMPTY_OPTION,
+    ],
+    [characterNames],
+  );
+  const active = snapshot.active.slice(0, PARTY_FORMATION_ACTIVE_SLOTS);
+  const preferredContext = snapshot.contexts.find((context) => context.id === "context-1") ?? snapshot.contexts[0];
+  const reserve = (preferredContext?.reserve ?? []).filter((character) => character !== PARTY_FORMATION_EMPTY_ID);
+
+  function refreshSnapshot(): void {
+    setSnapshotVersion((version) => version + 1);
+  }
+
+  function applyFormation(formation: number[]): void {
+    editor.applyPartyFormation(formation);
+    refreshSnapshot();
+    onChange();
+    playSfx("select");
+  }
+
+  function handleSlotChange(slot: number, value: unknown): void {
+    const nextCharacter = parseCharacterValue(value);
+    const nextFormation = active.slice();
+
+    if (nextCharacter === PARTY_FORMATION_EMPTY_ID) {
+      for (let index = slot; index < nextFormation.length; index += 1) {
+        nextFormation[index] = PARTY_FORMATION_EMPTY_ID;
+      }
+      applyFormation(nextFormation);
+      return;
+    }
+
+    const previousCharacter = nextFormation[slot] ?? PARTY_FORMATION_EMPTY_ID;
+    const duplicateSlot = nextFormation.findIndex((character, index) => index !== slot && character === nextCharacter);
+
+    nextFormation[slot] = nextCharacter;
+    if (duplicateSlot >= 0) {
+      nextFormation[duplicateSlot] = previousCharacter;
+    }
+
+    applyFormation(nextFormation);
+  }
+
+  return (
+    <Stack spacing={2}>
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        spacing={1}
+        sx={{ alignItems: { sm: "center" }, justifyContent: "space-between" }}
+      >
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+          <GroupIcon fontSize="small" />
+          <Typography variant="subtitle2">Active Slots</Typography>
+          <Chip size="small" label={snapshot.source === "slot-map" ? "Slot map" : "Party cache"} />
+          <Chip size="small" color="primary" label={`Leader: ${characterLabel(active[0], characterNames)}`} />
+        </Stack>
+      </Stack>
+
+      <Box
+        sx={{
+          display: "grid",
+          gap: 1.5,
+          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+        }}
+      >
+        {slotLabels.map((label, slot) => {
+          const character = active[slot] ?? PARTY_FORMATION_EMPTY_ID;
+          const visual = getActivePartyVisual(character);
+
+          return (
+            <Box
+              key={label}
+              data-testid={`active-party-slot-${slot}`}
+              sx={{
+                border: "1px solid rgba(165, 231, 255, 0.18)",
+                background: "rgba(0, 8, 24, 0.36)",
+                display: "grid",
+                gap: 1.25,
+                minWidth: 0,
+                p: 1.5,
+              }}
+            >
+              <Stack direction="row" spacing={1.25} sx={{ alignItems: "center", minWidth: 0 }}>
+                <Avatar
+                  src={visual?.src}
+                  alt={character === PARTY_FORMATION_EMPTY_ID ? "" : characterLabel(character, characterNames)}
+                  sx={{
+                    bgcolor: "rgba(130, 244, 255, 0.08)",
+                    border: "1px solid rgba(165, 231, 255, 0.32)",
+                    height: 48,
+                    width: 48,
+                  }}
+                >
+                  <GroupIcon fontSize="small" />
+                </Avatar>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="overline" sx={{ color: "rgba(220, 245, 255, 0.48)", fontSize: 10 }}>
+                    {label}
+                  </Typography>
+                  <Typography noWrap variant="body2">
+                    {characterLabel(character, characterNames)}
+                  </Typography>
+                </Box>
+              </Stack>
+
+              <TextField
+                select
+                fullWidth
+                label={label}
+                size="small"
+                value={character}
+                onChange={(event) => handleSlotChange(slot, event.target.value)}
+              >
+                {characterOptions.map((option) => (
+                  <MenuItem
+                    key={option.id}
+                    disabled={slot === 0 && option.id === PARTY_FORMATION_EMPTY_ID}
+                    value={option.id}
+                  >
+                    {option.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Box>
+          );
+        })}
+      </Box>
+
+      <Box
+        sx={{
+          border: "1px solid rgba(165, 231, 255, 0.14)",
+          background: "rgba(0, 8, 24, 0.28)",
+          p: 1.5,
+        }}
+      >
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+          <Typography variant="overline" sx={{ color: "rgba(220, 245, 255, 0.48)", fontSize: 10 }}>
+            Reserve Order
+          </Typography>
+          <Divider flexItem orientation="vertical" sx={{ borderColor: "rgba(165, 231, 255, 0.12)" }} />
+          {reserve.length > 0 ? (
+            reserve.map((character) => (
+              <Chip
+                key={character}
+                size="small"
+                avatar={<Avatar src={getActivePartyVisual(character)?.src} />}
+                label={characterLabel(character, characterNames)}
+              />
+            ))
+          ) : (
+            <Typography variant="caption" color="text.secondary">
+              No reserve data
+            </Typography>
+          )}
+        </Stack>
+      </Box>
+    </Stack>
+  );
+}
+
+function getActivePartyVisual(character: number): ReturnType<typeof getCharacterVisualByIndex> {
+  return character === PARTY_FORMATION_EMPTY_ID ? undefined : getCharacterVisualByIndex(character);
+}
+
+function characterLabel(character: number, characterNames: Map<number, string>): string {
+  if (character === PARTY_FORMATION_EMPTY_ID) {
+    return "Empty";
+  }
+
+  return characterNames.get(character) ?? `Character ${character}`;
+}
+
+function parseCharacterValue(value: unknown): number {
+  if (typeof value === "number") {
+    return value;
+  }
+
+  const raw = String(value).trim();
+  const parsed = raw.startsWith("0x") ? Number.parseInt(raw.slice(2), 16) : Number(raw);
+
+  return Number.isFinite(parsed) ? parsed : PARTY_FORMATION_EMPTY_ID;
+}

@@ -42,6 +42,7 @@ const SECTION_ICONS: Record<string, ReactElement> = {
   "completion-dashboard": <DashboardIcon fontSize="small" />,
   general: <TuneIcon fontSize="small" />,
   "materia-loadouts": <AutoAwesomeIcon fontSize="small" />,
+  "active-party": <GroupIcon fontSize="small" />,
   party: <GroupIcon fontSize="small" />,
   characters: <GroupIcon fontSize="small" />,
   inventory: <InventoryIcon fontSize="small" />,

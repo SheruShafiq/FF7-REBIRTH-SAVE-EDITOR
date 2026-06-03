@@ -1,30 +1,14 @@
 import { Alert, Snackbar } from "@mui/material";
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 
 import { playSfx } from "../sfx";
-
-type ToastSeverity = "error" | "info" | "success";
+import { ToastContext, type ToastApi, type ToastSeverity } from "./toastContext";
 
 interface Toast {
   id: number;
   message: string;
   severity: ToastSeverity;
   duration: number;
-}
-
-export interface ToastApi {
-  success: (message: string) => void;
-  error: (message: string) => void;
-  info: (message: string) => void;
-  achievement: (message: string) => void;
-}
-
-const ToastContext = createContext<ToastApi | null>(null);
-
-export function useToast(): ToastApi {
-  const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error("useToast must be used within ToastProvider");
-  return ctx;
 }
 
 let nextId = 0;

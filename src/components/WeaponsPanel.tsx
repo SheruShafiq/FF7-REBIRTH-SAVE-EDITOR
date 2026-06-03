@@ -74,7 +74,6 @@ export function WeaponsPanel({ editor, onChange }: WeaponsPanelProps) {
     return Object.entries(resource)
       .filter(([k]) => Number(k) !== EMPTY_INDEX)
       .map(([k, v]) => ({ key: Number(k), label: v as string, group: groupFor(Number(k)) }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor]);
 
   const slots: WeaponSlot[] = useMemo(() => {
@@ -121,6 +120,8 @@ export function WeaponsPanel({ editor, onChange }: WeaponsPanelProps) {
     setRevision((r) => r + 1);
   }
 
+  // TanStack Virtual exposes instance methods that React Compiler intentionally skips.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const rowVirtualizer = useVirtualizer({
     count: visibleSlots.length,
     getScrollElement: () => listParentRef.current,

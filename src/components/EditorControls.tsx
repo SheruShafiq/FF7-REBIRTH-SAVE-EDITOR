@@ -20,7 +20,7 @@ import { useMemo, useRef, useState } from "react";
 import { getCurrentGameJson, readCondition } from "../core/editorContext";
 import { getIntMax, getIntMin, objToArrayKeyValue, round } from "../core/format";
 import { playSfx } from "../sfx";
-import type { IntOperationConvert, ResourceGroups } from "../core/types";
+import type { IntOperationConvert, ObjectKeyValue, ResourceGroups } from "../core/types";
 import { getResourceVisual, type ResourceVisual } from "../domain/rebirth/inventoryVisualAssets";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import type {
@@ -121,11 +121,14 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
     <Box
       sx={{
         display: "grid",
-        gridTemplateColumns: inventoryPicker
-          ? "minmax(320px, 380px) minmax(0, 1fr)"
-          : "minmax(230px, 300px) minmax(0, 1fr)",
+        gridTemplateColumns: {
+          xs: "minmax(0, 1fr)",
+          lg: inventoryPicker
+            ? "minmax(320px, 380px) minmax(0, 1fr)"
+            : "minmax(230px, 300px) minmax(0, 1fr)",
+        },
         gridTemplateRows: "max-content auto",
-        gap: 0,
+        gap: { xs: 1.5, lg: 0 },
       }}
       data-depth={depth}
       data-resource={item.resource}
@@ -179,12 +182,13 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
           variant="scrollable"
           allowScrollButtonsMobile
           sx={item.vertical ? {
-            borderRight: "1px solid rgba(165, 231, 255, 0.2)",
+            borderRight: { lg: "1px solid rgba(165, 231, 255, 0.2)" },
+            borderBottom: { xs: "1px solid rgba(165, 231, 255, 0.2)", lg: "none" },
             overflowY: "auto",
-            maxHeight: "calc(100vh - 120px)",
-            position: "sticky",
-            top: 0,
-            minWidth: 280,
+            maxHeight: { xs: "none", lg: "calc(100vh - 120px)" },
+            position: { xs: "static", lg: "sticky" },
+            top: { lg: 0 },
+            minWidth: { xs: 0, lg: 280 },
           } : {}}
         >
           {visibleTabs.map(({ index, label, tab, visual }) => (
@@ -201,10 +205,10 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
       )}
 
       <Box sx={{
-        p: item.vertical || largeSelector ? 2 : "0 12px",
-        borderLeft: inventoryPicker ? "1px solid rgba(165, 231, 255, 0.32)" : "none",
+        p: item.vertical || largeSelector ? 2 : { xs: 0, sm: "0 12px" },
+        borderLeft: { xs: "none", lg: inventoryPicker ? "1px solid rgba(165, 231, 255, 0.32)" : "none" },
         minWidth: 0,
-        pt: 2,
+        pt: { xs: 0.5, lg: 2 },
       }}>
         {selected && (
           <Stack spacing={1.25}>
@@ -400,12 +404,14 @@ function IntField({ item, editor, onChange, compact }: IntFieldProps) {
   if (resourceOptions) {
     const selected = resourceOptions.optionByKey.get(Number(value)) || null;
     const selectedVisual = selected && resourceKey ? getResourceVisual(resourceKey, Number(selected.key), selected.value) : undefined;
+    const emptyOption = getEmptyResourceOption(resourceOptions.options);
 
     return (
       <Autocomplete
         sx={compact ? { width: 92 } : {}}
         size="small"
         disabled={prepared.disabled}
+        disableClearable={!emptyOption}
         options={resourceOptions.options}
         value={selected}
         getOptionLabel={(option) => option.value}
@@ -417,11 +423,15 @@ function IntField({ item, editor, onChange, compact }: IntFieldProps) {
           </Box>
         )}
         onChange={(_event, option) => {
-          if (option) {
-            playSfx("select");
-            editor.writeInt(prepared, Number(option.key));
-            onChange();
+          const nextOption = option || emptyOption;
+
+          if (!nextOption) {
+            return;
           }
+
+          playSfx("select");
+          editor.writeInt(prepared, Number(nextOption.key));
+          onChange();
         }}
         renderInput={(params) => (
           <TextField
@@ -591,18 +601,24 @@ function getPreviewSx(visual: ResourceVisual): object {
   const isCard = visual.kind === "card";
   const isMateria = visual.kind === "materia";
   if (isChar || isCard) {
-    return { background: "none", p: 0, borderRadius: isChar ? 0 : "6px" };
+    return {
+      "--resource-preview-size": isChar ? "clamp(120px, 28vw, 164px)" : "clamp(112px, 24vw, 152px)",
+      background: "none",
+      p: 0,
+      borderRadius: isChar ? 0 : "6px",
+    };
   }
   if (isMateria) {
     return {
-      "--resource-preview-size": "98px",
+      "--resource-preview-size": "clamp(42px, 7vw, 56px)",
       borderRadius: "999px",
       background: "linear-gradient(145deg, rgba(17, 60, 120, 0.88), rgba(1, 9, 24, 0.92))",
       border: "1px solid rgba(165, 231, 255, 0.22)",
-      p: 1,
+      p: 0.5,
     };
   }
   return {
+    "--resource-preview-size": "clamp(88px, 16vw, 120px)",
     borderRadius: "6px",
     background: "linear-gradient(145deg, rgba(17, 60, 120, 0.88), rgba(1, 9, 24, 0.92))",
     border: "1px solid rgba(165, 231, 255, 0.22)",
@@ -613,9 +629,23 @@ function getPreviewSx(visual: ResourceVisual): object {
 function getPreviewImgSx(visual: ResourceVisual): object {
   const size = "var(--resource-preview-size, 128px)";
   if (visual.kind === "materia") {
-    return { width: "106%", height: "158%", objectFit: "cover" };
+    return {
+      width: size,
+      height: size,
+      maxWidth: "100%",
+      maxHeight: "100%",
+      objectFit: "contain",
+      display: "block",
+      margin: "0 auto",
+    };
   }
-  return { width: size, height: size, objectFit: "contain" };
+  return {
+    width: "min(100%, var(--resource-preview-size, 128px))",
+    height: size,
+    maxWidth: "100%",
+    maxHeight: "100%",
+    objectFit: "contain",
+  };
 }
 
 function getIconShape(visual: ResourceVisual): object {
@@ -634,6 +664,7 @@ function ResourcePreview({ label, visual }: { label: string; visual: ResourceVis
         justifyContent: "flex-start",
         overflow: "hidden",
         gap: "12px",
+        maxWidth: "100%",
         "--resource-accent": visual.accent,
         ...getPreviewSx(visual),
       }}
@@ -662,7 +693,7 @@ function ResourceLabel({ label, visual }: { label: string; visual?: ResourceVisu
 }
 
 function ResourceIcon({ compact = false, visual }: { compact?: boolean; visual: ResourceVisual }) {
-  const size = compact ? 28 : 38;
+  const size = visual.kind === "materia" ? (compact ? 22 : 28) : compact ? 28 : 38;
   return (
     <Box
       sx={{
@@ -683,8 +714,8 @@ function ResourceIcon({ compact = false, visual }: { compact?: boolean; visual: 
         src={visual.src}
         alt=""
         sx={visual.kind === "materia"
-          ? { width: "106%", height: "158%", objectFit: "cover" }
-          : { width: "100%", height: "100%", objectFit: "contain" }
+          ? { width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%", objectFit: "contain", display: "block" }
+          : { width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%", objectFit: "contain", display: "block" }
         }
       />
     </Box>
@@ -732,6 +763,12 @@ function compactLabel(item: ItemInt): string {
   }
 
   return item.suffix || item.prefix || "Value";
+}
+
+function getEmptyResourceOption(options: ObjectKeyValue<string>[]): ObjectKeyValue<string> | undefined {
+  return options.find((option) => option.value.trim() === "-")
+    ?? options.find((option) => Number(option.key) === 0xffffffff)
+    ?? options.find((option) => Number(option.key) === 0x10);
 }
 
 function isHidden(item: Item, showHidden: boolean): boolean {

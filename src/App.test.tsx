@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -35,28 +35,26 @@ describe("App", () => {
 
     // After loading, the Completion Dashboard is now the default view
     expect(await screen.findByText("World Intel")).toBeInTheDocument();
-    expect(screen.getByText("Main Menu")).toBeInTheDocument();
-    expect(screen.getAllByText("Cloud").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /completion dashboard/i })).toBeInTheDocument();
+    expect(screen.getAllByAltText("Cloud").length).toBeGreaterThan(0);
     expect(screen.queryByText("Experimental")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /show developer promo/i })).toBeInTheDocument();
     expect(screen.queryByText(/this editor is free/i)).not.toBeInTheDocument();
     expect(screen.queryByAltText(/paypal qr code/i)).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /show developer promo/i }));
+    await user.click(screen.getByRole("button", { name: /active party/i }));
+    expect(await screen.findByText("Active Slots")).toBeInTheDocument();
+    expect(screen.getByLabelText("Slot 1")).toBeInTheDocument();
+    expect(screen.getByText("Reserve Order")).toBeInTheDocument();
 
-    expect(screen.getByText(/this editor is free/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /x \/ twitter/i })).toHaveAttribute("href", "https://x.com/home");
-    expect(screen.getByRole("link", { name: /open paypal qr code/i })).toHaveAttribute("href", "/qrcode.png");
-    expect(screen.getByAltText(/paypal qr code/i)).toBeInTheDocument();
-
-    fireEvent.error(screen.getAllByAltText("Cloud")[0]);
-
-    expect(screen.getByText("C")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Experimental (MEMORY VIEW)" }));
-    await user.click(await screen.findByText("Experimental"));
+    await user.click(screen.getByRole("button", { name: /show hidden fields/i }));
+    await user.click(await screen.findByRole("button", { name: /^experimental$/i }));
 
     expect(await screen.findByText("Experimental Progress", {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /scan progress candidates/i })).toBeInTheDocument();
+    expect(screen.queryByText("Quest / Story Candidates")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /scan progress candidates/i }));
+
     expect(screen.getAllByText("Quest / Story Candidates").length).toBeGreaterThan(0);
   }, 15_000);
 });

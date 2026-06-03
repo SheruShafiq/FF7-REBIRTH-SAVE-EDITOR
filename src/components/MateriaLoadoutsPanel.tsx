@@ -31,7 +31,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   downloadProfilesCsv,
@@ -60,6 +60,10 @@ import { playSfx } from "../sfx";
 
 const EMPTY = 0xffffffff;
 const SLOT_COUNT = 8;
+const MATERIA_BAR_LABEL_WIDTH = 56;
+const MATERIA_SLOT_BUTTON_SIZE = 34;
+const MATERIA_SLOT_ICON_SIZE = 22;
+const INACTIVE_MATERIA_SLOT_SIZE = 22;
 type MessageSeverity = "error" | "info" | "success" | "warning";
 
 interface MateriaLoadoutsPanelProps {
@@ -389,7 +393,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
         </Alert>
       )}
 
-      <Card>
+      <Card sx={{ overflow: "hidden" }}>
         <CardHeader
           title="Materia Loadouts"
           action={
@@ -418,12 +422,19 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
         />
         <CardContent sx={{ p: 0, "&:last-child": { pb: 0 } }}>
           <Stack
-            direction={{ xs: "column", lg: "row" }}
-            divider={<Divider orientation="vertical" flexItem />}
+            direction={{ xs: "column", xl: "row" }}
             sx={{ minHeight: 360 }}
           >
             {/* ── Left: profile list ── */}
-            <Stack sx={{ width: { lg: 240 }, flexShrink: 0 }}>
+            <Stack
+              sx={{
+                width: { xs: "100%", xl: 240 },
+                maxHeight: { xs: 260, xl: "none" },
+                flexShrink: 0,
+                borderRight: { xl: "1px solid rgba(165,231,255,0.12)" },
+                borderBottom: { xs: "1px solid rgba(165,231,255,0.12)", xl: "none" },
+              }}
+            >
               <Box sx={{ px: 2, py: 1.5, borderBottom: "1px solid rgba(165,231,255,0.08)" }}>
                 <Typography variant="overline" sx={{ opacity: 0.55, fontSize: 10 }}>
                   Saved Profiles
@@ -486,7 +497,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
             </Stack>
 
             {/* ── Right: editor ── */}
-            <Stack spacing={2.5} sx={{ flex: 1, minWidth: 0, p: 2.5 }}>
+            <Stack spacing={2.5} sx={{ flex: 1, minWidth: 0, p: { xs: 1.5, sm: 2.5 } }}>
               {!activeProfile ? (
                 <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", flex: 1, opacity: 0.4 }}>
                   <Typography variant="body2">Select or create a profile to start editing.</Typography>
@@ -644,7 +655,7 @@ function IncludeControls({ include, onChange }: { include: LoadoutFieldSelection
   }
 
   return (
-    <Stack direction="row" spacing={2}>
+    <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
       <FormControlLabel
         control={
           <Checkbox
@@ -894,7 +905,20 @@ function MateriaOrb({ materiaIndex, label, size = 28 }: { materiaIndex?: number;
       }}
     >
       {visual?.src && (
-        <Box component="img" src={visual.src} alt="" sx={{ width: size * 0.72, height: size * 0.72, objectFit: "contain", opacity: 0.92 }} />
+        <Box
+          component="img"
+          src={visual.src}
+          alt=""
+          sx={{
+            width: size * 0.72,
+            height: size * 0.72,
+            maxWidth: "100%",
+            maxHeight: "100%",
+            objectFit: "contain",
+            display: "block",
+            opacity: 0.92,
+          }}
+        />
       )}
     </Box>
   );
@@ -951,8 +975,6 @@ function MateriaBar({
 
   useEffect(() => {
     if (pickerSlot !== null) {
-      setQuery("");
-      setHighlightIdx(0);
       const timer = setTimeout(() => queryRef.current?.focus(), 60);
       return () => clearTimeout(timer);
     }
@@ -964,6 +986,8 @@ function MateriaBar({
   }, [highlightIdx]);
 
   function openPicker(slotIndex: number, el: HTMLElement): void {
+    setQuery("");
+    setHighlightIdx(0);
     setPickerSlot(slotIndex);
     setAnchorEl(el);
     playSfx("select");
@@ -1038,9 +1062,9 @@ function MateriaBar({
       && visual?.tone === "blue"
       && normalizedSlots[pairPartner].materiaId !== EMPTY;
     const supportRing = isLinkedSupportActive
-      ? `0 0 0 2.5px #6eb8ff88, 0 0 18px #6eb8ff55, `
+      ? `0 0 0 2px #6eb8ff88, 0 0 14px #6eb8ff55, `
       : "";
-    const baseShadow = visual ? `0 0 12px ${visual.accent}44` : "none";
+    const baseShadow = visual ? `0 0 9px ${visual.accent}44` : "none";
 
     return (
       <Tooltip
@@ -1062,8 +1086,8 @@ function MateriaBar({
           aria-haspopup="listbox"
           aria-expanded={isOpen}
           sx={{
-            width: 44,
-            height: 44,
+            width: MATERIA_SLOT_BUTTON_SIZE,
+            height: MATERIA_SLOT_BUTTON_SIZE,
             borderRadius: "50%",
             border: isOpen
               ? "2px solid #82f4ff"
@@ -1085,11 +1109,11 @@ function MateriaBar({
             outline: "none",
             opacity: disabled ? 0.38 : 1,
             "&:focus-visible": {
-              boxShadow: "0 0 0 2.5px #82f4ff, 0 0 14px rgba(130,244,255,0.5)",
+              boxShadow: "0 0 0 2px #82f4ff, 0 0 12px rgba(130,244,255,0.5)",
             },
             "&:hover:not([disabled])": {
               borderColor: visual ? visual.accent : "rgba(165,231,255,0.5)",
-              boxShadow: visual ? `0 0 18px ${visual.accent}66` : "0 0 10px rgba(130,244,255,0.22)",
+              boxShadow: visual ? `0 0 13px ${visual.accent}66` : "0 0 8px rgba(130,244,255,0.22)",
             },
           }}
         >
@@ -1098,12 +1122,21 @@ function MateriaBar({
               component="img"
               src={visual.src}
               alt=""
-              sx={{ width: 28, height: 28, objectFit: "contain", opacity: 0.90, pointerEvents: "none" }}
+              sx={{
+                width: MATERIA_SLOT_ICON_SIZE,
+                height: MATERIA_SLOT_ICON_SIZE,
+                maxWidth: "100%",
+                maxHeight: "100%",
+                objectFit: "contain",
+                display: "block",
+                opacity: 0.90,
+                pointerEvents: "none",
+              }}
             />
           ) : (
             <Box sx={{
-              width: 14,
-              height: 14,
+              width: 11,
+              height: 11,
               borderRadius: "50%",
               background: "rgba(165,231,255,0.08)",
               border: "1px solid rgba(165,231,255,0.14)",
@@ -1118,7 +1151,7 @@ function MateriaBar({
     const bothFilled = normalizedSlots[slotA].materiaId !== EMPTY && normalizedSlots[slotB].materiaId !== EMPTY;
     return (
       <Box sx={{
-        width: 12,
+        width: 8,
         height: 3,
         flexShrink: 0,
         background: bothFilled
@@ -1133,19 +1166,26 @@ function MateriaBar({
 
   return (
     <Box>
-      <Stack direction="row" sx={{ alignItems: "center" }}>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", sm: `${MATERIA_BAR_LABEL_WIDTH}px minmax(0, 1fr)` },
+          alignItems: "center",
+          gap: "4px 8px",
+        }}
+      >
         <Typography
           variant="overline"
-          sx={{ width: 62, flexShrink: 0, opacity: disabled ? 0.3 : 0.65, fontSize: 10, lineHeight: 1 }}
+          sx={{ opacity: disabled ? 0.3 : 0.65, fontSize: 10, lineHeight: 1 }}
         >
           {label}
         </Typography>
 
-        <Stack direction="row" sx={{ alignItems: "center", gap: 0, flexWrap: "wrap" }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: "6px 8px", flexWrap: "wrap", minWidth: 0 }}>
           {slotGroups.map((group, gi) => (
-            <Fragment key={gi}>
+            <Box key={gi} sx={{ display: "inline-flex", alignItems: "center", minHeight: MATERIA_SLOT_BUTTON_SIZE }}>
               {gi > 0 && (
-                <Box sx={{ width: 14, height: 1, background: "rgba(165,231,255,0.06)", flexShrink: 0 }} />
+                <Box sx={{ width: 8, height: 1, mr: 0.5, background: "rgba(165,231,255,0.06)", flexShrink: 0 }} />
               )}
               {group.kind === "pair" ? (
                 <>
@@ -1156,24 +1196,23 @@ function MateriaBar({
               ) : (
                 renderOrbButton(group.slot)
               )}
-            </Fragment>
+            </Box>
           ))}
           {slotInfo && Array.from({ length: SLOT_COUNT - slotInfo.totalSlots }, (_, i) => (
-            <Fragment key={`inactive-${i}`}>
-              <Box sx={{ width: 10, flexShrink: 0 }} />
+            <Box key={`inactive-${i}`} sx={{ display: "inline-flex", alignItems: "center", minHeight: MATERIA_SLOT_BUTTON_SIZE }}>
               <Box sx={{
-                width: 28,
-                height: 28,
+                width: INACTIVE_MATERIA_SLOT_SIZE,
+                height: INACTIVE_MATERIA_SLOT_SIZE,
                 borderRadius: "50%",
                 border: "1.5px solid rgba(165,231,255,0.10)",
                 background: "rgba(0,0,0,0.25)",
                 opacity: 0.25,
                 flexShrink: 0,
               }} />
-            </Fragment>
+            </Box>
           ))}
-        </Stack>
-      </Stack>
+        </Box>
+      </Box>
 
       {/* Materia picker popover */}
       <Popover
@@ -1185,7 +1224,8 @@ function MateriaBar({
         slotProps={{
           paper: {
             sx: {
-              width: 320,
+              width: { xs: "calc(100vw - 32px)", sm: 320 },
+              maxWidth: "calc(100vw - 32px)",
               background: "linear-gradient(160deg, rgba(0,18,50,0.99), rgba(0,5,18,1))",
               border: "1px solid rgba(130,244,255,0.28)",
               boxShadow: "0 10px 48px rgba(0,0,0,0.88)",
@@ -1561,7 +1601,7 @@ function CharacterCurrentBuild({
       </Stack>
       <Box>
         {weaponName && (
-          <Typography variant="caption" sx={{ fontSize: 11, opacity: 0.4, display: "block", mb: 0.5, ml: "70px" }}>
+          <Typography variant="caption" sx={{ fontSize: 11, opacity: 0.4, display: "block", mb: 0.5 }}>
             {weaponName}
           </Typography>
         )}
@@ -1576,7 +1616,7 @@ function CharacterCurrentBuild({
       </Box>
       <Box>
         {armorName && (
-          <Typography variant="caption" sx={{ fontSize: 11, opacity: 0.4, display: "block", mb: 0.5, ml: "70px" }}>
+          <Typography variant="caption" sx={{ fontSize: 11, opacity: 0.4, display: "block", mb: 0.5 }}>
             {armorName}
           </Typography>
         )}

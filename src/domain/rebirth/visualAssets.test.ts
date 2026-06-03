@@ -34,11 +34,13 @@ describe("Rebirth visual assets", () => {
   it("keeps character and section chrome on existing asset files", () => {
     const cloud = partyMembers.find((member) => member.id === "cloud");
     const inventory = getSectionVisual("inventory");
+    const activeParty = getSectionVisual("active-party");
 
     expect(cloud).toBeDefined();
     expect(inventory).toBeDefined();
+    expect(activeParty).toBeDefined();
 
-    if (!cloud || !inventory) {
+    if (!cloud || !inventory || !activeParty) {
       return;
     }
 
@@ -46,6 +48,8 @@ describe("Rebirth visual assets", () => {
     expectExistingAssetUrl(cloud.render);
     expectExistingAssetUrl(inventory.icon);
     expectExistingAssetUrl(inventory.art);
+    expectExistingAssetUrl(activeParty.icon);
+    expectExistingAssetUrl(activeParty.art);
   });
 
   it("points every generated manifest path at a bundled asset", () => {

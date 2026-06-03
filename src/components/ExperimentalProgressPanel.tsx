@@ -1,5 +1,7 @@
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DownloadIcon from "@mui/icons-material/Download";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import ScienceIcon from "@mui/icons-material/Science";
 import {
   Alert,
@@ -42,25 +44,42 @@ const categoryLabels: Record<ExperimentalProgressCategory, string> = {
 };
 
 const categoryOrder = Object.keys(categoryLabels) as ExperimentalProgressCategory[];
+const INITIAL_CANDIDATE_ROWS = 24;
+type ExperimentalProgressReport = ReturnType<RebirthSaveEditor["getExperimentalProgressReport"]>;
 
 export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProgressPanelProps) {
   const [activeCategory, setActiveCategory] = useState<ExperimentalProgressCategory>("questStory");
+  const [expandedCategories, setExpandedCategories] = useState<Partial<Record<ExperimentalProgressCategory, boolean>>>({});
   const [islandState, setIslandState] = useState<GilgameshIslandState>("retry");
   const [gilgameshResult, setGilgameshResult] = useState<ReturnType<RebirthSaveEditor["applyGilgameshResetCandidate"]> | null>(null);
   const [diagnosticsStatus, setDiagnosticsStatus] = useState<string>("");
-  const report = editor.getExperimentalProgressReport();
+  const [progressReport, setProgressReport] = useState<ExperimentalProgressReport | null>(null);
   const candidates = useMemo(
-    () => report.candidates.filter((candidate) => candidate.category === activeCategory),
-    [activeCategory, report.candidates],
+    () => progressReport?.candidates.filter((candidate) => candidate.category === activeCategory) ?? [],
+    [activeCategory, progressReport],
   );
+  const expanded = expandedCategories[activeCategory] === true;
+  const visibleCandidates = useMemo(
+    () => expanded ? candidates : candidates.slice(0, INITIAL_CANDIDATE_ROWS),
+    [candidates, expanded],
+  );
+  const hiddenCandidateCount = candidates.length - visibleCandidates.length;
+
+  function loadProgressReport(): void {
+    setProgressReport(editor.getExperimentalProgressReport());
+  }
 
   function handleCandidateChange(candidate: ExperimentalProgressCandidate, value: boolean | number): void {
     editor.writeExperimentalCandidate(candidate.id, value);
+    loadProgressReport();
     onChange();
   }
 
   function handleGilgameshReset(): void {
     setGilgameshResult(editor.applyGilgameshResetCandidate(islandState));
+    if (progressReport) {
+      loadProgressReport();
+    }
     onChange();
   }
 
@@ -102,9 +121,15 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
           <ScienceIcon fontSize="small" />
           <Typography variant="subtitle2">Experimental Progress</Typography>
         </Stack>
-        <Chip size="small" label={`${report.summary.totalCandidates} candidates`} />
-        <Chip size="small" color="primary" label={`${report.summary.highConfidence} high confidence`} />
-        <Chip size="small" color="secondary" label={`${report.summary.editableCandidates} editable`} />
+        {progressReport ? (
+          <>
+            <Chip size="small" label={`${progressReport.summary.totalCandidates} candidates`} />
+            <Chip size="small" color="primary" label={`${progressReport.summary.highConfidence} high confidence`} />
+            <Chip size="small" color="secondary" label={`${progressReport.summary.editableCandidates} editable`} />
+          </>
+        ) : (
+          <Chip size="small" label="Candidate scan deferred" />
+        )}
       </Stack>
 
       <Alert severity="warning">
@@ -189,7 +214,7 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
           Diagnostics
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          Read-only reports for the parked party editor and full gauntlet reset. These do not modify the save.
+          Read-only reports for legacy party false leads and the parked full gauntlet reset. These do not modify the save.
         </Typography>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
           <Button size="small" variant="outlined" startIcon={<ContentCopyIcon />} onClick={() => { void handleCopyDiagnostics("party"); }}>
@@ -212,6 +237,26 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
         )}
       </Box>
 
+      {!progressReport ? (
+        <Box
+          sx={{
+            border: "1px solid rgba(165, 231, 255, 0.16)",
+            p: 1.5,
+            background: "rgba(0, 8, 24, 0.34)",
+          }}
+        >
+          <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+            Hidden Progress Candidates
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            Candidate scanning is deferred so the Experimental tab can open without blocking Gilgamesh reset tools.
+          </Typography>
+          <Button size="small" variant="outlined" startIcon={<ScienceIcon />} onClick={loadProgressReport}>
+            Scan Progress Candidates
+          </Button>
+        </Box>
+      ) : (
+        <>
       <Tabs
         value={activeCategory}
         onChange={(_event, value) => { playSfx("tab"); setActiveCategory(value); }}
@@ -229,7 +274,7 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
       </Tabs>
 
       <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, my: 1 }}>
-        {report.ranges.map((range) => (
+        {progressReport.ranges.map((range) => (
           <Box key={range.id} sx={{
             p: "4px 10px",
             borderRadius: 0,
@@ -245,65 +290,99 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
         ))}
       </Box>
 
-      <Table size="small">
-        <TableHead>
-          <TableRow>
-            <TableCell>Candidate</TableCell>
-            <TableCell>Value</TableCell>
-            <TableCell>Offset</TableCell>
-            <TableCell>Confidence</TableCell>
-            <TableCell>Nearby Known Fields</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {candidates.map((candidate) => (
-            <TableRow key={candidate.id}>
-              <TableCell>
-                <Stack spacing={0.25}>
-                  <Typography variant="body2">{candidate.label}</Typography>
-                  {!candidate.editable && (
-                    <Typography variant="caption" color="text.secondary">
-                      Locked
-                    </Typography>
-                  )}
-                </Stack>
-              </TableCell>
-              <TableCell>{renderEditor(candidate, handleCandidateChange)}</TableCell>
-              <TableCell>
-                <Typography variant="body2" sx={{ fontFamily: '"Cascadia Mono", "Consolas", monospace' }}>
-                  {candidate.hexOffset}
-                  {candidate.bit !== undefined ? `.${candidate.bit}` : ""}
-                </Typography>
-              </TableCell>
-              <TableCell>
-                <Chip
-                  size="small"
-                  color={candidate.confidence === "high" ? "primary" : candidate.confidence === "medium" ? "secondary" : "default"}
-                  label={candidate.confidence}
-                />
-              </TableCell>
-              <TableCell>
-                <Stack spacing={0.5} divider={<Divider flexItem />}>
-                  {(candidate.nearbyLabels.length ? candidate.nearbyLabels : ["No nearby schema label"]).map((label) => (
-                    <Typography key={label} variant="caption" color="text.secondary">
-                      {label}
-                    </Typography>
-                  ))}
-                </Stack>
-              </TableCell>
-            </TableRow>
-          ))}
-          {!candidates.length && (
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", mb: 0.75 }}>
+        <Typography variant="caption" color="text.secondary">
+          Showing {visibleCandidates.length} of {candidates.length} candidates
+        </Typography>
+        {candidates.length > INITIAL_CANDIDATE_ROWS && (
+          <Button
+            size="small"
+            variant="text"
+            startIcon={expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+            onClick={() => setExpandedCategories((current) => ({ ...current, [activeCategory]: !expanded }))}
+          >
+            {expanded ? "Show fewer" : `Show all ${candidates.length}`}
+          </Button>
+        )}
+      </Stack>
+
+      <Box sx={{ overflowX: "auto", border: "1px solid rgba(165, 231, 255, 0.12)", background: "rgba(0, 8, 24, 0.24)" }}>
+        <Table size="small" sx={{ minWidth: 760 }}>
+          <TableHead>
             <TableRow>
-              <TableCell colSpan={5}>
-                <Typography variant="body2" color="text.secondary">
-                  No candidates in this range.
-                </Typography>
-              </TableCell>
+              <TableCell>Candidate</TableCell>
+              <TableCell>Value</TableCell>
+              <TableCell>Offset</TableCell>
+              <TableCell>Confidence</TableCell>
+              <TableCell>Nearby Known Fields</TableCell>
             </TableRow>
-          )}
-        </TableBody>
-      </Table>
+          </TableHead>
+          <TableBody>
+            {visibleCandidates.map((candidate) => (
+              <TableRow key={candidate.id}>
+                <TableCell sx={{ minWidth: 240 }}>
+                  <Stack spacing={0.25}>
+                    <Typography variant="body2">{candidate.label}</Typography>
+                    {!candidate.editable && (
+                      <Typography variant="caption" color="text.secondary">
+                        Locked
+                      </Typography>
+                    )}
+                  </Stack>
+                </TableCell>
+                <TableCell sx={{ minWidth: 140 }}>{renderEditor(candidate, handleCandidateChange)}</TableCell>
+                <TableCell sx={{ whiteSpace: "nowrap" }}>
+                  <Typography variant="body2" sx={{ fontFamily: '"Cascadia Mono", "Consolas", monospace' }}>
+                    {candidate.hexOffset}
+                    {candidate.bit !== undefined ? `.${candidate.bit}` : ""}
+                  </Typography>
+                </TableCell>
+                <TableCell sx={{ whiteSpace: "nowrap" }}>
+                  <Chip
+                    size="small"
+                    color={candidate.confidence === "high" ? "primary" : candidate.confidence === "medium" ? "secondary" : "default"}
+                    label={candidate.confidence}
+                  />
+                </TableCell>
+                <TableCell sx={{ minWidth: 220 }}>
+                  <Stack spacing={0.5} divider={<Divider flexItem />}>
+                    {(candidate.nearbyLabels.length ? candidate.nearbyLabels : ["No nearby schema label"]).map((label) => (
+                      <Typography key={label} variant="caption" color="text.secondary">
+                        {label}
+                      </Typography>
+                    ))}
+                  </Stack>
+                </TableCell>
+              </TableRow>
+            ))}
+            {hiddenCandidateCount > 0 && (
+              <TableRow>
+                <TableCell colSpan={5}>
+                  <Button
+                    size="small"
+                    variant="text"
+                    startIcon={<ExpandMoreIcon />}
+                    onClick={() => setExpandedCategories((current) => ({ ...current, [activeCategory]: true }))}
+                  >
+                    Show {hiddenCandidateCount} more candidates
+                  </Button>
+                </TableCell>
+              </TableRow>
+            )}
+            {!candidates.length && (
+              <TableRow>
+                <TableCell colSpan={5}>
+                  <Typography variant="body2" color="text.secondary">
+                    No candidates in this range.
+                  </Typography>
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </Box>
+        </>
+      )}
     </Box>
   );
 }

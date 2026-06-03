@@ -12,21 +12,21 @@
     "url": "https://github.com/SheruShafiq/FF7-REBIRTH-SAVE-EDITOR.git"
   },
   "scripts": {
-    "dev": "vite",
-    "dev:web": "vite",
+    "dev": "vite --configLoader native",
+    "dev:web": "vite --configLoader native",
     "dev:electron": "npm run build:electron && concurrently -k -n VITE,ELECTRON-BUILD,ELECTRON \"npm run dev:web -- --host 127.0.0.1:5173\" \"npm run build:electron -- --watch\" \"wait-on http://127.0.0.1:5173 dist-electron/main.cjs && electron .\"",
     "generate:assets": "node scripts/generateVisualAssets.mjs",
     "import:rebirth-assets": "node scripts/importRebirthTextures.mjs",
     "sync:app-icon": "node scripts/syncAppIcon.mjs",
     "build": "npm run build:web",
-    "build:web": "tsc -b && vite build --mode web",
-    "build:renderer:desktop": "tsc -b && vite build --mode desktop",
+    "build:web": "tsc -b && vite build --mode web --configLoader native",
+    "build:renderer:desktop": "tsc -b && vite build --mode desktop --configLoader native",
     "build:electron": "npm run sync:app-icon && esbuild electron/main.ts electron/preload.ts --bundle --platform=node --target=node22 --format=cjs --outdir=dist-electron --out-extension:.js=.cjs --external:electron --external:electron-updater",
     "build:desktop": "npm run build:renderer:desktop && npm run build:electron && electron-builder --win --publish never",
     "dist:win": "npm run build:renderer:desktop && npm run build:electron && electron-builder --win",
     "lint": "eslint .",
-    "preview": "vite preview",
-    "test": "vitest run",
+    "preview": "vite preview --configLoader native",
+    "test": "vitest run --configLoader native",
     "test:e2e": "npm run build:electron && playwright test"
   },
   "build": {

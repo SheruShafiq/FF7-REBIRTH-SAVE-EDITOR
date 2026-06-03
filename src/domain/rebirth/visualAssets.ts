@@ -30,6 +30,7 @@ export const heroMembers: CharacterVisual[] = [
 ];
 
 export const sectionVisuals: Record<string, SectionVisual> = {
+  "active-party": section("party"),
   "challenges": section("challenges"),
   "enemy-intel": section("enemy-intel"),
   "events": section("events"),
