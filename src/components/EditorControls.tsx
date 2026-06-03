@@ -709,6 +709,7 @@ function ResourceIcon({ compact = false, visual }: { compact?: boolean; visual: 
     <Box
       sx={{
         width: size,
+        justifyItems: 'center',
         height: size,
         overflow: "hidden",
         flexShrink: 0,
@@ -725,7 +726,7 @@ function ResourceIcon({ compact = false, visual }: { compact?: boolean; visual: 
         src={visual.src}
         alt=""
         sx={visual.kind === "materia"
-          ? { width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%", objectFit: "contain", display: "block" }
+          ? { width: "200%", height: "200%", objectFit: "contain", display: "block", position: 'relative', bottom: '13px' }
           : { width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%", objectFit: "contain", display: "block" }
         }
       />

@@ -1052,9 +1052,21 @@ function MateriaBar({
     const selected = isSlotEmpty ? null : (options.find((o) => o.key === slot.materiaId) ?? null);
     const visual = selected?.index != null ? getMateriaVisualByIndex(selected.index) : undefined;
     const isOpen = pickerSlot === slotIndex;
+
+    // Linked pair glow: activates on both orbs when one slot has Support (blue) and the other has Magic (green)
+    const partnerSlot = pairPartner !== undefined ? normalizedSlots[pairPartner] : null;
+    const partnerSelected = partnerSlot && partnerSlot.materiaId !== EMPTY
+      ? (options.find((o) => o.key === partnerSlot.materiaId) ?? null)
+      : null;
+    const partnerVisual = partnerSelected?.index != null ? getMateriaVisualByIndex(partnerSelected.index) : undefined;
     const isLinkedSupportActive = pairPartner !== undefined
-      && visual?.tone === "blue"
-      && normalizedSlots[pairPartner].materiaId !== EMPTY;
+      && !isSlotEmpty
+      && partnerSlot?.materiaId !== EMPTY
+      && (
+        (visual?.tone === "blue" && partnerVisual?.tone === "green")
+        || (visual?.tone === "green" && partnerVisual?.tone === "blue")
+      );
+
     const supportRing = isLinkedSupportActive
       ? `0 0 0 2px #6eb8ff88, 0 0 14px #6eb8ff55, `
       : "";
@@ -1138,17 +1150,24 @@ function MateriaBar({
   }
 
   function renderPairConnector(slotA: number, slotB: number): React.ReactNode {
-    const bothFilled = normalizedSlots[slotA].materiaId !== EMPTY && normalizedSlots[slotB].materiaId !== EMPTY;
+    const slotAFilled = normalizedSlots[slotA].materiaId !== EMPTY;
+    const slotBFilled = normalizedSlots[slotB].materiaId !== EMPTY;
+    const slotAVisual = slotAFilled ? getMateriaVisualByIndex(options.find((o) => o.key === normalizedSlots[slotA].materiaId)?.index ?? -1) : undefined;
+    const slotBVisual = slotBFilled ? getMateriaVisualByIndex(options.find((o) => o.key === normalizedSlots[slotB].materiaId)?.index ?? -1) : undefined;
+    const isActive = slotAFilled && slotBFilled
+      && ((slotAVisual?.tone === "blue" && slotBVisual?.tone === "green") || (slotAVisual?.tone === "green" && slotBVisual?.tone === "blue"));
     return (
       <Box sx={{
-        width: 8,
-        height: 3,
+        width: 10,
+        height: 5,
+        borderRadius: 1,
         flexShrink: 0,
-        background: bothFilled
-          ? "linear-gradient(90deg, rgba(130,244,255,0.45), rgba(130,244,255,0.90), rgba(130,244,255,0.45))"
-          : "linear-gradient(90deg, rgba(130,244,255,0.12), rgba(130,244,255,0.32), rgba(130,244,255,0.12))",
-        boxShadow: bothFilled ? "0 0 7px rgba(130,244,255,0.55)" : "none",
-        clipPath: "polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%)",
+        background: isActive
+          ? "linear-gradient(90deg, rgba(130,244,255,0.55), rgba(130,244,255,1.0), rgba(130,244,255,0.55))"
+          : slotAFilled && slotBFilled
+            ? "linear-gradient(90deg, rgba(130,244,255,0.30), rgba(130,244,255,0.60), rgba(130,244,255,0.30))"
+            : "linear-gradient(90deg, rgba(130,244,255,0.08), rgba(130,244,255,0.22), rgba(130,244,255,0.08))",
+        boxShadow: isActive ? "0 0 8px rgba(130,244,255,0.80)" : "none",
         transition: "background 150ms, box-shadow 150ms",
       }} />
     );
