@@ -46,6 +46,10 @@ describe("App", () => {
     expect(screen.getByLabelText("Slot 1")).toBeInTheDocument();
     expect(screen.getByText("Reserve Order")).toBeInTheDocument();
 
+    await user.click(screen.getByRole("button", { name: /^materia$/i }));
+    expect(await screen.findByRole("tablist")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /entry/i })).not.toBeInTheDocument();
+
     await user.click(screen.getByRole("button", { name: /show hidden fields/i }));
     await user.click(await screen.findByRole("button", { name: /^experimental$/i }));
 
@@ -55,6 +59,7 @@ describe("App", () => {
 
     await user.click(screen.getByRole("button", { name: /scan progress candidates/i }));
 
-    expect(screen.getAllByText("Quest / Story Candidates").length).toBeGreaterThan(0);
+    expect(await screen.findByRole("combobox", { name: /candidate group/i })).toBeInTheDocument();
+    expect((await screen.findAllByText("Quest / Story Candidates")).length).toBeGreaterThan(0);
   }, 15_000);
 });

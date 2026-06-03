@@ -62,8 +62,8 @@ const EMPTY = 0xffffffff;
 const SLOT_COUNT = 8;
 const MATERIA_BAR_LABEL_WIDTH = 56;
 const MATERIA_SLOT_BUTTON_SIZE = 34;
-const MATERIA_SLOT_ICON_SIZE = 22;
-const INACTIVE_MATERIA_SLOT_SIZE = 22;
+const MATERIA_SLOT_ICON_SIZE = 34;
+const INACTIVE_MATERIA_SLOT_SIZE = 34;
 type MessageSeverity = "error" | "info" | "success" | "warning";
 
 interface MateriaLoadoutsPanelProps {
@@ -886,6 +886,24 @@ function MateriaOrb({ materiaIndex, label, size = 28 }: { materiaIndex?: number;
     ? getMateriaVisualByIndex(materiaIndex)
     : label ? getMateriaVisualByLabel(label) : undefined;
 
+  if (visual?.src) {
+    return (
+      <Box
+        component="img"
+        src={visual.src}
+        alt=""
+        sx={{
+          width: size,
+          height: size,
+          flexShrink: 0,
+          objectFit: "contain",
+          display: "block",
+          filter: visual ? `drop-shadow(0 0 4px ${visual.accent}99)` : "none",
+        }}
+      />
+    );
+  }
+
   return (
     <Box
       sx={{
@@ -893,34 +911,10 @@ function MateriaOrb({ materiaIndex, label, size = 28 }: { materiaIndex?: number;
         height: size,
         borderRadius: "50%",
         flexShrink: 0,
-        border: `1.5px solid ${visual ? visual.accent + "88" : "rgba(165,231,255,0.18)"}`,
-        background: visual
-          ? `radial-gradient(circle at 38% 32%, ${visual.accent}66 0%, rgba(0,0,0,0.72) 68%)`
-          : "rgba(0,0,0,0.5)",
-        boxShadow: visual ? `0 0 8px ${visual.accent}55, inset 0 0 5px ${visual.accent}22` : "none",
-        overflow: "hidden",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
+        border: "1.5px solid rgba(165,231,255,0.18)",
+        background: "rgba(0,0,0,0.5)",
       }}
-    >
-      {visual?.src && (
-        <Box
-          component="img"
-          src={visual.src}
-          alt=""
-          sx={{
-            width: size * 0.72,
-            height: size * 0.72,
-            maxWidth: "100%",
-            maxHeight: "100%",
-            objectFit: "contain",
-            display: "block",
-            opacity: 0.92,
-          }}
-        />
-      )}
-    </Box>
+    />
   );
 }
 
@@ -1091,11 +1085,8 @@ function MateriaBar({
             borderRadius: "50%",
             border: isOpen
               ? "2px solid #82f4ff"
-              : `1.5px solid ${visual ? `${visual.accent}bb` : "rgba(165,231,255,0.22)"}`
-              ,
-            background: visual
-              ? `radial-gradient(circle at 38% 32%, ${visual.accent}55 0%, rgba(0,2,12,0.90) 65%)`
-              : "radial-gradient(circle at 50% 45%, rgba(6,16,42,0.95), rgba(0,0,0,0.85))",
+              : `1.5px solid ${visual ? `${visual.accent}bb` : "rgba(165,231,255,0.22)"}`,
+            background: "radial-gradient(circle at 50% 45%, rgba(6,16,42,0.95), rgba(0,0,0,0.85))",
             boxShadow: isOpen
               ? "0 0 20px rgba(130,244,255,0.60), 0 0 8px rgba(130,244,255,0.35)"
               : `${supportRing}${baseShadow}`,
@@ -1118,21 +1109,20 @@ function MateriaBar({
           }}
         >
           {visual?.src ? (
-            <Box
-              component="img"
-              src={visual.src}
-              alt=""
-              sx={{
-                width: MATERIA_SLOT_ICON_SIZE,
-                height: MATERIA_SLOT_ICON_SIZE,
-                maxWidth: "100%",
-                maxHeight: "100%",
-                objectFit: "contain",
-                display: "block",
-                opacity: 0.90,
-                pointerEvents: "none",
-              }}
-            />
+            <Box sx={{ width: "100%", height: "100%", borderRadius: "50%", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Box
+                component="img"
+                src={visual.src}
+                alt=""
+                sx={{
+                  width: "200%",
+                  height: "200%",
+                  objectFit: "contain",
+                  display: "block",
+                  pointerEvents: "none",
+                }}
+              />
+            </Box>
           ) : (
             <Box sx={{
               width: 11,
@@ -1181,7 +1171,7 @@ function MateriaBar({
           {label}
         </Typography>
 
-        <Box sx={{ display: "flex", alignItems: "center", gap: "6px 8px", flexWrap: "wrap", minWidth: 0 }}>
+        <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", minWidth: 0 }}>
           {slotGroups.map((group, gi) => (
             <Box key={gi} sx={{ display: "inline-flex", alignItems: "center", minHeight: MATERIA_SLOT_BUTTON_SIZE }}>
               {gi > 0 && (

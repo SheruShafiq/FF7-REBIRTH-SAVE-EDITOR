@@ -136,11 +136,13 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
       {largeSelector ? (
         <Autocomplete
           size="small"
+          disableClearable
           value={selected || null}
           options={visibleTabs}
           getOptionLabel={(option) => option.label}
           isOptionEqualToValue={(a, b) => a.index === b.index}
-          onChange={(_event, value) => { playSfx("tab"); setSelectedIndex(value!.index); }}
+          onChange={(_event, value) => { if (value) { playSfx("tab"); setSelectedIndex(value.index); } }}
+          sx={{ width: "min(100%, 640px)" }}
           renderOption={(props, option) => (
             <Box component="li" {...props}>
               <ResourceLabel label={option.label} visual={option.visual} />
@@ -205,14 +207,17 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
       )}
 
       <Box sx={{
+        gridColumn: largeSelector ? "1 / -1" : undefined,
         p: item.vertical || largeSelector ? 2 : { xs: 0, sm: "0 12px" },
-        borderLeft: { xs: "none", lg: inventoryPicker ? "1px solid rgba(165, 231, 255, 0.32)" : "none" },
+        borderLeft: { xs: "none", lg: inventoryPicker && !largeSelector ? "1px solid rgba(165, 231, 255, 0.32)" : "none" },
         minWidth: 0,
         pt: { xs: 0.5, lg: 2 },
       }}>
         {selected && (
           <Stack spacing={1.25}>
-            {selected.visual && <ResourcePreview label={selected.label} visual={selected.visual} />}
+            {selected.visual && shouldShowResourcePreview(selected.visual) && (
+              <ResourcePreview label={selected.label} visual={selected.visual} />
+            )}
             {selected.tab.items.map((child, index) => (
               <ItemRenderer
                 key={`${selected.index}-${child.type}-${"id" in child ? child.id : ""}-${index}`}
@@ -610,15 +615,15 @@ function getPreviewSx(visual: ResourceVisual): object {
   }
   if (isMateria) {
     return {
-      "--resource-preview-size": "clamp(42px, 7vw, 56px)",
+      "--resource-preview-size": "clamp(34px, 5vw, 42px)",
       borderRadius: "999px",
       background: "linear-gradient(145deg, rgba(17, 60, 120, 0.88), rgba(1, 9, 24, 0.92))",
       border: "1px solid rgba(165, 231, 255, 0.22)",
-      p: 0.5,
+      p: 0.35,
     };
   }
   return {
-    "--resource-preview-size": "clamp(88px, 16vw, 120px)",
+    "--resource-preview-size": "clamp(58px, 10vw, 82px)",
     borderRadius: "6px",
     background: "linear-gradient(145deg, rgba(17, 60, 120, 0.88), rgba(1, 9, 24, 0.92))",
     border: "1px solid rgba(165, 231, 255, 0.22)",
@@ -664,7 +669,9 @@ function ResourcePreview({ label, visual }: { label: string; visual: ResourceVis
         justifyContent: "flex-start",
         overflow: "hidden",
         gap: "12px",
+        width: "fit-content",
         maxWidth: "100%",
+        flex: "0 0 auto",
         "--resource-accent": visual.accent,
         ...getPreviewSx(visual),
       }}
@@ -672,6 +679,10 @@ function ResourcePreview({ label, visual }: { label: string; visual: ResourceVis
       <Box component="img" src={visual.src} alt={label} sx={getPreviewImgSx(visual)} />
     </Box>
   );
+}
+
+function shouldShowResourcePreview(visual: ResourceVisual): boolean {
+  return visual.kind !== "materia";
 }
 
 function ResourceLabel({ label, visual }: { label: string; visual?: ResourceVisual }) {

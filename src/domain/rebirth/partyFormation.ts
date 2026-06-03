@@ -53,6 +53,7 @@ interface ByteAccess {
   byteLength: number;
   readByte: (offset: number) => number;
   writeByte?: (offset: number, value: number) => void;
+  rawArray?: Uint8Array;
 }
 
 export function readPartyFormation(dataView: DataView): PartyFormationSnapshot {
@@ -77,6 +78,7 @@ export function writePartyFormation(dataView: DataView, formation: readonly numb
       byteLength: dataView.byteLength,
       readByte: (offset) => dataView.getUint8(offset),
       writeByte: (offset, value) => dataView.setUint8(offset, value),
+      rawArray: new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength),
     },
     formation,
   );
@@ -90,6 +92,7 @@ export function writeActivePartyFormation(formation: readonly number[]): PartyFo
       byteLength: dataView.byteLength,
       readByte: (offset) => getInt(offset, "uint8"),
       writeByte: (offset, value) => setInt(offset, "uint8", value),
+      rawArray: new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength),
     },
     formation,
   );
@@ -212,7 +215,7 @@ function writePartyFormationToAccess(access: ByteAccess, requestedFormation: rea
     contextsWritten.push(context.id);
   }
 
-  const sceneSourceRowsWritten = writeSceneSourceRows(access, previousFormation, formation);
+  const sceneSourceRowsWritten = replaceDynamicPartyRows(access, previousFormation, formation);
 
   return {
     contextsSkipped,
@@ -273,7 +276,7 @@ function writePartySlotMap(access: ByteAccess, formation: readonly number[]): bo
   return true;
 }
 
-function writeSceneSourceRows(
+function replaceDynamicPartyRows(
   access: ByteAccess,
   previousFormation: readonly number[],
   formation: readonly number[],
@@ -284,28 +287,82 @@ function writeSceneSourceRows(
     return [];
   }
 
-  const nextRow = [...formation.slice(0, PARTY_FORMATION_ACTIVE_SLOTS), PARTY_FORMATION_EMPTY_ID];
+  const prevActive = previousFormation
+    .slice(0, PARTY_FORMATION_ACTIVE_SLOTS)
+    .filter((character) => character !== PARTY_FORMATION_EMPTY_ID)
+    .toSorted((a, b) => a - b);
+
+  const nextRow = formation.slice(0, PARTY_FORMATION_ACTIVE_SLOTS);
   const written: number[] = [];
+  const limit = access.byteLength - 10;
+  
+  const read = access.rawArray 
+    ? (offset: number) => access.rawArray![offset] 
+    : access.readByte;
 
-  PARTY_FORMATION_SCENE_SOURCE_OFFSETS.forEach((offset) => {
-    if (!isRangeInBounds(access, offset, PARTY_FORMATION_SCENE_SOURCE_ROW_LENGTH)) {
-      return;
-    }
-
-    const currentRow = readBytes(access, offset, PARTY_FORMATION_SCENE_SOURCE_ROW_LENGTH);
+  for (let i = 0; i < limit; i += 1) {
+    const b0 = read(i);
+    const b1 = read(i + 1);
+    const b2 = read(i + 2);
 
     if (
-      currentRow[PARTY_FORMATION_ACTIVE_SLOTS] !== PARTY_FORMATION_EMPTY_ID ||
-      !rowsContainSameActiveMembers(currentRow, previousFormation)
+      (b0 !== PARTY_FORMATION_EMPTY_ID && (b0 < 0 || b0 > 8)) ||
+      (b1 !== PARTY_FORMATION_EMPTY_ID && (b1 < 0 || b1 > 8)) ||
+      (b2 !== PARTY_FORMATION_EMPTY_ID && (b2 < 0 || b2 > 8))
     ) {
-      return;
+      continue;
     }
 
-    nextRow.forEach((character, index) => {
-      writeByte(offset + index, character);
-    });
-    written.push(offset);
-  });
+    let a = b0 !== PARTY_FORMATION_EMPTY_ID ? b0 : -1;
+    let b = b1 !== PARTY_FORMATION_EMPTY_ID ? b1 : -1;
+    let c = b2 !== PARTY_FORMATION_EMPTY_ID ? b2 : -1;
+
+    if (a > b) { const temp = a; a = b; b = temp; }
+    if (b > c) { const temp = b; b = c; c = temp; }
+    if (a > b) { const temp = a; a = b; b = temp; }
+
+    const curActive = [];
+    if (a !== -1) curActive.push(a);
+    if (b !== -1) curActive.push(b);
+    if (c !== -1) curActive.push(c);
+
+    if (curActive.length !== prevActive.length) {
+      continue;
+    }
+
+    let matches = true;
+    for (let k = 0; k < curActive.length; k++) {
+      if (curActive[k] !== prevActive[k]) {
+        matches = false;
+        break;
+      }
+    }
+
+    if (!matches) {
+      continue;
+    }
+
+    let isZero = true;
+    let isTen = true;
+
+    for (let j = 3; j < 8; j += 1) {
+      const p = read(i + j);
+      if (p !== 0x00) {
+        isZero = false;
+      }
+      if (p !== 0x10) {
+        isTen = false;
+      }
+    }
+
+    if (isZero || isTen) {
+      writeByte(i, nextRow[0]);
+      writeByte(i + 1, nextRow[1]);
+      writeByte(i + 2, nextRow[2]);
+      written.push(i);
+      i += 8; // Skip trailing zeroes to prevent overlapping matches
+    }
+  }
 
   return written;
 }
@@ -392,8 +449,4 @@ function isPartySlotMapInBounds(access: ByteAccess): boolean {
 
 function isByteInBounds(access: ByteAccess, offset: number): boolean {
   return offset >= 0 && offset < access.byteLength;
-}
-
-function isRangeInBounds(access: ByteAccess, offset: number, length: number): boolean {
-  return offset >= 0 && offset + length <= access.byteLength;
 }

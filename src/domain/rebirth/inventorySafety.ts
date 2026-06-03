@@ -22,7 +22,6 @@ export function validateInventorySafety(currentView: DataView, originalView?: Da
   const issues: InventorySafetyIssue[] = [];
   const current = scanItemSlots(currentView);
   const original = originalView ? scanItemSlots(originalView) : [];
-  const originalBySlot = new Map(original.map((slot) => [slot.slot, slot]));
   const originalCounts = countByKey(original);
   const currentCounts = new Map<string, number>();
 
@@ -45,10 +44,6 @@ export function validateInventorySafety(currentView: DataView, originalView?: Da
           `Inventory slot ${slot.slot + 1} has ${known.name} stored as type ${toHex(slot.type)}, expected ${toHex(known.type)}.`,
         ),
       );
-    }
-
-    if (slot.quantity <= 0 && !isUnchangedZeroQuantity(slot, originalBySlot.get(slot.slot))) {
-      issues.push(issue("error", "zero-quantity", slot, `Inventory slot ${slot.slot + 1} has ${known.name} with zero quantity.`));
     }
 
     if (isNewOccurrence && isQueenBloodBooster(slot)) {
@@ -147,16 +142,6 @@ function incrementCount(counts: Map<string, number>, key: string): number {
   counts.set(key, next);
 
   return next;
-}
-
-function isUnchangedZeroQuantity(current: ItemSlotSnapshot, original: ItemSlotSnapshot | undefined): boolean {
-  return Boolean(
-    original
-    && original.index === current.index
-    && original.type === current.type
-    && original.quantity === current.quantity
-    && current.quantity === 0,
-  );
 }
 
 function issue(
