@@ -54,6 +54,7 @@ import type {
 import type { Resource } from "../core/types";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import type { EquipmentMateriaSlotInfo } from "../domain/rebirth/equipmentMateriaSlots";
+import { assetPath } from "../core/assets";
 import { getMateriaVisualByIndex, getMateriaVisualByLabel } from "../domain/rebirth/inventoryVisualAssets";
 import { characterName, materiaName, normalizeInclude } from "../domain/rebirth/materiaLoadouts";
 import { playSfx } from "../sfx";
@@ -62,7 +63,6 @@ const EMPTY = 0xffffffff;
 const SLOT_COUNT = 8;
 const MATERIA_BAR_LABEL_WIDTH = 56;
 const MATERIA_SLOT_BUTTON_SIZE = 34;
-const MATERIA_SLOT_ICON_SIZE = 34;
 const INACTIVE_MATERIA_SLOT_SIZE = 34;
 type MessageSeverity = "error" | "info" | "success" | "warning";
 
@@ -753,7 +753,7 @@ function TargetSelector({ characters, targets, onChange }: { characters: Option[
                 {portrait && (
                   <Box
                     component="img"
-                    src={`/game-assets/characters/portraits/${portrait}.png`}
+                    src={assetPath(`game-assets/characters/portraits/${portrait}.png`)}
                     alt={character.label}
                     sx={{
                       width: "100%",

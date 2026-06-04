@@ -1,17 +1,14 @@
-const baseUrl = import.meta.env.BASE_URL || "/";
+// BASE_URL is set by Vite from the `base` config option:
+//   '/'   → web builds (mode === 'web') — absolute paths, works with SPA catch-all routing
+//   './'  → desktop/dev builds           — relative paths, resolves correctly from
+//             both file:// (Electron production/ASAR) and http:// (Vite dev server)
+const BASE = (() => {
+  const base = import.meta.env.BASE_URL ?? "./";
+  return base.endsWith("/") ? base : `${base}/`;
+})();
 
 export function assetPath(path: string): string {
-  const cleanPath = path.replace(/^\/+/, "");
-
-  if (typeof document !== "undefined" && document.baseURI.startsWith("file:")) {
-    return new URL(cleanPath, document.baseURI).href;
-  }
-
-  if (!baseUrl || baseUrl === "./") {
-    return `./${cleanPath}`;
-  }
-
-  return `${baseUrl.replace(/\/?$/, "/")}${cleanPath}`;
+  return `${BASE}${path.replace(/^\/+/, "")}`;
 }
 
 export function assetCssUrl(path: string): string {
