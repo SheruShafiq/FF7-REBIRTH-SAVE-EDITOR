@@ -1,12 +1,13 @@
 /**
  * Example: How to Use Translations in Your Components
  *
- * This example shows how to add translations to any component in the app.
+ * This example shows how to add English/Japanese translations to any component
+ * in the app.
  */
 
-import { useTranslation } from "react-i18next";
-import { Button, TextField, Tooltip } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import { Button, TextField, Tooltip } from "@mui/material";
+import { useTranslation } from "react-i18next";
 
 // ============================================================================
 // EXAMPLE 1: Simple Button Translation
@@ -16,7 +17,7 @@ export function ExampleSimpleButton() {
 
   return (
     <Button variant="contained">
-      {t("common.save")}  {/* Displays: "Save" / "保存" / "حفظ" */}
+      {t("common.save")} {/* Displays: "Save" / "保存" */}
     </Button>
   );
 }
@@ -44,8 +45,8 @@ export function ExampleTextField() {
 
   return (
     <TextField
-      placeholder={t("weapons.filter")}  // "Filter by weapon name…"
-      label={t("weapons.title")}          // "Weapons"
+      placeholder={t("weapons.filter")} // "Filter by weapon name..."
+      label={t("weapons.title")} // "Weapons"
     />
   );
 }
@@ -59,9 +60,6 @@ export function ExampleConditional() {
   return (
     <div>
       Current Language: {i18n.language}
-      {i18n.language === "ar" && (
-        <div>This content only shows for Arabic</div>
-      )}
       {i18n.language === "ja" && (
         <div>この内容は日本語の場合のみ表示されます</div>
       )}
@@ -83,7 +81,7 @@ export function ExampleInterpolation() {
   return (
     <div>
       {t("messages.welcome", { userName: "Cloud" })}
-      {/* Displays: "Welcome, Cloud" / "ようこそ、Cloud" / "أهلا بك Cloud" */}
+      {/* Displays: "Welcome, Cloud" / "ようこそ、Cloud" */}
     </div>
   );
 }
@@ -118,23 +116,20 @@ export function ExampleList() {
    const { t } = useTranslation();
 
 2. Use the `t()` function for all user-facing strings:
-   ❌ <Button>Open</Button>
-   ✅ <Button>{t("file.openFile")}</Button>
+   Avoid: <Button>Open</Button>
+   Prefer: <Button>{t("file.openFile")}</Button>
 
 3. Keep translation keys organized by feature:
-   ✅ t("weapons.title")
-   ✅ t("navigation.weapons")
-   ❌ t("open_file_dialog")
+   Prefer: t("weapons.title")
+   Prefer: t("navigation.weapons")
+   Avoid ungrouped names such as open_file_dialog
 
 4. For tooltips and aria-labels, always use translations:
    <Tooltip title={t("file.openFile")} />
 
-5. If you add a new UI string, add it to ALL three language files:
+5. If you add a new UI string, add it to both supported language files:
    - src/locales/en.json
    - src/locales/ja.json
-   - src/locales/ar.json
 
-6. For RTL (Arabic) layouts, use flexDirection or direction CSS:
-   // This automatically works with i18n direction
-   <Stack direction={i18n.language === "ar" ? "row-reverse" : "row"} />
+6. Keep language-specific branches rare; prefer translating text through JSON keys.
 */

@@ -18,10 +18,12 @@ import {
   Typography,
 } from "@mui/material";
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 
 import { hasDesktopBridge } from "../adapters/fileAdapter";
 import type { DiffResult, SectionDiff } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
+import { localizeSectionLabel, localizeValue } from "../i18nUtils";
 
 interface SaveDiffPanelProps {
   open: boolean;
@@ -31,12 +33,9 @@ interface SaveDiffPanelProps {
   onSnapshotTaken: (bytes: ArrayBuffer) => void;
 }
 
-function formatValue(v: number | boolean): string {
-  if (typeof v === "boolean") return v ? "On" : "Off";
-  return String(v);
-}
-
 function SectionDiffTable({ diff }: { diff: SectionDiff }) {
+  const { t } = useTranslation();
+
   return (
     <Box sx={{
       mb: 2,
@@ -52,24 +51,24 @@ function SectionDiffTable({ diff }: { diff: SectionDiff }) {
     }}>
       <Stack direction="row" spacing={1} sx={{ mb: 0.5, alignItems: "center" }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-          {diff.sectionLabel}
+          {localizeSectionLabel(t, diff.sectionId || "", diff.sectionLabel)}
         </Typography>
-        <Chip size="small" label={`${diff.changes.length} change${diff.changes.length !== 1 ? "s" : ""}`} />
+        <Chip size="small" label={t("saveDiff.changeCount", { count: diff.changes.length, plural: diff.changes.length === 1 ? "" : "s" })} />
       </Stack>
       <Table size="small">
         <TableHead>
           <TableRow>
-            <TableCell>Field</TableCell>
-            <TableCell>Snapshot</TableCell>
-            <TableCell>Current</TableCell>
+            <TableCell>{t("saveDiff.field")}</TableCell>
+            <TableCell>{t("saveDiff.snapshot")}</TableCell>
+            <TableCell>{t("saveDiff.current")}</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
           {diff.changes.map((change, i) => (
             <TableRow key={i}>
               <TableCell sx={{ maxWidth: 300, wordBreak: "break-word" }}>{change.label}</TableCell>
-              <TableCell sx={{ color: "error.main" }}>{formatValue(change.oldValue)}</TableCell>
-              <TableCell sx={{ color: "success.main" }}>{formatValue(change.newValue)}</TableCell>
+              <TableCell sx={{ color: "error.main" }}>{localizeValue(t, change.oldValue)}</TableCell>
+              <TableCell sx={{ color: "success.main" }}>{localizeValue(t, change.newValue)}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -86,6 +85,7 @@ export function SaveDiffPanel({
   onClose,
   onSnapshotTaken,
 }: SaveDiffPanelProps) {
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   function handleTakeSnapshot(): void {
@@ -124,9 +124,9 @@ export function SaveDiffPanel({
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <CompareArrowsIcon />
             <Typography variant="h6" sx={{ flex: 1 }}>
-              Save Diff
+              {t("saveDiff.title")}
             </Typography>
-            <IconButton size="small" onClick={onClose} aria-label="Close diff">
+            <IconButton size="small" onClick={onClose} aria-label={t("saveDiff.close")}>
               <CloseIcon />
             </IconButton>
           </Stack>
@@ -136,18 +136,18 @@ export function SaveDiffPanel({
           {/* Snapshot controls */}
           <Stack direction="row" spacing={1.5} sx={{ mb: 3, flexWrap: "wrap" }}>
             <Button variant="outlined" size="small" onClick={handleTakeSnapshot}>
-              Take Snapshot (current state)
+              {t("saveDiff.takeSnapshot")}
             </Button>
             {!hasDesktopBridge() && (
               <Button variant="outlined" size="small" onClick={() => fileInputRef.current?.click()}>
-                Load Snapshot from File…
+                {t("saveDiff.loadSnapshot")}
               </Button>
             )}
             {snapshotBytes && (
               <Chip
                 size="small"
                 color="primary"
-                label={`Snapshot: ${(snapshotBytes.byteLength / 1024).toFixed(0)} KB`}
+                label={t("saveDiff.snapshotSize", { size: (snapshotBytes.byteLength / 1024).toFixed(0) })}
               />
             )}
           </Stack>
@@ -156,14 +156,14 @@ export function SaveDiffPanel({
           {!snapshotBytes && (
             <Box sx={{ textAlign: "center", py: 4 }}>
               <Typography color="text.secondary">
-                Take or load a snapshot, then re-open the diff to compare changes.
+                {t("saveDiff.noSnapshot")}
               </Typography>
             </Box>
           )}
 
           {snapshotBytes && diff && diff.length === 0 && (
             <Box sx={{ textAlign: "center", py: 4 }}>
-              <Typography color="text.secondary">No changes detected between snapshot and current state.</Typography>
+              <Typography color="text.secondary">{t("saveDiff.noChanges")}</Typography>
             </Box>
           )}
 
@@ -171,9 +171,9 @@ export function SaveDiffPanel({
             <>
               <Stack direction="row" spacing={1} sx={{ mb: 2, alignItems: "center" }}>
                 <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                  {diff.length} section{diff.length !== 1 ? "s" : ""} changed
+                  {t("saveDiff.sectionCount", { count: diff.length, plural: diff.length === 1 ? "" : "s" })}
                 </Typography>
-                <Chip size="small" color="warning" label={`${totalChanges} total changes`} />
+                <Chip size="small" color="warning" label={t("saveDiff.totalChanges", { count: totalChanges })} />
               </Stack>
               {diff.map((section) => (
                 <SectionDiffTable key={section.sectionLabel} diff={section} />

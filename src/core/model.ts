@@ -236,6 +236,7 @@ export interface FieldDiff {
 
 export interface SectionDiff {
   sectionLabel: string;
+  sectionId?: string;
   changes: FieldDiff[];
 }
 

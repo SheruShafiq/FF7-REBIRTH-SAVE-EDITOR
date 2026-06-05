@@ -12,6 +12,7 @@ import {
   Typography,
 } from "@mui/material";
 import { lazy, Suspense, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { ExperimentalProgressCandidate } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
@@ -27,6 +28,7 @@ type ExperimentalProgressReport = ReturnType<RebirthSaveEditor["getExperimentalP
 const ExperimentalCandidateTable = lazy(async () => import("./ExperimentalCandidateTable").then((m) => ({ default: m.ExperimentalCandidateTable })));
 
 export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProgressPanelProps) {
+  const { t } = useTranslation();
   const [islandState, setIslandState] = useState<GilgameshIslandState>("retry");
   const [gilgameshResult, setGilgameshResult] = useState<ReturnType<RebirthSaveEditor["applyGilgameshResetCandidate"]> | null>(null);
   const [diagnosticsStatus, setDiagnosticsStatus] = useState<string>("");
@@ -59,13 +61,13 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
   }
 
   async function handleCopyDiagnostics(kind: "gauntlet" | "party"): Promise<void> {
-    const label = kind === "party" ? "Party" : "Gauntlet";
+    const label = kind === "party" ? t("experimentalProgress.party") : t("experimentalProgress.gauntlet");
 
     try {
       await navigator.clipboard.writeText(diagnosticsJson(kind));
-      setDiagnosticsStatus(`${label} diagnostics copied.`);
+      setDiagnosticsStatus(t("experimentalProgress.diagnosticsCopied", { label }));
     } catch {
-      setDiagnosticsStatus(`${label} diagnostics could not be copied in this environment; use Export JSON instead.`);
+      setDiagnosticsStatus(t("experimentalProgress.diagnosticsCopyFailed", { label }));
     }
   }
 
@@ -78,7 +80,7 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
     link.download = `${kind}-diagnostics.json`;
     link.click();
     URL.revokeObjectURL(url);
-    setDiagnosticsStatus(`${kind === "party" ? "Party" : "Gauntlet"} diagnostics exported.`);
+    setDiagnosticsStatus(t("experimentalProgress.diagnosticsExported", { label: kind === "party" ? t("experimentalProgress.party") : t("experimentalProgress.gauntlet") }));
   }
 
   return (
@@ -86,21 +88,21 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
       <Stack direction={{ xs: "column", md: "row" }} spacing={1.5}>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <ScienceIcon fontSize="small" />
-          <Typography variant="subtitle2">Experimental Progress</Typography>
+          <Typography variant="subtitle2">{t("experimentalProgress.title")}</Typography>
         </Stack>
         {progressReport ? (
           <>
-            <Chip size="small" label={`${progressReport.summary.totalCandidates} candidates`} />
-            <Chip size="small" color="primary" label={`${progressReport.summary.highConfidence} high confidence`} />
-            <Chip size="small" color="secondary" label={`${progressReport.summary.editableCandidates} editable`} />
+            <Chip size="small" label={t("experimentalProgress.candidates", { count: progressReport.summary.totalCandidates })} />
+            <Chip size="small" color="primary" label={t("experimentalProgress.highConfidence", { count: progressReport.summary.highConfidence })} />
+            <Chip size="small" color="secondary" label={t("experimentalProgress.editable", { count: progressReport.summary.editableCandidates })} />
           </>
         ) : (
-          <Chip size="small" label="Candidate scan deferred" />
+          <Chip size="small" label={t("experimentalProgress.candidateScanDeferred")} />
         )}
       </Stack>
 
       <Alert severity="warning">
-        Unknown quest/story meanings are not asserted unless the surrounding save map is strong enough.
+        {t("experimentalProgress.warning")}
       </Alert>
 
       <Box
@@ -125,10 +127,10 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
         }}
       >
         <Typography variant="subtitle2" sx={{ mb: 0.5, color: "rgba(255, 200, 100, 0.92)" }}>
-          Gilgamesh Island - Rebattle
+          {t("experimentalProgress.gilgameshRebattle")}
         </Typography>
         <Typography variant="body2" sx={{ mb: 1, color: "rgba(220, 245, 255, 0.72)" }}>
-          Resets island quest, encounter triggers, scene actor state, and world objects. Leaves inventory rewards, materia, port/place discoveries, and Genji flags alone.
+          {t("experimentalProgress.gilgameshDescription")}
         </Typography>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "center" } }}>
           <ToggleButtonGroup
@@ -139,10 +141,10 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
             sx={{ bgcolor: "background.paper", borderRadius: 1 }}
           >
             <ToggleButton value="retry" sx={{ px: 2, fontSize: "0.75rem" }}>
-              Retry Gilgamesh
+              {t("experimentalProgress.retryGilgamesh")}
             </ToggleButton>
             <ToggleButton value="gauntlet" disabled sx={{ px: 2, fontSize: "0.75rem" }}>
-              Redo Full Gauntlet
+              {t("experimentalProgress.redoFullGauntlet")}
             </ToggleButton>
           </ToggleButtonGroup>
           <Button
@@ -153,18 +155,17 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
             onClick={handleGilgameshReset}
             sx={{ borderColor: "rgba(255, 165, 40, 0.5)", color: "rgba(255, 200, 100, 0.9)", "&:hover": { borderColor: "rgba(255, 165, 40, 0.8)" } }}
           >
-            Apply
+            {t("common.apply")}
           </Button>
         </Stack>
         <Typography variant="caption" sx={{ display: "block", mt: 0.75, color: "rgba(220, 245, 255, 0.6)" }}>
           {islandState === "retry"
-            ? "Sets state to just before the Gilgamesh boss fight (after completing all 3 protorelic battles)."
-            : "Sets state to island arrival - redo all 3 protorelic battles and the Gilgamesh fight."}
+            ? t("experimentalProgress.stateRetryDescription")
+            : t("experimentalProgress.stateGauntletDescription")}
         </Typography>
         {gilgameshResult && (
           <Typography variant="caption" sx={{ display: "block", mt: 0.5 }}>
-            Last applied: changed {gilgameshResult.changed}/{gilgameshResult.total} bytes;{" "}
-            {gilgameshResult.alreadyTarget} were already at target.
+            {t("experimentalProgress.lastApplied", { already: gilgameshResult.alreadyTarget, changed: gilgameshResult.changed, total: gilgameshResult.total })}
           </Typography>
         )}
       </Box>
@@ -179,23 +180,23 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
         }}
       >
         <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-          Diagnostics
+          {t("experimentalProgress.diagnostics")}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          Read-only reports for legacy party false leads and the parked full gauntlet reset. These do not modify the save.
+          {t("experimentalProgress.diagnosticsDescription")}
         </Typography>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
           <Button size="small" variant="outlined" startIcon={<ContentCopyIcon />} onClick={() => { void handleCopyDiagnostics("party"); }}>
-            Copy Party JSON
+            {t("experimentalProgress.copyPartyJson")}
           </Button>
           <Button size="small" variant="outlined" startIcon={<DownloadIcon />} onClick={() => handleExportDiagnostics("party")}>
-            Export Party JSON
+            {t("experimentalProgress.exportPartyJson")}
           </Button>
           <Button size="small" variant="outlined" startIcon={<ContentCopyIcon />} onClick={() => { void handleCopyDiagnostics("gauntlet"); }}>
-            Copy Gauntlet JSON
+            {t("experimentalProgress.copyGauntletJson")}
           </Button>
           <Button size="small" variant="outlined" startIcon={<DownloadIcon />} onClick={() => handleExportDiagnostics("gauntlet")}>
-            Export Gauntlet JSON
+            {t("experimentalProgress.exportGauntletJson")}
           </Button>
         </Stack>
         {diagnosticsStatus && (
@@ -214,13 +215,13 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
           }}
         >
           <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-            Hidden Progress Candidates
+            {t("experimentalProgress.hiddenProgressCandidates")}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Candidate scanning is deferred so the Experimental tab can open without blocking Gilgamesh reset tools.
+            {t("experimentalProgress.scanDeferredDescription")}
           </Typography>
           <Button size="small" variant="outlined" startIcon={<ScienceIcon />} onClick={loadProgressReport}>
-            Scan Progress Candidates
+            {t("experimentalProgress.scanProgressCandidates")}
           </Button>
         </Box>
       ) : (
@@ -228,7 +229,7 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
           fallback={(
             <Box sx={{ border: "1px solid rgba(165, 231, 255, 0.16)", p: 1.5, background: "rgba(0, 8, 24, 0.34)" }}>
               <Typography variant="body2" color="text.secondary">
-                Loading candidate table...
+                {t("experimentalProgress.loadingCandidateTable")}
               </Typography>
             </Box>
           )}

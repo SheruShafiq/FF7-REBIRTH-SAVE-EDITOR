@@ -14,6 +14,7 @@ import {
 } from "@mui/material";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { getWeaponVisualByIndex } from "../domain/rebirth/inventoryVisualAssets";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
@@ -52,6 +53,7 @@ interface WeaponsPanelProps {
 }
 
 export function WeaponsPanel({ editor, onChange }: WeaponsPanelProps) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [showEmpty, setShowEmpty] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -146,7 +148,7 @@ export function WeaponsPanel({ editor, onChange }: WeaponsPanelProps) {
       >
         <TextField
           size="small"
-          placeholder="Filter by weapon name…"
+          placeholder={t("weapons.filter")}
           value={query}
           onChange={(e) => handleQueryChange(e.target.value)}
           slotProps={{
@@ -161,7 +163,7 @@ export function WeaponsPanel({ editor, onChange }: WeaponsPanelProps) {
           sx={{ flex: 1, maxWidth: 340 }}
         />
         <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
-          {occupiedCount} / 128 slots occupied
+          {t("weapons.occupiedSlots", { occupied: occupiedCount, total: 128 })}
         </Typography>
         <FormControlLabel
           control={
@@ -171,13 +173,12 @@ export function WeaponsPanel({ editor, onChange }: WeaponsPanelProps) {
               onChange={(e) => { playSfx(e.target.checked ? "toggle_on" : "toggle_off"); setShowEmpty(e.target.checked); }}
             />
           }
-          label={<Typography variant="body2">Show empty slots</Typography>}
+          label={<Typography variant="body2">{t("weapons.showEmptySlots")}</Typography>}
         />
       </Stack>
 
       <Typography variant="body2" color="text.secondary">
-        Each row is an inventory slot. Use the dropdown to assign a weapon to that slot, or{" "}
-        <strong>×</strong> to remove it.
+        {t("weapons.usage")}
       </Typography>
 
       <Box
@@ -221,7 +222,7 @@ export function WeaponsPanel({ editor, onChange }: WeaponsPanelProps) {
         </Box>
         {visibleSlots.length === 0 && (
           <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
-            No weapon slots match your filter.
+            {t("weapons.noMatches")}
           </Typography>
         )}
       </Box>
@@ -237,6 +238,7 @@ interface WeaponSlotRowProps {
 }
 
 function WeaponSlotRow({ slot, weaponOptions, onWeaponChange, onClear }: WeaponSlotRowProps) {
+  const { t } = useTranslation();
   const isEmpty = slot.weaponIndex === EMPTY_INDEX;
   const visual = isEmpty ? undefined : getWeaponVisualByIndex(slot.weaponIndex);
   const selected = isEmpty
@@ -255,7 +257,7 @@ function WeaponSlotRow({ slot, weaponOptions, onWeaponChange, onClear }: WeaponS
           variant="caption"
           color="text.secondary"
           sx={{ width: 28, textAlign: "right", flexShrink: 0, fontFamily: '"Cascadia Mono", "Consolas", monospace', fontSize: "0.65rem" }}
-          title={`Inventory slot ${slot.slotIndex + 1}`}
+          title={t("weapons.inventorySlot", { number: slot.slotIndex + 1 })}
         >
           {slot.slotIndex + 1}
         </Typography>
@@ -285,8 +287,8 @@ function WeaponSlotRow({ slot, weaponOptions, onWeaponChange, onClear }: WeaponS
           renderInput={(params) => (
             <TextField
               {...params}
-              label={`Slot ${slot.slotIndex + 1}`}
-              placeholder={isEmpty ? "Empty — pick a weapon to add" : undefined}
+              label={t("common.slot", { number: slot.slotIndex + 1 })}
+              placeholder={isEmpty ? t("weapons.emptyPlaceholder") : undefined}
               slotProps={{
                 ...params.slotProps,
                 input: {
@@ -308,8 +310,8 @@ function WeaponSlotRow({ slot, weaponOptions, onWeaponChange, onClear }: WeaponS
         />
 
         {!isEmpty && (
-          <Tooltip title="Remove from inventory">
-            <IconButton size="small" onClick={onClear} aria-label="Remove weapon from slot">
+          <Tooltip title={t("weapons.removeFromInventory")}>
+            <IconButton size="small" onClick={onClear} aria-label={t("weapons.removeWeaponFromSlot")}>
               <ClearIcon fontSize="small" />
             </IconButton>
           </Tooltip>

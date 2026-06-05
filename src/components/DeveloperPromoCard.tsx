@@ -1,6 +1,7 @@
 import GitHubIcon from "@mui/icons-material/GitHub";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { Box, Button, Chip, Stack, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
 
 import { assetPath } from "../core/assets";
 
@@ -9,6 +10,8 @@ const xUrl = "https://x.com/home";
 const paypalQrUrl = assetPath("qrcode.png");
 
 export function DeveloperPromoCard() {
+  const { t } = useTranslation();
+
   return (
     <Box
       sx={{
@@ -24,12 +27,12 @@ export function DeveloperPromoCard() {
       }}
     >
       <Stack spacing={1.5} sx={{ flex: 1, minWidth: 0 }}>
-        <Chip size="small" label="Built by Sheru" sx={{ alignSelf: "flex-start", fontSize: "0.65rem" }} />
+        <Chip size="small" label={t("developerPromo.builtBy")} sx={{ alignSelf: "flex-start", fontSize: "0.65rem" }} />
         <Typography variant="h6" sx={{ fontSize: "0.95rem", lineHeight: 1.4 }}>
-          This editor is free :))) Feel free to buy me coffee if you feel like it tho!
+          {t("developerPromo.message")}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          Want an app built like this one? Contact me on X or LinkedIn.
+          {t("developerPromo.pitch")}
         </Typography>
         <Stack direction="row" spacing={1}>
           <Button
@@ -63,17 +66,17 @@ export function DeveloperPromoCard() {
         href={paypalQrUrl}
         target="_blank"
         rel="noreferrer"
-        aria-label="Open PayPal QR code"
+        aria-label={t("developerPromo.paypalAria")}
         sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0.5, alignSelf: "center", flexShrink: 0 }}
       >
         <Box
           component="img"
           src={paypalQrUrl}
-          alt="PayPal QR code"
+          alt={t("developerPromo.paypalAlt")}
           sx={{ width: 80, height: 80, borderRadius: 1, border: "1px solid rgba(165, 231, 255, 0.2)" }}
         />
         <Typography variant="caption" sx={{ color: "rgba(220, 245, 255, 0.5)", fontSize: "0.6rem" }}>
-          PayPal QR
+          {t("developerPromo.paypalLabel")}
         </Typography>
       </Box>
     </Box>

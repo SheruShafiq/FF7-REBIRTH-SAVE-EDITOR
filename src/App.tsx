@@ -9,6 +9,7 @@ import SaveAsIcon from "@mui/icons-material/SaveAs";
 import SaveIcon from "@mui/icons-material/Save";
 import SearchIcon from "@mui/icons-material/Search";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
+import type { TFunction } from "i18next";
 import {
   Alert,
   AppBar,
@@ -43,9 +44,10 @@ import { SectionSkeleton } from "./components/common/SectionSkeleton";
 import { ToastProvider } from "./providers/ToastProvider";
 import { useToast } from "./providers/toastContext";
 import { assetCssUrl, assetPath } from "./core/assets";
-import type { FeatureSection, SaveFile } from "./core/model";
+import type { FeatureSection, InventorySafetyIssue, SaveFile } from "./core/model";
 import { RebirthSaveEditor } from "./domain/rebirth/RebirthSaveEditor";
 import { partyMembers } from "./domain/rebirth/visualAssets";
+import { localizeSectionLabel } from "./i18nUtils";
 import { rebirthTheme } from "./theme/rebirthTheme";
 
 const CompletionDashboard = lazy(async () => import("./components/CompletionDashboard").then((m) => ({ default: m.CompletionDashboard })));
@@ -89,7 +91,7 @@ function AppInner() {
   const [snapshotBytes, setSnapshotBytes] = useState<ArrayBuffer | null>(null);
   const [presetsOpen, setPresetsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [pendingSafetyExport, setPendingSafetyExport] = useState<{ forceSaveAs: boolean; warnings: string[] } | null>(null);
+  const [pendingSafetyExport, setPendingSafetyExport] = useState<{ forceSaveAs: boolean; warnings: InventorySafetyIssue[] } | null>(null);
 
   const isValidSave = saveFile?.validation.isValid;
   const visibleSections = sections.filter((s) => !s.hidden || showHidden);
@@ -109,7 +111,7 @@ function AppInner() {
       const loaded = await editor.load(browserFile);
       setSaveFile(loaded);
       if (!loaded.validation.isValid) {
-        toast.error(loaded.validation.message || "Not a valid save file.");
+        toast.error(localizeValidationMessage(loaded.validation.message, t));
         setSections([]);
         setActiveSectionId("");
         return;
@@ -119,7 +121,7 @@ function AppInner() {
       setActiveSectionId(featureSections.find((s) => !s.hidden)?.id ?? featureSections[0]?.id ?? "");
       playSfx("file_load");
     } catch (loadError) {
-      toast.error(loadError instanceof Error ? loadError.message : "Not a valid save file.");
+      toast.error(localizeKnownError(loadError, t, "validation.invalidSave"));
     } finally {
       setIsLoading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -131,7 +133,7 @@ function AppInner() {
       try {
         await handleFile(await openDesktopSaveFile());
       } catch (openError) {
-        toast.error(openError instanceof Error ? openError.message : "The save file could not be opened.");
+        toast.error(localizeKnownError(openError, t, "validation.openFailed"));
       }
       return;
     }
@@ -144,23 +146,23 @@ function AppInner() {
       if (!skipSafety) {
         const safety = editor.validateInventorySafety();
         if (safety.errors.length > 0) {
-          toast.error(safety.errors.map((i) => i.message).join(" "));
+          toast.error(safety.errors.map((issue) => formatInventorySafetyIssue(issue, t)).join(" "));
           return;
         }
         if (safety.warnings.length > 0) {
-          setPendingSafetyExport({ forceSaveAs, warnings: safety.warnings.map((i) => i.message) });
+          setPendingSafetyExport({ forceSaveAs, warnings: safety.warnings });
           playSfx("modal_open");
           return;
         }
       }
       const result = await saveEditedFile(saveFile.filename, editor.export({ markClean: false }), forceSaveAs);
-      if (result.error) { toast.error(result.error); return; }
+      if (result.error) { toast.error(localizeKnownMessage(result.error, t, "validation.saveWriteFailed")); return; }
       if (!result.canceled && result.saved) {
-        toast.success(`Saved: ${result.filename ?? saveFile.filename}`);
+        toast.success(t("app.saveFileWritten", { filename: result.filename ?? saveFile.filename }));
         setSaveFile(editor.markClean(result.filename));
       }
     } catch (saveError) {
-      toast.error(saveError instanceof Error ? saveError.message : "The save file could not be written.");
+      toast.error(localizeKnownError(saveError, t, "validation.saveWriteFailed"));
     }
   }
 
@@ -294,7 +296,7 @@ function AppInner() {
                 setDrawerCollapsed((c) => !c);
               }}
               sx={{ mr: 0.5, color: "rgba(237, 249, 255, 0.7)" }}
-              aria-label="Toggle navigation"
+              aria-label={t("app.toggleNavigation")}
             >
               {drawerCollapsed ? <MenuIcon fontSize="small" /> : <MenuOpenIcon fontSize="small" />}
             </IconButton>
@@ -358,14 +360,14 @@ function AppInner() {
                   display: { xs: "none", md: "block" },
                 }}
               >
-                {gil.toLocaleString()} gil
+                {gil.toLocaleString()} {t("party.gil")}
               </Typography>
               <Divider orientation="vertical" flexItem sx={{ mx: 0.5, opacity: 0.3 }} />
-              <Tooltip title={t("messages.loadingFile")}>
+              <Tooltip title={t("file.globalSearch")}>
                 <IconButton
                   size="small"
                   onClick={() => { playSfx("sidebar_open"); setSearchOpen(true); }}
-                  aria-label="Global search"
+                  aria-label={t("app.globalSearch")}
                   sx={{ color: "rgba(237, 249, 255, 0.7)" }}
                 >
                   <SearchIcon fontSize="small" />
@@ -376,7 +378,7 @@ function AppInner() {
                   size="small"
                   color="primary"
                   onClick={() => { playSfx("modal_open"); setPresetsOpen(true); }}
-                  aria-label="Presets"
+                  aria-label={t("file.presets")}
                 >
                   <AutoFixHighIcon fontSize="small" />
                 </IconButton>
@@ -386,7 +388,7 @@ function AppInner() {
                   size="small"
                   color="primary"
                   onClick={() => { playSfx("modal_open"); setImportOpen(true); }}
-                  aria-label="Section import"
+                  aria-label={t("app.sectionImport")}
                 >
                   <UploadFileIcon fontSize="small" />
                 </IconButton>
@@ -395,7 +397,7 @@ function AppInner() {
                 <IconButton
                   size="small"
                   onClick={() => { playSfx("modal_open"); setDiffOpen(true); }}
-                  aria-label="Save diff"
+                  aria-label={t("file.saveDiff")}
                   sx={{ color: "rgba(237, 249, 255, 0.7)" }}
                 >
                   <CompareArrowsIcon fontSize="small" />
@@ -412,13 +414,13 @@ function AppInner() {
                 {t("file.openFile")}
               </Button>
               <Tooltip title={t("file.dragDropFile")}>
-                <IconButton size="small" color="error" onClick={handleEject} aria-label="Eject save">
+                <IconButton size="small" color="error" onClick={handleEject} aria-label={t("app.ejectSave")}>
                   <EjectIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
               {desktopRuntime && (
                 <Tooltip title={t("file.saveAsFile")}>
-                  <IconButton size="small" color="primary" onClick={() => void handleExport(true)} aria-label="Save As">
+                  <IconButton size="small" color="primary" onClick={() => void handleExport(true)} aria-label={t("app.saveAs")}>
                     <SaveAsIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
@@ -469,7 +471,7 @@ function AppInner() {
               {t("file.selectFile")}
             </Button>
             <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center" }}>
-              Steam saves named ff7rebirth001.sav, ff7rebirth002.sav, and so on
+              {t("app.saveNameHint")}
             </Typography>
           </Stack>
         </Box>
@@ -517,7 +519,7 @@ function AppInner() {
                         {saveFile?.filename}
                       </Typography>
                       <Typography variant="h5" sx={{ lineHeight: 1.1, mt: 0.25, mb: 0.5 }}>
-                        {activeSection.label}
+                        {localizeSectionLabel(t, activeSection.id, activeSection.label)}
                       </Typography>
                       {activeSection.kind !== "active-party" && activeSection.kind !== "experimental" && activeSection.kind !== "materia-loadouts" && (
                         <SectionSummary editor={editor} items={activeSection.items} />
@@ -613,19 +615,21 @@ function AppInner() {
 
       {/* Safety export dialog */}
       <Dialog open={!!pendingSafetyExport} onClose={() => setPendingSafetyExport(null)} maxWidth="sm" fullWidth>
-        <DialogTitle>Review Risky Inventory Changes</DialogTitle>
+        <DialogTitle>{t("app.inventoryRiskDialog.title")}</DialogTitle>
         <DialogContent>
           <Alert severity="warning" sx={{ mb: 2 }}>
-            This save has inventory entries that may be cross-checked by the game. Review them before saving.
+            {t("app.inventoryRiskDialog.body")}
           </Alert>
           <Stack spacing={1}>
             {(pendingSafetyExport?.warnings ?? []).map((warning, index) => (
-              <Typography key={`${warning}-${index}`} variant="body2">{warning}</Typography>
+              <Typography key={`${warning.type}-${warning.slot ?? "global"}-${index}`} variant="body2">
+                {formatInventorySafetyIssue(warning, t)}
+              </Typography>
             ))}
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => { playSfx("cancel"); setPendingSafetyExport(null); }}>Cancel</Button>
+          <Button onClick={() => { playSfx("cancel"); setPendingSafetyExport(null); }}>{t("common.cancel")}</Button>
           <Button
             color="warning"
             variant="contained"
@@ -635,7 +639,7 @@ function AppInner() {
               if (pending) void handleExport(pending.forceSaveAs, true);
             }}
           >
-            Save Anyway
+            {t("app.inventoryRiskDialog.saveAnyway")}
           </Button>
         </DialogActions>
       </Dialog>
@@ -647,6 +651,73 @@ function formatDuration(totalSeconds: number): string {
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
   return `${String(hours).padStart(3, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function localizeValidationMessage(message: string | undefined, t: TFunction): string {
+  if (message === 'Works with "ff7rebirth{xxx}.sav" files.') {
+    return t("validation.wrongFilename");
+  }
+
+  if (message === "The save file is empty.") {
+    return t("validation.saveEmpty");
+  }
+
+  return message || t("validation.invalidSave");
+}
+
+function localizeKnownError(error: unknown, t: TFunction, fallbackKey: string): string {
+  return localizeKnownMessage(error instanceof Error ? error.message : undefined, t, fallbackKey);
+}
+
+function localizeKnownMessage(message: string | undefined, t: TFunction, fallbackKey: string): string {
+  if (message === 'Works with "ff7rebirth{xxx}.sav" files.') {
+    return t("validation.wrongFilename");
+  }
+
+  if (message === 'Save files must be named like "ff7rebirth001.sav".') {
+    return t("validation.saveNameRequired");
+  }
+
+  if (message === "The selected save file could not be read.") {
+    return t("validation.selectedSaveReadFailed");
+  }
+
+  return message || t(fallbackKey);
+}
+
+function formatInventorySafetyIssue(issue: InventorySafetyIssue, t: TFunction): string {
+  const slot = issue.slot === undefined ? t("common.unknown") : issue.slot + 1;
+  const fallbackItem = issue.itemIndex === undefined ? t("common.unknown") : toHex(issue.itemIndex);
+
+  switch (issue.type) {
+    case "capacity":
+      return t("app.inventorySafety.capacity");
+    case "invalid-entry":
+      if (issue.details?.length === 1) {
+        return t("app.inventorySafety.unknownItem", { slot, index: issue.details[0] });
+      }
+      if (issue.details?.length === 3) {
+        return t("app.inventorySafety.wrongType", {
+          actual: issue.details[1],
+          expected: issue.details[2],
+          item: issue.details[0],
+          slot,
+        });
+      }
+      return issue.message || t("app.inventorySafety.invalidEntry", { slot });
+    case "qb-booster":
+      return t("app.inventorySafety.qbBooster", { item: issue.details?.[0] ?? fallbackItem });
+    case "treasure-trove":
+      return t("app.inventorySafety.treasureTrove", { item: issue.details?.[0] ?? fallbackItem });
+    case "zero-quantity":
+      return t("app.inventorySafety.zeroQuantity", { item: issue.details?.[0] ?? fallbackItem, slot });
+    default:
+      return issue.message;
+  }
+}
+
+function toHex(value: number): string {
+  return `0x${value.toString(16)}`;
 }
 
 function bulkCategoryForSection(sectionId: string) {

@@ -31,7 +31,9 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import type { TFunction } from "i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import {
   downloadProfilesCsv,
@@ -57,6 +59,7 @@ import type { EquipmentMateriaSlotInfo } from "../domain/rebirth/equipmentMateri
 import { assetPath } from "../core/assets";
 import { getMateriaVisualByIndex, getMateriaVisualByLabel } from "../domain/rebirth/inventoryVisualAssets";
 import { characterName, materiaName, normalizeInclude } from "../domain/rebirth/materiaLoadouts";
+import { localizeCharacterName, localizeContainer } from "../i18nUtils";
 import { playSfx } from "../sfx";
 
 const EMPTY = 0xffffffff;
@@ -95,12 +98,13 @@ const defaultInclude: LoadoutFieldSelection = {
 };
 
 export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelProps) {
+  const { t } = useTranslation();
   const [profiles, setProfiles] = useState<MateriaLoadoutProfile[]>([]);
   const [activeProfileId, setActiveProfileId] = useState<string>("");
   const [sourceCharacterId, setSourceCharacterId] = useState(0);
   const [targets, setTargets] = useState<number[]>([0]);
   const [include, setInclude] = useState<LoadoutFieldSelection>(defaultInclude);
-  const [profileName, setProfileName] = useState("New Materia Loadout");
+  const [profileName, setProfileName] = useState(() => t("materiaLoadouts.newMateriaLoadout"));
   const [loaded, setLoaded] = useState(false);
   const [message, setMessage] = useState<string>("");
   const [messageSeverity, setMessageSeverity] = useState<MessageSeverity>("success");
@@ -150,14 +154,14 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
       })
       .catch((error) => {
         setMessageSeverity("error");
-        setMessage(error instanceof Error ? error.message : "Unable to load materia loadout profiles.");
+        setMessage(localizeLoadoutStoreError(error, t, "materiaLoadouts.loadError"));
         setLoaded(true);
       });
 
     return () => {
       alive = false;
     };
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!loaded) {
@@ -166,9 +170,9 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
 
     void saveMateriaLoadoutProfiles(profiles).catch((error) => {
       setMessageSeverity("error");
-      setMessage(error instanceof Error ? error.message : "Unable to save materia loadout profiles.");
+      setMessage(localizeLoadoutStoreError(error, t, "materiaLoadouts.saveError"));
     });
-  }, [loaded, profiles]);
+  }, [loaded, profiles, t]);
 
   function captureProfile(mode: "new" | "update"): void {
     const now = new Date().toISOString();
@@ -181,7 +185,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
           : profile
       )));
       setMessageSeverity("success");
-      setMessage(`Updated ${profileName || activeProfile.name}.`);
+      setMessage(t("materiaLoadouts.updated", { name: profileName || activeProfile.name }));
       playSfx("confirm");
       return;
     }
@@ -189,7 +193,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
     const profile: MateriaLoadoutProfile = {
       createdAt: now,
       id: crypto.randomUUID(),
-      name: profileName || `${characterName(sourceCharacterId)} Loadout`,
+      name: profileName || `${localizeCharacterName(t, sourceCharacterId, characterName(sourceCharacterId))} ${t("materia.loadouts")}`,
       recipe,
       updatedAt: now,
     };
@@ -198,7 +202,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
     setActiveProfileId(profile.id);
     setProfileName(profile.name);
     setMessageSeverity("success");
-    setMessage(`Created ${profile.name}.`);
+    setMessage(t("materiaLoadouts.created", { name: profile.name }));
     playSfx("confirm");
   }
 
@@ -265,7 +269,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
     const syntheticProfile: MateriaLoadoutProfile = {
       createdAt: now,
       id: `direct-edit-${characterId}`,
-      name: `${characterName(characterId)} Direct Edit`,
+      name: t("materiaLoadouts.directEdit", { character: localizeCharacterName(t, characterId, characterName(characterId)) }),
       recipe: {
         armorMateria,
         characterId,
@@ -334,28 +338,28 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
     setApplyPlan(null);
     setPendingApplyProfile(null);
     setMessageSeverity("success");
-    setMessage(`Applied: ${result.applied} fields changed, ${result.created} materia created, ${result.skipped} skipped.`);
+    setMessage(t("materiaLoadouts.applySuccess", { applied: result.applied, created: result.created, skipped: result.skipped }));
     playSfx("confirm");
   }
 
   async function handleImport(file: File): Promise<void> {
     try {
-      const imported = parseProfilesImport(await file.text());
+      const imported = parseProfilesImport(await file.text(), t("materiaLoadouts.importedLoadout"));
 
       if (!imported.length) {
         setMessageSeverity("warning");
-        setMessage("No loadout profiles were found in that file.");
+        setMessage(t("materiaLoadouts.noProfilesImported"));
         playSfx("cancel");
         return;
       }
 
       setPendingImport(imported);
       setMessageSeverity("info");
-      setMessage(`Previewing ${imported.length} profile${imported.length === 1 ? "" : "s"} for import.`);
+      setMessage(t("materiaLoadouts.importPreview", { count: imported.length, plural: imported.length === 1 ? "" : "s" }));
       playSfx("modal_open");
     } catch (error) {
       setMessageSeverity("error");
-      setMessage(error instanceof Error ? error.message : "Unable to import materia loadout profiles.");
+      setMessage(localizeLoadoutStoreError(error, t, "materiaLoadouts.unableToImport"));
       playSfx("cancel");
     }
   }
@@ -369,7 +373,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
     setActiveProfileId(pendingImport[0]?.id || activeProfileId);
     setPendingImport(null);
     setMessageSeverity("success");
-    setMessage(`Imported ${pendingImport.length} profile${pendingImport.length === 1 ? "" : "s"}.`);
+    setMessage(t("materiaLoadouts.importSuccess", { count: pendingImport.length, plural: pendingImport.length === 1 ? "" : "s" }));
     playSfx("file_load");
   }
 
@@ -395,22 +399,22 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
 
       <Card sx={{ overflow: "hidden" }}>
         <CardHeader
-          title="Materia Loadouts"
+          title={t("materiaLoadouts.title")}
           action={
             <Stack direction="row" spacing={0.5}>
-              <Tooltip title="Import profiles">
+              <Tooltip title={t("materiaLoadouts.importProfiles")}>
                 <IconButton size="small" onClick={() => importInputRef.current?.click()}>
                   <UploadFileIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
-              <Tooltip title="Export as JSON">
+              <Tooltip title={t("materiaLoadouts.exportJson")}>
                 <span>
                   <IconButton size="small" disabled={!profiles.length} onClick={() => downloadProfilesJson(profiles)}>
                     <DownloadIcon fontSize="small" />
                   </IconButton>
                 </span>
               </Tooltip>
-              <Tooltip title="Export as CSV">
+              <Tooltip title={t("materiaLoadouts.exportCsv")}>
                 <span>
                   <IconButton size="small" disabled={!profiles.length} onClick={() => downloadProfilesCsv(profiles)}>
                     <DownloadIcon fontSize="small" sx={{ opacity: 0.6 }} />
@@ -437,12 +441,12 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
             >
               <Box sx={{ px: 2, py: 1.5, borderBottom: "1px solid rgba(165,231,255,0.08)" }}>
                 <Typography variant="overline" sx={{ opacity: 0.55, fontSize: 10 }}>
-                  Saved Profiles
+                  {t("materiaLoadouts.savedProfiles")}
                 </Typography>
               </Box>
               {profiles.length === 0 ? (
                 <Typography variant="body2" color="text.secondary" sx={{ p: 2, fontStyle: "italic" }}>
-                  No profiles yet.
+                  {t("materiaLoadouts.noProfiles")}
                 </Typography>
               ) : (
                 <List disablePadding sx={{ flex: 1, overflowY: "auto" }}>
@@ -471,7 +475,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
                   variant="outlined"
                   startIcon={<AddIcon />}
                   onClick={() => {
-                    const name = `New Loadout ${profiles.length + 1}`;
+                    const name = `${t("materiaLoadouts.newLoadout")} ${profiles.length + 1}`;
                     const now = new Date().toISOString();
                     const newProfile: MateriaLoadoutProfile = {
                       createdAt: now,
@@ -491,7 +495,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
                     playSfx("confirm");
                   }}
                 >
-                  New Loadout
+                  {t("materiaLoadouts.newLoadout")}
                 </Button>
               </Box>
             </Stack>
@@ -500,7 +504,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
             <Stack spacing={2.5} sx={{ flex: 1, minWidth: 0, p: { xs: 1.5, sm: 2.5 } }}>
               {!activeProfile ? (
                 <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", flex: 1, opacity: 0.4 }}>
-                  <Typography variant="body2">Select or create a profile to start editing.</Typography>
+                  <Typography variant="body2">{t("materiaLoadouts.selectProfilePrompt")}</Typography>
                 </Box>
               ) : (
                 <>
@@ -508,7 +512,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
                   <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} sx={{ alignItems: { md: "flex-end" } }}>
                     <TextField
                       size="small"
-                      label="Profile name"
+                      label={t("materiaLoadouts.profileName")}
                       value={profileName}
                       onChange={(event) => setProfileName(event.target.value)}
                       sx={{ flex: 1 }}
@@ -516,7 +520,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
                     <TextField
                       select
                       size="small"
-                      label="Capture from"
+                      label={t("materiaLoadouts.captureFrom")}
                       value={sourceCharacterId}
                       onChange={(event) => { playSfx("select"); setSourceCharacterId(Number(event.target.value)); }}
                       sx={{ minWidth: 180 }}
@@ -527,9 +531,9 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
                         </MenuItem>
                       ))}
                     </TextField>
-                    <Tooltip title="Overwrite this profile's materia with the selected character's current build">
+                    <Tooltip title={t("materiaLoadouts.overwriteTooltip")}>
                       <Button size="small" variant="outlined" onClick={() => captureProfile("update")}>
-                        ↓ Capture
+                        {t("materiaLoadouts.capture")}
                       </Button>
                     </Tooltip>
                   </Stack>
@@ -555,18 +559,18 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
                           ),
                         );
                         setMessageSeverity("success");
-                        setMessage(`Saved "${profileName || activeProfile.name}".`);
+                        setMessage(t("materiaLoadouts.saved", { name: profileName || activeProfile.name }));
                         playSfx("confirm");
                       }}
                     >
-                      Save Changes
+                      {t("materiaLoadouts.saveChanges")}
                     </Button>
                     <Button
                       startIcon={<AddIcon />}
                       variant="outlined"
                       onClick={() => captureProfile("new")}
                     >
-                      Capture as New
+                      {t("materiaLoadouts.captureAsNew")}
                     </Button>
                   </Stack>
                 </>
@@ -580,8 +584,8 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
       {activeProfile && (
         <Card>
           <CardHeader
-            title={`Apply — ${activeProfile.name}`}
-            subheader="Select a character to apply this profile or edit their materia directly."
+            title={t("materiaLoadouts.applyTitle", { name: activeProfile.name })}
+            subheader={t("materiaLoadouts.subheader")}
             action={
               <Button
                 variant="contained"
@@ -590,7 +594,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
                 onClick={handleApplyRequest}
                 sx={{ mr: 0.5, mt: 0.5 }}
               >
-                Apply Profile
+                {t("materiaLoadouts.applyProfile")}
               </Button>
             }
             slotProps={{
@@ -647,6 +651,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
 }
 
 function IncludeControls({ include, onChange }: { include: LoadoutFieldSelection; onChange: (include: LoadoutFieldSelection) => void }) {
+  const { t } = useTranslation();
   const normalized = normalizeInclude(include);
 
   function setFlag(key: keyof LoadoutFieldSelection, value: boolean): void {
@@ -664,7 +669,7 @@ function IncludeControls({ include, onChange }: { include: LoadoutFieldSelection
             onChange={(e) => setFlag("weaponMateria", e.target.checked)}
           />
         }
-        label={<Typography variant="body2">Weapon Materia</Typography>}
+        label={<Typography variant="body2">{t("materiaLoadouts.weaponMateria")}</Typography>}
       />
       <FormControlLabel
         control={
@@ -674,7 +679,7 @@ function IncludeControls({ include, onChange }: { include: LoadoutFieldSelection
             onChange={(e) => setFlag("armorMateria", e.target.checked)}
           />
         }
-        label={<Typography variant="body2">Armor Materia</Typography>}
+        label={<Typography variant="body2">{t("materiaLoadouts.armorMateria")}</Typography>}
       />
     </Stack>
   );
@@ -817,6 +822,7 @@ function RecipeEditor({
   onRecipeChange: (patcher: (recipe: CharacterLoadoutRecipe) => CharacterLoadoutRecipe) => void;
   profile: MateriaLoadoutProfile;
 }) {
+  const { t } = useTranslation();
   const recipe = normalizeRecipe(profile.recipe);
 
   function setInclude(include: LoadoutFieldSelection): void {
@@ -850,7 +856,7 @@ function RecipeEditor({
       <MateriaBar
         container="weapon"
         disabled={!recipe.include.weaponMateria}
-        label="Weapon"
+        label={t("materiaLoadouts.weapon")}
         options={equipmentOptions.materia}
         slots={recipe.weaponMateria}
         onChange={(slot, opt) => setMateria("weapon", slot, opt)}
@@ -858,20 +864,20 @@ function RecipeEditor({
       <MateriaBar
         container="armor"
         disabled={!recipe.include.armorMateria}
-        label="Armor"
+        label={t("materiaLoadouts.armor")}
         options={equipmentOptions.materia}
         slots={recipe.armorMateria}
         onChange={(slot, opt) => setMateria("armor", slot, opt)}
       />
       <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} sx={{ pt: 0.5 }}>
         <OptionField
-          label="Accessory"
+          label={t("materiaLoadouts.accessory")}
           options={equipmentOptions.accessories}
           value={recipe.accessory ?? EMPTY}
           onChange={(value) => setEquipment("accessory", value)}
         />
         <OptionField
-          label="Summon"
+          label={t("materiaLoadouts.summon")}
           options={equipmentOptions.summons}
           value={recipe.summon ?? EMPTY}
           onChange={(value) => setEquipment("summon", value)}
@@ -935,6 +941,7 @@ function MateriaBar({
   slots: MateriaSlotRecipe[];
   onChange: (slot: number, option: MateriaOption) => void;
 }) {
+  const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [pickerSlot, setPickerSlot] = useState<number | null>(null);
   const [query, setQuery] = useState("");
@@ -1076,8 +1083,8 @@ function MateriaBar({
       <Tooltip
         key={slotIndex}
         title={isSlotEmpty
-          ? `Slot ${slotIndex + 1} — empty (Enter/click to assign)`
-          : `${selected?.label} · Slot ${slotIndex + 1} (Enter to change, Del to clear)`}
+          ? t("materiaLoadouts.slotEmptyTooltip", { slot: slotIndex + 1 })
+          : t("materiaLoadouts.slotTooltip", { label: selected?.label, slot: slotIndex + 1 })}
         placement="top"
         disableInteractive
       >
@@ -1088,7 +1095,7 @@ function MateriaBar({
           onClick={(e) => openPicker(slotIndex, e.currentTarget as HTMLElement)}
           onKeyDown={(e) => handleSlotKeyDown(e as React.KeyboardEvent<HTMLElement>, slotIndex)}
           tabIndex={disabled ? -1 : 0}
-          aria-label={isSlotEmpty ? `Slot ${slotIndex + 1} empty` : `Slot ${slotIndex + 1}: ${selected?.label}`}
+          aria-label={isSlotEmpty ? t("materiaLoadouts.slotEmptyAria", { slot: slotIndex + 1 }) : t("materiaLoadouts.slotAria", { label: selected?.label, slot: slotIndex + 1 })}
           aria-haspopup="listbox"
           aria-expanded={isOpen}
           sx={{
@@ -1250,7 +1257,7 @@ function MateriaBar({
               inputRef={queryRef}
               size="small"
               fullWidth
-              placeholder="Search materia…"
+              placeholder={t("materiaLoadouts.searchMateria")}
               value={query}
               onChange={(e) => { setQuery(e.target.value); setHighlightIdx(0); }}
               autoComplete="off"
@@ -1287,7 +1294,7 @@ function MateriaBar({
                     </Typography>
                     {!isEmptyOpt && option.ap !== undefined && (
                       <Typography variant="caption" sx={{ opacity: 0.5, fontSize: 11, lineHeight: 1.3 }}>
-                        {option.ap >= 999999 ? "MAX AP" : `${option.ap.toLocaleString()} AP`}
+                        {option.ap >= 999999 ? t("materiaLoadouts.maxAp") : `${option.ap.toLocaleString()} AP`}
                       </Typography>
                     )}
                   </Stack>
@@ -1296,7 +1303,7 @@ function MateriaBar({
             })}
             {filteredOptions.length === 0 && (
               <Typography variant="body2" color="text.secondary" sx={{ p: 2, textAlign: "center" }}>
-                No materia found.
+                {t("materiaLoadouts.noMateriaFound")}
               </Typography>
             )}
           </Box>
@@ -1339,6 +1346,7 @@ function ApplyReviewDialog({
   resolutions: Record<string, LoadoutConflictResolution>;
   setResolutions: (value: Record<string, LoadoutConflictResolution>) => void;
 }) {
+  const { t } = useTranslation();
   const blocking = conflicts.filter((conflict) => conflict.severity === "blocking");
   const warnings = conflicts.filter((conflict) => conflict.severity === "warning");
   const passiveWarnings = warnings.filter((conflict) => conflict.type !== "overflow-capacity");
@@ -1374,30 +1382,30 @@ function ApplyReviewDialog({
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Review &amp; Apply Loadout</DialogTitle>
+      <DialogTitle>{t("materiaLoadouts.applyReview")}</DialogTitle>
       <DialogContent>
         <Stack spacing={2}>
           {passiveWarnings.length > 0 && (
             <Alert severity="warning">
-              {passiveWarnings.map((warning) => warning.message).join(" ")}
+              {passiveWarnings.map((warning) => formatConflictMessage(t, warning)).join(" ")}
             </Alert>
           )}
 
           {overflowWarnings.map((conflict) => (
             <Box key={conflict.id} sx={{ border: "1px solid", borderColor: "warning.main", borderRadius: 0, p: 1.5 }}>
               <Typography variant="body2" sx={{ mb: 1.25 }}>
-                {conflict.message}
+                {formatConflictMessage(t, conflict)}
               </Typography>
               <TextField
                 select
                 size="small"
-                label="Overflow handling"
+                label={t("materiaLoadouts.overflowHandling")}
                 value={resolutions[conflict.id] === "skip" ? "skip" : "continue"}
                 onChange={(event) => setOverflowResolution(conflict.id, event.target.value as "continue" | "skip")}
                 sx={{ minWidth: 220 }}
               >
-                <MenuItem value="continue">Continue — fill as many slots as possible</MenuItem>
-                <MenuItem value="skip">Skip overflow — leave extra slots empty</MenuItem>
+                <MenuItem value="continue">{t("materiaLoadouts.conflict.continue")}</MenuItem>
+                <MenuItem value="skip">{t("materiaLoadouts.conflict.skipOverflow")}</MenuItem>
               </TextField>
             </Box>
           ))}
@@ -1422,7 +1430,7 @@ function ApplyReviewDialog({
               >
                 <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
                   <Typography variant="overline" sx={{ opacity: 0.55, fontSize: 10, flexShrink: 0, lineHeight: 1 }}>
-                    Apply to all {blocking.length} slot{blocking.length !== 1 ? "s" : ""}
+                    {t("materiaLoadouts.applyToAll", { count: blocking.length, plural: blocking.length === 1 ? "" : "s" })}
                   </Typography>
                   <ToggleButtonGroup
                     exclusive
@@ -1433,26 +1441,26 @@ function ApplyReviewDialog({
                     }}
                   >
                     <ToggleButton value="best-match">
-                      Best Match
+                      {t("materiaLoadouts.conflict.bestMatch")}
                     </ToggleButton>
                     <ToggleButton value="replace">
-                      Exchange
+                      {t("materiaLoadouts.conflict.replace")}
                     </ToggleButton>
                     <Divider orientation="vertical" flexItem sx={{ mx: 0.25, opacity: 0.3 }} />
-                    <Tooltip title="Leave conflicted slots empty" disableInteractive>
+                    <Tooltip title={t("materiaLoadouts.conflict.skipTooltip")} disableInteractive>
                       <ToggleButton value="skip" sx={{ opacity: 0.65 }}>
-                        Skip
+                        {t("materiaLoadouts.conflict.skip")}
                       </ToggleButton>
                     </Tooltip>
-                    <Tooltip title="Create new copies of missing materia [cheat]" disableInteractive>
+                    <Tooltip title={t("materiaLoadouts.conflict.createTooltip")} disableInteractive>
                       <ToggleButton value="auto-create" sx={{ opacity: 0.65 }}>
-                        Create Copies
+                        {t("materiaLoadouts.conflict.autoCreateShort")}
                       </ToggleButton>
                     </Tooltip>
                   </ToggleButtonGroup>
                   {globalStrategy === "mixed" && (
                     <Typography variant="caption" sx={{ opacity: 0.45, fontStyle: "italic", fontSize: 11 }}>
-                      mixed
+                      {t("materiaLoadouts.mixed")}
                     </Typography>
                   )}
                 </Stack>
@@ -1460,7 +1468,7 @@ function ApplyReviewDialog({
 
               {/* Per-slot overrides */}
               <Typography variant="overline" sx={{ opacity: 0.45, fontSize: 10, display: "block", mb: 1 }}>
-                Per-slot overrides
+                {t("materiaLoadouts.perSlotOverrides")}
               </Typography>
               <Stack spacing={1}>
                 {blocking.map((conflict) => {
@@ -1491,10 +1499,10 @@ function ApplyReviewDialog({
                       }}
                     >
                       <Typography variant="body2" sx={{ flex: 1, minWidth: 0, opacity: 0.8, fontSize: 13 }}>
-                        {conflict.message}
+                        {formatConflictMessage(t, conflict)}
                         {differsFromGlobal && (
                           <Box component="span" sx={{ ml: 0.75, fontSize: 11, opacity: 0.5, fontStyle: "italic" }}>
-                            (override)
+                            ({t("materiaLoadouts.override")})
                           </Box>
                         )}
                       </Typography>
@@ -1505,11 +1513,11 @@ function ApplyReviewDialog({
                         onChange={(event) => setResolutions({ ...resolutions, [conflict.id]: event.target.value as LoadoutConflictResolution })}
                         sx={{ minWidth: 220, flexShrink: 0 }}
                       >
-                        <MenuItem value="best-match">Best Match</MenuItem>
-                        <MenuItem value="replace">Exchange</MenuItem>
+                        <MenuItem value="best-match">{t("materiaLoadouts.conflict.bestMatch")}</MenuItem>
+                        <MenuItem value="replace">{t("materiaLoadouts.conflict.replace")}</MenuItem>
                         <Divider />
-                        <MenuItem value="skip" sx={{ opacity: 0.65 }}>Skip</MenuItem>
-                        <MenuItem value="auto-create" sx={{ opacity: 0.65 }}>Create Copy [cheat]</MenuItem>
+                        <MenuItem value="skip" sx={{ opacity: 0.65 }}>{t("materiaLoadouts.conflict.skip")}</MenuItem>
+                        <MenuItem value="auto-create" sx={{ opacity: 0.65 }}>{t("materiaLoadouts.conflict.autoCreate")}</MenuItem>
                       </TextField>
                     </Stack>
                   );
@@ -1519,13 +1527,13 @@ function ApplyReviewDialog({
           )}
 
           {!conflicts.length && (
-            <Alert severity="success">No conflicts — loadout can be applied directly.</Alert>
+            <Alert severity="success">{t("materiaLoadouts.conflict.noConflicts")}</Alert>
           )}
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={onApply}>Apply Loadout</Button>
+        <Button onClick={onClose}>{t("common.cancel")}</Button>
+        <Button variant="contained" onClick={onApply}>{t("materiaLoadouts.applyProfile")}</Button>
       </DialogActions>
     </Dialog>
   );
@@ -1542,13 +1550,15 @@ function ImportPreviewDialog({
   open: boolean;
   profiles: MateriaLoadoutProfile[];
 }) {
+  const { t } = useTranslation();
+
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Review Loadout Import</DialogTitle>
+      <DialogTitle>{t("materiaLoadouts.reviewImport")}</DialogTitle>
       <DialogContent>
         <Stack spacing={2}>
           <Alert severity="info">
-            {profiles.length} profile{profiles.length === 1 ? "" : "s"} parsed successfully. Import adds them to the local profile library.
+            {t("materiaLoadouts.importParsed", { count: profiles.length, plural: profiles.length === 1 ? "" : "s" })}
           </Alert>
           <Stack spacing={0.75}>
             {profiles.slice(0, 8).map((profile) => (
@@ -1558,18 +1568,79 @@ function ImportPreviewDialog({
             ))}
             {profiles.length > 8 && (
               <Typography variant="body2" color="text.secondary">
-                +{profiles.length - 8} more
+                {t("materiaLoadouts.moreProfiles", { count: profiles.length - 8 })}
               </Typography>
             )}
           </Stack>
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={onConfirm}>Import</Button>
+        <Button onClick={onClose}>{t("common.cancel")}</Button>
+        <Button variant="contained" onClick={onConfirm}>{t("common.import")}</Button>
       </DialogActions>
     </Dialog>
   );
+}
+
+function localizeLoadoutStoreError(error: unknown, t: TFunction, fallbackKey: string): string {
+  const message = error instanceof Error ? error.message : undefined;
+
+  if (message === "The loadout profile file does not contain a profiles array." || error instanceof SyntaxError) {
+    return t("materiaLoadouts.profileFileInvalid");
+  }
+
+  return message || t(fallbackKey);
+}
+
+function formatConflictMessage(t: TFunction, conflict: LoadoutApplyConflict): string {
+  const container = conflict.container ? localizeContainer(t, conflict.container) : "";
+  const character = localizeCharacterName(t, conflict.characterId, characterName(conflict.characterId));
+  const materia = conflict.materia?.name || t("materia.title");
+  const slotLabel = conflict.materia
+    ? t("materiaLoadouts.slotLabel", { container: localizeContainer(t, conflict.materia.container), slot: conflict.materia.slot + 1 })
+    : "";
+
+  if (conflict.type === "missing-materia") {
+    return t("materiaLoadouts.conflict.missing", { materia, slotLabel });
+  }
+
+  if (conflict.type === "materia-in-use" && conflict.currentOwner !== undefined) {
+    const owner = localizeCharacterName(t, conflict.currentOwner, characterName(conflict.currentOwner));
+    const planned = /already planned/u.test(conflict.message);
+
+    return planned
+      ? t("materiaLoadouts.conflict.inUsePlanned", {
+          container,
+          materia,
+          owner,
+          slot: (conflict.slot ?? 0) + 1,
+          slotLabel,
+        })
+      : t("materiaLoadouts.conflict.equippedBy", { materia, owner, slotLabel });
+  }
+
+  if (conflict.type === "unverified-capacity") {
+    return t("materiaLoadouts.conflict.unverifiedCapacity", { character, container });
+  }
+
+  if (conflict.type === "overflow-capacity") {
+    const match = conflict.message.match(/^(.+) (weapon|armor) gear \((.+)\) has (\d+) materia slots? \((.+)\)\. Recipe slots? ([\d, ]+) would overflow\.$/u);
+
+    if (match) {
+      return t("materiaLoadouts.conflict.overflow", {
+        character: localizeCharacterName(t, conflict.characterId, match[1]),
+        container: localizeContainer(t, match[2] as LoadoutMateriaContainer),
+        gear: match[3],
+        pattern: match[5],
+        plural: Number(match[4]) === 1 ? "" : "s",
+        slotPlural: match[6].includes(",") ? "s" : "",
+        slots: match[6],
+        totalSlots: match[4],
+      });
+    }
+  }
+
+  return conflict.message;
 }
 
 function CharacterCurrentBuild({
@@ -1595,6 +1666,7 @@ function CharacterCurrentBuild({
   onCommit: () => void;
   onDraftChange: (container: LoadoutMateriaContainer, slot: number, option: MateriaOption) => void;
 }) {
+  const { t } = useTranslation();
   const weaponName = equipmentOptions.weapons.find((o) => o.key === draft.weapon)?.label;
   const armorName = equipmentOptions.armors.find((o) => o.key === draft.armor)?.label;
 
@@ -1602,10 +1674,10 @@ function CharacterCurrentBuild({
     <Stack spacing={1.5} sx={{ pt: 1.5, mt: 1.5, borderTop: "1px solid rgba(165,231,255,0.08)" }}>
       <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="overline" sx={{ fontSize: 10, opacity: 0.55, letterSpacing: "0.08em" }}>
-          {characterName(draft.characterId)}&apos;s Current Build
+          {t("materiaLoadouts.currentBuild", { character: localizeCharacterName(t, draft.characterId, characterName(draft.characterId)) })}
         </Typography>
         <Button size="small" variant="outlined" onClick={onCommit} sx={{ fontSize: 11, py: 0.25 }}>
-          Commit Edits
+          {t("materiaLoadouts.commitEdits")}
         </Button>
       </Stack>
       <Box>
@@ -1616,7 +1688,7 @@ function CharacterCurrentBuild({
         )}
         <MateriaBar
           container="weapon"
-          label="Weapon"
+          label={t("materiaLoadouts.weapon")}
           options={equipmentOptions.materia}
           slotInfo={draft.weaponInfo}
           slots={draft.weaponMateria}
@@ -1631,7 +1703,7 @@ function CharacterCurrentBuild({
         )}
         <MateriaBar
           container="armor"
-          label="Armor"
+          label={t("materiaLoadouts.armor")}
           options={equipmentOptions.materia}
           slotInfo={draft.armorInfo}
           slots={draft.armorMateria}

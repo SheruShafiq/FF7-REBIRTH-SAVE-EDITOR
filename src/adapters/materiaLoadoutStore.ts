@@ -42,17 +42,17 @@ export function parseProfilesJson(contents: string): MateriaLoadoutProfile[] {
   return parsed.profiles.filter(isProfile);
 }
 
-export function parseProfilesImport(contents: string): MateriaLoadoutProfile[] {
+export function parseProfilesImport(contents: string, defaultProfileName = "Imported Loadout"): MateriaLoadoutProfile[] {
   const trimmed = contents.trim();
 
   if (!trimmed) {
     return [];
   }
 
-  return trimmed.startsWith("{") ? parseProfilesJson(trimmed) : parseProfilesCsv(trimmed);
+  return trimmed.startsWith("{") ? parseProfilesJson(trimmed) : parseProfilesCsv(trimmed, defaultProfileName);
 }
 
-export function parseProfilesCsv(contents: string): MateriaLoadoutProfile[] {
+export function parseProfilesCsv(contents: string, defaultProfileName = "Imported Loadout"): MateriaLoadoutProfile[] {
   const rows = parseCsv(contents);
   const [header, ...data] = rows;
   const indexes = new Map(header.map((name, index) => [name, index]));
@@ -61,7 +61,7 @@ export function parseProfilesCsv(contents: string): MateriaLoadoutProfile[] {
 
   for (const row of data) {
     const profileId = cell(row, indexes, "profileId") || crypto.randomUUID();
-    const profileName = cell(row, indexes, "profileName") || "Imported Loadout";
+    const profileName = cell(row, indexes, "profileName") || defaultProfileName;
     const characterId = Number(cell(row, indexes, "characterId") || 0);
     const field = cell(row, indexes, "field");
     const included = optionalBoolean(cell(row, indexes, "included"));

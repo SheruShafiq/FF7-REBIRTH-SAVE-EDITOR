@@ -712,7 +712,7 @@ export class RebirthSaveEditor {
       if (section.kind !== "schema" || !section.items?.length) continue;
       const changes = diffWalkItems(section.items, myView, otherView);
       if (changes.length > 0) {
-        result.push({ sectionLabel: section.label, changes });
+        result.push({ sectionId: section.id, sectionLabel: section.label, changes });
       }
     }
 

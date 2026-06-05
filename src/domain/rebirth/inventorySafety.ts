@@ -31,7 +31,15 @@ export function validateInventorySafety(currentView: DataView, originalView?: Da
     const isNewOccurrence = !originalView || currentOccurrence > (originalCounts.get(slotKey(slot)) || 0);
 
     if (!known) {
-      issues.push(issue("error", "invalid-entry", slot, `Inventory slot ${slot.slot + 1} contains an unknown item index ${toHex(slot.index)}.`));
+      issues.push(
+        issue(
+          "error",
+          "invalid-entry",
+          slot,
+          `Inventory slot ${slot.slot + 1} contains an unknown item index ${toHex(slot.index)}.`,
+          [toHex(slot.index)],
+        ),
+      );
       continue;
     }
 
@@ -42,6 +50,7 @@ export function validateInventorySafety(currentView: DataView, originalView?: Da
           "invalid-entry",
           slot,
           `Inventory slot ${slot.slot + 1} has ${known.name} stored as type ${toHex(slot.type)}, expected ${toHex(known.type)}.`,
+          [known.name, toHex(slot.type), toHex(known.type)],
         ),
       );
     }
@@ -53,6 +62,7 @@ export function validateInventorySafety(currentView: DataView, originalView?: Da
           "qb-booster",
           slot,
           `${slot.name} is a Queen's Blood booster pack, not a card. Booster packs are progression-linked and should not be bulk-created.`,
+          [slot.name],
         ),
       );
     }
@@ -64,6 +74,7 @@ export function validateInventorySafety(currentView: DataView, originalView?: Da
           "treasure-trove",
           slot,
           `${slot.name} is a Treasure Trove trophy. The game may cross-check trophies against minigame and challenge records.`,
+          [slot.name],
         ),
       );
     }
@@ -149,8 +160,10 @@ function issue(
   type: InventorySafetyIssue["type"],
   slot: ItemSlotSnapshot,
   message: string,
+  details?: string[],
 ): InventorySafetyIssue {
   return {
+    details,
     itemIndex: slot.index,
     message,
     severity,

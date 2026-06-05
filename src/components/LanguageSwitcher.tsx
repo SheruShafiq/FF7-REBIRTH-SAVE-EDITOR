@@ -5,11 +5,11 @@ import { SUPPORTED_LANGUAGES, type SupportedLanguage } from "../i18n";
 
 export function LanguageSwitcher() {
   const { i18n } = useTranslation();
+  const currentLanguage = i18n.language === "ja" ? "ja" : "en";
 
   const handleLanguageChange = (newLanguage: SupportedLanguage) => {
     i18n.changeLanguage(newLanguage);
-    // Update HTML dir attribute for RTL languages
-    document.documentElement.dir = newLanguage === "ar" ? "rtl" : "ltr";
+    document.documentElement.dir = "ltr";
     document.documentElement.lang = newLanguage;
   };
 
@@ -32,7 +32,7 @@ export function LanguageSwitcher() {
       />
       <Select
         size="small"
-        value={i18n.language as SupportedLanguage}
+        value={currentLanguage}
         onChange={(e) => handleLanguageChange(e.target.value as SupportedLanguage)}
         sx={{
           flex: 1,

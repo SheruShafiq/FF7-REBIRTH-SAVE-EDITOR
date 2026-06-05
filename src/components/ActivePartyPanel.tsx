@@ -10,6 +10,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import {
@@ -18,6 +19,7 @@ import {
   PARTY_FORMATION_PLAYABLE_IDS,
 } from "../domain/rebirth/partyFormation";
 import { getCharacterVisualByIndex } from "../domain/rebirth/inventoryVisualAssets";
+import { localizeCharacterName } from "../i18nUtils";
 import { playSfx } from "../sfx";
 
 interface ActivePartyPanelProps {
@@ -25,10 +27,8 @@ interface ActivePartyPanelProps {
   onChange: () => void;
 }
 
-const slotLabels = ["Slot 1", "Slot 2", "Slot 3"];
-const EMPTY_OPTION = { id: PARTY_FORMATION_EMPTY_ID, label: "Empty" };
-
 export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
+  const { t } = useTranslation();
   const [snapshotVersion, setSnapshotVersion] = useState(0);
   const snapshot = useMemo(() => {
     void snapshotVersion;
@@ -50,11 +50,11 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
     () => [
       ...PARTY_FORMATION_PLAYABLE_IDS.map((id) => ({
         id,
-        label: characterNames.get(id) ?? `Character ${id}`,
+        label: localizeCharacterName(t, id, characterNames.get(id)),
       })),
-      EMPTY_OPTION,
+      { id: PARTY_FORMATION_EMPTY_ID, label: t("common.empty") },
     ],
-    [characterNames],
+    [characterNames, t],
   );
   const active = snapshot.active.slice(0, PARTY_FORMATION_ACTIVE_SLOTS);
   const preferredContext = snapshot.contexts.find((context) => context.id === "context-1") ?? snapshot.contexts[0];
@@ -103,9 +103,9 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
       >
         <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
           <GroupIcon fontSize="small" />
-          <Typography variant="subtitle2">Active Slots</Typography>
-          <Chip size="small" label={snapshot.source === "slot-map" ? "Slot map" : "Party cache"} />
-          <Chip size="small" color="primary" label={`Leader: ${characterLabel(active[0], characterNames)}`} />
+          <Typography variant="subtitle2">{t("activeParty.activeSlots")}</Typography>
+          <Chip size="small" label={snapshot.source === "slot-map" ? t("activeParty.slotMap") : t("activeParty.partyCache")} />
+          <Chip size="small" color="primary" label={t("activeParty.leader", { name: characterLabel(active[0], characterNames, t) })} />
         </Stack>
       </Stack>
 
@@ -116,7 +116,8 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
           gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
         }}
       >
-        {slotLabels.map((label, slot) => {
+        {Array.from({ length: PARTY_FORMATION_ACTIVE_SLOTS }, (_, slot) => {
+          const label = t("common.slot", { number: slot + 1 });
           const character = active[slot] ?? PARTY_FORMATION_EMPTY_ID;
           const visual = getActivePartyVisual(character);
 
@@ -136,7 +137,7 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
               <Stack direction="row" spacing={1.25} sx={{ alignItems: "center", minWidth: 0 }}>
                 <Avatar
                   src={visual?.src}
-                  alt={character === PARTY_FORMATION_EMPTY_ID ? "" : characterLabel(character, characterNames)}
+                  alt={character === PARTY_FORMATION_EMPTY_ID ? "" : characterLabel(character, characterNames, t)}
                   sx={{
                     bgcolor: "rgba(130, 244, 255, 0.08)",
                     border: "1px solid rgba(165, 231, 255, 0.32)",
@@ -151,7 +152,7 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
                     {label}
                   </Typography>
                   <Typography noWrap variant="body2">
-                    {characterLabel(character, characterNames)}
+                    {characterLabel(character, characterNames, t)}
                   </Typography>
                 </Box>
               </Stack>
@@ -188,7 +189,7 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
       >
         <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
           <Typography variant="overline" sx={{ color: "rgba(220, 245, 255, 0.48)", fontSize: 10 }}>
-            Reserve Order
+            {t("activeParty.reserveOrder")}
           </Typography>
           <Divider flexItem orientation="vertical" sx={{ borderColor: "rgba(165, 231, 255, 0.12)" }} />
           {reserve.length > 0 ? (
@@ -197,12 +198,12 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
                 key={character}
                 size="small"
                 avatar={<Avatar src={getActivePartyVisual(character)?.src} />}
-                label={characterLabel(character, characterNames)}
+                label={characterLabel(character, characterNames, t)}
               />
             ))
           ) : (
             <Typography variant="caption" color="text.secondary">
-              No reserve data
+              {t("activeParty.noReserveData")}
             </Typography>
           )}
         </Stack>
@@ -215,12 +216,12 @@ function getActivePartyVisual(character: number): ReturnType<typeof getCharacter
   return character === PARTY_FORMATION_EMPTY_ID ? undefined : getCharacterVisualByIndex(character);
 }
 
-function characterLabel(character: number, characterNames: Map<number, string>): string {
+function characterLabel(character: number, characterNames: Map<number, string>, t: ReturnType<typeof useTranslation>["t"]): string {
   if (character === PARTY_FORMATION_EMPTY_ID) {
-    return "Empty";
+    return t("common.empty");
   }
 
-  return characterNames.get(character) ?? `Character ${character}`;
+  return localizeCharacterName(t, character, characterNames.get(character));
 }
 
 function parseCharacterValue(value: unknown): number {

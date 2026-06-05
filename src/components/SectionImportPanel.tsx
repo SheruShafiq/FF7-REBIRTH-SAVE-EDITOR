@@ -14,10 +14,12 @@ import {
   Typography,
 } from "@mui/material";
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { type TransferableSection, transferableSections } from "../domain/rebirth/dashboardDefinitions";
 import { validateRebirthSave } from "../domain/rebirth/RebirthSaveEditor";
+import { localizeRisk } from "../i18nUtils";
 import { playSfx } from "../sfx";
 
 interface SectionImportPanelProps {
@@ -28,6 +30,7 @@ interface SectionImportPanelProps {
 }
 
 export function SectionImportPanel({ open, editor, onClose, onChange }: SectionImportPanelProps) {
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [sourceBytes, setSourceBytes] = useState<ArrayBuffer | null>(null);
   const [sourceFilename, setSourceFilename] = useState<string>("");
@@ -41,7 +44,7 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
     const buf = await file.arrayBuffer();
     const validation = validateRebirthSave(file.name, buf);
     if (!validation.isValid) {
-      setSourceError(validation.message || "Not a valid FF7 Rebirth save file.");
+      setSourceError(localizeSourceValidationMessage(t, validation.message));
       return;
     }
     setSourceBytes(buf);
@@ -58,7 +61,7 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
     playSfx("confirm");
     editor.importSection(sourceBytes, confirmSection.byteRanges);
     onChange();
-    setLastImported(confirmSection.label);
+    setLastImported(localizeTransferableSectionLabel(t, confirmSection));
     setConfirmSection(null);
   }
 
@@ -69,25 +72,24 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
         <DialogTitle>
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <WarningAmberIcon color="warning" />
-            <Typography variant="h6">Import Section?</Typography>
+            <Typography variant="h6">{t("sectionImport.confirmTitle")}</Typography>
           </Stack>
         </DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ mb: 1 }}>
-            <strong>{confirmSection?.label}</strong>
+            <strong>{confirmSection ? localizeTransferableSectionLabel(t, confirmSection) : ""}</strong>
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {confirmSection?.description}
+            {confirmSection ? localizeTransferableSectionDescription(t, confirmSection) : ""}
           </Typography>
           <Alert severity="info" sx={{ mt: 2 }}>
-            Bytes will be copied from <strong>{sourceFilename}</strong> into the current save. This action marks the save
-            as dirty.
+            {t("sectionImport.confirmBody", { filename: sourceFilename })}
           </Alert>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => { playSfx("cancel"); setConfirmSection(null); }}>Cancel</Button>
+          <Button onClick={() => { playSfx("cancel"); setConfirmSection(null); }}>{t("common.cancel")}</Button>
           <Button variant="contained" onClick={confirmImport}>
-            Import
+            {t("common.import")}
           </Button>
         </DialogActions>
       </Dialog>
@@ -98,7 +100,7 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <FileUploadIcon color="primary" />
             <Typography variant="h6" sx={{ flex: 1 }}>
-              Import Section from Another Save
+              {t("sectionImport.title")}
             </Typography>
           </Stack>
         </DialogTitle>
@@ -106,7 +108,7 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
         <DialogContent dividers>
           {/* Step 1: pick source save */}
           <Typography variant="overline" sx={{ color: "primary.main", fontSize: 10, letterSpacing: "0.1em", display: "block", mb: 1.5 }}>
-            Step 1: Select source save file
+            {t("sectionImport.selectSource")}
           </Typography>
           <Stack direction="row" spacing={1.5} sx={{ mb: 2, alignItems: "center" }}>
             <Button
@@ -115,7 +117,7 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
               startIcon={<FileUploadIcon />}
               onClick={() => fileInputRef.current?.click()}
             >
-              Browse…
+              {t("sectionImport.browse")}
             </Button>
             <input
               ref={fileInputRef}
@@ -142,12 +144,12 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
 
           {/* Step 2: pick sections to import */}
           <Typography variant="overline" sx={{ color: "primary.main", fontSize: 10, letterSpacing: "0.1em", display: "block", mb: 1.5 }}>
-            Step 2: Choose sections to import
+            {t("sectionImport.chooseSections")}
           </Typography>
 
           {lastImported && (
             <Alert severity="success" sx={{ mb: 1.5 }} onClose={() => setLastImported(null)}>
-              Imported: {lastImported}
+              {t("sectionImport.imported", { label: lastImported })}
             </Alert>
           )}
 
@@ -173,17 +175,17 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
                 <Box sx={{ flex: 1 }}>
                   <Stack direction="row" spacing={0.75} sx={{ mb: 0.25, alignItems: "center" }}>
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                      {section.label}
+                      {localizeTransferableSectionLabel(t, section)}
                     </Typography>
                     <Chip
                       size="small"
-                      label={section.risk}
+                      label={localizeRisk(t, section.risk)}
                       color={section.risk === "safe" ? "success" : "warning"}
                       variant="outlined"
                     />
                   </Stack>
                   <Typography variant="caption" color="text.secondary">
-                    {section.description}
+                    {localizeTransferableSectionDescription(t, section)}
                   </Typography>
                 </Box>
                 <Button
@@ -194,7 +196,7 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
                   onClick={() => handleImportRequest(section)}
                   sx={{ whiteSpace: "nowrap" }}
                 >
-                  Import
+                  {t("common.import")}
                 </Button>
               </Stack>
               <Divider />
@@ -204,9 +206,29 @@ export function SectionImportPanel({ open, editor, onClose, onChange }: SectionI
         </DialogContent>
 
         <DialogActions>
-          <Button onClick={() => { playSfx("modal_close"); onClose(); }}>Close</Button>
+          <Button onClick={() => { playSfx("modal_close"); onClose(); }}>{t("common.close")}</Button>
         </DialogActions>
       </Dialog>
     </>
   );
+}
+
+function localizeTransferableSectionLabel(t: ReturnType<typeof useTranslation>["t"], section: TransferableSection): string {
+  return t(`sectionImport.sections.${section.id}.label`, { defaultValue: section.label });
+}
+
+function localizeTransferableSectionDescription(t: ReturnType<typeof useTranslation>["t"], section: TransferableSection): string {
+  return t(`sectionImport.sections.${section.id}.description`, { defaultValue: section.description });
+}
+
+function localizeSourceValidationMessage(t: ReturnType<typeof useTranslation>["t"], message: string | undefined): string {
+  if (message === 'Works with "ff7rebirth{xxx}.sav" files.') {
+    return t("validation.wrongFilename");
+  }
+
+  if (message === "The save file is empty.") {
+    return t("validation.saveEmpty");
+  }
+
+  return message || t("sectionImport.invalidSource");
 }

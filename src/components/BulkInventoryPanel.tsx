@@ -11,9 +11,11 @@ import {
   Typography,
 } from "@mui/material";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { BulkAddCategory, BulkAddOptions, BulkAddResult } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
+import { localizeBulkCategoryLabel } from "../i18nUtils";
 import { playSfx } from "../sfx";
 
 interface BulkInventoryPanelProps {
@@ -31,6 +33,7 @@ const defaultOptions: BulkAddOptions = {
 };
 
 export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: BulkInventoryPanelProps) {
+  const { t } = useTranslation();
   const [options, setOptions] = useState<BulkAddOptions>(() => ({
     ...defaultOptions,
     category: preferredCategory || defaultOptions.category,
@@ -66,20 +69,20 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
     <Box>
       <Stack direction={{ xs: "column", lg: "row" }} spacing={1.5} sx={{ alignItems: { xs: "stretch", lg: "center" } }}>
         <Box>
-          <Typography variant="subtitle2">Bulk Inventory</Typography>
+          <Typography variant="subtitle2">{t("bulkInventory.title")}</Typography>
         </Box>
 
         <TextField
           select
           size="small"
-          label="Category"
+          label={t("bulkInventory.category")}
           value={options.category}
           onChange={(event) => { playSfx("select"); updateOptions({ category: event.target.value as BulkAddCategory }); }}
           sx={{ minWidth: 210 }}
         >
           {categories.map((category) => (
             <MenuItem key={category.id} value={category.id}>
-              {category.label}
+              {localizeBulkCategoryLabel(t, category.id, category.label)}
             </MenuItem>
           ))}
         </TextField>
@@ -91,13 +94,13 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
               onChange={(event) => { playSfx(event.target.checked ? "toggle_on" : "toggle_off"); updateOptions({ allowDuplicates: event.target.checked }); }}
             />
           }
-          label="Allow duplicates"
+          label={t("bulkInventory.allowDuplicates")}
         />
 
         <TextField
           size="small"
           type="number"
-          label="Copies"
+          label={t("bulkInventory.copies")}
           value={options.copiesPerEntry}
           disabled={!options.allowDuplicates}
           onChange={(event) => { playSfx(Number(event.target.value) >= options.copiesPerEntry ? "value_up" : "value_down"); updateOptions({ copiesPerEntry: Number(event.target.value) }); }}
@@ -115,18 +118,18 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
             <TextField
               select
               size="small"
-              label="Materia level"
+              label={t("bulkInventory.materiaLevel")}
               value={options.materiaLevelMode}
               onChange={(event) => { playSfx("select"); updateOptions({ materiaLevelMode: event.target.value as BulkAddOptions["materiaLevelMode"] }); }}
               sx={{ minWidth: 150 }}
             >
-              <MenuItem value="max">Max level/AP</MenuItem>
-              <MenuItem value="specific">Specific level</MenuItem>
+              <MenuItem value="max">{t("bulkInventory.maxLevelAp")}</MenuItem>
+              <MenuItem value="specific">{t("bulkInventory.specificLevel")}</MenuItem>
             </TextField>
             <TextField
               size="small"
               type="number"
-              label="Level"
+              label={t("bulkInventory.level")}
               value={options.materiaTargetLevel}
               disabled={options.materiaLevelMode !== "specific"}
               onChange={(event) => { playSfx(Number(event.target.value) >= options.materiaTargetLevel ? "value_up" : "value_down"); updateOptions({ materiaTargetLevel: Number(event.target.value) }); }}
@@ -142,28 +145,38 @@ export function BulkInventoryPanel({ editor, onBulkAdd, preferredCategory }: Bul
         )}
 
         <Button startIcon={<AutoAwesomeIcon />} variant="contained" onClick={handleBulkAdd} disabled={isBulkAddDisabled}>
-          Add All
+          {t("bulkInventory.addAll")}
         </Button>
 
       </Stack>
 
       {isQueensBlood && (
         <Alert severity="info">
-          Queen&apos;s Blood cards are tied to defeating NPC opponents. Bulk add now creates only real cards, skips booster packs, and syncs NPC defeat records.
+          {t("bulkInventory.queensBloodInfo")}
         </Alert>
       )}
 
       {isTreasureTrove && (
         <Alert severity="error">
-          {currentCategory?.disabledReason || "Treasure Trove bulk add is blocked."}
+          {currentCategory?.id === "treasureTrove" ? t("bulkInventory.treasureDisabledReason") : currentCategory?.disabledReason || t("bulkInventory.treasureBlocked")}
         </Alert>
       )}
 
       {result && (
         <Alert severity={result.skippedNoSpace > 0 || result.skippedInvalid > 0 ? "warning" : "success"}>
-          {result.messages[0]}
+          {formatBulkResult(t, result, currentCategory ? localizeBulkCategoryLabel(t, currentCategory.id, currentCategory.label) : "")}
         </Alert>
       )}
     </Box>
   );
+}
+
+function formatBulkResult(t: ReturnType<typeof useTranslation>["t"], result: BulkAddResult, label: string): string {
+  return t("bulkInventory.result", {
+    added: result.added,
+    label,
+    skippedExisting: result.skippedExisting,
+    skippedNoSpace: result.skippedNoSpace,
+    updated: result.updated,
+  });
 }

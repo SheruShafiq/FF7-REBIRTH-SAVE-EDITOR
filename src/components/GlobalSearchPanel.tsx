@@ -14,11 +14,14 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import type { TFunction } from "i18next";
 import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { FeatureSection } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { type SchemaIndexEntry, buildSchemaIndex } from "../domain/rebirth/schemaIndex";
+import { localizeSectionLabel } from "../i18nUtils";
 import { playSfx } from "../sfx";
 
 interface GlobalSearchPanelProps {
@@ -48,14 +51,14 @@ function groupBySection(entries: SchemaIndexEntry[]): Map<string, SchemaIndexEnt
   return map;
 }
 
-function readEntryValue(editor: RebirthSaveEditor, entry: SchemaIndexEntry): string {
+function readEntryValue(editor: RebirthSaveEditor, entry: SchemaIndexEntry, t: TFunction): string {
   try {
     if (entry.kind === "bitflag" && entry.bitflagsItem) {
       const flags = editor.readBitflags(entry.bitflagsItem);
       const match = flags.find(
         (f) => f.offset === entry.flag?.offset && f.bit === entry.flag?.bit,
       );
-      return match ? (match.checked ? "✓ On" : "○ Off") : "—";
+      return match ? (match.checked ? `✓ ${t("common.on")}` : `○ ${t("common.off")}`) : "—";
     }
     if (entry.kind === "int" && entry.intItem) {
       const val = editor.readInt(entry.intItem);
@@ -68,6 +71,7 @@ function readEntryValue(editor: RebirthSaveEditor, entry: SchemaIndexEntry): str
 }
 
 export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate }: GlobalSearchPanelProps) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -110,9 +114,9 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
         <Stack direction="row" spacing={1} sx={{ px: 2, pt: 2, pb: 1, alignItems: "center" }}>
           <SearchIcon color="primary" />
           <Typography variant="h6" sx={{ flex: 1 }}>
-            Global Search
+            {t("globalSearch.title")}
           </Typography>
-          <IconButton size="small" onClick={handleClose} aria-label="Close search">
+          <IconButton size="small" onClick={handleClose} aria-label={t("globalSearch.close")}>
             <CloseIcon />
           </IconButton>
         </Stack>
@@ -122,7 +126,7 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
             autoFocus
             fullWidth
             size="small"
-            placeholder="Search fields, flags, items…"
+            placeholder={t("globalSearch.placeholder")}
             value={query}
             onChange={(e) => handleQueryChange(e.target.value)}
             slotProps={{
@@ -134,7 +138,7 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
                 ),
                 endAdornment: query ? (
                   <InputAdornment position="end">
-                    <IconButton size="small" onClick={() => setQuery("")} aria-label="Clear">
+                    <IconButton size="small" onClick={() => setQuery("")} aria-label={t("common.clear")}>
                       <CloseIcon fontSize="small" />
                     </IconButton>
                   </InputAdornment>
@@ -147,7 +151,7 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
         {query.trim().length >= 2 && (
           <Box sx={{ px: 2, pb: 0.5 }}>
             <Typography variant="caption" color="text.secondary">
-              {filtered.length === 200 ? "200+ results (showing first 200)" : `${filtered.length} results`}
+              {filtered.length === 200 ? t("globalSearch.resultsCapped") : t("globalSearch.results", { count: filtered.length })}
             </Typography>
           </Box>
         )}
@@ -155,7 +159,7 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
         {query.trim().length > 0 && query.trim().length < 2 && (
           <Box sx={{ px: 2, py: 1 }}>
             <Typography variant="caption" color="text.secondary">
-              Type at least 2 characters to search.
+              {t("globalSearch.minChars")}
             </Typography>
           </Box>
         )}
@@ -164,6 +168,7 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
         <Box sx={{ flex: 1, overflowY: "auto" }}>
           {Array.from(grouped.entries()).map(([key, entries]) => {
             const [sectionId, sectionLabel] = key.split("__");
+            const localizedSectionLabel = localizeSectionLabel(t, sectionId, sectionLabel);
             return (
               <Box key={key}>
                 <Stack
@@ -179,13 +184,13 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
                   }}
                 >
                   <Typography variant="overline" sx={{ fontSize: "0.65rem", color: "primary.main", letterSpacing: "0.1em" }}>
-                    {sectionLabel}
+                    {localizedSectionLabel}
                   </Typography>
                   <Chip size="small" label={entries.length} />
                   <Box sx={{ flex: 1 }} />
                   <Chip
                     size="small"
-                    label="Go to section"
+                    label={t("globalSearch.goToSection")}
                     clickable
                     onClick={() => handleNavigate(sectionId)}
                     color="primary"
@@ -195,7 +200,7 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
                 <Divider />
                 <List dense disablePadding>
                   {entries.map((entry, i) => {
-                    const value = readEntryValue(editor, entry);
+                    const value = readEntryValue(editor, entry, t);
                     return (
                       <ListItemButton
                         key={i}
@@ -206,7 +211,7 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
                           primary={<Typography variant="body2">{entry.fieldLabel}</Typography>}
                           secondary={(
                             <Typography variant="caption" color="text.secondary">
-                              {entry.path || entry.sectionLabel}
+                              {entry.path || localizeSectionLabel(t, entry.sectionId, entry.sectionLabel)}
                             </Typography>
                           )}
                         />
@@ -223,14 +228,14 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
 
           {query.trim().length >= 2 && filtered.length === 0 && (
             <Box sx={{ px: 2, py: 3, textAlign: "center" }}>
-              <Typography color="text.secondary">No matching fields found.</Typography>
+              <Typography color="text.secondary">{t("globalSearch.noMatches")}</Typography>
             </Box>
           )}
 
           {query.trim().length === 0 && (
             <Box sx={{ px: 2, py: 3, textAlign: "center" }}>
               <Typography color="text.secondary">
-                Search across all save sections — fields, flags, items…
+                {t("globalSearch.empty")}
               </Typography>
             </Box>
           )}

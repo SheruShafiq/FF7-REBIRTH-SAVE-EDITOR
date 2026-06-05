@@ -16,7 +16,9 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import type { TFunction } from "i18next";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { ExperimentalProgressCandidate, ExperimentalProgressCategory } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
@@ -29,17 +31,11 @@ interface ExperimentalCandidateTableProps {
   progressReport: ExperimentalProgressReport;
 }
 
-const categoryLabels: Record<ExperimentalProgressCategory, string> = {
-  questStory: "Quest / Story Candidates",
-  regionalEvents: "Regional Event Flags",
-  unknownProgressBits: "Unknown Progress Bits",
-  rawProgressValues: "Raw Progress Values",
-};
-
-const categoryOrder = Object.keys(categoryLabels) as ExperimentalProgressCategory[];
+const categoryOrder: ExperimentalProgressCategory[] = ["questStory", "regionalEvents", "unknownProgressBits", "rawProgressValues"];
 const INITIAL_CANDIDATE_ROWS = 24;
 
 export function ExperimentalCandidateTable({ onCandidateChange, progressReport }: ExperimentalCandidateTableProps) {
+  const { t } = useTranslation();
   const [activeCategory, setActiveCategory] = useState<ExperimentalProgressCategory>("questStory");
   const [expandedCategories, setExpandedCategories] = useState<Partial<Record<ExperimentalProgressCategory, boolean>>>({});
   const candidates = useMemo(
@@ -64,7 +60,7 @@ export function ExperimentalCandidateTable({ onCandidateChange, progressReport }
         <TextField
           select
           size="small"
-          label="Candidate group"
+          label={t("experimentalProgress.candidateGroup")}
           value={activeCategory}
           onChange={(event) => {
             playSfx("select");
@@ -74,7 +70,7 @@ export function ExperimentalCandidateTable({ onCandidateChange, progressReport }
         >
           {categoryOrder.map((category) => (
             <MenuItem key={category} value={category}>
-              {categoryLabels[category]}
+              {t(`experimentalProgress.categories.${category}`)}
             </MenuItem>
           ))}
         </TextField>
@@ -82,15 +78,15 @@ export function ExperimentalCandidateTable({ onCandidateChange, progressReport }
         {activeRange && (
           <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap", justifyContent: { md: "flex-end" } }}>
             <Chip size="small" variant="outlined" label={activeRange.range} />
-            <Chip size="small" variant="outlined" label={`${activeRange.nonZeroBytes} nonzero`} />
-            <Chip size="small" variant="outlined" label={`${activeRange.candidateCount} candidates`} />
+            <Chip size="small" variant="outlined" label={t("experimentalProgress.nonzero", { count: activeRange.nonZeroBytes })} />
+            <Chip size="small" variant="outlined" label={t("experimentalProgress.candidates", { count: activeRange.candidateCount })} />
           </Stack>
         )}
       </Stack>
 
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", mb: 0.75 }}>
         <Typography variant="caption" color="text.secondary">
-          Showing {visibleCandidates.length} of {candidates.length} candidates
+          {t("experimentalProgress.showingCandidates", { visible: visibleCandidates.length, total: candidates.length })}
         </Typography>
         {candidates.length > INITIAL_CANDIDATE_ROWS && (
           <Button
@@ -99,7 +95,7 @@ export function ExperimentalCandidateTable({ onCandidateChange, progressReport }
             startIcon={expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
             onClick={() => setExpandedCategories((current) => ({ ...current, [activeCategory]: !expanded }))}
           >
-            {expanded ? "Show fewer" : `Show all ${candidates.length}`}
+            {expanded ? t("experimentalProgress.showFewer") : t("experimentalProgress.showAll", { count: candidates.length })}
           </Button>
         )}
       </Stack>
@@ -108,11 +104,11 @@ export function ExperimentalCandidateTable({ onCandidateChange, progressReport }
         <Table size="small" sx={{ minWidth: 760 }}>
           <TableHead>
             <TableRow>
-              <TableCell>Candidate</TableCell>
-              <TableCell>Value</TableCell>
-              <TableCell>Offset</TableCell>
-              <TableCell>Confidence</TableCell>
-              <TableCell>Nearby Known Fields</TableCell>
+              <TableCell>{t("experimentalProgress.candidate")}</TableCell>
+              <TableCell>{t("experimentalProgress.value")}</TableCell>
+              <TableCell>{t("experimentalProgress.offset")}</TableCell>
+              <TableCell>{t("experimentalProgress.confidence")}</TableCell>
+              <TableCell>{t("experimentalProgress.nearbyKnownFields")}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -123,12 +119,12 @@ export function ExperimentalCandidateTable({ onCandidateChange, progressReport }
                     <Typography variant="body2">{candidate.label}</Typography>
                     {!candidate.editable && (
                       <Typography variant="caption" color="text.secondary">
-                        Locked
+                        {t("experimentalProgress.locked")}
                       </Typography>
                     )}
                   </Stack>
                 </TableCell>
-                <TableCell sx={{ minWidth: 140 }}>{renderEditor(candidate, onCandidateChange)}</TableCell>
+                <TableCell sx={{ minWidth: 140 }}>{renderEditor(candidate, onCandidateChange, t)}</TableCell>
                 <TableCell sx={{ whiteSpace: "nowrap" }}>
                   <Typography variant="body2" sx={{ fontFamily: '"Cascadia Mono", "Consolas", monospace' }}>
                     {candidate.hexOffset}
@@ -139,12 +135,12 @@ export function ExperimentalCandidateTable({ onCandidateChange, progressReport }
                   <Chip
                     size="small"
                     color={candidate.confidence === "high" ? "primary" : candidate.confidence === "medium" ? "secondary" : "default"}
-                    label={candidate.confidence}
+                    label={t(`experimentalProgress.confidenceLevel.${candidate.confidence}`)}
                   />
                 </TableCell>
                 <TableCell sx={{ minWidth: 220 }}>
                   <Stack spacing={0.5} divider={<Divider flexItem />}>
-                    {(candidate.nearbyLabels.length ? candidate.nearbyLabels : ["No nearby schema label"]).map((label) => (
+                    {(candidate.nearbyLabels.length ? candidate.nearbyLabels : [t("experimentalProgress.noNearbySchemaLabel")]).map((label) => (
                       <Typography key={label} variant="caption" color="text.secondary">
                         {label}
                       </Typography>
@@ -162,7 +158,7 @@ export function ExperimentalCandidateTable({ onCandidateChange, progressReport }
                     startIcon={<ExpandMoreIcon />}
                     onClick={() => setExpandedCategories((current) => ({ ...current, [activeCategory]: true }))}
                   >
-                    Show {hiddenCandidateCount} more candidates
+                    {t("experimentalProgress.showMore", { count: hiddenCandidateCount })}
                   </Button>
                 </TableCell>
               </TableRow>
@@ -171,7 +167,7 @@ export function ExperimentalCandidateTable({ onCandidateChange, progressReport }
               <TableRow>
                 <TableCell colSpan={5}>
                   <Typography variant="body2" color="text.secondary">
-                    No candidates in this range.
+                    {t("experimentalProgress.noCandidates")}
                   </Typography>
                 </TableCell>
               </TableRow>
@@ -186,10 +182,11 @@ export function ExperimentalCandidateTable({ onCandidateChange, progressReport }
 function renderEditor(
   candidate: ExperimentalProgressCandidate,
   onChange: (candidate: ExperimentalProgressCandidate, value: boolean | number) => void,
+  t: TFunction,
 ) {
   if (candidate.dataType === "bit") {
     return (
-      <Tooltip title={candidate.editable ? "" : "Locked until verified"}>
+      <Tooltip title={candidate.editable ? "" : t("experimentalProgress.lockedUntilVerified")}>
         <span>
           <TextField
             select
@@ -203,8 +200,8 @@ function renderEditor(
               },
             }}
           >
-            <MenuItem value="1">Set</MenuItem>
-            <MenuItem value="0">Clear</MenuItem>
+            <MenuItem value="1">{t("experimentalProgress.set")}</MenuItem>
+            <MenuItem value="0">{t("experimentalProgress.clear")}</MenuItem>
           </TextField>
         </span>
       </Tooltip>

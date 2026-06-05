@@ -2,6 +2,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import InventoryIcon from "@mui/icons-material/Inventory";
 import { Box, Drawer, Fab, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { BulkInventoryPanel } from "../BulkInventoryPanel";
 import type { BulkAddCategory } from "../../core/model";
@@ -15,6 +16,7 @@ interface BulkInventoryFabProps {
 }
 
 export function BulkInventoryFab({ editor, preferredCategory, onBulkAdd }: BulkInventoryFabProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   function handleOpen(): void {
@@ -29,7 +31,7 @@ export function BulkInventoryFab({ editor, preferredCategory, onBulkAdd }: BulkI
 
   return (
     <>
-      <Tooltip title="Bulk Inventory Tools" placement="left">
+      <Tooltip title={t("bulkInventory.tools")} placement="left">
         <Fab
           color="primary"
           size="medium"
@@ -47,7 +49,7 @@ export function BulkInventoryFab({ editor, preferredCategory, onBulkAdd }: BulkI
               boxShadow: "0 0 36px rgba(130, 244, 255, 0.6), 0 4px 16px rgba(0, 0, 0, 0.4)",
             },
           }}
-          aria-label="Open bulk inventory tools"
+          aria-label={t("bulkInventory.open")}
         >
           <InventoryIcon />
         </Fab>
@@ -83,9 +85,9 @@ export function BulkInventoryFab({ editor, preferredCategory, onBulkAdd }: BulkI
           >
             <InventoryIcon color="primary" fontSize="small" />
             <Typography variant="h6" sx={{ flex: 1, fontSize: 16, fontWeight: 600 }}>
-              Bulk Inventory
+              {t("bulkInventory.title")}
             </Typography>
-            <IconButton size="small" onClick={handleClose} aria-label="Close bulk inventory">
+            <IconButton size="small" onClick={handleClose} aria-label={t("bulkInventory.close")}>
               <CloseIcon fontSize="small" />
             </IconButton>
           </Stack>

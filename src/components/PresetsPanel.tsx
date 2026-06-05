@@ -14,9 +14,11 @@ import {
   Typography,
 } from "@mui/material";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { type Preset, presets } from "../domain/rebirth/presets";
+import { localizeDashboardLabel, localizeRisk } from "../i18nUtils";
 import { playSfx } from "../sfx";
 
 interface PresetsPanelProps {
@@ -33,6 +35,8 @@ function PresetRow({
   preset: Preset;
   onApply: (preset: Preset) => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <Stack
       direction={{ xs: "column", sm: "row" }}
@@ -42,20 +46,20 @@ function PresetRow({
       <Box sx={{ flex: 1 }}>
         <Stack direction="row" spacing={0.75} sx={{ mb: 0.25, alignItems: "center" }}>
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
-            {preset.label}
+            {localizePresetLabel(t, preset)}
           </Typography>
           {preset.risk === "guarded" && (
             <Chip
               size="small"
               icon={<WarningAmberIcon />}
-              label="Guarded"
+              label={localizeRisk(t, preset.risk)}
               color="warning"
               variant="outlined"
             />
           )}
         </Stack>
         <Typography variant="caption" color="text.secondary">
-          {preset.description}
+          {localizePresetDescription(t, preset)}
         </Typography>
       </Box>
       <Button
@@ -66,13 +70,14 @@ function PresetRow({
         startIcon={<AutoFixHighIcon />}
         sx={{ whiteSpace: "nowrap" }}
       >
-        Apply
+        {t("common.apply")}
       </Button>
     </Stack>
   );
 }
 
 export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelProps) {
+  const { t } = useTranslation();
   const [confirmPreset, setConfirmPreset] = useState<Preset | null>(null);
   const [lastApplied, setLastApplied] = useState<string | null>(null);
 
@@ -89,7 +94,7 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
     playSfx("confirm");
     preset.apply(editor);
     onChange();
-    setLastApplied(preset.label);
+    setLastApplied(localizePresetLabel(t, preset));
     setConfirmPreset(null);
   }
 
@@ -100,28 +105,28 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
         <DialogTitle>
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <WarningAmberIcon color="warning" />
-            <Typography variant="h6">Apply Guarded Preset?</Typography>
+            <Typography variant="h6">{t("presets.applyGuardedTitle")}</Typography>
           </Stack>
         </DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ mb: 1 }}>
-            <strong>{confirmPreset?.label}</strong>
+            <strong>{confirmPreset ? localizePresetLabel(t, confirmPreset) : ""}</strong>
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {confirmPreset?.description}
+            {confirmPreset ? localizePresetDescription(t, confirmPreset) : ""}
           </Typography>
           <Alert severity="warning" sx={{ mt: 2 }}>
-            Guarded presets modify values that may be cross-checked by the game. Review your save before continuing.
+            {t("presets.guardedNotice")}
           </Alert>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => { playSfx("cancel"); setConfirmPreset(null); }}>Cancel</Button>
+          <Button onClick={() => { playSfx("cancel"); setConfirmPreset(null); }}>{t("common.cancel")}</Button>
           <Button
             variant="contained"
             color="warning"
             onClick={() => confirmPreset && applyPreset(confirmPreset)}
           >
-            Apply Anyway
+            {t("presets.applyAnyway")}
           </Button>
         </DialogActions>
       </Dialog>
@@ -132,7 +137,7 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <AutoFixHighIcon color="primary" />
             <Typography variant="h6" sx={{ flex: 1 }}>
-              Presets & Quick Apply
+              {t("presets.title")}
             </Typography>
           </Stack>
         </DialogTitle>
@@ -140,7 +145,7 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
         <DialogContent dividers>
           {lastApplied && (
             <Alert severity="success" sx={{ mb: 2 }} onClose={() => setLastApplied(null)}>
-              Applied: {lastApplied}
+              {t("presets.applied", { label: lastApplied })}
             </Alert>
           )}
 
@@ -159,7 +164,7 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
             },
           }}>
             <Typography variant="overline" sx={{ display: "block", px: 2, pt: 1.5, pb: 0.5, color: "primary.main", fontSize: 10, letterSpacing: "0.1em" }}>
-              Safe Presets
+              {t("presets.safePresets")}
             </Typography>
             {presets
               .filter((p) => p.risk === "safe")
@@ -185,10 +190,10 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
           }}>
             <Box sx={{ px: 2, pt: 1.5, pb: 0.5 }}>
               <Typography variant="overline" sx={{ color: "rgba(255, 200, 100, 0.88)", fontSize: 10, letterSpacing: "0.1em" }}>
-                Guarded Presets
+                {t("presets.guardedPresets")}
               </Typography>
               <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.25 }}>
-                These presets require confirmation — the game may validate the written values.
+                {t("presets.guardedPresetsDescription")}
               </Typography>
             </Box>
             {presets
@@ -203,9 +208,47 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
         </DialogContent>
 
         <DialogActions>
-          <Button onClick={() => { playSfx("modal_close"); onClose(); }}>Close</Button>
+          <Button onClick={() => { playSfx("modal_close"); onClose(); }}>{t("common.close")}</Button>
         </DialogActions>
       </Dialog>
     </>
   );
+}
+
+function localizePresetLabel(t: ReturnType<typeof useTranslation>["t"], preset: Preset): string {
+  const region = regionLabelFromWorldIntelPreset(preset.id);
+  if (region) {
+    return t("presets.dynamic.worldIntelCompleted.label", { region: localizeDashboardLabel(t, region) });
+  }
+
+  return t(`presets.items.${preset.id}.label`, { defaultValue: preset.label });
+}
+
+function localizePresetDescription(t: ReturnType<typeof useTranslation>["t"], preset: Preset): string {
+  const region = regionLabelFromWorldIntelPreset(preset.id);
+  if (region) {
+    return t("presets.dynamic.worldIntelCompleted.description", { region: localizeDashboardLabel(t, region) });
+  }
+
+  return t(`presets.items.${preset.id}.description`, { defaultValue: preset.description });
+}
+
+function regionLabelFromWorldIntelPreset(id: string): string | undefined {
+  const slug = id.replace(/^world-intel-completed-/u, "");
+  if (slug === id) {
+    return undefined;
+  }
+
+  const regions: Record<string, string> = {
+    "cosmo-canyon": "Cosmo Canyon",
+    corel: "Corel",
+    "gilgamesh-island": "Gilgamesh Island",
+    gongaga: "Gongaga",
+    grasslands: "Grasslands",
+    junon: "Junon",
+    "meridian-ocean": "Meridian Ocean",
+    nibel: "Nibel",
+  };
+
+  return regions[slug];
 }

@@ -7,9 +7,11 @@ import StyleIcon from "@mui/icons-material/Style";
 import TravelExploreIcon from "@mui/icons-material/TravelExplore";
 import { Box, Card, CardContent, Chip, LinearProgress, Stack, Tooltip, Typography } from "@mui/material";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { CompletionGroup, DashboardSummary } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
+import { localizeDashboardLabel } from "../i18nUtils";
 
 interface CompletionDashboardProps {
   editor: RebirthSaveEditor;
@@ -128,6 +130,7 @@ function DashCard({
 }
 
 export function CompletionDashboard({ editor, onNavigate }: CompletionDashboardProps) {
+  const { t } = useTranslation();
   const summary: DashboardSummary = useMemo(() => editor.getDashboardSummary(), [editor]);
 
   const totalWorldIntel = summary.worldIntel.reduce((a, g) => a + g.total, 0);
@@ -142,7 +145,7 @@ export function CompletionDashboard({ editor, onNavigate }: CompletionDashboardP
       {/* ─── World Intel ─────────────────────────────────────────────────── */}
       <DashCard
         icon={<TravelExploreIcon color="primary" />}
-        title="World Intel"
+        title={t("dashboard.worldIntel")}
         headerChip={
           <Chip
             size="small"
@@ -154,41 +157,41 @@ export function CompletionDashboard({ editor, onNavigate }: CompletionDashboardP
       >
         <Stack spacing={1.25}>
           {summary.worldIntel.map((group) => (
-            <ProgressRow key={group.label} {...group} onNavigate={onNavigate} />
+            <ProgressRow key={group.label} {...group} label={localizeDashboardLabel(t, group.label)} onNavigate={onNavigate} />
           ))}
         </Stack>
       </DashCard>
 
       {/* ─── Chocobo Stops ───────────────────────────────────────────────── */}
-      <DashCard icon={<TravelExploreIcon color="warning" />} title="Chocobo Stops">
+      <DashCard icon={<TravelExploreIcon color="warning" />} title={t("dashboard.chocoboStops")}>
         <Stack spacing={1.25}>
-          <ProgressRow {...summary.chocoboStops.discovered} onNavigate={onNavigate} />
-          <ProgressRow {...summary.chocoboStops.repaired} onNavigate={onNavigate} />
+          <ProgressRow {...summary.chocoboStops.discovered} label={localizeDashboardLabel(t, summary.chocoboStops.discovered.label)} onNavigate={onNavigate} />
+          <ProgressRow {...summary.chocoboStops.repaired} label={localizeDashboardLabel(t, summary.chocoboStops.repaired.label)} onNavigate={onNavigate} />
         </Stack>
       </DashCard>
 
       {/* ─── Queen's Blood ───────────────────────────────────────────────── */}
       <DashCard
         icon={<StyleIcon color="secondary" />}
-        title="Queen's Blood"
+        title={t("dashboard.queenBlood")}
         headerChip={
           <Chip
             size="small"
-            label={`${summary.queensBlood.flagged} / ${summary.queensBlood.total} players flagged`}
+            label={t("dashboard.playersFlagged", { flagged: summary.queensBlood.flagged, total: summary.queensBlood.total })}
             variant="outlined"
           />
         }
       >
         <Stack spacing={1.25}>
           <ProgressRow
-            label="Players Defeated (flags)"
+            label={t("dashboard.playersDefeatedFlags")}
             completed={summary.queensBlood.flagged}
             total={summary.queensBlood.total}
             sectionId="queen-s-blood"
             onNavigate={onNavigate}
           />
           <Typography variant="caption" color="text.secondary">
-            Game counter: {summary.queensBlood.defeatedPlayers} defeated players
+            {t("dashboard.gameCounter", { count: summary.queensBlood.defeatedPlayers })}
           </Typography>
         </Stack>
       </DashCard>
@@ -196,25 +199,25 @@ export function CompletionDashboard({ editor, onNavigate }: CompletionDashboardP
       {/* ─── Piano ───────────────────────────────────────────────────────── */}
       <DashCard
         icon={<MusicNoteIcon color="info" />}
-        title="Piano"
+        title={t("dashboard.piano")}
         headerChip={
           <Chip
             size="small"
-            label={`${summary.piano.played} / ${summary.piano.total} played`}
+            label={t("dashboard.played", { played: summary.piano.played, total: summary.piano.total })}
             variant="outlined"
           />
         }
       >
         <Stack spacing={1.25}>
           <ProgressRow
-            label="Pieces Played"
+            label={t("dashboard.piecesPlayed")}
             completed={summary.piano.played}
             total={summary.piano.total}
             sectionId="minigames"
             onNavigate={onNavigate}
           />
           <ProgressRow
-            label="Rewards Claimed"
+            label={t("dashboard.rewardsClaimed")}
             completed={summary.piano.rewardsClaimed}
             total={summary.piano.rewardsTotal}
             sectionId="minigames"
@@ -226,7 +229,7 @@ export function CompletionDashboard({ editor, onNavigate }: CompletionDashboardP
       {/* ─── Challenges ──────────────────────────────────────────────────── */}
       <DashCard
         icon={<SportsKabaddiIcon color="error" />}
-        title="Challenges"
+        title={t("sections.challenges")}
         headerChip={
           <Chip
             size="small"
@@ -246,25 +249,25 @@ export function CompletionDashboard({ editor, onNavigate }: CompletionDashboardP
       {/* ─── Enemy Intel ─────────────────────────────────────────────────── */}
       <DashCard
         icon={<PestControlIcon color="warning" />}
-        title="Enemy Intel"
+        title={t("dashboard.enemyIntel")}
         headerChip={
           <Chip
             size="small"
-            label={`${summary.enemyIntel.entries} / ${summary.enemyIntel.total} entries`}
+            label={t("dashboard.totalEntries", { entries: summary.enemyIntel.entries, total: summary.enemyIntel.total })}
             variant="outlined"
           />
         }
       >
         <Stack spacing={1.25}>
           <ProgressRow
-            label="Entries Unlocked"
+            label={t("dashboard.entriesUnlocked")}
             completed={summary.enemyIntel.entries}
             total={summary.enemyIntel.total}
             sectionId="enemy-intel"
             onNavigate={onNavigate}
           />
           <ProgressRow
-            label="Enemies Assessed"
+            label={t("dashboard.enemiesAssessed")}
             completed={summary.enemyIntel.assessed}
             total={summary.enemyIntel.total}
             sectionId="enemy-intel"

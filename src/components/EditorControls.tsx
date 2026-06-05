@@ -16,6 +16,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { getCurrentGameJson, readCondition } from "../core/editorContext";
 import { getIntMax, getIntMin, objToArrayKeyValue, round } from "../core/format";
@@ -85,11 +86,12 @@ function ItemRenderer({ item, editor, query, showHidden, onChange, depth }: Item
 }
 
 function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: SharedEditorProps & { depth: number; item: ItemTabs }) {
+  const { t } = useTranslation();
   const visibleTabs = useMemo(
     () =>
       item.items
         .map((tab, index) => {
-          const label = getTabLabel(item, tab.name, index);
+          const label = getTabLabel(item, tab.name, index, t);
 
           return {
             tab,
@@ -105,7 +107,7 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
 
           return (!tab.hidden || showHidden) && matchesItems(tab.items, query, editor, showHidden);
         }),
-    [editor, item, query, showHidden],
+    [editor, item, query, showHidden, t],
   );
   const [selectedIndex, setSelectedIndex] = useState(item.defaultIndex || 0);
   const selected = visibleTabs.find((entry) => entry.index === selectedIndex) || visibleTabs[0];
@@ -151,7 +153,7 @@ function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: Shar
           renderInput={(params) => (
             <TextField
               {...params}
-              label={item.resource ? "Entry" : "Section"}
+              label={item.resource ? t("editor.entry") : t("editor.section")}
               slotProps={{
                 ...params.slotProps,
                 input: {
@@ -384,10 +386,11 @@ interface IntFieldProps {
 }
 
 function IntField({ item, editor, onChange, compact }: IntFieldProps) {
+  const { t } = useTranslation();
   const prepared = editor.prepareItem(item);
   const gameJson = getCurrentGameJson();
   const value = editor.readInt(prepared);
-  const label = prepared.name ? stripHtml(prepared.name) : compact ? compactLabel(prepared) : `0x${prepared.offset.toHex()}`;
+  const label = prepared.name ? stripHtml(prepared.name) : compact ? compactLabel(prepared, t) : `0x${prepared.offset.toHex()}`;
   const resourceKey = prepared.resource;
   const resource = resourceKey ? gameJson.resources?.[resourceKey] : undefined;
   const resourceOrder = resourceKey ? gameJson.resourcesOrder?.[resourceKey] : undefined;
@@ -504,6 +507,7 @@ export function EditorToolbar({
   query: string;
   showHidden: boolean;
 }) {
+  const { t } = useTranslation();
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function handleQueryChange(value: string): void {
@@ -515,7 +519,7 @@ export function EditorToolbar({
     <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} sx={{ alignItems: { xs: "stretch", md: "center" } }}>
       <TextField
         size="small"
-        placeholder="Search"
+        placeholder={t("editor.searchPlaceholder")}
         value={query}
             onChange={(event) => handleQueryChange(event.target.value)}
         slotProps={{
@@ -534,19 +538,20 @@ export function EditorToolbar({
         value={showHidden ? "all" : "standard"}
         onChange={(_event, value) => value && (playSfx(value === "all" ? "toggle_on" : "toggle_off"), onShowHiddenChange(value === "all"))}
       >
-        <ToggleButton value="standard">Parsed</ToggleButton>
-        <ToggleButton value="all">Show Hidden Fields</ToggleButton>
+        <ToggleButton value="standard">{t("editor.parsed")}</ToggleButton>
+        <ToggleButton value="all">{t("editor.showHiddenFields")}</ToggleButton>
       </ToggleButtonGroup>
     </Stack>
   );
 }
 
 export function SectionSummary({ items, editor }: { editor: RebirthSaveEditor; items: Item[] }) {
+  const { t } = useTranslation();
   const counts = useMemo(() => countItems(items, editor), [editor, items]);
 
   const parts: string[] = [];
-  if (counts.variables > 0) parts.push(`${counts.variables} fields`);
-  if (counts.bitflags > 0) parts.push(`${counts.bitflags} flags`);
+  if (counts.variables > 0) parts.push(t("editor.fieldsCount", { count: counts.variables }));
+  if (counts.bitflags > 0) parts.push(t("editor.flagsCount", { count: counts.bitflags }));
 
   if (!parts.length) return null;
 
@@ -581,7 +586,7 @@ function countItems(items: Item[], editor: RebirthSaveEditor): { bitflags: numbe
   );
 }
 
-function getTabLabel(parent: ItemTabs, name: string | undefined, index: number): string {
+function getTabLabel(parent: ItemTabs, name: string | undefined, index: number, t: ReturnType<typeof useTranslation>["t"]): string {
   if (name) {
     return stripHtml(name);
   }
@@ -590,7 +595,7 @@ function getTabLabel(parent: ItemTabs, name: string | undefined, index: number):
     const resource = getCurrentGameJson().resources?.[parent.resource];
 
     if (resource && typeof resource !== "string" && !Array.isArray(resource)) {
-      return resource[index] || `Slot ${index + 1}`;
+      return resource[index] || t("common.slot", { number: index + 1 });
     }
   }
 
@@ -598,7 +603,7 @@ function getTabLabel(parent: ItemTabs, name: string | undefined, index: number):
     return parent.enumeration.format(index + 1);
   }
 
-  return parent.indexes ? `Slot ${index + 1}` : `Section ${index + 1}`;
+  return parent.indexes ? t("common.slot", { number: index + 1 }) : t("editor.section", { defaultValue: "Section" }) + ` ${index + 1}`;
 }
 
 function getPreviewSx(visual: ResourceVisual): object {
@@ -739,7 +744,7 @@ function isInventoryPickerResource(resource?: string): boolean {
 }
 
 function isHiddenInventoryTab(resource: string | undefined, label: string, showHidden: boolean): boolean {
-  return !showHidden && isInventoryPickerResource(resource) && (label === "-" || /^Slot \d+$/u.test(label));
+  return !showHidden && isInventoryPickerResource(resource) && (label === "-" || /^Slot \d+$/u.test(label) || /^スロット \d+$/u.test(label));
 }
 
 function buildOptionGroupMap(groups?: ResourceGroups): Map<number, string> {
@@ -754,7 +759,7 @@ function buildOptionGroupMap(groups?: ResourceGroups): Map<number, string> {
   return optionGroups;
 }
 
-function compactLabel(item: ItemInt): string {
+function compactLabel(item: ItemInt, t: ReturnType<typeof useTranslation>["t"]): string {
   const conversion = item.operations?.find((operation) => "convert" in operation) as
     | { convert: IntOperationConvert }
     | undefined;
@@ -774,7 +779,7 @@ function compactLabel(item: ItemInt): string {
     }
   }
 
-  return item.suffix || item.prefix || "Value";
+  return item.suffix || item.prefix || t("editor.value");
 }
 
 function getEmptyResourceOption(options: ObjectKeyValue<string>[]): ObjectKeyValue<string> | undefined {

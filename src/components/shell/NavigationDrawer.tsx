@@ -30,9 +30,11 @@ import {
   Typography,
 } from "@mui/material";
 import { memo, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { FeatureSection } from "../../core/model";
 import type { CharacterVisual } from "../../domain/rebirth/visualAssets";
+import { localizeCharacterVisualId, localizeSectionLabel } from "../../i18nUtils";
 import { playSfx } from "../../sfx";
 import { LanguageSwitcher } from "../LanguageSwitcher";
 
@@ -79,6 +81,7 @@ export const NavigationDrawer = memo(function NavigationDrawer({
   partyMembers,
   onNavigate,
 }: NavigationDrawerProps) {
+  const { t } = useTranslation();
   const width = collapsed ? DRAWER_COLLAPSED_WIDTH : DRAWER_WIDTH;
 
   return (
@@ -118,7 +121,7 @@ export const NavigationDrawer = memo(function NavigationDrawer({
             display: "block",
           }}
         >
-          Navigation
+          {t("navigation.navigationMenu")}
         </Typography>
       )}
       {collapsed && <Box sx={{ pt: 1 }} />}
@@ -139,6 +142,7 @@ export const NavigationDrawer = memo(function NavigationDrawer({
         {sections.map((section) => {
           const icon = getIcon(section.id);
           const isActive = section.id === activeSectionId;
+          const sectionLabel = localizeSectionLabel(t, section.id, section.label);
 
           const itemButton = (
             <ListItemButton
@@ -167,7 +171,7 @@ export const NavigationDrawer = memo(function NavigationDrawer({
               </ListItemIcon>
               {!collapsed && (
                 <ListItemText
-                  primary={section.label}
+                  primary={sectionLabel}
                   slotProps={{
                     primary: {
                       sx: {
@@ -186,7 +190,7 @@ export const NavigationDrawer = memo(function NavigationDrawer({
           );
 
           return collapsed ? (
-            <Tooltip key={section.id} title={section.label} placement="right" arrow>
+            <Tooltip key={section.id} title={sectionLabel} placement="right" arrow>
               <span>{itemButton}</span>
             </Tooltip>
           ) : (
@@ -209,11 +213,14 @@ export const NavigationDrawer = memo(function NavigationDrawer({
               flexWrap: "wrap",
             }}
           >
-            {partyMembers.slice(0, collapsed ? 3 : 6).map((member) => (
-              <Tooltip key={member.id} title={member.label} placement={collapsed ? "right" : "top"} arrow>
+            {partyMembers.slice(0, collapsed ? 3 : 6).map((member) => {
+              const memberLabel = localizeCharacterVisualId(t, member.id, member.label);
+
+              return (
+              <Tooltip key={member.id} title={memberLabel} placement={collapsed ? "right" : "top"} arrow>
                 <Avatar
                   src={member.portrait}
-                  alt={member.label}
+                  alt={memberLabel}
                   sx={{
                     width: 28,
                     height: 28,
@@ -223,7 +230,8 @@ export const NavigationDrawer = memo(function NavigationDrawer({
                   }}
                 />
               </Tooltip>
-            ))}
+              );
+            })}
           </Stack>
         </>
       )}
@@ -253,7 +261,7 @@ export const NavigationDrawer = memo(function NavigationDrawer({
         <GitHubIcon sx={{ fontSize: 16, flexShrink: 0 }} />
         {!collapsed && (
           <Typography variant="caption" sx={{ fontSize: "0.7rem", letterSpacing: "0.04em" }}>
-            Built by Sheru
+            {t("navigation.builtBy")}
           </Typography>
         )}
       </Box>
