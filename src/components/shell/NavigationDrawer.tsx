@@ -34,6 +34,7 @@ import { memo, type ReactElement } from "react";
 import type { FeatureSection } from "../../core/model";
 import type { CharacterVisual } from "../../domain/rebirth/visualAssets";
 import { playSfx } from "../../sfx";
+import { LanguageSwitcher } from "../LanguageSwitcher";
 
 export const DRAWER_WIDTH = 220;
 export const DRAWER_COLLAPSED_WIDTH = 64;
@@ -228,6 +229,8 @@ export const NavigationDrawer = memo(function NavigationDrawer({
       )}
 
       {/* Developer credit */}
+      <Divider sx={{ borderColor: "rgba(165, 231, 255, 0.1)" }} />
+      {!collapsed && <LanguageSwitcher />}
       <Divider sx={{ borderColor: "rgba(165, 231, 255, 0.1)" }} />
       <Box
         component="a"

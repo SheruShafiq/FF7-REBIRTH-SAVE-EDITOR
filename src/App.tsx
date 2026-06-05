@@ -31,6 +31,7 @@ import {
   Typography,
 } from "@mui/material";
 import { lazy, Suspense, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { hasDesktopBridge, openBrowserFile, openDesktopSaveFile, saveEditedFile } from "./adapters/fileAdapter";
 import { playSfx } from "./sfx";
@@ -70,6 +71,7 @@ function App() {
 }
 
 function AppInner() {
+  const { t } = useTranslation();
   const toast = useToast();
   const editor = useMemo(() => new RebirthSaveEditor(), []);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -328,7 +330,7 @@ function AppInner() {
               <Chip
                 size="small"
                 color={saveFile!.dirty ? "secondary" : "success"}
-                label={saveFile!.dirty ? "Unsaved" : "Saved"}
+                label={saveFile!.dirty ? t("editor.unsavedChanges") : t("common.save")}
                 sx={{ height: 20, fontSize: 10 }}
               />
             </>
@@ -359,7 +361,7 @@ function AppInner() {
                 {gil.toLocaleString()} gil
               </Typography>
               <Divider orientation="vertical" flexItem sx={{ mx: 0.5, opacity: 0.3 }} />
-              <Tooltip title="Global Search">
+              <Tooltip title={t("messages.loadingFile")}>
                 <IconButton
                   size="small"
                   onClick={() => { playSfx("sidebar_open"); setSearchOpen(true); }}
@@ -369,7 +371,7 @@ function AppInner() {
                   <SearchIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
-              <Tooltip title="Presets / Quick Apply">
+              <Tooltip title={t("file.presets")}>
                 <IconButton
                   size="small"
                   color="primary"
@@ -379,7 +381,7 @@ function AppInner() {
                   <AutoFixHighIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
-              <Tooltip title="Import from Another Save">
+              <Tooltip title={t("file.importFromAnother")}>
                 <IconButton
                   size="small"
                   color="primary"
@@ -389,7 +391,7 @@ function AppInner() {
                   <UploadFileIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
-              <Tooltip title="Save Diff / Snapshot">
+              <Tooltip title={t("file.saveDiff")}>
                 <IconButton
                   size="small"
                   onClick={() => { playSfx("modal_open"); setDiffOpen(true); }}
@@ -407,22 +409,22 @@ function AppInner() {
                 onClick={() => void handleOpenRequest()}
                 sx={{ display: { xs: "none", sm: "inline-flex" } }}
               >
-                Open
+                {t("file.openFile")}
               </Button>
-              <Tooltip title="Eject save file">
+              <Tooltip title={t("file.dragDropFile")}>
                 <IconButton size="small" color="error" onClick={handleEject} aria-label="Eject save">
                   <EjectIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
               {desktopRuntime && (
-                <Tooltip title="Save As">
+                <Tooltip title={t("file.saveAsFile")}>
                   <IconButton size="small" color="primary" onClick={() => void handleExport(true)} aria-label="Save As">
                     <SaveAsIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
               )}
               <Button size="small" startIcon={<SaveIcon />} variant="contained" onClick={() => void handleExport(false)}>
-                Save
+                {t("common.save")}
               </Button>
             </>
           )}
@@ -464,7 +466,7 @@ function AppInner() {
             />
             <DeveloperPromoCard />
             <Button size="large" variant="contained" startIcon={<UploadFileIcon />} onClick={() => void handleOpenRequest()}>
-              Select Save File
+              {t("file.selectFile")}
             </Button>
             <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center" }}>
               Steam saves named ff7rebirth001.sav, ff7rebirth002.sav, and so on
