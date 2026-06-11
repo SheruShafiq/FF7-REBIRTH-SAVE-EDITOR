@@ -15,7 +15,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { useMemo, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { getCurrentGameJson, readCondition } from "../core/editorContext";
@@ -58,22 +58,24 @@ interface ItemRendererProps extends SharedEditorProps {
   item: Item;
 }
 
-function ItemRenderer({ item, editor, query, showHidden, onChange, depth }: ItemRendererProps) {
+const ItemRenderer = memo(function ItemRenderer({ item, editor, query, showHidden, onChange, depth }: ItemRendererProps) {
+  const handleOnChange = useCallback(() => onChange(), [onChange]);
+
   if (isHidden(item, showHidden) || !matchesQuery(item, query, editor, showHidden)) {
     return null;
   }
 
-  switch (item.type) {
-    case "tabs":
-      return <TabsRenderer editor={editor} item={item as ItemTabs} query={query} showHidden={showHidden} onChange={onChange} depth={depth} />;
-    case "section":
-      return <SectionRenderer editor={editor} item={item as ItemSection} query={query} showHidden={showHidden} onChange={onChange} depth={depth} />;
-    case "group":
-      return <GroupRenderer editor={editor} item={item as ItemGroup} query={query} showHidden={showHidden} onChange={onChange} depth={depth} />;
-    case "bitflags":
-      return <BitflagsRenderer editor={editor} item={item as ItemBitflags} query={query} showHidden={showHidden} onChange={onChange} />;
-    case "variable":
-      return <IntField editor={editor} item={item as ItemInt} onChange={onChange} compact={false} />;
+      switch (item.type) {
+        case "tabs":
+          return <TabsRenderer editor={editor} item={item as ItemTabs} query={query} showHidden={showHidden} onChange={handleOnChange} depth={depth} />;
+        case "section":
+          return <SectionRenderer editor={editor} item={item as ItemSection} query={query} showHidden={showHidden} onChange={handleOnChange} depth={depth} />;
+        case "group":
+          return <GroupRenderer editor={editor} item={item as ItemGroup} query={query} showHidden={showHidden} onChange={handleOnChange} depth={depth} />;
+        case "bitflags":
+          return <BitflagsRenderer editor={editor} item={item as ItemBitflags} query={query} showHidden={showHidden} onChange={handleOnChange} />;
+        case "variable":
+          return <IntField editor={editor} item={item as ItemInt} onChange={handleOnChange} compact={false} />;
     case "message":
       return (
         <Typography variant="body2" color="text.secondary">
@@ -83,7 +85,7 @@ function ItemRenderer({ item, editor, query, showHidden, onChange, depth }: Item
     default:
       return null;
   }
-}
+});
 
 function TabsRenderer({ item, editor, query, showHidden, onChange, depth }: SharedEditorProps & { depth: number; item: ItemTabs }) {
   const { t } = useTranslation();

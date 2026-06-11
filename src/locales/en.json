@@ -285,6 +285,65 @@
     "totalEntries": "{{entries}} / {{total}} entries",
     "worldIntel": "World Intel"
   },
+  "enemyIntel": {
+    "assessed": "Assessed",
+    "assessFiltered": "Assess Filtered",
+    "bulk": {
+      "assessed": {
+        "body": "Mark {{count}} filtered enemy records as entry unlocked and assessed.",
+        "title": "Assess Filtered Enemies?"
+      },
+      "clear": {
+        "body": "Clear entry and assessed flags for {{count}} filtered enemy records. Combat notes and defeated counts are left alone.",
+        "title": "Clear Filtered Intel?"
+      },
+      "entry": {
+        "body": "Unlock entries for {{count}} filtered enemy records without changing existing assessed flags.",
+        "title": "Unlock Filtered Entries?"
+      }
+    },
+    "bulkApplied": "Enemy intel updated: {{count}} records changed.",
+    "clearFiltered": "Clear Filtered",
+    "combatNotes": "Combat notes",
+    "currentState": "Intel state",
+    "defeatedShort": "{{count}} defeated",
+    "enemyNumber": "Enemy #{{number}}",
+    "entries": "Entries",
+    "fields": {
+      "defeated": "Number defeated",
+      "limitBreakLanded": "Limit Break Landed",
+      "partCrippled": "Part Crippled",
+      "skillLearned": "Skill Learned",
+      "staggered": "Staggered"
+    },
+    "filters": {
+      "all": "All",
+      "assessed": "Assessed",
+      "combat": "Combat Notes",
+      "missing": "Missing",
+      "needsAssess": "Needs Assess"
+    },
+    "headline": "Set which enemies appear in Enemy Intel, which ones are assessed, and the optional combat notes the save tracks.",
+    "missing": "Missing",
+    "needsAssess": "Needs assess",
+    "noMatches": "No enemy records match the current search and filter.",
+    "noSelection": "Select an enemy record to edit its intel.",
+    "noVisibleRecords": "No visible enemy records to update.",
+    "rawFields": "Raw Enemy Intel Fields",
+    "registry": "Enemy Intel Registry",
+    "stateMeaning": {
+      "assessed": "Appears in Enemy Intel and is marked assessed.",
+      "entry": "Appears in Enemy Intel but is not assessed.",
+      "missing": "Does not appear as an unlocked Enemy Intel entry."
+    },
+    "states": {
+      "assessed": "Assessed",
+      "entry": "Entry",
+      "missing": "Missing"
+    },
+    "unlockFiltered": "Unlock Filtered",
+    "visibleCount": "{{visible}} / {{total}} visible"
+  },
   "desktopUpdate": {
     "available": "A desktop update is available.",
     "availableGithub": "A desktop update is available on GitHub.",

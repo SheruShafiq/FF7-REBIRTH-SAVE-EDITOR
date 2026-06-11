@@ -1224,6 +1224,61 @@ describe("RebirthSaveEditor", () => {
 
   // ─── Phase 3: snapshot + diff ─────────────────────────────────────────────
 
+  it("reads and writes enemy intel state in display-friendly records", () => {
+    const editor = loadFixture();
+    const firstEnemy = editor.getEnemyIntelRecords()[0];
+
+    expect(firstEnemy.number).toBe("001");
+    expect(firstEnemy.name).toBe("Security Officer");
+
+    editor.setEnemyIntelState(firstEnemy.index, "missing");
+    let updated = editor.getEnemyIntelRecords()[0];
+    expect(updated.entry).toBe(false);
+    expect(updated.assessed).toBe(false);
+    expect(updated.state).toBe("missing");
+
+    editor.setEnemyIntelState(firstEnemy.index, "assessed");
+    updated = editor.getEnemyIntelRecords()[0];
+    expect(updated.entry).toBe(true);
+    expect(updated.assessed).toBe(true);
+    expect(updated.state).toBe("assessed");
+
+    editor.setEnemyIntelState(firstEnemy.index, "entry");
+    updated = editor.getEnemyIntelRecords()[0];
+    expect(updated.entry).toBe(true);
+    expect(updated.assessed).toBe(false);
+    expect(updated.state).toBe("entry");
+  });
+
+  it("keeps enemy intel entry and assessed flags consistent", () => {
+    const editor = loadFixture();
+    const enemyIndex = editor.getEnemyIntelRecords()[1].index;
+
+    editor.setEnemyIntelState(enemyIndex, "missing");
+    editor.setEnemyIntelFlag(enemyIndex, "assessed", true);
+    let updated = editor.getEnemyIntelRecords()[1];
+    expect(updated.entry).toBe(true);
+    expect(updated.assessed).toBe(true);
+
+    editor.setEnemyIntelFlag(enemyIndex, "entry", false);
+    updated = editor.getEnemyIntelRecords()[1];
+    expect(updated.entry).toBe(false);
+    expect(updated.assessed).toBe(false);
+  });
+
+  it("updates enemy intel defeated count and bulk state", () => {
+    const editor = loadFixture();
+    const [firstEnemy, secondEnemy] = editor.getEnemyIntelRecords();
+
+    editor.setEnemyDefeatedCount(firstEnemy.index, 42);
+    expect(editor.getEnemyIntelRecords()[0].defeated).toBe(42);
+
+    const changed = editor.applyEnemyIntelBulk([firstEnemy.index, secondEnemy.index], "assessed");
+    expect(changed).toBeGreaterThanOrEqual(0);
+    const updated = editor.getEnemyIntelRecords().slice(0, 2);
+    expect(updated.every((record) => record.entry && record.assessed)).toBe(true);
+  });
+
   it("snapshot() returns an ArrayBuffer equal in size to the working buffer", () => {
     const editor = loadFixture();
     const snap = editor.snapshot();

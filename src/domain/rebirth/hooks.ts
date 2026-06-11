@@ -25,6 +25,22 @@ import {
 } from "./resource";
 import { PARTY_FORMATION_EMPTY_ID, readActivePartyFormation, writeActivePartyFormation } from "./partyFormation";
 
+// Cache for gil slot offset to avoid O(0x800) linear scans on every access.
+let _gilSlotIndex: number | null = null;
+
+function findGilSlot(itemIntOffset: number): number {
+  if (_gilSlotIndex !== null && _gilSlotIndex >= 0) return _gilSlotIndex;
+  for (let i = 0x0; i < 0x800; i += 0x1) {
+    const val = getInt(itemIntOffset + i * 0x20, "uint32");
+    if (val === 0x1) {
+      _gilSlotIndex = i;
+      return i;
+    }
+  }
+  _gilSlotIndex = -1; // not found
+  return -1;
+}
+
 export function overrideParseItem(item: Item): Item {
   if ("id" in item && item.id?.match(/relationship-/)) {
     const itemInt = item as ItemInt;
@@ -103,20 +119,12 @@ export function overrideGetInt(item: Item): [boolean, number | undefined] {
     return [true, formation.active[slot] ?? 0x10];
   } else if ("id" in item && item.id === "gil") {
     const itemInt = item as ItemInt;
+    const slotIndex = findGilSlot(itemInt.offset);
 
-    let int = 0;
-
-    for (let i = 0x0; i < 0x800; i += 0x1) {
-      const item = getInt(itemInt.offset + i * 0x20, "uint32");
-
-      if (item === 0x1) {
-        int = getInt(itemInt.offset + i * 0x20 + 0x4, "uint32");
-
-        return [true, int];
-      }
+    if (slotIndex >= 0) {
+      return [true, getInt(itemInt.offset + slotIndex * 0x20 + 0x4, "uint32")];
     }
-
-    return [true, int];
+    return [true, 0];
   } else if ("id" in item && item.id === "partyLevel") {
     const itemInt = item as ItemInt;
 

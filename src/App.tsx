@@ -53,6 +53,7 @@ import { rebirthTheme } from "./theme/rebirthTheme";
 const CompletionDashboard = lazy(async () => import("./components/CompletionDashboard").then((m) => ({ default: m.CompletionDashboard })));
 const ActivePartyPanel = lazy(async () => import("./components/ActivePartyPanel").then((m) => ({ default: m.ActivePartyPanel })));
 const DesktopUpdatePrompt = lazy(async () => import("./components/DesktopUpdatePrompt").then((m) => ({ default: m.DesktopUpdatePrompt })));
+const EnemyIntelPanel = lazy(async () => import("./components/EnemyIntelPanel").then((m) => ({ default: m.EnemyIntelPanel })));
 const ExperimentalProgressPanel = lazy(async () => import("./components/ExperimentalProgressPanel").then((m) => ({ default: m.ExperimentalProgressPanel })));
 const GlobalSearchPanel = lazy(async () => import("./components/GlobalSearchPanel").then((m) => ({ default: m.GlobalSearchPanel })));
 const MateriaLoadoutsPanel = lazy(async () => import("./components/MateriaLoadoutsPanel").then((m) => ({ default: m.MateriaLoadoutsPanel })));
@@ -521,7 +522,7 @@ function AppInner() {
                       <Typography variant="h5" sx={{ lineHeight: 1.1, mt: 0.25, mb: 0.5 }}>
                         {localizeSectionLabel(t, activeSection.id, activeSection.label)}
                       </Typography>
-                      {activeSection.kind !== "active-party" && activeSection.kind !== "experimental" && activeSection.kind !== "materia-loadouts" && (
+                      {activeSection.kind !== "active-party" && activeSection.kind !== "experimental" && activeSection.kind !== "materia-loadouts" && activeSection.id !== "enemy-intel" && (
                         <SectionSummary editor={editor} items={activeSection.items} />
                       )}
                     </Box>
@@ -545,6 +546,33 @@ function AppInner() {
                     <Suspense fallback={<SectionSkeleton />}>
                       <MateriaLoadoutsPanel editor={editor} onChange={handleEditorChange} />
                     </Suspense>
+                  ) : activeSection.id === "enemy-intel" ? (
+                    <Stack spacing={2}>
+                      <Suspense fallback={<SectionSkeleton />}>
+                        <EnemyIntelPanel editor={editor} query={query} onChange={handleEditorChange} />
+                      </Suspense>
+                      {showHidden && (
+                        <Box
+                          sx={{
+                            border: "1px solid rgba(165, 231, 255, 0.16)",
+                            background: "rgba(0, 0, 0, 0.22)",
+                            p: 2,
+                          }}
+                        >
+                          <Typography variant="overline" sx={{ color: "primary.main", display: "block", mb: 1.5 }}>
+                            {t("enemyIntel.rawFields")}
+                          </Typography>
+                          <EditorControls
+                            key={`${activeSection.id}-raw`}
+                            editor={editor}
+                            items={activeSection.items}
+                            query={query}
+                            showHidden={showHidden}
+                            onChange={handleEditorChange}
+                          />
+                        </Box>
+                      )}
+                    </Stack>
                   ) : activeSection.id === "weapons" ? (
                     <Suspense fallback={<SectionSkeleton />}>
                       <WeaponsPanel editor={editor} onChange={handleEditorChange} />
@@ -572,7 +600,8 @@ function AppInner() {
         activeSection.kind !== "dashboard" &&
         activeSection.kind !== "active-party" &&
         activeSection.kind !== "experimental" &&
-        activeSection.kind !== "materia-loadouts" && (
+        activeSection.kind !== "materia-loadouts" &&
+        activeSection.id !== "enemy-intel" && (
           <BulkInventoryFab
             editor={editor}
             preferredCategory={bulkCategoryForSection(activeSection.id)}

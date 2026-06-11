@@ -68,6 +68,44 @@ import { challenges, enemies, pianoPieces } from "./resource";
 import template from "./template";
 
 const VALID_FILE_NAME = /^ff7rebirth([0-9]+)\.sav$/i;
+const ENEMY_INTEL_BASE_OFFSET = 0x450d0;
+const ENEMY_INTEL_RECORD_SIZE = 0x10;
+
+export type EnemyIntelState = "assessed" | "entry" | "missing";
+
+export type EnemyIntelFlagKey =
+  | "assessed"
+  | "entry"
+  | "limitBreakLanded"
+  | "partCrippled"
+  | "skillLearned"
+  | "staggered";
+
+export interface EnemyIntelRecord {
+  assessed: boolean;
+  defeated: number;
+  entry: boolean;
+  hasCombatNotes: boolean;
+  id: number;
+  index: number;
+  label: string;
+  limitBreakLanded: boolean;
+  name: string;
+  number: string;
+  partCrippled: boolean;
+  skillLearned: boolean;
+  staggered: boolean;
+  state: EnemyIntelState;
+}
+
+const enemyIntelFlags: Record<EnemyIntelFlagKey, { bit: number; offsetShift: number }> = {
+  entry: { offsetShift: 0x0, bit: 0 },
+  assessed: { offsetShift: 0x0, bit: 1 },
+  staggered: { offsetShift: 0x0, bit: 5 },
+  limitBreakLanded: { offsetShift: 0x2, bit: 4 },
+  partCrippled: { offsetShift: 0x2, bit: 5 },
+  skillLearned: { offsetShift: 0x2, bit: 6 },
+};
 
 export class RebirthSaveEditor {
   private saveFile?: SaveFile;
@@ -677,7 +715,7 @@ export class RebirthSaveEditor {
     let enemyEntries = 0;
     let enemyAssessed = 0;
     for (const enemy of enemies) {
-      const base = 0x450d0 + enemy.index * 0x10;
+      const base = enemyIntelBase(enemy.index);
       if (getBitflag(base, 0)) enemyEntries++;
       if (getBitflag(base, 1)) enemyAssessed++;
     }
@@ -693,6 +731,131 @@ export class RebirthSaveEditor {
   }
 
   // ─── Phase 3: Save Diff ────────────────────────────────────────────────────
+
+  getEnemyIntelRecords(): EnemyIntelRecord[] {
+    this.assertLoaded();
+
+    return enemies.map((enemy, index) => {
+      const entry = this.readEnemyIntelFlag(enemy.index, "entry");
+      const assessed = this.readEnemyIntelFlag(enemy.index, "assessed");
+      const staggered = this.readEnemyIntelFlag(enemy.index, "staggered");
+      const limitBreakLanded = this.readEnemyIntelFlag(enemy.index, "limitBreakLanded");
+      const partCrippled = this.readEnemyIntelFlag(enemy.index, "partCrippled");
+      const skillLearned = this.readEnemyIntelFlag(enemy.index, "skillLearned");
+      const { label, name, number } = splitEnemyIntelLabel(enemy.name, index);
+
+      return {
+        assessed,
+        defeated: getInt(enemyIntelBase(enemy.index) + 0x4, "uint16"),
+        entry,
+        hasCombatNotes: staggered || limitBreakLanded || partCrippled || skillLearned,
+        id: index,
+        index: enemy.index,
+        label,
+        limitBreakLanded,
+        name,
+        number,
+        partCrippled,
+        skillLearned,
+        staggered,
+        state: assessed ? "assessed" : entry ? "entry" : "missing",
+      };
+    });
+  }
+
+  setEnemyIntelState(enemyIndex: number, state: EnemyIntelState): void {
+    this.assertLoaded();
+
+    switch (state) {
+      case "assessed":
+        this.writeEnemyIntelFlag(enemyIndex, "entry", true);
+        this.writeEnemyIntelFlag(enemyIndex, "assessed", true);
+        break;
+      case "entry":
+        this.writeEnemyIntelFlag(enemyIndex, "entry", true);
+        this.writeEnemyIntelFlag(enemyIndex, "assessed", false);
+        break;
+      case "missing":
+        this.writeEnemyIntelFlag(enemyIndex, "assessed", false);
+        this.writeEnemyIntelFlag(enemyIndex, "entry", false);
+        break;
+    }
+  }
+
+  setEnemyIntelFlag(enemyIndex: number, flagKey: EnemyIntelFlagKey, checked: boolean): void {
+    this.assertLoaded();
+
+    if (flagKey === "assessed" && checked) {
+      this.writeEnemyIntelFlag(enemyIndex, "entry", true);
+    }
+
+    if (flagKey === "entry" && !checked) {
+      this.writeEnemyIntelFlag(enemyIndex, "assessed", false);
+    }
+
+    this.writeEnemyIntelFlag(enemyIndex, flagKey, checked);
+  }
+
+  setEnemyDefeatedCount(enemyIndex: number, count: number): void {
+    this.assertLoaded();
+
+    this.writeInt(
+      {
+        offset: enemyIntelBase(enemyIndex) + 0x4,
+        type: "variable",
+        dataType: "uint16",
+        min: 0,
+        max: 9999,
+      },
+      clamp(count, 0, 9999),
+    );
+  }
+
+  applyEnemyIntelBulk(enemyIndexes: readonly number[], action: "assessed" | "clear" | "entry"): number {
+    this.assertLoaded();
+
+    let changed = 0;
+    const uniqueIndexes = [...new Set(enemyIndexes)];
+
+    for (const enemyIndex of uniqueIndexes) {
+      const beforeEntry = this.readEnemyIntelFlag(enemyIndex, "entry");
+      const beforeAssessed = this.readEnemyIntelFlag(enemyIndex, "assessed");
+
+      if (action === "assessed") {
+        this.writeEnemyIntelFlag(enemyIndex, "entry", true);
+        this.writeEnemyIntelFlag(enemyIndex, "assessed", true);
+      } else if (action === "entry") {
+        this.writeEnemyIntelFlag(enemyIndex, "entry", true);
+      } else {
+        this.writeEnemyIntelFlag(enemyIndex, "assessed", false);
+        this.writeEnemyIntelFlag(enemyIndex, "entry", false);
+      }
+
+      const afterEntry = this.readEnemyIntelFlag(enemyIndex, "entry");
+      const afterAssessed = this.readEnemyIntelFlag(enemyIndex, "assessed");
+      if (beforeEntry !== afterEntry || beforeAssessed !== afterAssessed) {
+        changed += 1;
+      }
+    }
+
+    return changed;
+  }
+
+  private readEnemyIntelFlag(enemyIndex: number, flagKey: EnemyIntelFlagKey): boolean {
+    const flag = enemyIntelFlags[flagKey];
+
+    return getBitflag(enemyIntelBase(enemyIndex) + flag.offsetShift, flag.bit);
+  }
+
+  private writeEnemyIntelFlag(enemyIndex: number, flagKey: EnemyIntelFlagKey, checked: boolean): void {
+    const flag = enemyIntelFlags[flagKey];
+    const item = {
+      type: "bitflags" as const,
+      flags: [{ offset: enemyIntelBase(enemyIndex) + flag.offsetShift, bit: flag.bit, label: flagKey }],
+    };
+
+    this.writeBitflag(item, item.flags[0], checked);
+  }
 
   snapshot(): ArrayBuffer {
     this.assertLoaded();
@@ -743,6 +906,36 @@ export function validateRebirthSave(filename: string, buffer: ArrayBuffer): Save
 
 function slugify(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function enemyIntelBase(enemyIndex: number): number {
+  return ENEMY_INTEL_BASE_OFFSET + enemyIndex * ENEMY_INTEL_RECORD_SIZE;
+}
+
+function splitEnemyIntelLabel(label: string, fallbackIndex: number): { label: string; name: string; number: string } {
+  const match = label.match(/^(\d+)\s+(.+)$/u);
+
+  if (!match) {
+    return {
+      label,
+      name: label,
+      number: String(fallbackIndex + 1).padStart(3, "0"),
+    };
+  }
+
+  return {
+    label,
+    name: match[2],
+    number: match[1],
+  };
+}
+
+function clamp(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) {
+    return min;
+  }
+
+  return Math.min(max, Math.max(min, Math.round(value)));
 }
 
 function findSectionByName(items: readonly Item[], name: string): ItemSection | undefined {
