@@ -4,6 +4,7 @@ import {
   Alert,
   Avatar,
   Box,
+  Button,
   Chip,
   Divider,
   MenuItem,
@@ -105,17 +106,12 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
 
   return (
     <Stack spacing={2}>
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={1}
-        sx={{ alignItems: { sm: "center" }, justifyContent: "space-between" }}
-      >
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
-          <GroupIcon fontSize="small" />
-          <Typography variant="subtitle2">{t("activeParty.activeSlots")}</Typography>
-          <Chip size="small" color="primary" label={t("activeParty.leader", { name: characterLabel(active[0], characterNames, t) })} />
-          <Chip size="small" label={t("activeParty.presetActive", { number: snapshot.presetIndex + 1 })} />
-        </Stack>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+        <GroupIcon fontSize="small" />
+        <Typography variant="subtitle2">{t("activeParty.activeSlots")}</Typography>
+        <Chip size="small" color="success" label="Verified party writer" variant="outlined" />
+        <Chip size="small" color="primary" label={t("activeParty.leader", { name: characterLabel(active[0], characterNames, t) })} />
+        <Chip size="small" label={t("activeParty.presetActive", { number: snapshot.presetIndex + 1 })} />
       </Stack>
 
       {experimentalMembers.length > 0 && (
@@ -128,13 +124,23 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
 
       <Box
         sx={{
-          display: "grid",
-          gap: 1.5,
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+          border: "1px solid rgba(165, 231, 255, 0.18)",
+          background: "linear-gradient(135deg, rgba(3, 24, 58, 0.58), rgba(0, 8, 24, 0.48))",
+          p: { xs: 1.5, md: 2 },
         }}
       >
+        <Typography variant="overline" sx={{ color: "primary.main", fontSize: 10, display: "block", mb: 1.5 }}>
+          Formation Board
+        </Typography>
+        <Box
+          sx={{
+            display: "grid",
+            gap: 1.5,
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+          }}
+        >
         {Array.from({ length: PARTY_FORMATION_ACTIVE_SLOTS }, (_, slot) => {
-          const label = t("common.slot", { number: slot + 1 });
+          const label = slot === 0 ? "Leader" : t("common.slot", { number: slot + 1 });
           const character = active[slot] ?? PARTY_FORMATION_EMPTY_ID;
           const visual = getActivePartyVisual(character);
 
@@ -149,6 +155,7 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
                 gap: 1.25,
                 minWidth: 0,
                 p: 1.5,
+                minHeight: 174,
               }}
             >
               <Stack direction="row" spacing={1.25} sx={{ alignItems: "center", minWidth: 0 }}>
@@ -158,8 +165,9 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
                   sx={{
                     bgcolor: "rgba(130, 244, 255, 0.08)",
                     border: "1px solid rgba(165, 231, 255, 0.32)",
-                    height: 48,
-                    width: 48,
+                    height: 72,
+                    width: 72,
+                    boxShadow: slot === 0 ? "0 0 22px rgba(216, 189, 111, 0.22)" : "0 0 18px rgba(130, 244, 255, 0.12)",
                   }}
                 >
                   <GroupIcon fontSize="small" />
@@ -171,6 +179,7 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
                   <Typography noWrap variant="body2">
                     {characterLabel(character, characterNames, t)}
                   </Typography>
+                  {slot === 0 && <Chip size="small" color="secondary" label="Loads first" variant="outlined" sx={{ mt: 0.75 }} />}
                 </Box>
               </Stack>
 
@@ -195,6 +204,21 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
             </Box>
           );
         })}
+        </Box>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 1, mt: 2 }}>
+          <Button size="small" variant="outlined" onClick={() => applyFormation([active[0] ?? 0, active[1] ?? 1, PARTY_FORMATION_EMPTY_ID])}>
+            Two-member
+          </Button>
+          <Button size="small" variant="outlined" onClick={() => applyFormation([active[0] ?? 0, PARTY_FORMATION_EMPTY_ID, PARTY_FORMATION_EMPTY_ID])}>
+            Solo leader
+          </Button>
+          <Button size="small" variant="outlined" onClick={() => applyFormation([0, 1, 2])}>
+            Story-safe
+          </Button>
+          <Button size="small" color="warning" variant="outlined" onClick={() => applyFormation([7, 8, active[0] === 7 || active[0] === 8 ? 0 : active[0]])}>
+            Guest pair
+          </Button>
+        </Stack>
       </Box>
 
       <Box
@@ -223,6 +247,24 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
               {t("activeParty.noReserveData")}
             </Typography>
           )}
+        </Stack>
+      </Box>
+      <Box
+        sx={{
+          border: "1px solid rgba(255, 180, 84, 0.18)",
+          background: "rgba(120, 55, 0, 0.08)",
+          p: 1.5,
+        }}
+      >
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+          <Typography variant="overline" sx={{ color: "rgba(255, 200, 100, 0.88)", fontSize: 10 }}>
+            Special Characters
+          </Typography>
+          <Chip size="small" color="success" label="Zack verified" variant="outlined" />
+          <Chip size="small" color="success" label="Sephiroth verified" variant="outlined" />
+          <Typography variant="caption" color="text.secondary">
+            Keep a backup before saving unusual guest formations.
+          </Typography>
         </Stack>
       </Box>
     </Stack>

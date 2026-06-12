@@ -1,34 +1,18 @@
-import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
-import { Copyright } from "@mui/icons-material";
-import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
-import EjectIcon from "@mui/icons-material/Eject";
-import FolderOpenIcon from "@mui/icons-material/FolderOpen";
-import MenuIcon from "@mui/icons-material/Menu";
-import MenuOpenIcon from "@mui/icons-material/MenuOpen";
-import SaveAsIcon from "@mui/icons-material/SaveAs";
-import SaveIcon from "@mui/icons-material/Save";
-import SearchIcon from "@mui/icons-material/Search";
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import type { TFunction } from "i18next";
 import {
   Alert,
-  AppBar,
   Box,
   Button,
-  Chip,
   CssBaseline,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  Divider,
-  IconButton,
   LinearProgress,
-  Link,
   Stack,
   ThemeProvider,
-  Toolbar,
-  Tooltip,
   Typography,
 } from "@mui/material";
 import { lazy, Suspense, type CSSProperties, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
@@ -36,15 +20,26 @@ import { useTranslation } from "react-i18next";
 
 import { hasDesktopBridge, openBrowserFile, openDesktopSaveFile, saveEditedFile } from "./adapters/fileAdapter";
 import { playSfx } from "./sfx";
+import { CommandCenter } from "./components/CommandCenter";
+import { CommandPalette } from "./components/CommandPalette";
 import { DeveloperPromoCard } from "./components/DeveloperPromoCard";
 import { EditorControls, EditorToolbar, SectionSummary } from "./components/EditorControls";
-import { BulkInventoryFab } from "./components/shell/BulkInventoryFab";
-import { NavigationDrawer } from "./components/shell/NavigationDrawer";
 import { SectionSkeleton } from "./components/common/SectionSkeleton";
+import { AppShell } from "./components/shell/AppShell";
+import { BulkInventoryDrawer } from "./components/shell/BulkInventoryDrawer";
+import { SectionHeroHeader } from "./components/shell/SectionHeroHeader";
+import {
+  COMMAND_CENTER_SECTION_ID,
+  OPERATIONS_SECTION_ID,
+  buildNavigationTools,
+  createShellSections,
+  getToolEntryForSection,
+  type ToolActionId,
+} from "./components/shell/toolRegistry";
 import { ToastProvider } from "./providers/ToastProvider";
 import { useToast } from "./providers/toastContext";
 import { assetCssUrl, assetPath } from "./core/assets";
-import type { FeatureSection, InventorySafetyIssue, SaveFile } from "./core/model";
+import type { BulkAddCategory, FeatureSection, InventorySafetyIssue, SaveFile } from "./core/model";
 import { RebirthSaveEditor } from "./domain/rebirth/RebirthSaveEditor";
 import { partyMembers } from "./domain/rebirth/visualAssets";
 import { localizeSectionLabel } from "./i18nUtils";
@@ -55,7 +50,6 @@ const ActivePartyPanel = lazy(async () => import("./components/ActivePartyPanel"
 const DesktopUpdatePrompt = lazy(async () => import("./components/DesktopUpdatePrompt").then((m) => ({ default: m.DesktopUpdatePrompt })));
 const EnemyIntelPanel = lazy(async () => import("./components/EnemyIntelPanel").then((m) => ({ default: m.EnemyIntelPanel })));
 const ExperimentalProgressPanel = lazy(async () => import("./components/ExperimentalProgressPanel").then((m) => ({ default: m.ExperimentalProgressPanel })));
-const GlobalSearchPanel = lazy(async () => import("./components/GlobalSearchPanel").then((m) => ({ default: m.GlobalSearchPanel })));
 const MateriaLoadoutsPanel = lazy(async () => import("./components/MateriaLoadoutsPanel").then((m) => ({ default: m.MateriaLoadoutsPanel })));
 const PresetsPanel = lazy(async () => import("./components/PresetsPanel").then((m) => ({ default: m.PresetsPanel })));
 const SaveDiffPanel = lazy(async () => import("./components/SaveDiffPanel").then((m) => ({ default: m.SaveDiffPanel })));
@@ -93,15 +87,19 @@ function AppInner() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [diffOpen, setDiffOpen] = useState(false);
   const [snapshotBytes, setSnapshotBytes] = useState<ArrayBuffer | null>(null);
-  const [presetsOpen, setPresetsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [bulkAddOpen, setBulkAddOpen] = useState(false);
+  const [bulkAddCategory, setBulkAddCategory] = useState<BulkAddCategory | undefined>();
   const [pendingSafetyExport, setPendingSafetyExport] = useState<{ forceSaveAs: boolean; warnings: InventorySafetyIssue[] } | null>(null);
 
   const isValidSave = saveFile?.validation.isValid;
   const visibleSections = sections.filter((s) => !s.hidden || showHidden);
   const activeSection = visibleSections.find((s) => s.id === activeSectionId) ?? visibleSections[0];
+  const navigationTools = useMemo(() => buildNavigationTools(visibleSections), [visibleSections]);
+  const activeTool = useMemo(() => getToolEntryForSection(activeSection), [activeSection]);
   const gil = isValidSave ? Number(editor.read("gil") || 0) : 0;
   const playtimeSeconds = isValidSave ? saveFile!.dataView.getUint32(0x3c30, true) : 0;
+  const formattedPlaytime = formatDuration(playtimeSeconds);
 
   const handleEditorChange = useCallback(() => {
     setSaveFile(editor.getSaveFile());
@@ -120,9 +118,9 @@ function AppInner() {
         setActiveSectionId("");
         return;
       }
-      const featureSections = editor.getFeatureSections();
+      const featureSections = createShellSections(editor.getFeatureSections());
       setSections(featureSections);
-      setActiveSectionId(featureSections.find((s) => !s.hidden)?.id ?? featureSections[0]?.id ?? "");
+      setActiveSectionId(COMMAND_CENTER_SECTION_ID);
       playSfx("file_load");
     } catch (loadError) {
       toast.error(localizeKnownError(loadError, t, "validation.invalidSave"));
@@ -170,20 +168,67 @@ function AppInner() {
     }
   }
 
-  function handleEject(): void {
-    playSfx("eject");
-    editor.reset();
-    setSaveFile(undefined);
-    setSections([]);
-    setActiveSectionId("");
-    setQuery("");
-    setSnapshotBytes(null);
+  async function handleBackup(): Promise<void> {
+    if (!saveFile) return;
+    try {
+      const filename = backupFilename(saveFile.filename);
+      const result = await saveEditedFile(filename, editor.export({ markClean: false }), true);
+      if (result.error) {
+        toast.error(localizeKnownMessage(result.error, t, "validation.saveWriteFailed"));
+        return;
+      }
+      if (!result.canceled && result.saved) {
+        toast.success(`Backup written: ${result.filename ?? filename}`);
+      }
+    } catch (backupError) {
+      toast.error(localizeKnownError(backupError, t, "validation.saveWriteFailed"));
+    }
   }
 
   function handleNavigateToSection(sectionId: string): void {
     playSfx("nav");
     setActiveSectionId(sectionId);
     setSearchOpen(false);
+  }
+
+  function handleOpenBulkAdd(category?: BulkAddCategory): void {
+    setBulkAddCategory(category);
+    setBulkAddOpen(true);
+    playSfx("modal_open");
+  }
+
+  function handleToolAction(action: ToolActionId): void {
+    switch (action) {
+      case "create-backup":
+        void handleBackup();
+        break;
+      case "open-bulk-items":
+        handleOpenBulkAdd("items");
+        break;
+      case "open-bulk-materia":
+        handleOpenBulkAdd("materia");
+        break;
+      case "open-bulk-transmuter":
+        handleOpenBulkAdd("transmuterChips");
+        break;
+      case "open-bulk-weapons":
+        handleOpenBulkAdd("weapons");
+        break;
+      case "open-command-palette":
+        setSearchOpen(true);
+        break;
+      case "open-import-save":
+        setImportOpen(true);
+        playSfx("modal_open");
+        break;
+      case "open-rebattle-reset":
+        handleNavigateToSection(OPERATIONS_SECTION_ID);
+        break;
+      case "open-save-diff":
+        setDiffOpen(true);
+        playSfx("modal_open");
+        break;
+    }
   }
 
   useEffect(() => {
@@ -193,10 +238,176 @@ function AppInner() {
     return () => { unsubOpen(); unsubSave(); };
   });
 
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent): void {
+      if (!isValidSave) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        playSfx("sidebar_open");
+        setSearchOpen(true);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isValidSave]);
+
   const bgStyle: CSSProperties = {
     "--rebirth-bg": assetCssUrl("game-assets/rebirth-background.png"),
     "--rebirth-menu-bg": assetCssUrl("game-assets/backgrounds/menu-bg.png"),
   } as CSSProperties;
+
+  function renderSectionActions(section: FeatureSection) {
+    const bulkCategory = bulkCategoryForSection(section.id);
+    const actions = [];
+
+    if (bulkCategory) {
+      actions.push(
+        <Button
+          key="bulk-add"
+          size="small"
+          startIcon={<AutoAwesomeIcon />}
+          variant="contained"
+          onClick={() => handleOpenBulkAdd(bulkCategory)}
+        >
+          {bulkActionLabel(section.id)}
+        </Button>,
+      );
+    }
+
+    if (section.id === "materia") {
+      actions.push(
+        <Button key="open-loadouts" size="small" variant="outlined" onClick={() => handleNavigateToSection("materia-loadouts")}>
+          Open Loadouts
+        </Button>,
+      );
+    }
+
+    if (section.id === OPERATIONS_SECTION_ID) {
+      actions.push(
+        <Button key="import" size="small" variant="outlined" onClick={() => { playSfx("modal_open"); setImportOpen(true); }}>
+          Open Import
+        </Button>,
+        <Button key="diff" size="small" variant="outlined" onClick={() => { playSfx("modal_open"); setDiffOpen(true); }}>
+          Open Save Diff
+        </Button>,
+      );
+    }
+
+    return actions.length ? actions : undefined;
+  }
+
+  function renderActiveSectionBody(section: FeatureSection) {
+    if (section.kind === "command-center") {
+      return (
+        <CommandCenter
+          gil={gil}
+          onBulkAdd={handleOpenBulkAdd}
+          onNavigate={handleNavigateToSection}
+          onOpenDiff={() => { playSfx("modal_open"); setDiffOpen(true); }}
+          onOpenImport={() => { playSfx("modal_open"); setImportOpen(true); }}
+          playtime={formattedPlaytime}
+          saveFile={saveFile!}
+        />
+      );
+    }
+
+    if (section.kind === "operations") {
+      return (
+        <Suspense fallback={<SectionSkeleton />}>
+          <PresetsPanel
+            mode="page"
+            editor={editor}
+            onChange={handleEditorChange}
+            onOpenDiff={() => { playSfx("modal_open"); setDiffOpen(true); }}
+            onOpenImport={() => { playSfx("modal_open"); setImportOpen(true); }}
+          />
+        </Suspense>
+      );
+    }
+
+    if (section.kind === "active-party") {
+      return (
+        <Suspense fallback={<SectionSkeleton />}>
+          <ActivePartyPanel editor={editor} onChange={handleEditorChange} />
+        </Suspense>
+      );
+    }
+
+    if (section.kind === "experimental") {
+      return (
+        <Suspense fallback={<SectionSkeleton />}>
+          <ExperimentalProgressPanel editor={editor} onChange={handleEditorChange} />
+        </Suspense>
+      );
+    }
+
+    if (section.kind === "dashboard") {
+      return (
+        <Suspense fallback={<SectionSkeleton />}>
+          <CompletionDashboard editor={editor} onNavigate={handleNavigateToSection} />
+        </Suspense>
+      );
+    }
+
+    if (section.kind === "materia-loadouts") {
+      return (
+        <Suspense fallback={<SectionSkeleton />}>
+          <MateriaLoadoutsPanel editor={editor} onChange={handleEditorChange} />
+        </Suspense>
+      );
+    }
+
+    if (section.id === "enemy-intel") {
+      return (
+        <Stack spacing={2}>
+          <Suspense fallback={<SectionSkeleton />}>
+            <EnemyIntelPanel editor={editor} query={deferredQuery} onChange={handleEditorChange} />
+          </Suspense>
+          {showHidden && (
+            <Box
+              sx={{
+                border: "1px solid rgba(165, 231, 255, 0.16)",
+                background: "rgba(0, 0, 0, 0.22)",
+                p: 2,
+              }}
+            >
+              <Typography variant="overline" sx={{ color: "primary.main", display: "block", mb: 1.5 }}>
+                {t("enemyIntel.rawFields")}
+              </Typography>
+              <EditorControls
+                key={`${section.id}-raw`}
+                editor={editor}
+                items={section.items}
+                query={deferredQuery}
+                showHidden={showHidden}
+                onChange={handleEditorChange}
+              />
+            </Box>
+          )}
+        </Stack>
+      );
+    }
+
+    if (section.id === "weapons") {
+      return (
+        <Suspense fallback={<SectionSkeleton />}>
+          <WeaponsPanel editor={editor} onChange={handleEditorChange} />
+        </Suspense>
+      );
+    }
+
+    return (
+      <EditorControls
+        key={section.id}
+        editor={editor}
+        items={section.items}
+        query={deferredQuery}
+        showHidden={showHidden}
+        onChange={handleEditorChange}
+      />
+    );
+  }
 
   return (
     <Box
@@ -288,339 +499,124 @@ function AppInner() {
       {/* Loading bar */}
       {isLoading && <LinearProgress sx={{ position: "fixed", inset: "0 0 auto", zIndex: 9999 }} />}
 
-      {/* AppBar */}
-      <AppBar position="static" elevation={0} sx={{ zIndex: 1, flexShrink: 0 }}>
-        <Toolbar sx={{ minHeight: 56, px: "clamp(14px, 2.5vw, 28px)", gap: 1 }}>
-          {isValidSave && (
-            <IconButton
-              size="small"
-              edge="start"
-              onClick={() => {
-                playSfx(drawerCollapsed ? "sidebar_open" : "sidebar_close");
-                setDrawerCollapsed((c) => !c);
-              }}
-              sx={{ mr: 0.5, color: "rgba(237, 249, 255, 0.7)" }}
-              aria-label={t("app.toggleNavigation")}
-            >
-              {drawerCollapsed ? <MenuIcon fontSize="small" /> : <MenuOpenIcon fontSize="small" />}
-            </IconButton>
-          )}
+      <AppShell
+        activeTool={activeTool}
+        drawerCollapsed={drawerCollapsed}
+        gil={gil}
+        isValidSave={Boolean(isValidSave)}
+        nav={isValidSave ? {
+          activeSectionId: activeSection?.id ?? "",
+          onAction: handleToolAction,
+          onNavigate: handleNavigateToSection,
+          partyMembers,
+          tools: navigationTools,
+        } : undefined}
+        onBackup={() => void handleBackup()}
+        onOpenFile={() => void handleOpenRequest()}
+        onOpenSearch={() => { playSfx("sidebar_open"); setSearchOpen(true); }}
+        onSave={() => void handleExport(false)}
+        onSaveAs={() => void handleExport(true)}
+        onToggleNavigation={() => {
+          playSfx(drawerCollapsed ? "sidebar_open" : "sidebar_close");
+          setDrawerCollapsed((c) => !c);
+        }}
+        playtime={formattedPlaytime}
+        saveFile={saveFile}
+      >
+        {!isValidSave ? (
           <Box
-            component="img"
-            src={assetPath("game-assets/rebirth-logo.png")}
-            alt=""
-            aria-hidden="true"
-            sx={{
-              height: 30,
-              width: "auto",
-              objectFit: "contain",
-              filter: "drop-shadow(0 0 8px rgba(83, 208, 255, 0.35))",
-            }}
-          />
-          {isValidSave && (
-            <>
-              <Chip
-                size="small"
-                label={saveFile!.filename}
-                variant="outlined"
-                sx={{
-                  ml: 1,
-                  height: 20,
-                  fontSize: 10,
-                  fontFamily: '"Cascadia Mono", "Consolas", monospace',
-                  borderColor: "rgba(165, 231, 255, 0.28)",
-                  color: "rgba(220, 245, 255, 0.7)",
-                  display: { xs: "none", sm: "flex" },
-                }}
-              />
-              <Chip
-                size="small"
-                color={saveFile!.dirty ? "secondary" : "success"}
-                label={saveFile!.dirty ? t("editor.unsavedChanges") : t("common.save")}
-                sx={{ height: 20, fontSize: 10 }}
-              />
-            </>
-          )}
-          <Box sx={{ flex: 1 }} />
-          {isValidSave && (
-            <>
-              <Typography
-                variant="caption"
-                sx={{
-                  fontFamily: '"Cascadia Mono", "Consolas", monospace',
-                  color: "rgba(237, 249, 255, 0.55)",
-                  mr: 0.5,
-                  display: { xs: "none", md: "block" },
-                }}
-              >
-                {formatDuration(playtimeSeconds)}
-              </Typography>
-              <Typography
-                variant="caption"
-                sx={{
-                  fontFamily: '"Cascadia Mono", "Consolas", monospace',
-                  color: "rgba(237, 249, 255, 0.55)",
-                  mr: 1,
-                  display: { xs: "none", md: "block" },
-                }}
-              >
-                {gil.toLocaleString()} {t("party.gil")}
-              </Typography>
-              <Divider orientation="vertical" flexItem sx={{ mx: 0.5, opacity: 0.3 }} />
-              <Tooltip title={t("file.globalSearch")}>
-                <IconButton
-                  size="small"
-                  onClick={() => { playSfx("sidebar_open"); setSearchOpen(true); }}
-                  aria-label={t("app.globalSearch")}
-                  sx={{ color: "rgba(237, 249, 255, 0.7)" }}
-                >
-                  <SearchIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title={t("file.presets")}>
-                <IconButton
-                  size="small"
-                  color="primary"
-                  onClick={() => { playSfx("modal_open"); setPresetsOpen(true); }}
-                  aria-label={t("file.presets")}
-                >
-                  <AutoFixHighIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title={t("file.importFromAnother")}>
-                <IconButton
-                  size="small"
-                  color="primary"
-                  onClick={() => { playSfx("modal_open"); setImportOpen(true); }}
-                  aria-label={t("app.sectionImport")}
-                >
-                  <UploadFileIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title={t("file.saveDiff")}>
-                <IconButton
-                  size="small"
-                  onClick={() => { playSfx("modal_open"); setDiffOpen(true); }}
-                  aria-label={t("file.saveDiff")}
-                  sx={{ color: "rgba(237, 249, 255, 0.7)" }}
-                >
-                  <CompareArrowsIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
-              <Divider orientation="vertical" flexItem sx={{ mx: 0.5, opacity: 0.3 }} />
-              <Button
-                size="small"
-                startIcon={<FolderOpenIcon />}
-                variant="outlined"
-                onClick={() => void handleOpenRequest()}
-                sx={{ display: { xs: "none", sm: "inline-flex" } }}
-              >
-                {t("file.openFile")}
-              </Button>
-              <Tooltip title={t("file.dragDropFile")}>
-                <IconButton size="small" color="error" onClick={handleEject} aria-label={t("app.ejectSave")}>
-                  <EjectIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
-              {desktopRuntime && (
-                <Tooltip title={t("file.saveAsFile")}>
-                  <IconButton size="small" color="primary" onClick={() => void handleExport(true)} aria-label={t("app.saveAs")}>
-                    <SaveAsIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              )}
-              <Button size="small" startIcon={<SaveIcon />} variant="contained" onClick={() => void handleExport(false)}>
-                {t("common.save")}
-              </Button>
-            </>
-          )}
-          {!isValidSave && (
-            <Link
-              href="https://github.com/SheruShafiq"
-              target="_blank"
-              rel="noopener noreferrer"
-              sx={{
-                ml: 1,
-                color: "rgba(237, 249, 255, 0.44)",
-                fontSize: 12,
-                display: "flex",
-                alignItems: "center",
-                gap: 0.5,
-                textDecoration: "none",
-                "&:hover": { color: "rgba(237, 249, 255, 0.85)" },
-              }}
-            >
-              <Copyright sx={{ fontSize: 13 }} /> Sheru
-            </Link>
-          )}
-        </Toolbar>
-      </AppBar>
-
-      {/* Main body */}
-      {!isValidSave ? (
-        <Box
-          sx={{ flex: 1, display: "grid", placeItems: "center", p: 3, position: "relative", zIndex: 1, overflowY: "auto" }}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => { e.preventDefault(); void handleFile(e.dataTransfer.files[0]); }}
-        >
-          <Stack spacing={3} sx={{ alignItems: "center", width: "min(560px, 100%)", py: 4 }}>
-            <Box
-              component="img"
-              src={assetPath("game-assets/rebirth-logo.png")}
-              alt="Final Fantasy VII Rebirth"
-              sx={{ width: "min(360px, 80vw)", height: "auto", filter: "drop-shadow(0 0 10px rgba(83, 208, 255, 0.35))" }}
-            />
-            <DeveloperPromoCard />
-            <Button size="large" variant="contained" startIcon={<UploadFileIcon />} onClick={() => void handleOpenRequest()}>
-              {t("file.selectFile")}
-            </Button>
-            <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center" }}>
-              {t("app.saveNameHint")}
-            </Typography>
-          </Stack>
-        </Box>
-      ) : (
-        <Box sx={{ flex: 1, display: "flex", overflow: "hidden", position: "relative", zIndex: 1 }}>
-          <NavigationDrawer
-            collapsed={drawerCollapsed}
-            sections={visibleSections}
-            activeSectionId={activeSection?.id ?? ""}
-            partyMembers={partyMembers}
-            onNavigate={handleNavigateToSection}
-          />
-          <Box
-            component="main"
-            sx={{
-              flex: 1,
-              overflowY: "auto",
-              overflowX: "hidden",
-              display: "flex",
-              flexDirection: "column",
-              minWidth: 0,
-              "&::-webkit-scrollbar": { width: 6 },
-              "&::-webkit-scrollbar-track": { background: "transparent" },
-              "&::-webkit-scrollbar-thumb": { background: "rgba(130, 244, 255, 0.18)", borderRadius: 3 },
-            }}
+            sx={{ flex: 1, display: "grid", placeItems: "center", p: 3, position: "relative", zIndex: 1, overflowY: "auto" }}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => { e.preventDefault(); void handleFile(e.dataTransfer.files[0]); }}
           >
-            {activeSection && (
-              <>
-                <Box
-                  sx={{
-                    px: "clamp(20px, 3vw, 40px)",
-                    pt: 2.5,
-                    pb: 2,
-                    position: "sticky",
-                    top: 0,
-                    zIndex: 2,
-                    background: "rgba(0, 5, 16, 0.88)",
-                    backdropFilter: "blur(14px)",
-                    borderBottom: "1px solid rgba(165, 231, 255, 0.1)",
-                  }}
-                >
-                  <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ alignItems: { md: "center" } }}>
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography variant="overline" sx={{ color: "rgba(220, 245, 255, 0.42)", lineHeight: 1.2, display: "block", fontSize: "0.6rem", letterSpacing: "0.1em" }}>
-                        {saveFile?.filename}
-                      </Typography>
-                      <Typography variant="h5" sx={{ lineHeight: 1.1, mt: 0.25, mb: 0.5 }}>
-                        {localizeSectionLabel(t, activeSection.id, activeSection.label)}
-                      </Typography>
-                      {activeSection.kind !== "active-party" && activeSection.kind !== "experimental" && activeSection.kind !== "materia-loadouts" && activeSection.id !== "enemy-intel" && (
-                        <SectionSummary editor={editor} items={activeSection.items} />
-                      )}
-                    </Box>
-                    <EditorToolbar query={query} showHidden={showHidden} onQueryChange={setQuery} onShowHiddenChange={setShowHidden} />
-                  </Stack>
-                </Box>
-                <Box sx={{ px: "clamp(20px, 3vw, 40px)", py: 3, flex: 1 }}>
-                  {activeSection.kind === "active-party" ? (
-                    <Suspense fallback={<SectionSkeleton />}>
-                      <ActivePartyPanel editor={editor} onChange={handleEditorChange} />
-                    </Suspense>
-                  ) : activeSection.kind === "experimental" ? (
-                    <Suspense fallback={<SectionSkeleton />}>
-                      <ExperimentalProgressPanel editor={editor} onChange={handleEditorChange} />
-                    </Suspense>
-                  ) : activeSection.kind === "dashboard" ? (
-                    <Suspense fallback={<SectionSkeleton />}>
-                      <CompletionDashboard editor={editor} onNavigate={handleNavigateToSection} />
-                    </Suspense>
-                  ) : activeSection.kind === "materia-loadouts" ? (
-                    <Suspense fallback={<SectionSkeleton />}>
-                      <MateriaLoadoutsPanel editor={editor} onChange={handleEditorChange} />
-                    </Suspense>
-                  ) : activeSection.id === "enemy-intel" ? (
-                    <Stack spacing={2}>
-                      <Suspense fallback={<SectionSkeleton />}>
-                        <EnemyIntelPanel editor={editor} query={deferredQuery} onChange={handleEditorChange} />
-                      </Suspense>
-                      {showHidden && (
-                        <Box
-                          sx={{
-                            border: "1px solid rgba(165, 231, 255, 0.16)",
-                            background: "rgba(0, 0, 0, 0.22)",
-                            p: 2,
-                          }}
-                        >
-                          <Typography variant="overline" sx={{ color: "primary.main", display: "block", mb: 1.5 }}>
-                            {t("enemyIntel.rawFields")}
-                          </Typography>
-                          <EditorControls
-                            key={`${activeSection.id}-raw`}
-                            editor={editor}
-                            items={activeSection.items}
-                            query={deferredQuery}
-                            showHidden={showHidden}
-                            onChange={handleEditorChange}
-                          />
-                        </Box>
-                      )}
-                    </Stack>
-                  ) : activeSection.id === "weapons" ? (
-                    <Suspense fallback={<SectionSkeleton />}>
-                      <WeaponsPanel editor={editor} onChange={handleEditorChange} />
-                    </Suspense>
-                  ) : (
-                    <EditorControls
-                      key={activeSection.id}
-                      editor={editor}
-                      items={activeSection.items}
-                      query={deferredQuery}
-                      showHidden={showHidden}
-                      onChange={handleEditorChange}
-                    />
-                  )}
-                </Box>
-              </>
-            )}
+            <Stack spacing={3} sx={{ alignItems: "center", width: "min(560px, 100%)", py: 4 }}>
+              <Box
+                component="img"
+                src={assetPath("game-assets/rebirth-logo.png")}
+                alt="Final Fantasy VII Rebirth"
+                sx={{ width: "min(360px, 80vw)", height: "auto", filter: "drop-shadow(0 0 10px rgba(83, 208, 255, 0.35))" }}
+              />
+              <DeveloperPromoCard />
+              <Button size="large" variant="contained" startIcon={<UploadFileIcon />} onClick={() => void handleOpenRequest()}>
+                {t("file.selectFile")}
+              </Button>
+              <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center" }}>
+                {t("app.saveNameHint")}
+              </Typography>
+            </Stack>
           </Box>
-        </Box>
-      )}
+        ) : activeSection ? (
+          activeSection.kind === "command-center" ? (
+            renderActiveSectionBody(activeSection)
+          ) : (
+            <>
+              <Box
+                sx={{
+                  px: "clamp(20px, 3vw, 40px)",
+                  pt: 2.5,
+                  pb: 2,
+                  position: "sticky",
+                  top: 0,
+                  zIndex: 2,
+                  background: "rgba(0, 5, 16, 0.88)",
+                  backdropFilter: "blur(14px)",
+                  borderBottom: "1px solid rgba(165, 231, 255, 0.1)",
+                }}
+              >
+                <SectionHeroHeader
+                  title={localizeSectionLabel(t, activeSection.id, activeSection.label)}
+                  description={activeTool?.description ?? "Edit mapped save data in this section."}
+                  badges={activeTool?.badges}
+                  risk={activeTool?.risk}
+                  actions={renderSectionActions(activeSection)}
+                  summary={
+                    activeSection.kind === "schema" && activeSection.id !== "enemy-intel"
+                      ? <SectionSummary editor={editor} items={activeSection.items} />
+                      : undefined
+                  }
+                >
+                  {(activeSection.kind === "schema" || activeSection.id === "enemy-intel") && (
+                    <Box sx={{ mt: 1.5 }}>
+                      <EditorToolbar query={query} showHidden={showHidden} onQueryChange={setQuery} onShowHiddenChange={setShowHidden} />
+                    </Box>
+                  )}
+                </SectionHeroHeader>
+              </Box>
+              <Box sx={{ px: "clamp(20px, 3vw, 40px)", py: 3, flex: 1 }}>
+                {renderActiveSectionBody(activeSection)}
+              </Box>
+            </>
+          )
+        ) : null}
+      </AppShell>
 
-      {/* Bulk Inventory FAB */}
-      {isValidSave &&
-        activeSection &&
-        activeSection.kind !== "dashboard" &&
-        activeSection.kind !== "active-party" &&
-        activeSection.kind !== "experimental" &&
-        activeSection.kind !== "materia-loadouts" &&
-        activeSection.id !== "enemy-intel" && (
-          <BulkInventoryFab
-            editor={editor}
-            preferredCategory={bulkCategoryForSection(activeSection.id)}
-            onBulkAdd={handleEditorChange}
-          />
-        )}
+      {isValidSave && (
+        <BulkInventoryDrawer
+          editor={editor}
+          onBulkAdd={handleEditorChange}
+          onClose={() => setBulkAddOpen(false)}
+          open={bulkAddOpen}
+          preferredCategory={bulkAddCategory}
+        />
+      )}
 
       {/* Desktop auto-update prompt */}
       <Suspense fallback={null}>
         <DesktopUpdatePrompt />
       </Suspense>
 
-      {/* Global search */}
+      {/* Command palette */}
       {isValidSave && (
         <Suspense fallback={null}>
-          <GlobalSearchPanel open={searchOpen} editor={editor} sections={sections} onClose={() => setSearchOpen(false)} onNavigate={handleNavigateToSection} />
+          <CommandPalette
+            open={searchOpen}
+            editor={editor}
+            sections={sections}
+            tools={navigationTools}
+            onAction={handleToolAction}
+            onClose={() => setSearchOpen(false)}
+            onNavigate={handleNavigateToSection}
+          />
         </Suspense>
       )}
 
@@ -628,13 +624,6 @@ function AppInner() {
       {isValidSave && (
         <Suspense fallback={null}>
           <SaveDiffPanel open={diffOpen} editor={editor} snapshotBytes={snapshotBytes} onClose={() => setDiffOpen(false)} onSnapshotTaken={setSnapshotBytes} />
-        </Suspense>
-      )}
-
-      {/* Presets */}
-      {isValidSave && (
-        <Suspense fallback={null}>
-          <PresetsPanel open={presetsOpen} editor={editor} onClose={() => setPresetsOpen(false)} onChange={handleEditorChange} />
         </Suspense>
       )}
 
@@ -752,7 +741,7 @@ function toHex(value: number): string {
   return `0x${value.toString(16)}`;
 }
 
-function bulkCategoryForSection(sectionId: string) {
+function bulkCategoryForSection(sectionId: string): BulkAddCategory | undefined {
   switch (sectionId) {
     case "weapons": return "weapons";
     case "materia": return "materia";
@@ -760,6 +749,21 @@ function bulkCategoryForSection(sectionId: string) {
     case "item-transmuter": return "transmuterChips";
     default: return undefined;
   }
+}
+
+function bulkActionLabel(sectionId: string): string {
+  switch (sectionId) {
+    case "weapons": return "Bulk Add Weapons";
+    case "materia": return "Bulk Add Materia";
+    case "inventory": return "Bulk Add Items";
+    case "item-transmuter": return "Bulk Add Chips";
+    default: return "Bulk Add";
+  }
+}
+
+function backupFilename(filename: string): string {
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-");
+  return filename.replace(/\.sav$/i, `.backup-${stamp}.sav`);
 }
 
 export default App;

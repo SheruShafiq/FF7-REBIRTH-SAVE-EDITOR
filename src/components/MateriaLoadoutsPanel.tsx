@@ -430,9 +430,17 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
         </Alert>
       )}
 
-      <Card sx={{ overflow: "hidden" }}>
+      <Box
+        sx={{
+          display: "grid",
+          gap: 2,
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", xl: "minmax(0, 2fr) minmax(300px, 360px)" },
+          alignItems: "start",
+        }}
+      >
+      <Card sx={{ overflow: "hidden", minWidth: 0 }}>
         <CardHeader
-          title={t("materiaLoadouts.title")}
+          title="Loadout Library / Build Editor"
           action={
             <Stack direction="row" spacing={0.5}>
               <Tooltip title={t("materiaLoadouts.importProfiles")}>
@@ -474,7 +482,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
             >
               <Box sx={{ px: 2, py: 1.5, borderBottom: "1px solid rgba(165,231,255,0.08)" }}>
                 <Typography variant="overline" sx={{ opacity: 0.55, fontSize: 10 }}>
-                  {t("materiaLoadouts.savedProfiles")}
+                  Loadout Library
                 </Typography>
               </Box>
               {profiles.length === 0 ? (
@@ -556,6 +564,9 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
 
             {/* â”€â”€ Right: editor â”€â”€ */}
             <Stack spacing={2.5} sx={{ flex: 1, minWidth: 0, p: { xs: 1.5, sm: 2.5 } }}>
+              <Typography variant="overline" sx={{ color: "primary.main", fontSize: 10 }}>
+                Build Editor
+              </Typography>
               {!activeProfile ? (
                 <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", flex: 1, opacity: 0.4 }}>
                   <Typography variant="body2">{t("materiaLoadouts.selectProfilePrompt")}</Typography>
@@ -636,9 +647,9 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
 
       {/* â”€â”€ Apply â”€â”€ */}
       {activeProfile && (
-        <Card>
+        <Card sx={{ minWidth: 0 }}>
           <CardHeader
-            title={t("materiaLoadouts.applyTitle", { name: activeProfile.name })}
+            title="Apply Panel"
             subheader={t("materiaLoadouts.subheader")}
             action={
               <Button
@@ -684,6 +695,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
           </CardContent>
         </Card>
       )}
+      </Box>
 
       <ApplyReviewDialog
         conflicts={applyPlan?.conflicts || []}

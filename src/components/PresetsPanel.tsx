@@ -1,10 +1,15 @@
 import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
+import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
+import UploadFileIcon from "@mui/icons-material/UploadFile";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import {
   Alert,
   Box,
   Button,
+  Card,
+  CardContent,
+  CardHeader,
   Chip,
   Dialog,
   DialogActions,
@@ -23,10 +28,13 @@ import { localizeDashboardLabel, localizeRisk, localizeValue } from "../i18nUtil
 import { playSfx } from "../sfx";
 
 interface PresetsPanelProps {
-  open: boolean;
   editor: RebirthSaveEditor;
-  onClose: () => void;
   onChange: () => void;
+  onClose?: () => void;
+  onOpenDiff?: () => void;
+  onOpenImport?: () => void;
+  open?: boolean;
+  mode?: "dialog" | "page";
 }
 
 function PresetRow({
@@ -138,7 +146,7 @@ function PresetPreviewList({ preview }: { preview: PresetPreview }) {
   );
 }
 
-export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelProps) {
+export function PresetsPanel({ editor, mode = "dialog", onChange, onClose, onOpenDiff, onOpenImport, open = false }: PresetsPanelProps) {
   const { t } = useTranslation();
   const [confirmPreset, setConfirmPreset] = useState<Preset | null>(null);
   const [lastApplied, setLastApplied] = useState<string | null>(null);
@@ -213,8 +221,82 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
         </DialogActions>
       </Dialog>
 
+      {mode === "page" && (
+        <Stack spacing={2}>
+          {lastApplied && (
+            <Alert severity="success" onClose={() => setLastApplied(null)}>
+              {t("presets.applied", { label: lastApplied })}
+            </Alert>
+          )}
+
+          <Alert severity="info">
+            Operations are first-class tools now. Safe presets apply immediately; guarded and reset operations still require preview before apply.
+          </Alert>
+
+          <Box
+            sx={{
+              display: "grid",
+              gap: 2,
+              gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
+            }}
+          >
+            <Card>
+              <CardHeader
+                avatar={<UploadFileIcon color="primary" />}
+                title="Import From Another Save"
+                subheader="Copy selected sections from a source save after reviewing the transfer."
+                slotProps={{ subheader: { sx: { color: "text.secondary" } } }}
+              />
+              <CardContent>
+                <Button startIcon={<UploadFileIcon />} variant="contained" onClick={onOpenImport}>
+                  Open Import
+                </Button>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader
+                avatar={<CompareArrowsIcon color="primary" />}
+                title="Save Diff / Snapshot"
+                subheader="Compare the current save against a snapshot before deciding what to keep."
+                slotProps={{ subheader: { sx: { color: "text.secondary" } } }}
+              />
+              <CardContent>
+                <Button startIcon={<CompareArrowsIcon />} variant="outlined" onClick={onOpenDiff}>
+                  Open Save Diff
+                </Button>
+              </CardContent>
+            </Card>
+          </Box>
+
+          <PresetGroup
+            accent="rgba(130, 244, 255, 0.65)"
+            title={t("presets.safePresets")}
+            presets={presets.filter((p) => p.risk === "safe" && p.category !== "reset")}
+            onApply={handleApplyRequest}
+          />
+          <PresetGroup
+            accent="rgba(255, 165, 40, 0.8)"
+            description={t("presets.guardedPresetsDescription")}
+            title={t("presets.guardedPresets")}
+            titleColor="rgba(255, 200, 100, 0.88)"
+            presets={presets.filter((p) => p.risk === "guarded" && p.category !== "reset")}
+            onApply={handleApplyRequest}
+            sx={{ borderColor: "rgba(255, 165, 40, 0.28)", background: "rgba(120, 55, 0, 0.10)" }}
+          />
+          <PresetGroup
+            accent="rgba(255, 105, 105, 0.8)"
+            description={t("presets.resetOperationsDescription")}
+            title={t("presets.resetOperations")}
+            titleColor="rgba(255, 150, 150, 0.9)"
+            presets={presets.filter((p) => p.category === "reset")}
+            onApply={handleApplyRequest}
+            sx={{ borderColor: "rgba(255, 90, 90, 0.30)", background: "rgba(120, 0, 10, 0.10)" }}
+          />
+        </Stack>
+      )}
+
       {/* Main panel dialog */}
-      <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth scroll="paper">
+      <Dialog open={mode === "dialog" && open} onClose={onClose} maxWidth="md" fullWidth scroll="paper">
         <DialogTitle>
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <AutoFixHighIcon color="primary" />
@@ -322,10 +404,63 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
         </DialogContent>
 
         <DialogActions>
-          <Button onClick={() => { playSfx("modal_close"); onClose(); }}>{t("common.close")}</Button>
+          <Button onClick={() => { playSfx("modal_close"); onClose?.(); }}>{t("common.close")}</Button>
         </DialogActions>
       </Dialog>
     </>
+  );
+}
+
+function PresetGroup({
+  accent,
+  description,
+  onApply,
+  presets: groupPresets,
+  sx,
+  title,
+  titleColor = "primary.main",
+}: {
+  accent: string;
+  description?: string;
+  onApply: (preset: Preset) => void;
+  presets: Preset[];
+  sx?: object;
+  title: string;
+  titleColor?: string;
+}) {
+  return (
+    <Box sx={{
+      border: "1px solid rgba(165, 231, 255, 0.18)",
+      background: "rgba(0, 8, 24, 0.35)",
+      position: "relative",
+      "&::before": {
+        content: '""',
+        position: "absolute",
+        left: 0,
+        top: 0,
+        bottom: 0,
+        width: 3,
+        background: `linear-gradient(180deg, ${accent}, transparent)`,
+      },
+      ...sx,
+    }}>
+      <Box sx={{ px: 2, pt: 1.5, pb: 0.5 }}>
+        <Typography variant="overline" sx={{ color: titleColor, fontSize: 10, letterSpacing: "0.1em" }}>
+          {title}
+        </Typography>
+        {description && (
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.25 }}>
+            {description}
+          </Typography>
+        )}
+      </Box>
+      {groupPresets.map((preset) => (
+        <Box key={preset.id}>
+          <PresetRow preset={preset} onApply={onApply} />
+          <Divider />
+        </Box>
+      ))}
+    </Box>
   );
 }
 

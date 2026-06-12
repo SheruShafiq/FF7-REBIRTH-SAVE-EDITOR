@@ -33,8 +33,8 @@ describe("App", () => {
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     await user.upload(input, file);
 
-    // After loading, the Completion Dashboard is now the default view
-    expect(await screen.findByText("World Intel")).toBeInTheDocument();
+    // After loading, the Command Center is now the default view
+    expect(await screen.findByRole("heading", { name: "Command Center" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /completion dashboard/i })).toBeInTheDocument();
     expect(screen.getAllByAltText("Cloud").length).toBeGreaterThan(0);
     expect(screen.queryByText("Experimental")).not.toBeInTheDocument();
@@ -43,15 +43,15 @@ describe("App", () => {
 
     await user.click(screen.getByRole("button", { name: /active party/i }));
     expect(await screen.findByText("Active Slots")).toBeInTheDocument();
-    expect(screen.getByLabelText("Slot 1")).toBeInTheDocument();
+    expect(screen.getByLabelText("Leader")).toBeInTheDocument();
     expect(screen.getByText("Reserve Order")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /^materia$/i }));
+    await user.click(screen.getByRole("button", { name: /^materia verified$/i }));
     expect(await screen.findByRole("tablist")).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: /entry/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /show hidden fields/i }));
-    await user.click(await screen.findByRole("button", { name: /^experimental$/i }));
+    await user.click(await screen.findByRole("button", { name: /experimental/i }));
 
     expect(await screen.findByText("Experimental Progress", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /scan progress candidates/i })).toBeInTheDocument();
