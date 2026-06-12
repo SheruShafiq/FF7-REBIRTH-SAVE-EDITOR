@@ -1,6 +1,6 @@
 // Gilgamesh Island phase revert engine.
 //
-// Built from the 2026-06-12 phase captures (see report.md / README ticket 3).
+// Built from the 2026-06-12 phase captures (see README ticket 3).
 // The island's quest state is restored to a captured phase by:
 //
 // 1. Masked absolute writes of every island-local patch point (quest flags,

@@ -16,6 +16,9 @@ Nothing is committed — all changes are in the working tree for your review.
 
 
 New task:
+```
+New task:
+
 A large majority of my UI (So everything except Materia Loadouts, Enemy Intel and Experimental tab) kinda sucks.
 
 
@@ -30,67 +33,51 @@ I want the whole app overhauled in a way that makes it really easy to understand
 
 I originally wanted the UI to match the UI of FF7 Rebirth but couldnt do a good enough of a job, so maybe you could try that? With like keyboard/controller controls? Idk I'll leave the full creative direction  to you.
 
+
+
 My requirements are as fowllows:
-
-
-
-
 
 
 
 All features and functionalities must remain
 
-
-
 All promo (paypal, dev shoutout etc must also remain, all be it can be presented in whatever way you see fit)
-
-
 
 The sound effects must still be a thing, I really like em. So reagrdless of the UI refactor, I still want the sfx to keep working.
 
-
-
 I want a complete overhaul that improves the UI and UX
-
-
 
 You can make it look exactly like the in game UI from rebirth if you see fit, or go for something completely different
 
-
-
 It must be performant and responsive, the current UI lags alot
-
-
 
 It must be intuitive and the user should be able to understand exactly how to use each feature at a glance
 
-
-
 The user should also be able to see all available features
-
-
 
 Experimental feature like Gilgamesh Rebattle are fully online so feel free to give it a tab of its own
 
-
-
 Feel free to use the internet to get your hands on images, videos 3D models sfx music etc for this visual upgrade
-
-
 
 The app is primarily web and desktop only so no worries for mobile phones, all be it should be responsive enough to fit in a smaller screen
 
-
-
 You are free to allow any other third party libraries like GSAP, MUI, Three JS etc etc
-
-
 
 If you need access to any specific design, like screenshots of the in game UI or any other UI that you think would fit, Iam happy to provide them before you get to work.
 
 
 
+While you are at it, the original codebase was made by CODEX, while functional I dont like the architecture.
 
+So if you end up doing a deep enough Refactor, here's what I would much prefer as far as architecure goes.
+
+I want proper routing using React Router, deep linking for easier navigation, I want a dedicated Pages folder, I want a dedicated components folder.
+
+App.tsx defines routes, each route leads to a page, each page contains components.
+
+I want proper vercel config, I want proper electron desktop config, I want proper dev config. I have had constant issues with asset resolution, different types of paths used for different build targets resulting in 404s. Better PWA configurations, web version constantly functions very poorly with stale cache, not knowing when there's an update. I also dont like how notifications are handled. I want to use custom style notistack for all notifications like loaded, saved etc etc, all notifications must be notistack. There should be a layout file to keep the layout consistent across the board. In the exact same parent directory there's a project called SheruAppLib that I put together myself in the way I like it, you could maybe use that architecture inspiration.
+
+```
 
 
 

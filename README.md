@@ -15,7 +15,7 @@ and how much in-game verification is needed.
 - The Active Party editor writes the verified party structures (global status
   array + slot maps + leader + active preset block) and passed in-game probes
   on 2026-06-12, including Zack/Sephiroth guests, custom leaders, and
-  two-member parties. See `report.md` for the full model.
+  two-member parties.
 - Completion Dashboard already reads World Intel, Queen's Blood, chocobo stops,
   piano, challenges, and Enemy Intel summaries.
 - Materia loadouts are stored locally in browser storage or Electron user data.
@@ -77,43 +77,22 @@ structures and is no longer experimental.
   guests, two-member party, Sephiroth as leader).
 - Optional follow-up: diff a game-resaved probe to confirm the game never
   normalizes the written structures (no in-play symptom observed).
-- Full handoff: `report.md` (rewritten 2026-06-12).
 
 Goal: Make party edits survive game load/save cycles, support Zack and Sephiroth when
 the save state can safely support them, and eventually support smaller/larger party
 layouts if verified.
 
-Known context:
+Maintenance notes:
 
-- `report.md` is the best handoff document for the investigation so far.
-- Latest failed probe: `output/party-editor-world-current-repair-from-006.sav`.
-  It still loaded in game as Cloud / Aerith / Empty.
-- Evidence pair:
-  - `saves/ff7rebirth006.sav`: editor-generated output before the game loaded it.
-  - `saves/ff7rebirth005.sav`: same save after the game loaded and saved it back.
-- In `006`, known writes contained:
-  - Slot map at `0x122ef8`: Cloud / Red XIII / Barret.
-  - Preset/context blocks at `0xe0000`, `0xe05c0`, `0xe0b80`: Cloud / Sephiroth / Zack.
-  - Scene rows at `0x8512c5` and `0x851885`: Cloud / Yuffie / Tifa.
-- In `005`, after the game rewrote the save:
-  - Slot map became Cloud / Aerith / Empty.
-  - Preset/context blocks stayed Cloud / Sephiroth / Zack.
-  - Scene rows stayed Cloud / Yuffie / Tifa.
-- Inference: the game is not trusting the slot map, the three known preset contexts,
-  or the known scene rows as the final authority.
-- Failed probes:
-  - `output/party-editor-preset2-repair-from-006.sav`
-  - `output/party-editor-preset2-scene-repair-from-006.sav`
-  - `output/party-editor-world-current-repair-from-006.sav`
-- Do not promote these candidate world/current rows into production without a later
-  positive test: `0x830d67`, `0x830da7`, `0x830e47`, `0x8314c7`,
-  `0x8319e7`, `0x832147`, `0x8321a7`.
-- Legacy `0x44700` uint32 triplet is a known false lead. Diagnostics keep it as a
-  rejected candidate so it does not get rediscovered as "new".
+- Keep the verified party writer and fixture-replay tests as the source of truth
+  for future party work.
+- Do not revive legacy party triplet/scene-row candidates without a new positive
+  in-game probe.
+- If new guest/party-size behavior is added, prove it with the same
+  capture -> writer -> probe -> game-resave loop used for ticket 1.
 
 Relevant files:
 
-- `report.md`
 - `src/domain/rebirth/partyFormation.ts`
 - `src/components/ActivePartyPanel.tsx`
 - `src/domain/rebirth/experimentalProgress.ts`
@@ -129,25 +108,17 @@ Relevant files:
 
 Suggested chunks:
 
-1. Create controlled reference saves by toggling in-game party preset 1/2/3 only,
-   saving after each toggle.
-2. Create trio, duo, and Cloud-removed saves from states where the game naturally
-   allows those states.
-3. Diff those saves for selected preset index, member-count, availability, and
-   actor/runtime records. Do not focus only on contiguous 3-byte character rows.
-4. Compare a naturally-created Cloud / Red XIII / Barret save against the failed
-   editor output.
-5. Once the authoritative structure is found, update `partyFormation.ts`, then add
-   tests around read/write normalization and context preservation.
-6. Keep guest characters and party-size editing behind an experimental gate until
-   at least two game-resaved checks pass.
+1. Preserve the existing verified model unless new controlled captures contradict
+   it.
+2. Add new capture-replay tests before changing writer semantics.
+3. Keep guest characters and party-size behavior in normal UI only while in-game
+   probes continue to pass.
 
 Acceptance criteria:
 
 - Edited party survives load, combat transition, menu reopen, and game-resave.
-- Failed saves do not collapse to Cloud / Aerith / Empty.
-- The UI clearly distinguishes verified party edits from experimental guest or
-  party-size edits.
+- Historical failed saves do not collapse to the old broken party state.
+- Guest and custom-size parties remain clearly labeled as verified behavior.
 
 ### 2. Materia Loadouts On The Fly Via Memory Editing
 
@@ -768,11 +739,11 @@ npm run dev:electron
 
 ## Handoff Notes for Another LLM
 
-- Do not treat the Active Party editor as solved because the UI exists. Read
-  `report.md` first.
+- Treat save-editing features as capture-driven reverse engineering, not offset
+  guessing. Keep the smallest verified write surface and prove it in game.
 - Do not reintroduce the legacy `0x44700` party triplet as a fix.
-- Do not enable Gilgamesh gauntlet reset until door and fight availability flags are
-  verified.
+- Do not expose unverified Gilgamesh phase targets; only targets listed in
+  `GILGAMESH_VERIFIED_TARGETS` are user-facing.
 - Prefer domain-level functions under `src/domain/rebirth/` for save semantics, then
   call them from panels.
 - Keep dangerous or unverified writes in the Experimental section until tested in
@@ -782,10 +753,8 @@ npm run dev:electron
 ## Context I Could Not Recover From This Session
 
 I do not have access to earlier chat history beyond the files in this repo and the
-notes currently in this README/report. If more context exists, add it here:
+notes currently in this README. If more context exists, add it here:
 
-- Which exact party-editor save probes were tested in game besides the three listed
-  in `report.md`?
 - Which screens are currently the worst performance offenders?
 - Which bosses, besides Gilgamesh, should be prioritized first?
 - What exact chocograss reward state is missing: item reward, quest flag, trophy,
