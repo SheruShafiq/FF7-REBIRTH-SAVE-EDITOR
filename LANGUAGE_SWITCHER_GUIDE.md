@@ -25,7 +25,6 @@
 │  │ 🌍 [Dropdown ▼]             │  ← Language Switcher
 │  │    English (English)        │    (appears when drawer
 │  │    日本語 (Japanese)        │     is not collapsed)
-│  │    العربية (Arabic)         │
 │  └─────────────────────────────┘    │
 │                                     │
 │  ─────────────────────────────────  │
@@ -51,7 +50,6 @@ Click the dropdown to see available languages:
 |------|----------|----------|
 | 🌍 | English | English (English) |
 | 🌍 | Japanese | 日本語 (Japanese) |
-| 🌍 | Arabic | العربية (Arabic) |
 
 ### Step 4: Done!
 The interface switches to your selected language **instantly**
@@ -66,7 +64,6 @@ The interface switches to your selected language **instantly**
 ├────────────────────────────────┤
 │ English (English)              │
 │ 日本語 (Japanese)              │  ← Click to select
-│ العربية (Arabic)               │
 └────────────────────────────────┘
          ↓ (click one)
               UI Language Changes
@@ -77,23 +74,20 @@ The interface switches to your selected language **instantly**
 ## What Changes When You Switch Languages
 
 ✅ **All Button Labels**
-- "Save" → "保存" → "حفظ"
-- "Open" → "開く" → "فتح"
-- "Cancel" → "キャンセル" → "إلغاء"
+- "Save" → "保存"
+- "Open" → "開く"
+- "Cancel" → "キャンセル"
 
 ✅ **All Menu Items**
-- "Weapons" → "武器" → "الأسلحة"
-- "Materia" → "マテリア" → "ماتيريا"
-- "Inventory" → "インベントリ" → "المخزون"
+- "Weapons" → "武器"
+- "Materia" → "マテリア"
+- "Inventory" → "インベントリ"
 
 ✅ **All Tooltips**
 - Hover over icons to see translated tooltips
 
 ✅ **Dialog Labels & Messages**
 - All user-facing text updates instantly
-
-✅ **Layout**
-- Arabic automatically switches to right-to-left (RTL) layout
 
 ✅ **Language Preference Saved**
 - Your choice is remembered when you reload
@@ -116,7 +110,6 @@ The interface switches to your selected language **instantly**
 ### 💡 Auto-Detection
 On **first visit**, the app tries to detect your browser language:
 - If your browser is set to Japanese → Loads in Japanese
-- If your browser is set to Arabic → Loads in Arabic
 - Otherwise → Defaults to English
 
 ### 💡 Manual Override
@@ -188,8 +181,7 @@ Drawer
 Language Data
 └── src/locales/
     ├── en.json (English)
-    ├── ja.json (Japanese)
-    └── ar.json (Arabic)
+    └── ja.json (Japanese)
 
 Configuration
 └── src/i18n.ts

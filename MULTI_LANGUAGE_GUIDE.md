@@ -2,7 +2,9 @@
 
 ## Setup Complete ✅
 
-Your FF7 Rebirth Save Editor now has full multi-language support with **English, Japanese, and Arabic**.
+Your FF7 Rebirth Save Editor now has full multi-language support with **English and Japanese**.
+
+> Note: Arabic support was removed from the supported language set.
 
 ## How to Use Translations in Components
 
@@ -16,7 +18,7 @@ export function MyComponent() {
 
   return (
     <Button>
-      {t("common.save")}  // "Save" / "保存" / "حفظ"
+      {t("common.save")}  // "Save" / "保存"
     </Button>
   );
 }
@@ -80,20 +82,13 @@ export function WeaponsPanel({ editor, onChange }: WeaponsPanelProps) {
 
 The language switcher is integrated into the Navigation Drawer. Users can:
 1. Click the language selector dropdown in the drawer
-2. Select from: English (English), 日本語 (Japanese), العربية (Arabic)
+2. Select from: English (English), 日本語 (Japanese)
 3. The interface immediately updates
 4. Selection is saved in localStorage
 
-## RTL Support (Arabic)
-
-When Arabic is selected, the app automatically switches to right-to-left (RTL) layout:
-- Document direction changes to RTL
-- Flex layouts reverse direction
-- Text alignment adjusts automatically
-
 ## Adding New Translations
 
-### Step 1: Add the key to all language files
+### Step 1: Add the key to both language files
 
 **src/locales/en.json:**
 ```json
@@ -109,15 +104,6 @@ When Arabic is selected, the app automatically switches to right-to-left (RTL) l
 {
   "mySection": {
     "myKey": "私の日本語テキスト"
-  }
-}
-```
-
-**src/locales/ar.json:**
-```json
-{
-  "mySection": {
-    "myKey": "نصي العربي"
   }
 }
 ```
@@ -165,7 +151,6 @@ Update as needed using the pattern shown above.
 - `src/i18n.ts` - i18n configuration
 - `src/locales/en.json` - English translations
 - `src/locales/ja.json` - Japanese translations
-- `src/locales/ar.json` - Arabic translations
 - `src/components/LanguageSwitcher.tsx` - Language selector UI
 - `src/main.tsx` - i18n initialization
 
@@ -173,6 +158,6 @@ Update as needed using the pattern shown above.
 
 - The app auto-detects browser language on first visit (optional)
 - User selection is persisted in localStorage
-- All 3 languages are bundled and available offline
+- Both languages are bundled and available offline
 - No external API calls needed for language data
 - Full TypeScript support for translation keys

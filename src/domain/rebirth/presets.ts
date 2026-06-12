@@ -4,19 +4,41 @@
  * hook / dirty-flag chain stays intact.
  */
 
+import { getBitflag, getInt } from "../../core/byteOps";
 import type { RebirthSaveEditor } from "./RebirthSaveEditor";
 import {
+  QUEENS_BLOOD_DEFEATED_OFFSET,
   chocoboStopRegions,
   queensBloodPlayerFlags,
   worldIntelRegions,
 } from "./dashboardDefinitions";
 import { challenges, pianoPieces } from "./resource";
 
+export type PresetCategory = "complete" | "reset";
+
+export interface PresetPreviewChange {
+  label: string;
+  /** Optional translation key the UI can use instead of the raw label. */
+  i18nKey?: string;
+  before: number | boolean;
+  after: number | boolean;
+}
+
+export interface PresetPreview {
+  changes: PresetPreviewChange[];
+  /** Flags already in the target state that the preset will not touch. */
+  alreadyApplied: number;
+}
+
 export interface Preset {
   id: string;
   label: string;
   description: string;
   risk: "safe" | "guarded";
+  /** "reset" presets clear progress and are listed separately. Defaults to "complete". */
+  category?: PresetCategory;
+  /** Returns the exact flag/counter changes this preset would make right now. */
+  preview?: (editor: RebirthSaveEditor) => PresetPreview;
   apply: (editor: RebirthSaveEditor) => void;
 }
 
@@ -69,6 +91,37 @@ function allChallengeFlags() {
   );
 }
 
+/** Build a preview of which flags actually change when forced to `target`. */
+function previewFlagChanges(
+  flags: { offset: number; bit: number; label: string }[],
+  target: boolean,
+): PresetPreview {
+  const changes: PresetPreviewChange[] = [];
+  let alreadyApplied = 0;
+
+  for (const flag of flags) {
+    const current = getBitflag(flag.offset, flag.bit);
+    if (current === target) {
+      alreadyApplied += 1;
+    } else {
+      changes.push({ label: flag.label, before: current, after: target });
+    }
+  }
+
+  return { changes, alreadyApplied };
+}
+
+function writeQueensBloodDefeatedCounter(editor: RebirthSaveEditor, value: number): void {
+  editor.writeInt(
+    { offset: QUEENS_BLOOD_DEFEATED_OFFSET, type: "variable", dataType: "uint32", min: 0 },
+    value,
+  );
+}
+
+function worldIntelRegionSlug(label: string): string {
+  return label.toLowerCase().replace(/\s+/g, "-");
+}
+
 // ─── Preset catalogue ────────────────────────────────────────────────────────
 
 export const presets: Preset[] = [
@@ -100,7 +153,7 @@ export const presets: Preset[] = [
 
   // ── World Intel ─────────────────────────────────────────────────────────────
   ...worldIntelRegions.map((region) => ({
-    id: `world-intel-completed-${region.label.toLowerCase().replace(/\s+/g, "-")}`,
+    id: `world-intel-completed-${worldIntelRegionSlug(region.label)}`,
     label: `World Intel Completed: ${region.label}`,
     description: `Marks all World Intel as completed in the ${region.label} region.`,
     risk: "safe" as const,
@@ -164,4 +217,49 @@ export const presets: Preset[] = [
     risk: "guarded",
     apply: (editor) => setAllFlags(editor, allChallengeFlags(), true),
   },
+
+  // ── Reset operations ─────────────────────────────────────────────────────────
+  // Resets clear progress flags so permanent overworld content can be replayed.
+  // They write the same mapped surfaces as the completion presets above, but the
+  // in-game result has not been verified yet, so every reset stays guarded and
+  // region-scoped – no global "reset everything" operation.
+  {
+    id: "qb-reset-all",
+    label: "Queen's Blood: Reset All Opponents",
+    description:
+      "Clears the defeated flag for all 30 named Queen's Blood opponents and sets the defeated-players counter to 0. Cards, decks, and rewards are not modified.",
+    risk: "guarded",
+    category: "reset",
+    preview: () => {
+      const preview = previewFlagChanges(queensBloodPlayerFlags, false);
+      const counter = getInt(QUEENS_BLOOD_DEFEATED_OFFSET, "uint32");
+
+      if (counter !== 0) {
+        preview.changes.push({
+          label: "Defeated players counter",
+          i18nKey: "presets.preview.qbCounter",
+          before: counter,
+          after: 0,
+        });
+      } else {
+        preview.alreadyApplied += 1;
+      }
+
+      return preview;
+    },
+    apply: (editor) => {
+      setAllFlags(editor, queensBloodPlayerFlags, false);
+      writeQueensBloodDefeatedCounter(editor, 0);
+    },
+  },
+  ...worldIntelRegions.map((region): Preset => ({
+    id: `world-intel-reset-${worldIntelRegionSlug(region.label)}`,
+    label: `World Intel Reset: ${region.label}`,
+    description:
+      `Clears every mapped World Intel "completed" flag in the ${region.label} region so its objectives can be replayed. Discovery/entry flags and rewards are not modified.`,
+    risk: "guarded",
+    category: "reset",
+    preview: () => previewFlagChanges(region.completedFlags, false),
+    apply: (editor) => setAllFlags(editor, region.completedFlags, false),
+  })),
 ];

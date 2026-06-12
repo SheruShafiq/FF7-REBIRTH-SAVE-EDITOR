@@ -286,7 +286,7 @@ export class RebirthSaveEditor {
 
     const result = writePartyFormation(this.saveFile!.dataView, formation);
 
-    if (result.slotMapWritten || result.contextsWritten.length > 0 || result.sceneSourceRowsWritten.length > 0) {
+    if (result.changed > 0) {
       this.saveFile!.dirty = true;
       this.invalidateDerivedState();
     }

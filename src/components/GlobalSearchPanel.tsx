@@ -15,7 +15,7 @@ import {
   Typography,
 } from "@mui/material";
 import type { TFunction } from "i18next";
-import { useMemo, useRef, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { FeatureSection } from "../core/model";
@@ -83,11 +83,15 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
 
   const index = useMemo(() => buildSchemaIndex(sections), [sections]);
 
+  // Defer the expensive index filter so typing in the search field stays
+  // responsive even when the schema index is large.
+  const deferredQuery = useDeferredValue(query);
+
   const filtered = useMemo(() => {
-    const q = query.trim();
+    const q = deferredQuery.trim();
     if (q.length < 2) return [];
     return index.filter((entry) => entryMatchesQuery(entry, q)).slice(0, 200);
-  }, [index, query]);
+  }, [index, deferredQuery]);
 
   const grouped = useMemo(() => groupBySection(filtered), [filtered]);
 
@@ -148,7 +152,7 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
           />
         </Box>
 
-        {query.trim().length >= 2 && (
+        {deferredQuery.trim().length >= 2 && (
           <Box sx={{ px: 2, pb: 0.5 }}>
             <Typography variant="caption" color="text.secondary">
               {filtered.length === 200 ? t("globalSearch.resultsCapped") : t("globalSearch.results", { count: filtered.length })}
@@ -226,7 +230,7 @@ export function GlobalSearchPanel({ open, editor, sections, onClose, onNavigate 
             );
           })}
 
-          {query.trim().length >= 2 && filtered.length === 0 && (
+          {deferredQuery.trim().length >= 2 && filtered.length === 0 && (
             <Box sx={{ px: 2, py: 3, textAlign: "center" }}>
               <Typography color="text.secondary">{t("globalSearch.noMatches")}</Typography>
             </Box>

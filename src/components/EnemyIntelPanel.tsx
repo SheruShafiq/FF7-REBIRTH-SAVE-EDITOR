@@ -25,7 +25,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { assetPath } from "../core/assets";
@@ -62,7 +62,10 @@ export function EnemyIntelPanel({ editor, onChange, query }: EnemyIntelPanelProp
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [pendingBulk, setPendingBulk] = useState<{ action: BulkAction; count: number } | null>(null);
 
-  const records = useMemo(() => editor.getEnemyIntelRecords(), [editor, revision]);
+  const records = useMemo(() => {
+    void revision;
+    return editor.getEnemyIntelRecords();
+  }, [editor, revision]);
   const summary = useMemo(() => summarizeEnemyIntel(records), [records]);
   const normalizedQuery = query.trim().toLowerCase();
   const visibleRecords = useMemo(
@@ -80,25 +83,24 @@ export function EnemyIntelPanel({ editor, onChange, query }: EnemyIntelPanelProp
     [filter, normalizedQuery, records],
   );
 
-  const selected = records.find((record) => record.index === selectedIndex)
+  // Derive the effective selection instead of syncing state in an effect:
+  // fall back to the first visible record when the explicit selection is
+  // filtered out, without triggering a cascading re-render.
+  const selected = visibleRecords.find((record) => record.index === selectedIndex)
     ?? visibleRecords[0]
+    ?? records.find((record) => record.index === selectedIndex)
     ?? records[0]
     ?? null;
-
-  useEffect(() => {
-    if (!visibleRecords.length) {
-      return;
-    }
-
-    if (selectedIndex === null || !visibleRecords.some((record) => record.index === selectedIndex)) {
-      setSelectedIndex(visibleRecords[0].index);
-    }
-  }, [selectedIndex, visibleRecords]);
 
   function commitChange(): void {
     setRevision((value) => value + 1);
     onChange();
   }
+
+  const handleSelectRecord = useCallback((index: number) => {
+    playSfx("nav");
+    setSelectedIndex(index);
+  }, []);
 
   function handleStateChange(record: EnemyIntelRecord, state: EnemyIntelState): void {
     playSfx(state === "missing" ? "clear" : "confirm");
@@ -270,10 +272,7 @@ export function EnemyIntelPanel({ editor, onChange, query }: EnemyIntelPanelProp
                 key={record.index}
                 record={record}
                 selected={selected?.index === record.index}
-                onSelect={() => {
-                  playSfx("nav");
-                  setSelectedIndex(record.index);
-                }}
+                onSelect={handleSelectRecord}
               />
             ))}
             {visibleRecords.length === 0 && (
@@ -373,12 +372,12 @@ function SummaryTile({
   );
 }
 
-function EnemyIntelRow({
+const EnemyIntelRow = memo(function EnemyIntelRow({
   onSelect,
   record,
   selected,
 }: {
-  onSelect: () => void;
+  onSelect: (index: number) => void;
   record: EnemyIntelRecord;
   selected: boolean;
 }) {
@@ -388,7 +387,7 @@ function EnemyIntelRow({
     <Box
       component="button"
       type="button"
-      onClick={onSelect}
+      onClick={() => onSelect(record.index)}
       data-testid={`enemy-intel-row-${record.number}`}
       sx={{
         width: "100%",
@@ -442,7 +441,7 @@ function EnemyIntelRow({
       </Tooltip>
     </Box>
   );
-}
+});
 
 function EnemyIntelDetails({
   onDefeatedChange,

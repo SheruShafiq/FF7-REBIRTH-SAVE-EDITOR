@@ -31,7 +31,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { lazy, Suspense, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, type CSSProperties, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { hasDesktopBridge, openBrowserFile, openDesktopSaveFile, saveEditedFile } from "./adapters/fileAdapter";
@@ -82,6 +82,9 @@ function AppInner() {
   const [sections, setSections] = useState<FeatureSection[]>([]);
   const [activeSectionId, setActiveSectionId] = useState("");
   const [query, setQuery] = useState("");
+  // Filtering the schema tree is expensive on large sections; deferring the
+  // query keeps the search field responsive while the tree catches up.
+  const deferredQuery = useDeferredValue(query);
   const [showHidden, setShowHidden] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [drawerCollapsed, setDrawerCollapsed] = useState(false);
@@ -549,7 +552,7 @@ function AppInner() {
                   ) : activeSection.id === "enemy-intel" ? (
                     <Stack spacing={2}>
                       <Suspense fallback={<SectionSkeleton />}>
-                        <EnemyIntelPanel editor={editor} query={query} onChange={handleEditorChange} />
+                        <EnemyIntelPanel editor={editor} query={deferredQuery} onChange={handleEditorChange} />
                       </Suspense>
                       {showHidden && (
                         <Box
@@ -566,7 +569,7 @@ function AppInner() {
                             key={`${activeSection.id}-raw`}
                             editor={editor}
                             items={activeSection.items}
-                            query={query}
+                            query={deferredQuery}
                             showHidden={showHidden}
                             onChange={handleEditorChange}
                           />
@@ -582,7 +585,7 @@ function AppInner() {
                       key={activeSection.id}
                       editor={editor}
                       items={activeSection.items}
-                      query={query}
+                      query={deferredQuery}
                       showHidden={showHidden}
                       onChange={handleEditorChange}
                     />

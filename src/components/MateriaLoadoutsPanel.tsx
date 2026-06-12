@@ -1,5 +1,6 @@
 import AddIcon from "@mui/icons-material/Add";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DownloadIcon from "@mui/icons-material/Download";
 import SaveIcon from "@mui/icons-material/Save";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
@@ -20,6 +21,7 @@ import {
   FormControlLabel,
   IconButton,
   List,
+  ListItem,
   ListItemButton,
   ListItemText,
   MenuItem,
@@ -110,6 +112,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
   const [messageSeverity, setMessageSeverity] = useState<MessageSeverity>("success");
   const [applyPlan, setApplyPlan] = useState<LoadoutApplyPlan | null>(null);
   const [pendingImport, setPendingImport] = useState<MateriaLoadoutProfile[] | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<MateriaLoadoutProfile | null>(null);
   const [resolutions, setResolutions] = useState<Record<string, LoadoutConflictResolution>>({});
   const [inventoryRevision, setInventoryRevision] = useState(0);
   const [pendingApplyProfile, setPendingApplyProfile] = useState<MateriaLoadoutProfile | null>(null);
@@ -364,6 +367,36 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
     }
   }
 
+  function confirmDeleteProfile(): void {
+    if (!pendingDelete) {
+      return;
+    }
+
+    const deleted = pendingDelete;
+    const next = profiles.filter((profile) => profile.id !== deleted.id);
+
+    setProfiles(next);
+
+    if (deleted.id === activeProfile?.id) {
+      const fallback = next[0] || null;
+
+      setActiveProfileId(fallback?.id || "");
+
+      if (fallback) {
+        setProfileName(fallback.name);
+        setInclude(normalizeInclude(fallback.recipe.include));
+      } else {
+        setProfileName(t("materiaLoadouts.newMateriaLoadout"));
+        setInclude(normalizeInclude(defaultInclude));
+      }
+    }
+
+    setPendingDelete(null);
+    setMessageSeverity("success");
+    setMessage(t("materiaLoadouts.deleted", { name: deleted.name }));
+    playSfx("clear");
+  }
+
   function confirmImport(): void {
     if (!pendingImport) {
       return;
@@ -429,7 +462,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
             direction={{ xs: "column", xl: "row" }}
             sx={{ minHeight: 360 }}
           >
-            {/* ── Left: profile list ── */}
+            {/* â”€â”€ Left: profile list â”€â”€ */}
             <Stack
               sx={{
                 width: { xs: "100%", xl: 240 },
@@ -451,20 +484,41 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
               ) : (
                 <List disablePadding sx={{ flex: 1, overflowY: "auto" }}>
                   {profiles.map((profile) => (
-                    <ListItemButton
+                    <ListItem
                       key={profile.id}
-                      selected={profile.id === activeProfile?.id}
-                      onClick={() => handleProfileSelect(profile.id)}
+                      disablePadding
+                      secondaryAction={
+                        <Tooltip title={t("materiaLoadouts.deleteProfile")}>
+                          <IconButton
+                            edge="end"
+                            size="small"
+                            aria-label={t("materiaLoadouts.deleteProfile")}
+                            onClick={() => {
+                              playSfx("modal_open");
+                              setPendingDelete(profile);
+                            }}
+                            sx={{ opacity: 0.55, "&:hover": { opacity: 1, color: "error.main" } }}
+                          >
+                            <DeleteOutlineIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      }
                     >
-                      <ListItemText
-                        primary={profile.name}
-                        secondary={new Date(profile.updatedAt).toLocaleDateString()}
-                        slotProps={{
-                          primary: { sx: { fontSize: 14, fontWeight: profile.id === activeProfile?.id ? 600 : 400 } },
-                          secondary: { sx: { fontSize: 11, opacity: 0.5 } },
-                        }}
-                      />
-                    </ListItemButton>
+                      <ListItemButton
+                        selected={profile.id === activeProfile?.id}
+                        onClick={() => handleProfileSelect(profile.id)}
+                        sx={{ pr: 6 }}
+                      >
+                        <ListItemText
+                          primary={profile.name}
+                          secondary={new Date(profile.updatedAt).toLocaleDateString()}
+                          slotProps={{
+                            primary: { sx: { fontSize: 14, fontWeight: profile.id === activeProfile?.id ? 600 : 400 } },
+                            secondary: { sx: { fontSize: 11, opacity: 0.5 } },
+                          }}
+                        />
+                      </ListItemButton>
+                    </ListItem>
                   ))}
                 </List>
               )}
@@ -500,7 +554,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
               </Box>
             </Stack>
 
-            {/* ── Right: editor ── */}
+            {/* â”€â”€ Right: editor â”€â”€ */}
             <Stack spacing={2.5} sx={{ flex: 1, minWidth: 0, p: { xs: 1.5, sm: 2.5 } }}>
               {!activeProfile ? (
                 <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", flex: 1, opacity: 0.4 }}>
@@ -580,7 +634,7 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
         </CardContent>
       </Card>
 
-      {/* ── Apply ── */}
+      {/* â”€â”€ Apply â”€â”€ */}
       {activeProfile && (
         <Card>
           <CardHeader
@@ -646,6 +700,21 @@ export function MateriaLoadoutsPanel({ editor, onChange }: MateriaLoadoutsPanelP
         open={!!pendingImport}
         profiles={pendingImport || []}
       />
+
+      <Dialog open={!!pendingDelete} onClose={() => setPendingDelete(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>{t("materiaLoadouts.deleteTitle")}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            {t("materiaLoadouts.deleteBody", { name: pendingDelete?.name ?? "" })}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => { playSfx("cancel"); setPendingDelete(null); }}>{t("common.cancel")}</Button>
+          <Button color="error" variant="contained" startIcon={<DeleteOutlineIcon />} onClick={confirmDeleteProfile}>
+            {t("common.delete")}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Stack>
   );
 }

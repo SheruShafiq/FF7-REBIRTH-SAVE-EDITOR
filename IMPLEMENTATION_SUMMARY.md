@@ -2,7 +2,9 @@
 
 ## ✅ Implementation Complete
 
-Your FF7 Rebirth Save Editor now has **full multi-language support** for **English, Japanese, and Arabic**.
+Your FF7 Rebirth Save Editor now has **full multi-language support** for **English and Japanese**.
+
+> Note: Arabic support was removed from the supported language set.
 
 ---
 
@@ -19,7 +21,6 @@ Your FF7 Rebirth Save Editor now has **full multi-language support** for **Engli
 | `src/i18n.ts` | i18n setup & configuration |
 | `src/locales/en.json` | English translations (124 keys) |
 | `src/locales/ja.json` | Japanese translations (日本語対応) |
-| `src/locales/ar.json` | Arabic translations (العربية يمين لليسار) |
 
 ### 3️⃣ UI Components
 | Component | Purpose |
@@ -29,9 +30,8 @@ Your FF7 Rebirth Save Editor now has **full multi-language support** for **Engli
 | Updated `NavigationDrawer.tsx` | Language switcher integration |
 
 ### 4️⃣ Features
-- 🌐 **3 Languages**: English, Japanese (日本語), Arabic (العربية)
+- 🌐 **2 Languages**: English, Japanese (日本語)
 - 💾 **Persistence**: Language preference saved to localStorage
-- 🔄 **RTL Support**: Automatic right-to-left layout for Arabic
 - 🛫 **Offline**: All translations bundled, no external APIs
 - ✨ **Instant Switching**: UI updates immediately when language changes
 - 🔍 **Auto-Detection**: Browser language detected on first visit
@@ -44,7 +44,7 @@ Your FF7 Rebirth Save Editor now has **full multi-language support** for **Engli
 ### For Users
 1. Open the app and navigate to the drawer (menu icon)
 2. Look for the language dropdown selector
-3. Choose from **English**, **日本語**, or **العربية**
+3. Choose from **English** or **日本語**
 4. The interface updates instantly
 5. Your choice is saved automatically
 
@@ -64,7 +64,7 @@ export function MyComponent() {
 **Get current language:**
 ```tsx
 const { i18n } = useTranslation();
-console.log(i18n.language); // "en", "ja", or "ar"
+console.log(i18n.language); // "en" or "ja"
 ```
 
 ---
@@ -107,8 +107,7 @@ ff7rebirthSaveEditor/
 │   │   └── ...
 │   ├── locales/                    (new folder)
 │   │   ├── en.json
-│   │   ├── ja.json
-│   │   └── ar.json
+│   │   └── ja.json
 │   └── TRANSLATION_EXAMPLES.tsx    (new - examples)
 ├── LANGUAGE_SUPPORT_README.md      (new - quick reference)
 ├── MULTI_LANGUAGE_GUIDE.md         (new - detailed guide)
@@ -121,16 +120,13 @@ ff7rebirthSaveEditor/
 
 ### Add a Translation
 
-1. **Add to all 3 language files:**
+1. **Add to both language files:**
    ```json
    // en.json
    { "myFeature": { "label": "My Label" } }
 
    // ja.json
    { "myFeature": { "label": "私のラベル" } }
-
-   // ar.json
-   { "myFeature": { "label": "الملصق الخاص بي" } }
    ```
 
 2. **Use in your component:**
@@ -189,12 +185,11 @@ All major components can use translations. See examples in:
 
 ## 🔔 Important Notes
 
-- ✅ All 3 languages are fully functional
+- ✅ Both languages are fully functional
 - ✅ No breaking changes to existing code
 - ✅ Language is auto-saved per browser
-- ✅ RTL (Arabic) layout is automatic
 - ✅ Adding new translations is straightforward
-- ⚠️ New UI strings should be added to all 3 language files
+- ⚠️ New UI strings should be added to both language files
 
 ---
 

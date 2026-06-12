@@ -5,12 +5,13 @@
 ### Language Support
 - **English** (en) - Default language
 - **日本語** (ja) - Japanese
-- **العربية** (ar) - Arabic (with RTL layout support)
+
+> Arabic support was removed from the supported language set. The app is
+> English/Japanese only for now.
 
 ### Key Features
 ✅ Language selector in Navigation Drawer
 ✅ Persistent language preference (localStorage)
-✅ Automatic RTL layout for Arabic
 ✅ Browser language auto-detection
 ✅ Offline language data (no external APIs)
 ✅ Full TypeScript support
@@ -25,8 +26,7 @@ src/
 ├── i18n.ts                          # i18n configuration & setup
 ├── locales/                         # Translation files
 │   ├── en.json                      # English translations
-│   ├── ja.json                      # Japanese translations
-│   └── ar.json                      # Arabic translations
+│   └── ja.json                      # Japanese translations
 ├── components/
 │   └── LanguageSwitcher.tsx         # Language selector dropdown
 ├── App.tsx                          # Updated with translations
@@ -55,7 +55,7 @@ export function MyComponent() {
 ### Getting Current Language
 ```tsx
 const { i18n } = useTranslation();
-console.log(i18n.language); // "en", "ja", or "ar"
+console.log(i18n.language); // "en" or "ja"
 ```
 
 ### Changing Language Programmatically
@@ -122,7 +122,6 @@ messages.confirmDelete
 |------|-------------|-------------|
 | en   | English     | English     |
 | ja   | Japanese    | 日本語      |
-| ar   | Arabic      | العربية     |
 
 ---
 
@@ -149,16 +148,7 @@ Example: Adding a new weapon type label
 }
 ```
 
-### Step 4: Add to ar.json
-```json
-{
-  "weapons": {
-    "newWeapon": "نوع سلاح جديد"
-  }
-}
-```
-
-### Step 5: Use in Component
+### Step 4: Use in Component
 ```tsx
 const { t } = useTranslation();
 <Button>{t("weapons.newWeapon")}</Button>
@@ -185,12 +175,11 @@ npm run build:web
 
 ## 📝 Notes
 
-- All 3 language files are in **src/locales/**
+- Both language files are in **src/locales/**
 - Configuration is in **src/i18n.ts**
 - Components use `useTranslation()` hook
 - No breaking changes to existing code
 - Language selector appears in drawer (when not collapsed)
-- RTL support for Arabic is automatic
 
 ---
 

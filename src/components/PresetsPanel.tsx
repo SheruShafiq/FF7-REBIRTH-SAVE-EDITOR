@@ -1,4 +1,5 @@
 import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
+import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import {
   Alert,
@@ -13,12 +14,12 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
-import { type Preset, presets } from "../domain/rebirth/presets";
-import { localizeDashboardLabel, localizeRisk } from "../i18nUtils";
+import { type Preset, type PresetPreview, presets } from "../domain/rebirth/presets";
+import { localizeDashboardLabel, localizeRisk, localizeValue } from "../i18nUtils";
 import { playSfx } from "../sfx";
 
 interface PresetsPanelProps {
@@ -36,6 +37,7 @@ function PresetRow({
   onApply: (preset: Preset) => void;
 }) {
   const { t } = useTranslation();
+  const isReset = preset.category === "reset";
 
   return (
     <Stack
@@ -48,7 +50,15 @@ function PresetRow({
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
             {localizePresetLabel(t, preset)}
           </Typography>
-          {preset.risk === "guarded" && (
+          {isReset ? (
+            <Chip
+              size="small"
+              icon={<RestartAltIcon />}
+              label={t("presets.resetChip")}
+              color="error"
+              variant="outlined"
+            />
+          ) : preset.risk === "guarded" && (
             <Chip
               size="small"
               icon={<WarningAmberIcon />}
@@ -64,10 +74,10 @@ function PresetRow({
       </Box>
       <Button
         variant={preset.risk === "guarded" ? "outlined" : "contained"}
-        color={preset.risk === "guarded" ? "warning" : "primary"}
+        color={isReset ? "error" : preset.risk === "guarded" ? "warning" : "primary"}
         size="small"
         onClick={() => onApply(preset)}
-        startIcon={<AutoFixHighIcon />}
+        startIcon={isReset ? <RestartAltIcon /> : <AutoFixHighIcon />}
         sx={{ whiteSpace: "nowrap" }}
       >
         {t("common.apply")}
@@ -76,10 +86,74 @@ function PresetRow({
   );
 }
 
+function PresetPreviewList({ preview }: { preview: PresetPreview }) {
+  const { t } = useTranslation();
+
+  if (preview.changes.length === 0) {
+    return (
+      <Alert severity="info" sx={{ mt: 2 }}>
+        {t("presets.preview.noChanges")}
+      </Alert>
+    );
+  }
+
+  return (
+    <Box sx={{ mt: 2 }}>
+      <Typography variant="overline" sx={{ fontSize: 10, letterSpacing: "0.1em", color: "text.secondary" }}>
+        {t("presets.preview.title", { count: preview.changes.length })}
+      </Typography>
+      <Box
+        sx={{
+          mt: 0.5,
+          maxHeight: 220,
+          overflowY: "auto",
+          border: "1px solid rgba(165, 231, 255, 0.18)",
+          background: "rgba(0, 8, 24, 0.35)",
+          px: 1.5,
+          py: 0.75,
+        }}
+      >
+        {preview.changes.map((change, index) => (
+          <Stack
+            key={`${change.label}-${index}`}
+            direction="row"
+            spacing={1}
+            sx={{ py: 0.4, alignItems: "center", justifyContent: "space-between" }}
+          >
+            <Typography variant="caption" sx={{ flex: 1, minWidth: 0 }} noWrap title={change.label}>
+              {change.i18nKey ? t(change.i18nKey, { defaultValue: change.label }) : change.label}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
+              {localizeValue(t, change.before)} → {localizeValue(t, change.after)}
+            </Typography>
+          </Stack>
+        ))}
+      </Box>
+      {preview.alreadyApplied > 0 && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+          {t("presets.preview.alreadyApplied", { count: preview.alreadyApplied })}
+        </Typography>
+      )}
+    </Box>
+  );
+}
+
 export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelProps) {
   const { t } = useTranslation();
   const [confirmPreset, setConfirmPreset] = useState<Preset | null>(null);
   const [lastApplied, setLastApplied] = useState<string | null>(null);
+
+  const confirmPreview = useMemo<PresetPreview | null>(() => {
+    if (!confirmPreset?.preview) {
+      return null;
+    }
+
+    try {
+      return confirmPreset.preview(editor);
+    } catch {
+      return null;
+    }
+  }, [confirmPreset, editor]);
 
   function handleApplyRequest(preset: Preset): void {
     if (preset.risk === "guarded") {
@@ -100,12 +174,18 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
 
   return (
     <>
-      {/* Confirmation dialog for guarded presets */}
+      {/* Confirmation dialog for guarded presets and reset operations */}
       <Dialog open={!!confirmPreset} onClose={() => setConfirmPreset(null)} maxWidth="xs" fullWidth>
         <DialogTitle>
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-            <WarningAmberIcon color="warning" />
-            <Typography variant="h6">{t("presets.applyGuardedTitle")}</Typography>
+            {confirmPreset?.category === "reset" ? (
+              <RestartAltIcon color="error" />
+            ) : (
+              <WarningAmberIcon color="warning" />
+            )}
+            <Typography variant="h6">
+              {confirmPreset?.category === "reset" ? t("presets.applyResetTitle") : t("presets.applyGuardedTitle")}
+            </Typography>
           </Stack>
         </DialogTitle>
         <DialogContent>
@@ -115,15 +195,17 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
           <Typography variant="body2" color="text.secondary">
             {confirmPreset ? localizePresetDescription(t, confirmPreset) : ""}
           </Typography>
+          {confirmPreview && <PresetPreviewList preview={confirmPreview} />}
           <Alert severity="warning" sx={{ mt: 2 }}>
-            {t("presets.guardedNotice")}
+            {confirmPreset?.category === "reset" ? t("presets.resetNotice") : t("presets.guardedNotice")}
           </Alert>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => { playSfx("cancel"); setConfirmPreset(null); }}>{t("common.cancel")}</Button>
           <Button
             variant="contained"
-            color="warning"
+            color={confirmPreset?.category === "reset" ? "error" : "warning"}
+            disabled={confirmPreview !== null && confirmPreview.changes.length === 0}
             onClick={() => confirmPreset && applyPreset(confirmPreset)}
           >
             {t("presets.applyAnyway")}
@@ -167,7 +249,7 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
               {t("presets.safePresets")}
             </Typography>
             {presets
-              .filter((p) => p.risk === "safe")
+              .filter((p) => p.risk === "safe" && p.category !== "reset")
               .map((preset) => (
                 <Box key={preset.id}>
                   <PresetRow preset={preset} onApply={handleApplyRequest} />
@@ -197,7 +279,39 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
               </Typography>
             </Box>
             {presets
-              .filter((p) => p.risk === "guarded")
+              .filter((p) => p.risk === "guarded" && p.category !== "reset")
+              .map((preset) => (
+                <Box key={preset.id}>
+                  <PresetRow preset={preset} onApply={handleApplyRequest} />
+                  <Divider />
+                </Box>
+              ))}
+          </Box>
+
+          {/* Reset operations – clear progress so content can be replayed */}
+          <Box sx={{
+            mt: 2,
+            border: "1px solid rgba(255, 90, 90, 0.30)",
+            background: "rgba(120, 0, 10, 0.10)",
+            position: "relative",
+            "&::before": {
+              content: '""',
+              position: "absolute",
+              left: 0, top: 0, bottom: 0,
+              width: 3,
+              background: "linear-gradient(180deg, rgba(255, 105, 105, 0.8), transparent)",
+            },
+          }}>
+            <Box sx={{ px: 2, pt: 1.5, pb: 0.5 }}>
+              <Typography variant="overline" sx={{ color: "rgba(255, 150, 150, 0.9)", fontSize: 10, letterSpacing: "0.1em" }}>
+                {t("presets.resetOperations")}
+              </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.25 }}>
+                {t("presets.resetOperationsDescription")}
+              </Typography>
+            </Box>
+            {presets
+              .filter((p) => p.category === "reset")
               .map((preset) => (
                 <Box key={preset.id}>
                   <PresetRow preset={preset} onApply={handleApplyRequest} />
@@ -216,28 +330,34 @@ export function PresetsPanel({ open, editor, onClose, onChange }: PresetsPanelPr
 }
 
 function localizePresetLabel(t: ReturnType<typeof useTranslation>["t"], preset: Preset): string {
-  const region = regionLabelFromWorldIntelPreset(preset.id);
-  if (region) {
-    return t("presets.dynamic.worldIntelCompleted.label", { region: localizeDashboardLabel(t, region) });
+  const dynamic = dynamicWorldIntelPreset(preset.id);
+  if (dynamic) {
+    return t(`presets.dynamic.${dynamic.key}.label`, {
+      defaultValue: preset.label,
+      region: localizeDashboardLabel(t, dynamic.region),
+    });
   }
 
   return t(`presets.items.${preset.id}.label`, { defaultValue: preset.label });
 }
 
 function localizePresetDescription(t: ReturnType<typeof useTranslation>["t"], preset: Preset): string {
-  const region = regionLabelFromWorldIntelPreset(preset.id);
-  if (region) {
-    return t("presets.dynamic.worldIntelCompleted.description", { region: localizeDashboardLabel(t, region) });
+  const dynamic = dynamicWorldIntelPreset(preset.id);
+  if (dynamic) {
+    return t(`presets.dynamic.${dynamic.key}.description`, {
+      defaultValue: preset.description,
+      region: localizeDashboardLabel(t, dynamic.region),
+    });
   }
 
   return t(`presets.items.${preset.id}.description`, { defaultValue: preset.description });
 }
 
-function regionLabelFromWorldIntelPreset(id: string): string | undefined {
-  const slug = id.replace(/^world-intel-completed-/u, "");
-  if (slug === id) {
-    return undefined;
-  }
+function dynamicWorldIntelPreset(id: string): { key: string; region: string } | undefined {
+  const prefixes: Record<string, string> = {
+    "world-intel-completed-": "worldIntelCompleted",
+    "world-intel-reset-": "worldIntelReset",
+  };
 
   const regions: Record<string, string> = {
     "cosmo-canyon": "Cosmo Canyon",
@@ -250,5 +370,12 @@ function regionLabelFromWorldIntelPreset(id: string): string | undefined {
     nibel: "Nibel",
   };
 
-  return regions[slug];
+  for (const [prefix, key] of Object.entries(prefixes)) {
+    if (id.startsWith(prefix)) {
+      const region = regions[id.slice(prefix.length)];
+      return region ? { key, region } : undefined;
+    }
+  }
+
+  return undefined;
 }

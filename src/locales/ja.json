@@ -169,9 +169,11 @@
   },
   "activeParty": {
     "activeSlots": "アクティブ枠",
+    "guestNotice": "{{names}} は本来この場面では使用できません。ゲストパーティ (ザックス/セフィロス、カスタムリーダー、少人数パーティを含む) は 2026-06-12 にゲーム内で検証済みです - それでも大切なセーブはバックアップしてください。",
     "leader": "リーダー: {{name}}",
     "noReserveData": "控えデータがありません",
     "partyCache": "パーティキャッシュ",
+    "presetActive": "プリセット {{number}} 使用中",
     "reserveOrder": "控え順",
     "slotMap": "スロットマップ"
   },
@@ -455,6 +457,10 @@
     "copyPartyJson": "パーティ JSON をコピー",
     "created": "{{name}} を作成しました。",
     "currentBuild": "{{character}} の現在ビルド",
+    "deleteBody": "「{{name}}」を削除しますか? 保存済みロードアウトが完全に削除されます。セーブファイルや装備中のマテリアには影響しません。",
+    "deleteProfile": "プロファイルを削除",
+    "deleteTitle": "ロードアウトプロファイルを削除しますか?",
+    "deleted": "「{{name}}」を削除しました。",
     "directEdit": "{{character}} 直接編集",
     "exportCsv": "CSV としてエクスポート",
     "exportJson": "JSON としてエクスポート",
@@ -503,10 +509,15 @@
     "applied": "適用しました: {{label}}",
     "applyAnyway": "それでも適用",
     "applyGuardedTitle": "要確認プリセットを適用しますか?",
+    "applyResetTitle": "リセット操作を適用しますか?",
     "dynamic": {
       "worldIntelCompleted": {
         "description": "{{region}}地域のワールドレポートをすべて完了済みにします。",
         "label": "ワールドレポート完了: {{region}}"
+      },
+      "worldIntelReset": {
+        "description": "{{region}}地域のマッピング済みワールドレポート「完了」フラグをすべて解除し、目標を再挑戦できるようにします。発見・登録フラグや報酬は変更しません。",
+        "label": "ワールドレポートリセット: {{region}}"
       }
     },
     "guardedNotice": "要確認プリセットは、ゲーム側で照合される可能性のある値を変更します。続行前にセーブを確認してください。",
@@ -541,11 +552,25 @@
         "description": "名前付きクイーンズ・ブラッド対戦相手 30 人すべての撃破フラグを設定します。累計カウンターは変更しません。",
         "label": "クイーンズ・ブラッド: 全プレイヤー撃破 (フラグのみ)"
       },
+      "qb-reset-all": {
+        "description": "名前付きクイーンズ・ブラッド対戦相手 30 人すべての撃破フラグを解除し、撃破プレイヤーカウンターを 0 にします。カード、デッキ、報酬は変更しません。",
+        "label": "クイーンズ・ブラッド: 全対戦相手をリセット"
+      },
       "world-intel-all-completed": {
         "description": "全地域のすべてのワールドレポート項目を完了済みにします。",
         "label": "全ワールドレポート: 完了"
       }
     },
+    "preview": {
+      "alreadyApplied": "{{count}} 件の値はすでに目標の状態のため変更されません。",
+      "noChanges": "変更はありません - このセーブはすでに目標の状態です。",
+      "qbCounter": "撃破プレイヤーカウンター",
+      "title": "変更内容 ({{count}})"
+    },
+    "resetChip": "リセット",
+    "resetNotice": "リセット操作はコンテンツを再挑戦できるように進行状況を解除します。ゲーム内で検証されるまでは実験的な機能です - 先にセーブのバックアップを書き出してください。",
+    "resetOperations": "リセット操作 (実験的)",
+    "resetOperationsDescription": "恒久的なオーバーワールドコンテンツを再挑戦できるように進行フラグを解除します。ゲーム内では未検証です - 適用前にセーブをバックアップしてください。",
     "safePresets": "安全プリセット",
     "title": "プリセット & クイック適用"
   },

@@ -1,5 +1,7 @@
 import GroupIcon from "@mui/icons-material/Group";
+import ScienceIcon from "@mui/icons-material/Science";
 import {
+  Alert,
   Avatar,
   Box,
   Chip,
@@ -14,6 +16,8 @@ import { useTranslation } from "react-i18next";
 
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import {
+  PARTY_CHAR_STATUS_ABSENT,
+  PARTY_CHAR_STATUS_LOCKED,
   PARTY_FORMATION_ACTIVE_SLOTS,
   PARTY_FORMATION_EMPTY_ID,
   PARTY_FORMATION_PLAYABLE_IDS,
@@ -57,8 +61,13 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
     [characterNames, t],
   );
   const active = snapshot.active.slice(0, PARTY_FORMATION_ACTIVE_SLOTS);
-  const preferredContext = snapshot.contexts.find((context) => context.id === "context-1") ?? snapshot.contexts[0];
-  const reserve = (preferredContext?.reserve ?? []).filter((character) => character !== PARTY_FORMATION_EMPTY_ID);
+  const reserve = snapshot.reserve;
+  const experimentalMembers = active.filter((character) => (
+    character !== PARTY_FORMATION_EMPTY_ID &&
+    (character === 7 || character === 8 ||
+      snapshot.status[character] === PARTY_CHAR_STATUS_LOCKED ||
+      snapshot.status[character] === PARTY_CHAR_STATUS_ABSENT)
+  ));
 
   function refreshSnapshot(): void {
     setSnapshotVersion((version) => version + 1);
@@ -104,10 +113,18 @@ export function ActivePartyPanel({ editor, onChange }: ActivePartyPanelProps) {
         <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
           <GroupIcon fontSize="small" />
           <Typography variant="subtitle2">{t("activeParty.activeSlots")}</Typography>
-          <Chip size="small" label={snapshot.source === "slot-map" ? t("activeParty.slotMap") : t("activeParty.partyCache")} />
           <Chip size="small" color="primary" label={t("activeParty.leader", { name: characterLabel(active[0], characterNames, t) })} />
+          <Chip size="small" label={t("activeParty.presetActive", { number: snapshot.presetIndex + 1 })} />
         </Stack>
       </Stack>
+
+      {experimentalMembers.length > 0 && (
+        <Alert severity="info" icon={<ScienceIcon fontSize="small" />}>
+          {t("activeParty.guestNotice", {
+            names: experimentalMembers.map((character) => characterLabel(character, characterNames, t)).join(", "),
+          })}
+        </Alert>
+      )}
 
       <Box
         sx={{

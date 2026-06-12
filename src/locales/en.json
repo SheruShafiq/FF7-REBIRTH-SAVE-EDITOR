@@ -169,9 +169,11 @@
   },
   "activeParty": {
     "activeSlots": "Active Slots",
+    "guestNotice": "{{names}} would not normally be available here. Guest parties (including Zack/Sephiroth, custom leaders, and short parties) were verified in game on 2026-06-12 - still, keep a backup of saves you care about.",
     "leader": "Leader: {{name}}",
     "noReserveData": "No reserve data",
     "partyCache": "Party cache",
+    "presetActive": "Preset {{number}} active",
     "reserveOrder": "Reserve Order",
     "slotMap": "Slot map"
   },
@@ -514,6 +516,10 @@
     "copyPartyJson": "Copy Party JSON",
     "created": "Created {{name}}.",
     "currentBuild": "{{character}}'s Current Build",
+    "deleteBody": "Delete \"{{name}}\"? This removes the saved loadout permanently. Your save file and equipped materia are not affected.",
+    "deleteProfile": "Delete profile",
+    "deleteTitle": "Delete Loadout Profile?",
+    "deleted": "Deleted \"{{name}}\".",
     "directEdit": "{{character}} Direct Edit",
     "exportCsv": "Export as CSV",
     "exportJson": "Export as JSON",
@@ -562,10 +568,15 @@
     "applied": "Applied: {{label}}",
     "applyAnyway": "Apply Anyway",
     "applyGuardedTitle": "Apply Guarded Preset?",
+    "applyResetTitle": "Apply Reset Operation?",
     "dynamic": {
       "worldIntelCompleted": {
         "description": "Marks all World Intel as completed in the {{region}} region.",
         "label": "World Intel Completed: {{region}}"
+      },
+      "worldIntelReset": {
+        "description": "Clears every mapped World Intel \"completed\" flag in the {{region}} region so its objectives can be replayed. Discovery/entry flags and rewards are not modified.",
+        "label": "World Intel Reset: {{region}}"
       }
     },
     "guardedNotice": "Guarded presets modify values that may be cross-checked by the game. Review your save before continuing.",
@@ -600,11 +611,25 @@
         "description": "Sets the per-player defeated flag for all 30 named Queen's Blood opponents. Does not modify the running total counter.",
         "label": "Queen's Blood: All Players Defeated (flags only)"
       },
+      "qb-reset-all": {
+        "description": "Clears the defeated flag for all 30 named Queen's Blood opponents and sets the defeated-players counter to 0. Cards, decks, and rewards are not modified.",
+        "label": "Queen's Blood: Reset All Opponents"
+      },
       "world-intel-all-completed": {
         "description": "Marks every World Intel entry as completed across all regions.",
         "label": "All World Intel: Completed"
       }
     },
+    "preview": {
+      "alreadyApplied": "{{count}} value(s) are already in the target state and will not change.",
+      "noChanges": "Nothing to change - this save is already in the target state.",
+      "qbCounter": "Defeated players counter",
+      "title": "Exact changes ({{count}})"
+    },
+    "resetChip": "Reset",
+    "resetNotice": "Reset operations clear progress so content can be replayed. They are experimental until verified in game - export a backup of your save first.",
+    "resetOperations": "Reset Operations (Experimental)",
+    "resetOperationsDescription": "Clears progress flags so permanent overworld content can be replayed. Not yet verified in game - back up your save before applying.",
     "safePresets": "Safe Presets",
     "title": "Presets & Quick Apply"
   },
