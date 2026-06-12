@@ -49,6 +49,14 @@ import {
   type PartyFormationDiagnosticsReport,
   writeExperimentalCandidate,
 } from "./experimentalProgress";
+import {
+  applyGilgameshPhaseRevert,
+  detectGilgameshPhase,
+  previewGilgameshPhaseRevert,
+  type GilgameshPhaseDetection,
+  type GilgameshPhaseRevertPreview,
+  type GilgameshPhaseRevertResult,
+} from "./gilgameshPhases";
 import * as hooks from "./hooks";
 import { validateInventorySafety as validateRebirthInventorySafety } from "./inventorySafety";
 import {
@@ -387,6 +395,31 @@ export class RebirthSaveEditor {
     writeExperimentalCandidate(candidate, value, this.saveFile!.dataView);
     this.saveFile!.dirty = true;
     this.invalidateDerivedState();
+  }
+
+  detectGilgameshPhase(): GilgameshPhaseDetection {
+    this.assertLoaded();
+
+    return detectGilgameshPhase(this.saveFile!.dataView);
+  }
+
+  previewGilgameshPhaseRevert(targetIndex: number): GilgameshPhaseRevertPreview {
+    this.assertLoaded();
+
+    return previewGilgameshPhaseRevert(this.saveFile!.dataView, targetIndex);
+  }
+
+  applyGilgameshPhaseRevert(targetIndex: number): GilgameshPhaseRevertResult {
+    this.assertLoaded();
+
+    const result = applyGilgameshPhaseRevert(this.saveFile!.dataView, targetIndex);
+
+    if (result.bytesChanged > 0 || result.countersAdjusted > 0) {
+      this.saveFile!.dirty = true;
+      this.invalidateDerivedState();
+    }
+
+    return result;
   }
 
   applyGilgameshResetCandidate(state: GilgameshIslandState = "retry"): GilgameshResetCandidateResult {

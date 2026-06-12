@@ -445,6 +445,58 @@
     "exportPartyJson": "Export Party JSON",
     "gauntlet": "Gauntlet",
     "gilgameshDescription": "Resets island quest, encounter triggers, scene actor state, and world objects. Leaves inventory rewards, materia, port/place discoveries, and Genji flags alone.",
+    "gilgameshPhases": {
+      "alreadyAtTarget": "The save is already in this phase.",
+      "applied": "Applied: {{bytes}} bytes patched, {{counters}} counters adjusted. Save the file and load it in game.",
+      "apply": "Set Island to This Phase",
+      "countersSkipped": "The current island phase could not be detected, so global completion counters will not be adjusted. Flags and actor state are still restored.",
+      "description": "Replay Gilgamesh Island on a completed save: redo the whole summon gauntlet or re-fight Gilgamesh himself. Both actions were verified in game on 2026-06-12 - still, back up your save first.",
+      "detected": "Detected phase: {{label}}",
+      "detectedUnknown": "Current phase: unknown",
+      "options": {
+        "redoGauntlet": {
+          "description": "Resets the island to just after the Genji gate: all three summon gauntlet battles (Titan & Bahamut, Odin & Alexander, Phoenix & Kujata) and then Gilgamesh become fightable again.",
+          "label": "Redo Full Gauntlet"
+        },
+        "refightGilgamesh": {
+          "description": "Keeps the three gauntlet battles completed and puts Gilgamesh back in his hall so the duel can be fought again.",
+          "label": "Re-fight Gilgamesh"
+        }
+      },
+      "items": {
+        "arrival": {
+          "description": "Just arrived at Gilgamesh Island. The Genji gate has not been touched and the gauntlet is locked.",
+          "label": "Arrival"
+        },
+        "before-gilgamesh": {
+          "description": "All three fights done and standing in Gilgamesh's hall, duel not yet initiated.",
+          "label": "Before Gilgamesh"
+        },
+        "complete": {
+          "description": "Gilgamesh defeated with all rewards and cutscenes done.",
+          "label": "Completed"
+        },
+        "fight-1-done": {
+          "description": "Titan & Bahamut Arisen defeated. Two gauntlet battles remain.",
+          "label": "After fight 1"
+        },
+        "fight-2-done": {
+          "description": "Odin & Alexander Arisen also defeated. One gauntlet battle remains.",
+          "label": "After fight 2"
+        },
+        "fight-3-done": {
+          "description": "Phoenix & Kujata Arisen also defeated. The path to Gilgamesh is open.",
+          "label": "After fight 3"
+        },
+        "gauntlet-unlocked": {
+          "description": "The gate has been activated and all three summon gauntlet battles are available.",
+          "label": "Gauntlet unlocked"
+        }
+      },
+      "previewLine": "Will patch {{bytes}} byte(s) and adjust {{counters}} counter(s).",
+      "title": "Gilgamesh Island - Phase Revert",
+      "untouchedNote": "Party, inventory (incl. protorelics & rewards), materia, and enemy intel records are never modified."
+    },
     "gilgameshRebattle": "Gilgamesh Island - Rebattle",
     "highConfidence": "{{count}} high confidence",
     "hiddenProgressCandidates": "Hidden Progress Candidates",

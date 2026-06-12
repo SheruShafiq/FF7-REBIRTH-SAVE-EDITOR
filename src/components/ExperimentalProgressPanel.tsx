@@ -11,12 +11,17 @@ import {
   ToggleButtonGroup,
   Typography,
 } from "@mui/material";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ExperimentalProgressCandidate } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
-import type { GilgameshIslandState } from "../domain/rebirth/experimentalProgress";
+import { GILGAMESH_PHASES, GILGAMESH_VERIFIED_TARGETS } from "../domain/rebirth/gilgameshPhases";
+
+const gilgameshActions = [
+  { targetIndex: GILGAMESH_VERIFIED_TARGETS[0], key: "redoGauntlet" },
+  { targetIndex: GILGAMESH_VERIFIED_TARGETS[1], key: "refightGilgamesh" },
+] as const;
 
 interface ExperimentalProgressPanelProps {
   editor: RebirthSaveEditor;
@@ -29,10 +34,20 @@ const ExperimentalCandidateTable = lazy(async () => import("./ExperimentalCandid
 
 export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProgressPanelProps) {
   const { t } = useTranslation();
-  const [islandState, setIslandState] = useState<GilgameshIslandState>("retry");
-  const [gilgameshResult, setGilgameshResult] = useState<ReturnType<RebirthSaveEditor["applyGilgameshResetCandidate"]> | null>(null);
+  const [targetPhase, setTargetPhase] = useState(1);
+  const [phaseRevision, setPhaseRevision] = useState(0);
+  const [phaseResult, setPhaseResult] = useState<ReturnType<RebirthSaveEditor["applyGilgameshPhaseRevert"]> | null>(null);
   const [diagnosticsStatus, setDiagnosticsStatus] = useState<string>("");
   const [progressReport, setProgressReport] = useState<ExperimentalProgressReport | null>(null);
+
+  const phasePreview = useMemo(() => {
+    void phaseRevision;
+    try {
+      return editor.previewGilgameshPhaseRevert(targetPhase);
+    } catch {
+      return null;
+    }
+  }, [editor, targetPhase, phaseRevision]);
 
   function loadProgressReport(): void {
     setProgressReport(editor.getExperimentalProgressReport());
@@ -44,8 +59,9 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
     onChange();
   }
 
-  function handleGilgameshReset(): void {
-    setGilgameshResult(editor.applyGilgameshResetCandidate(islandState));
+  function handlePhaseRevert(): void {
+    setPhaseResult(editor.applyGilgameshPhaseRevert(targetPhase));
+    setPhaseRevision((revision) => revision + 1);
     if (progressReport) {
       loadProgressReport();
     }
@@ -127,45 +143,84 @@ export function ExperimentalProgressPanel({ editor, onChange }: ExperimentalProg
         }}
       >
         <Typography variant="subtitle2" sx={{ mb: 0.5, color: "rgba(255, 200, 100, 0.92)" }}>
-          {t("experimentalProgress.gilgameshRebattle")}
+          {t("experimentalProgress.gilgameshPhases.title")}
         </Typography>
         <Typography variant="body2" sx={{ mb: 1, color: "rgba(220, 245, 255, 0.72)" }}>
-          {t("experimentalProgress.gilgameshDescription")}
+          {t("experimentalProgress.gilgameshPhases.description")}
         </Typography>
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "center" } }}>
-          <ToggleButtonGroup
-            value={islandState}
-            exclusive
+
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", mb: 1 }}>
+          <Chip
             size="small"
-            onChange={(_event, value) => { if (value) setIslandState(value as GilgameshIslandState); }}
-            sx={{ bgcolor: "background.paper", borderRadius: 1 }}
-          >
-            <ToggleButton value="retry" sx={{ px: 2, fontSize: "0.75rem" }}>
-              {t("experimentalProgress.retryGilgamesh")}
+            color={phasePreview?.detection.detectedIndex !== null && phasePreview?.detection.detectedIndex !== undefined ? "primary" : "default"}
+            label={
+              phasePreview?.detection.detectedIndex !== null && phasePreview?.detection.detectedIndex !== undefined
+                ? t("experimentalProgress.gilgameshPhases.detected", {
+                  label: t(`experimentalProgress.gilgameshPhases.items.${GILGAMESH_PHASES[phasePreview.detection.detectedIndex].id}.label`, {
+                    defaultValue: GILGAMESH_PHASES[phasePreview.detection.detectedIndex].label,
+                  }),
+                })
+                : t("experimentalProgress.gilgameshPhases.detectedUnknown")
+            }
+          />
+        </Stack>
+
+        <ToggleButtonGroup
+          value={targetPhase}
+          exclusive
+          size="small"
+          onChange={(_event, value) => { if (value !== null) setTargetPhase(value as number); }}
+          sx={{ bgcolor: "background.paper", borderRadius: 1, flexWrap: "wrap" }}
+        >
+          {gilgameshActions.map((action) => (
+            <ToggleButton key={action.key} value={action.targetIndex} sx={{ px: 2, fontSize: "0.75rem" }}>
+              {t(`experimentalProgress.gilgameshPhases.options.${action.key}.label`)}
             </ToggleButton>
-            <ToggleButton value="gauntlet" disabled sx={{ px: 2, fontSize: "0.75rem" }}>
-              {t("experimentalProgress.redoFullGauntlet")}
-            </ToggleButton>
-          </ToggleButtonGroup>
+          ))}
+        </ToggleButtonGroup>
+
+        <Typography variant="caption" sx={{ display: "block", mt: 0.75, color: "rgba(220, 245, 255, 0.6)" }}>
+          {t(`experimentalProgress.gilgameshPhases.options.${gilgameshActions.find((action) => action.targetIndex === targetPhase)?.key ?? "redoGauntlet"}.description`)}
+        </Typography>
+
+        {phasePreview && (
+          <Typography variant="caption" sx={{ display: "block", mt: 0.5, color: "rgba(220, 245, 255, 0.72)" }}>
+            {phasePreview.alreadyAtTarget
+              ? t("experimentalProgress.gilgameshPhases.alreadyAtTarget")
+              : t("experimentalProgress.gilgameshPhases.previewLine", {
+                bytes: phasePreview.byteChanges,
+                counters: phasePreview.counterAdjustments.length,
+              })}
+          </Typography>
+        )}
+        {phasePreview?.countersSkipped && (
+          <Alert severity="warning" sx={{ mt: 0.75 }}>
+            {t("experimentalProgress.gilgameshPhases.countersSkipped")}
+          </Alert>
+        )}
+
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "center" }, mt: 1 }}>
           <Button
             color="warning"
             size="small"
             variant="outlined"
-            disabled={islandState === "gauntlet"}
-            onClick={handleGilgameshReset}
+            disabled={!phasePreview || phasePreview.alreadyAtTarget}
+            onClick={handlePhaseRevert}
             sx={{ borderColor: "rgba(255, 165, 40, 0.5)", color: "rgba(255, 200, 100, 0.9)", "&:hover": { borderColor: "rgba(255, 165, 40, 0.8)" } }}
           >
-            {t("common.apply")}
+            {t("experimentalProgress.gilgameshPhases.apply")}
           </Button>
+          <Typography variant="caption" sx={{ color: "rgba(220, 245, 255, 0.5)" }}>
+            {t("experimentalProgress.gilgameshPhases.untouchedNote")}
+          </Typography>
         </Stack>
-        <Typography variant="caption" sx={{ display: "block", mt: 0.75, color: "rgba(220, 245, 255, 0.6)" }}>
-          {islandState === "retry"
-            ? t("experimentalProgress.stateRetryDescription")
-            : t("experimentalProgress.stateGauntletDescription")}
-        </Typography>
-        {gilgameshResult && (
+
+        {phaseResult && (
           <Typography variant="caption" sx={{ display: "block", mt: 0.5 }}>
-            {t("experimentalProgress.lastApplied", { already: gilgameshResult.alreadyTarget, changed: gilgameshResult.changed, total: gilgameshResult.total })}
+            {t("experimentalProgress.gilgameshPhases.applied", {
+              bytes: phaseResult.bytesChanged,
+              counters: phaseResult.countersAdjusted,
+            })}
           </Typography>
         )}
       </Box>

@@ -15,6 +15,79 @@ Nothing is committed — all changes are in the working tree for your review.
 
 
 
+New task:
+A large majority of my UI (So everything except Materia Loadouts, Enemy Intel and Experimental tab) kinda sucks.
+
+
+
+I want to improve my UI and UX across the board, so many features, like the reset all queens blood quests preset for example people keep requesting it, not knowing where it is.
+
+
+
+I want the whole app overhauled in a way that makes it really easy to understand all the functionality available to the user and in general is just nice, clean, responsive and fast to use.
+
+
+
+I originally wanted the UI to match the UI of FF7 Rebirth but couldnt do a good enough of a job, so maybe you could try that? With like keyboard/controller controls? Idk I'll leave the full creative direction  to you.
+
+My requirements are as fowllows:
+
+
+
+
+
+
+
+All features and functionalities must remain
+
+
+
+All promo (paypal, dev shoutout etc must also remain, all be it can be presented in whatever way you see fit)
+
+
+
+The sound effects must still be a thing, I really like em. So reagrdless of the UI refactor, I still want the sfx to keep working.
+
+
+
+I want a complete overhaul that improves the UI and UX
+
+
+
+You can make it look exactly like the in game UI from rebirth if you see fit, or go for something completely different
+
+
+
+It must be performant and responsive, the current UI lags alot
+
+
+
+It must be intuitive and the user should be able to understand exactly how to use each feature at a glance
+
+
+
+The user should also be able to see all available features
+
+
+
+Experimental feature like Gilgamesh Rebattle are fully online so feel free to give it a tab of its own
+
+
+
+Feel free to use the internet to get your hands on images, videos 3D models sfx music etc for this visual upgrade
+
+
+
+The app is primarily web and desktop only so no worries for mobile phones, all be it should be responsive enough to fit in a smaller screen
+
+
+
+You are free to allow any other third party libraries like GSAP, MUI, Three JS etc etc
+
+
+
+If you need access to any specific design, like screenshots of the in game UI or any other UI that you think would fit, Iam happy to provide them before you get to work.
+
 
 
 
@@ -37,6 +110,24 @@ Nothing is committed — all changes are in the working tree for your review.
 
 
 Ticket 2: Yeah but that is definetely the direction I eventually want to go, where all the changes can be applied on the fly. Essentially cheat engine, and I can provide you with some CheatEngine tables too to maybe mapout the memory addresses better. (But work on this at the end, this is the lowest priority feature for now.)
+Ticket 7: Current HP edit does not infact survive. Because the HP is based off of the fowllowing factors: 
+- Materia, armor or summon that you have equipped
+- Your character's base stats
+- Your weapons stats
+- Your level
+
+I assume, these are the factors that the game calculates your HP off of, I dont think it has it defined somewhere hard. So the only actual way to get this working I could think of is memory edits again.
+
+Ticket 6: I have installed and logged into CONVEX for you, the rest is all you. I need some basic auth to protect user data. A  very simple account would do, only prompt the user to make an account when they create a new loadout, let them know that its saved locally but they can put it in cloud too to access from other machines.
+
+Ticket 5: Nevermind, the feature is already there and works just fine!
+
+
+
+
+
+
+
 
 Ticket 1: I have cleaned up the saves folder and added hand made saves for you to hopefully figure the exact data that you are looking for, as well a special save that contains usually impossible characters (Zack and Sephiroth) and I want that feature eventually too where via this save editor you can freely add Zack and Sephiroth the party at any any point in the game. Another thing to account for, the save parsers and what not were all created by a different LLM that has failed to get the party editing and gilgamesh rebattle feature multiple times, so I woudlnt fully trust them. Just a headsup.
 
@@ -156,37 +247,22 @@ Ticket 4: Inside the saves folder again, there's a new folder now, its called co
 
 Here's a quick breakdown of those save files:
 
+- Save 1:
+    - The party is standing infront of the clothes changing booth inside the chocbo ranch at grasslands
+- Save 2:
+    - The only change, that should be here is positional coordinate change, because all I did was fast travel a little down south to a chadley tower
+    - Litteraly nothing else.
+    - So if locational coordinates are saved somewhere inside the save file, they have to be there.
 
 
 
 
-Ticket 7: Current HP edit does not infact survive. Because the HP is based off of the fowllowing factors: 
 
 
 
 
 
-Materia, armor or summon that you have equipped
 
 
 
-Your character's base stats
-
-
-
-Your weapons stats
-
-
-
-Your level
-
-I assume, these are the factors that the game calculates your HP off of, I dont think it has it defined somewhere hard. So the only actual way to get this working I could think of is memory edits again.
-
-
-
-Ticket 6: I have installed and logged into CONVEX for you, the rest is all you. I need some basic auth to protect user data. A  very simple account would do, only prompt the user to make an account when they create a new loadout, let them know that its saved locally but they can put it in cloud too to access from other machines.
-
-
-
-Ticket 5: TODO
 
