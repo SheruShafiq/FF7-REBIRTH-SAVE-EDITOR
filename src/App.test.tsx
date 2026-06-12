@@ -8,20 +8,21 @@ import App from "./App";
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, "", "/");
 });
 
 describe("App", () => {
-  it("renders the save loader", () => {
+  it("renders the save loader with the developer promo", () => {
     render(<App />);
 
     expect(screen.getByRole("button", { name: /select save file/i })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /final fantasy vii rebirth/i })).toBeInTheDocument();
-    expect(screen.getByText(/this editor is free/i)).toBeInTheDocument();
+    expect(screen.getByText(/want an app built like this one/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /github/i })).toHaveAttribute("href", "https://github.com/SheruShafiq");
     expect(screen.getByRole("link", { name: /open paypal qr code/i })).toHaveAttribute("href", "/qrcode.png");
   });
 
-  it("loads the Rebirth menu shell and reveals Experimental only in all-fields mode", async () => {
+  it("loads a save into the main menu and reaches party, experimental, and operations pages", async () => {
     const user = userEvent.setup();
     const fixturePath = path.resolve(process.cwd(), "src/test/fixtures/ff7rebirth001.sav");
     const file = new File([readFileSync(fixturePath)], "ff7rebirth001.sav", {
@@ -33,33 +34,26 @@ describe("App", () => {
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     await user.upload(input, file);
 
-    // After loading, the Command Center is now the default view
-    expect(await screen.findByRole("heading", { name: "Command Center" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /completion dashboard/i })).toBeInTheDocument();
-    expect(screen.getAllByAltText("Cloud").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Experimental")).not.toBeInTheDocument();
-    expect(screen.queryByText(/this editor is free/i)).not.toBeInTheDocument();
-    expect(screen.queryByAltText(/paypal qr code/i)).not.toBeInTheDocument();
+    // Landing page after load is the main-menu style home.
+    expect((await screen.findAllByText("Main Menu")).length).toBeGreaterThan(0);
+    // The load screen itself is gone once a save is open (promo stays on Home).
+    expect(screen.queryByRole("button", { name: /select save file/i })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /active party/i }));
+    // Active Party page (verified writer).
+    await user.click(screen.getAllByRole("link", { name: /active party/i })[0]);
     expect(await screen.findByText("Active Slots")).toBeInTheDocument();
-    expect(screen.getByLabelText("Leader")).toBeInTheDocument();
     expect(screen.getByText("Reserve Order")).toBeInTheDocument();
+    expect(document.querySelector('[data-testid="active-party-slot-0"]')).not.toBeNull();
 
-    await user.click(screen.getByRole("button", { name: /^materia verified$/i }));
-    expect(await screen.findByRole("tablist")).toBeInTheDocument();
-    expect(screen.queryByRole("combobox", { name: /entry/i })).not.toBeInTheDocument();
+    // Experimental gets its own page with deferred candidate scanning.
+    await user.click(screen.getAllByRole("link", { name: /experimental/i })[0]);
+    const scanButton = await screen.findByRole("button", { name: /scan progress candidates/i });
+    expect(scanButton).toBeInTheDocument();
+    await user.click(scanButton);
+    expect((await screen.findAllByText(/candidate/i)).length).toBeGreaterThan(0);
 
-    await user.click(screen.getByRole("button", { name: /show hidden fields/i }));
-    await user.click(await screen.findByRole("button", { name: /experimental/i }));
-
-    expect(await screen.findByText("Experimental Progress", {}, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /scan progress candidates/i })).toBeInTheDocument();
-    expect(screen.queryByText("Quest / Story Candidates")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /scan progress candidates/i }));
-
-    expect(await screen.findByRole("combobox", { name: /candidate group/i })).toBeInTheDocument();
-    expect((await screen.findAllByText("Quest / Story Candidates")).length).toBeGreaterThan(0);
-  }, 15_000);
+    // Operations page surfaces presets and reset flows.
+    await user.click(screen.getAllByRole("link", { name: /^operations/i })[0]);
+    expect(await screen.findByText("Safe Presets")).toBeInTheDocument();
+  }, 20_000);
 });

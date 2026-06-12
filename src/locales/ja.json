@@ -97,7 +97,10 @@
     "saveAsFile": "名前を付けて保存",
     "saveDiff": "セーブ差分 / スナップショット",
     "saveFile": "ファイルを保存",
-    "selectFile": "セーブファイルを選択"
+    "selectFile": "セーブファイルを選択",
+    "dropHint": ".sav ファイルをドロップ",
+    "loading": "読み込み中…",
+    "selectFileDesc": "ff7rebirth セーブファイルを選択"
   },
   "editor": {
     "applyChanges": "変更を適用",
@@ -135,7 +138,9 @@
     "saveFileWritten": "保存しました: {{filename}}",
     "saveNameHint": "Steam セーブは ff7rebirth001.sav、ff7rebirth002.sav のような名前です",
     "sectionImport": "セクションインポート",
-    "toggleNavigation": "ナビゲーションを切り替え"
+    "toggleNavigation": "ナビゲーションを切り替え",
+    "saveLoaded": "セーブを読み込みました: {{filename}}",
+    "backupWritten": "バックアップを書き出しました: {{filename}}"
   },
   "validation": {
     "invalidSave": "有効なセーブファイルではありません。",
@@ -688,5 +693,99 @@
       }
     },
     "title": "別セーブからセクションをインポート"
+  },
+  "ui": {
+    "on": "オン",
+    "off": "オフ"
+  },
+  "hints": {
+    "navigate": "移動",
+    "confirm": "決定",
+    "back": "戻る",
+    "adjust": "値を変更",
+    "search": "検索",
+    "save": "保存",
+    "close": "閉じる",
+    "run": "実行",
+    "pickWeapon": "武器を選択",
+    "selectEnemy": "エネミーを選択",
+    "openEditor": "エディターを開く"
+  },
+  "nav": {
+    "home": "メインメニュー",
+    "homeDesc": "読み込んだセーブの概要と利用できる全ツール。",
+    "groups": {
+      "start": "スタート",
+      "party": "パーティと編成",
+      "inventory": "インベントリ",
+      "completion": "達成度とワールド",
+      "operations": "オペレーション",
+      "labs": "ラボ"
+    }
+  },
+  "shell": {
+    "toggleNav": "ナビゲーション切替",
+    "unsaved": "未保存の変更",
+    "clean": "保存済み",
+    "search": "検索",
+    "searchDesc": "すべてのツールと項目を検索 (Ctrl+K)",
+    "backup": "バックアップ",
+    "backupDesc": "タイムスタンプ付きのバックアップを書き出す",
+    "save": "保存",
+    "saveDesc": "セーブファイルに変更を書き込む (Ctrl+S)",
+    "saveAs": "別名で保存",
+    "saveAsDesc": "編集したセーブを新しいファイルに書き出す",
+    "eject": "取り出す",
+    "ejectDesc": "このセーブを閉じて読み込み画面に戻る",
+    "navigation": "ナビゲーション"
+  },
+  "home": {
+    "gil": "ギル",
+    "activeParty": "アクティブパーティ",
+    "leader": "リーダー",
+    "quickActions": "クイックアクション",
+    "bulkMateria": "マテリア一括追加",
+    "bulkMateriaDesc": "マテリアをまとめて追加",
+    "bulkItems": "アイテム一括追加",
+    "bulkItemsDesc": "アイテムをまとめて追加",
+    "import": "セーブからインポート",
+    "importDesc": "別のセーブから選択したセクションをコピー",
+    "diff": "セーブ差分",
+    "diffDesc": "現在の編集をスナップショットと比較",
+    "resets": "リセット操作",
+    "resetsDesc": "クイーンズ・ブラッドとワールドレポートのリセット操作"
+  },
+  "operations": {
+    "previewRequired": "適用前にプレビュー",
+    "intro": "安全なプリセットは即時適用されます。要注意およびリセット操作は書き込み前に正確な変更内容を表示します。先にバックアップを作成してください。",
+    "importTitle": "別のセーブからインポート",
+    "importDesc": "転送内容を確認してから、ソースセーブの選択セクションをコピーします。",
+    "openImport": "インポートを開く",
+    "diffTitle": "セーブ差分 / スナップショット",
+    "diffDesc": "保持する内容を決める前に、現在のセーブをスナップショットと比較します。",
+    "openDiff": "セーブ差分を開く"
+  },
+  "palette": {
+    "title": "コマンドパレット",
+    "placeholder": "例: ザックス、マテリア一括追加、ギルガメッシュ、ギル…",
+    "suggested": "おすすめ",
+    "resultCount": "{{count}} 件",
+    "guarded": "要注意",
+    "createBackup": "バックアップ作成",
+    "bulkItems": "アイテム一括追加",
+    "bulkMateria": "マテリア一括追加",
+    "bulkWeapons": "武器一括追加",
+    "bulkTransmuter": "チップ一括追加",
+    "importSave": "別のセーブからインポート",
+    "saveDiff": "セーブ差分 / スナップショット"
+  },
+  "bulk": {
+    "open": "一括追加",
+    "openDesc": "このカテゴリーへまとめて追加",
+    "openWeaponsDesc": "空きスロットに武器をまとめて追加"
+  },
+  "pwa": {
+    "updateAvailable": "新しいバージョンがあります。",
+    "reload": "再読み込み"
   }
 }

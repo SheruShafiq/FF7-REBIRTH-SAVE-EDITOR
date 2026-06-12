@@ -1,75 +1,53 @@
-import LanguageIcon from "@mui/icons-material/Language";
-import { Box, MenuItem, Select, Stack, Typography } from "@mui/material";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+
+import { SelectPopup } from "./ui";
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from "../i18n";
+import { playSfx } from "../sfx";
 
 export function LanguageSwitcher() {
   const { i18n } = useTranslation();
-  const currentLanguage = i18n.language === "ja" ? "ja" : "en";
+  const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLButtonElement>(null);
+  const currentLanguage: SupportedLanguage = i18n.language === "ja" ? "ja" : "en";
 
-  const handleLanguageChange = (newLanguage: SupportedLanguage) => {
+  const options = Object.entries(SUPPORTED_LANGUAGES).map(([code, lang]) => ({
+    value: code as SupportedLanguage,
+    label: `${lang.nativeName} (${lang.name})`,
+  }));
+
+  function handleLanguageChange(newLanguage: SupportedLanguage): void {
     i18n.changeLanguage(newLanguage);
     document.documentElement.dir = "ltr";
     document.documentElement.lang = newLanguage;
-  };
+  }
 
   return (
-    <Stack
-      direction="row"
-      spacing={1}
-      sx={{
-        alignItems: "center",
-        px: 2,
-        py: 1,
-      }}
-    >
-      <LanguageIcon
-        sx={{
-          fontSize: 18,
-          color: "rgba(220, 245, 255, 0.7)",
-          flexShrink: 0,
-        }}
-      />
-      <Select
-        size="small"
-        value={currentLanguage}
-        onChange={(e) => handleLanguageChange(e.target.value as SupportedLanguage)}
-        sx={{
-          flex: 1,
-          fontSize: 12,
-          color: "rgba(220, 245, 255, 0.9)",
-          "& .MuiOutlinedInput-notchedOutline": {
-            borderColor: "rgba(165, 231, 255, 0.3)",
-          },
-          "&:hover .MuiOutlinedInput-notchedOutline": {
-            borderColor: "rgba(165, 231, 255, 0.5)",
-          },
-          "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-            borderColor: "rgba(165, 231, 255, 0.7)",
-          },
-          "& .MuiSvgIcon-root": {
-            color: "rgba(220, 245, 255, 0.7)",
-          },
-        }}
+    <>
+      <button
+        ref={anchorRef}
+        type="button"
+        className="rb-btn rb-btn--ghost rb-btn--sm"
+        data-nav=""
+        aria-label="Language"
+        onClick={() => { playSfx("modal_open"); setOpen(true); }}
       >
-        {Object.entries(SUPPORTED_LANGUAGES).map(([code, lang]) => (
-          <MenuItem key={code} value={code}>
-            <Box
-              sx={{
-                display: "flex",
-                justifyContent: "space-between",
-                width: "100%",
-                gap: 2,
-              }}
-            >
-              <Typography variant="body2">{lang.nativeName}</Typography>
-              <Typography variant="caption" color="textSecondary">
-                ({lang.name})
-              </Typography>
-            </Box>
-          </MenuItem>
-        ))}
-      </Select>
-    </Stack>
+        <span aria-hidden>🌐</span>
+        {SUPPORTED_LANGUAGES[currentLanguage].nativeName}
+      </button>
+      {open && (
+        <SelectPopup
+          anchor={anchorRef.current}
+          options={options}
+          selectedIndex={options.findIndex((option) => option.value === currentLanguage)}
+          onSelect={(option) => {
+            setOpen(false);
+            playSfx("select");
+            handleLanguageChange(option.value);
+          }}
+          onClose={() => { playSfx("modal_close"); setOpen(false); }}
+        />
+      )}
+    </>
   );
 }

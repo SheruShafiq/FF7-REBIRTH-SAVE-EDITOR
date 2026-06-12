@@ -97,7 +97,10 @@
     "saveAsFile": "Save As",
     "saveDiff": "Save Diff / Snapshot",
     "saveFile": "Save File",
-    "selectFile": "Select Save File"
+    "selectFile": "Select Save File",
+    "dropHint": "Drop a .sav file anywhere",
+    "loading": "Loading…",
+    "selectFileDesc": "Pick a ff7rebirth save file from disk"
   },
   "editor": {
     "applyChanges": "Apply changes",
@@ -135,7 +138,9 @@
     "saveFileWritten": "Saved: {{filename}}",
     "saveNameHint": "Steam saves named ff7rebirth001.sav, ff7rebirth002.sav, and so on",
     "sectionImport": "Section import",
-    "toggleNavigation": "Toggle navigation"
+    "toggleNavigation": "Toggle navigation",
+    "saveLoaded": "Save loaded: {{filename}}",
+    "backupWritten": "Backup written: {{filename}}"
   },
   "validation": {
     "invalidSave": "Not a valid save file.",
@@ -747,5 +752,99 @@
       }
     },
     "title": "Import Section from Another Save"
+  },
+  "ui": {
+    "on": "On",
+    "off": "Off"
+  },
+  "hints": {
+    "navigate": "Navigate",
+    "confirm": "Confirm",
+    "back": "Back",
+    "adjust": "Change value",
+    "search": "Search",
+    "save": "Save",
+    "close": "Close",
+    "run": "Run",
+    "pickWeapon": "Pick weapon",
+    "selectEnemy": "Select enemy",
+    "openEditor": "Open editor"
+  },
+  "nav": {
+    "home": "Main Menu",
+    "homeDesc": "Overview of the loaded save and every available tool.",
+    "groups": {
+      "start": "Start",
+      "party": "Party & Builds",
+      "inventory": "Inventory",
+      "completion": "Completion & World",
+      "operations": "Operations",
+      "labs": "Labs"
+    }
+  },
+  "shell": {
+    "toggleNav": "Toggle navigation",
+    "unsaved": "Unsaved changes",
+    "clean": "Clean",
+    "search": "Search",
+    "searchDesc": "Search every tool and field (Ctrl+K)",
+    "backup": "Backup",
+    "backupDesc": "Write a timestamped backup copy of the save",
+    "save": "Save",
+    "saveDesc": "Write changes to the save file (Ctrl+S)",
+    "saveAs": "Save As",
+    "saveAsDesc": "Write the edited save to a new file",
+    "eject": "Eject",
+    "ejectDesc": "Close this save and return to the load screen",
+    "navigation": "Navigation"
+  },
+  "home": {
+    "gil": "Gil",
+    "activeParty": "Active Party",
+    "leader": "Leader",
+    "quickActions": "Quick Actions",
+    "bulkMateria": "Bulk Add Materia",
+    "bulkMateriaDesc": "Add many materia at once",
+    "bulkItems": "Bulk Add Items",
+    "bulkItemsDesc": "Add many items at once",
+    "import": "Import from Save",
+    "importDesc": "Copy selected sections from another save",
+    "diff": "Save Diff",
+    "diffDesc": "Compare the current edits against a snapshot",
+    "resets": "Reset Operations",
+    "resetsDesc": "Queen's Blood and World Intel reset operations"
+  },
+  "operations": {
+    "previewRequired": "Preview before apply",
+    "intro": "Safe presets apply immediately. Guarded and reset operations show the exact changes before anything is written. Create a backup first.",
+    "importTitle": "Import From Another Save",
+    "importDesc": "Copy selected sections from a source save after reviewing the transfer.",
+    "openImport": "Open Import",
+    "diffTitle": "Save Diff / Snapshot",
+    "diffDesc": "Compare the current save against a snapshot before deciding what to keep.",
+    "openDiff": "Open Save Diff"
+  },
+  "palette": {
+    "title": "Command Palette",
+    "placeholder": "Try Zack, bulk add materia, Gilgamesh, reset Queen's Blood, Gil…",
+    "suggested": "Suggested",
+    "resultCount": "{{count}} results",
+    "guarded": "Guarded",
+    "createBackup": "Create Backup",
+    "bulkItems": "Bulk Add Items",
+    "bulkMateria": "Bulk Add Materia",
+    "bulkWeapons": "Bulk Add Weapons",
+    "bulkTransmuter": "Bulk Add Transmuter Chips",
+    "importSave": "Import from Another Save",
+    "saveDiff": "Save Diff / Snapshot"
+  },
+  "bulk": {
+    "open": "Bulk Add",
+    "openDesc": "Add many entries to this category at once",
+    "openWeaponsDesc": "Fill empty slots with many weapons at once"
+  },
+  "pwa": {
+    "updateAvailable": "A new version is available.",
+    "reload": "Reload"
   }
 }

@@ -1,73 +1,96 @@
-import { Alert, Snackbar } from "@mui/material";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+/**
+ * All notifications go through notistack with custom Rebirth-styled snackbar
+ * content. The useToast() API is unchanged from the old provider so call
+ * sites don't care about the backend; SFX per variant are preserved.
+ */
+import { SnackbarProvider, SnackbarContent, closeSnackbar, enqueueSnackbar, type CustomContentProps, type SnackbarAction } from "notistack";
+import { forwardRef, useMemo, type ReactNode } from "react";
 
 import { playSfx } from "../sfx";
-import { ToastContext, type ToastApi, type ToastSeverity } from "./toastContext";
+import { ToastContext, type ToastApi } from "./toastContext";
 
-interface Toast {
-  id: number;
-  message: string;
-  severity: ToastSeverity;
-  duration: number;
+type RebirthVariant = "success" | "error" | "info" | "achievement";
+
+const GLYPHS: Record<RebirthVariant, string> = {
+  success: "✓",
+  error: "!",
+  info: "i",
+  achievement: "★",
+};
+
+interface RebirthToastProps extends CustomContentProps {
+  rebirthVariant?: RebirthVariant;
 }
 
-let nextId = 0;
+const RebirthToast = forwardRef<HTMLDivElement, RebirthToastProps>((props, ref) => {
+  const variant = props.rebirthVariant ?? "info";
+  const action: SnackbarAction = props.action;
+  return (
+    <SnackbarContent ref={ref} role="alert">
+      <div className={`rb-toast rb-toast--${variant}`}>
+        <span className="rb-toast__glyph"><span>{GLYPHS[variant]}</span></span>
+        <span className="rb-toast__msg">{props.message}</span>
+        {action != null && (
+          <span className="rb-toast__action">{typeof action === "function" ? action(props.id) : action}</span>
+        )}
+      </div>
+    </SnackbarContent>
+  );
+});
+RebirthToast.displayName = "RebirthToast";
+
+declare module "notistack" {
+  interface VariantOverrides {
+    rebirth: { rebirthVariant?: RebirthVariant };
+  }
+}
+
+function notify(message: string, variant: RebirthVariant, duration: number): void {
+  enqueueSnackbar(message, {
+    variant: "rebirth",
+    rebirthVariant: variant,
+    autoHideDuration: duration,
+  });
+}
+
+/** Persistent toast with an action button — used by the PWA/desktop update flow. */
+export function showUpdateToast(message: string, actionLabel: string, onAction: () => void): void {
+  playSfx("achievement");
+  enqueueSnackbar(message, {
+    variant: "rebirth",
+    rebirthVariant: "achievement",
+    persist: true,
+    action: (id) => (
+      <button
+        type="button"
+        className="rb-btn rb-btn--primary rb-btn--sm"
+        onClick={() => { closeSnackbar(id); onAction(); }}
+      >
+        {actionLabel}
+      </button>
+    ),
+  });
+}
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [queue, setQueue] = useState<Toast[]>([]);
-
-  const push = useCallback((message: string, severity: ToastSeverity, duration: number) => {
-    setQueue((q) => [...q.slice(-2), { id: nextId++, message, severity, duration }]);
-  }, []);
-
   const api = useMemo<ToastApi>(
     () => ({
-      success: (message) => {
-        playSfx("toast");
-        push(message, "success", 3000);
-      },
-      error: (message) => {
-        playSfx("cancel");
-        push(message, "error", 5000);
-      },
-      info: (message) => {
-        playSfx("toast_info");
-        push(message, "info", 3000);
-      },
-      achievement: (message) => {
-        playSfx("achievement");
-        push(message, "success", 4500);
-      },
+      success: (message) => { playSfx("toast"); notify(message, "success", 3000); },
+      error: (message) => { playSfx("cancel"); notify(message, "error", 5000); },
+      info: (message) => { playSfx("toast_info"); notify(message, "info", 3000); },
+      achievement: (message) => { playSfx("achievement"); notify(message, "achievement", 4500); },
     }),
-    [push],
+    [],
   );
 
-  const current = queue[0] ?? null;
-
-  function handleClose(): void {
-    setQueue((q) => q.slice(1));
-  }
-
   return (
-    <ToastContext.Provider value={api}>
-      {children}
-      <Snackbar
-        open={!!current}
-        autoHideDuration={current?.duration ?? 3000}
-        onClose={handleClose}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-        sx={{ mb: 1 }}
-        key={current?.id}
-      >
-        <Alert
-          onClose={handleClose}
-          severity={current?.severity ?? "info"}
-          variant="filled"
-          sx={{ width: "100%", minWidth: 280 }}
-        >
-          {current?.message ?? ""}
-        </Alert>
-      </Snackbar>
-    </ToastContext.Provider>
+    <SnackbarProvider
+      maxSnack={3}
+      anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      Components={{ rebirth: RebirthToast }}
+      dense
+    >
+      <ToastContext.Provider value={api}>{children}</ToastContext.Provider>
+    </SnackbarProvider>
   );
 }

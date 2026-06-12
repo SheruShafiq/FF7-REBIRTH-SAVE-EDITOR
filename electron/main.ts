@@ -37,7 +37,7 @@ if (process.env.PLAYWRIGHT_ELECTRON) {
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
-    backgroundColor: "#020b18",
+    backgroundColor: "#04070f",
     height: 900,
     icon: path.join(__dirname, "../build/icon.ico"),
     minHeight: 720,

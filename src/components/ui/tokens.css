@@ -1,0 +1,47 @@
+/* ==========================================================================
+   FF7 Rebirth design tokens — derived from in-game menu screenshots.
+   ========================================================================== */
+:root {
+  /* Surfaces */
+  --rb-bg-0: #04070f;
+  --rb-bg-1: #0a1222;
+  --rb-panel: linear-gradient(180deg, rgba(14, 26, 50, 0.88), rgba(6, 12, 26, 0.92));
+  --rb-panel-solid: rgba(9, 17, 34, 0.93);
+  --rb-stat-panel: linear-gradient(180deg, rgba(10, 22, 52, 0.92), rgba(5, 11, 28, 0.95));
+
+  /* Option rows (Options-screen pattern) */
+  --rb-row-label: linear-gradient(180deg, rgba(94, 115, 150, 0.85), rgba(70, 90, 124, 0.85));
+  --rb-row-value: linear-gradient(180deg, rgba(116, 136, 170, 0.55), rgba(94, 114, 148, 0.55));
+  --rb-row-hover: linear-gradient(180deg, rgba(108, 132, 172, 0.92), rgba(84, 106, 144, 0.92));
+  --rb-row-selected: linear-gradient(180deg, #1855c4 0%, #2e7ce8 55%, #1a5ecf 100%);
+  --rb-row-selected-glow: 0 0 0 1px rgba(150, 205, 255, 0.85), 0 0 14px rgba(64, 150, 255, 0.55), inset 0 0 18px rgba(120, 190, 255, 0.28);
+
+  /* Lines */
+  --rb-border: rgba(155, 190, 240, 0.42);
+  --rb-border-soft: rgba(155, 190, 240, 0.17);
+  --rb-border-strong: rgba(208, 230, 255, 0.75);
+
+  /* Text */
+  --rb-text: #eef5ff;
+  --rb-text-dim: #a9bcda;
+  --rb-text-faint: #7488ab;
+
+  /* Accents */
+  --rb-gold: #dcb95e;
+  --rb-gold-dim: #a98e49;
+  --rb-cyan: #72d6ff;
+  --rb-blue: #2e7ce8;
+  --rb-red: #ff6363;
+  --rb-green: #6fe3a5;
+  --rb-warn: #ffb454;
+
+  /* Pills (black capsule headers) */
+  --rb-pill-bg: linear-gradient(180deg, #11141b, #05070b);
+  --rb-pill-border: rgba(190, 215, 250, 0.5);
+
+  /* Misc */
+  --rb-radius: 3px;
+  --rb-font: "M PLUS 1p", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
+  --rb-row-h: 38px;
+  --rb-speed: 110ms;
+}

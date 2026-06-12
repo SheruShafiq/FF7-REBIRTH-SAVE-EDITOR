@@ -43,7 +43,9 @@ export default defineConfig(({ mode }) => {
               devOptions: {
                 enabled: false,
               },
-              injectRegister: 'auto',
+              // Registration + the update prompt live in src/pwa/swUpdate.ts
+              // (prompt-style flow with a notistack "Reload" toast).
+              injectRegister: false,
               manifest: {
                 background_color: '#020b18',
                 description: 'Local FF7 Rebirth Steam save editor.',
@@ -59,7 +61,7 @@ export default defineConfig(({ mode }) => {
                 short_name: 'Rebirth Save Editor',
                 theme_color: '#020b18',
               },
-              registerType: 'autoUpdate',
+              registerType: 'prompt',
               workbox: {
                 cleanupOutdatedCaches: true,
                 globPatterns: ['**/*.{js,css,html,ico,svg,webmanifest}'],

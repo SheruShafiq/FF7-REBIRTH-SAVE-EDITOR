@@ -1,3 +1,5 @@
+import { assetPath } from "./core/assets";
+
 const SFX_FILES = {
   nav: "sfx/deck_ui_navigation.wav",
   tab: "sfx/deck_ui_tab_transition_01.wav",
@@ -33,7 +35,7 @@ const cache = new Map<SfxName, HTMLAudioElement>();
 function getAudio(name: SfxName): HTMLAudioElement {
   let audio = cache.get(name);
   if (!audio) {
-    audio = new Audio(SFX_FILES[name]);
+    audio = new Audio(assetPath(SFX_FILES[name]));
     audio.preload = "auto";
     cache.set(name, audio);
   }
