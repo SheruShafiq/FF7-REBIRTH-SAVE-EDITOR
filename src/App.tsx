@@ -26,18 +26,14 @@ const CompletionPage = lazy(async () => import("./pages/CompletionPage"));
 const OperationsPage = lazy(async () => import("./pages/OperationsPage"));
 const ExperimentalPage = lazy(async () => import("./pages/ExperimentalPage"));
 
-/** Schema-backed routes that share the generic section page. */
+/** Schema-backed routes that share the generic section page. Section ids
+ *  match RebirthSaveEditor.getFeatureSections (the real top-level tabs). */
 const SCHEMA_ROUTES: Array<{ path: string; sectionId: string }> = [
   { path: "/general", sectionId: "general" },
-  { path: "/characters", sectionId: "characters" },
-  { path: "/party-raw", sectionId: "party" },
+  { path: "/characters", sectionId: "party" },
   { path: "/materia", sectionId: "materia" },
-  { path: "/equipment", sectionId: "equipment" },
   { path: "/inventory", sectionId: "inventory" },
   { path: "/transmuter", sectionId: "item-transmuter" },
-  { path: "/queens-blood", sectionId: "queens-blood" },
-  { path: "/world-intel", sectionId: "world-intel" },
-  { path: "/world-explorer", sectionId: "world-explorer" },
   { path: "/mini-games", sectionId: "mini-games" },
   { path: "/challenges", sectionId: "challenges" },
   { path: "/events", sectionId: "events" },

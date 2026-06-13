@@ -10,7 +10,7 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { routeForSection } from "../app/routes";
 import { SchemaEditor } from "../components/schema/SchemaEditor";
-import { GameButton, PillHeader, SearchField, ToggleRow } from "../components/ui";
+import { GameButton, PillHeader, SearchField } from "../components/ui";
 import type { BulkAddCategory } from "../core/model";
 import { useHints } from "../input/hints";
 import { BULK_PARAM } from "../layouts/EditorLayout";
@@ -47,7 +47,10 @@ export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectio
     { action: "back", label: t("hints.back", "Back") },
   ]);
 
-  const label = section ? localizeSectionLabel(t, section.id, section.label) : sectionId;
+  // Prefer the route's label so e.g. the "party" section reads "Characters & Gear".
+  const label = route
+    ? t(route.labelKey, route.fallback)
+    : section ? localizeSectionLabel(t, section.id, section.label) : sectionId;
   const description = route ? t(route.descriptionKey, route.descriptionFallback) : undefined;
 
   const counts = useMemo(() => (section ? countLeaves(section.items) : { fields: 0, flags: 0 }), [section]);
@@ -106,14 +109,18 @@ export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectio
           placeholder={t("editor.searchPlaceholder")}
           style={{ flex: "1 1 240px", maxWidth: 420 }}
         />
-        <div style={{ width: 280 }}>
-          <ToggleRow
-            label={t("editor.showHiddenFields")}
-            checked={showHidden}
-            description={t("editor.showHiddenDesc", "Reveal unmapped/raw fields. Edit these with care.")}
-            onChange={setShowHidden}
-          />
-        </div>
+        <button
+          type="button"
+          className={`rb-toggle-pill${showHidden ? " rb-toggle-pill--on" : ""}`}
+          data-nav=""
+          aria-pressed={showHidden}
+          title={t("editor.showHiddenDesc", "Reveal unmapped/raw fields. Edit these with care.")}
+          onMouseEnter={() => undefined}
+          onClick={() => { playSfx(showHidden ? "toggle_off" : "toggle_on"); setShowHidden((v) => !v); }}
+        >
+          <span className="rb-toggle-pill__dot" aria-hidden />
+          {t("editor.showHiddenFields")}
+        </button>
       </div>
 
       <SchemaEditor

@@ -9,7 +9,7 @@
  *   - resource-backed ints → SelectRow with searchable popup + item icons
  *   - bitflags → On/Off ToggleRows (no more checkbox walls)
  */
-import { memo, useMemo, useState } from "react";
+import { memo, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { getCurrentGameJson, readCondition } from "../../core/editorContext";
@@ -26,7 +26,7 @@ import type {
 import { getResourceVisual, type ResourceVisual } from "../../domain/rebirth/inventoryVisualAssets";
 import type { RebirthSaveEditor } from "../../domain/rebirth/RebirthSaveEditor";
 import { playSfx } from "../../sfx";
-import { ListRow, NumberRow, RowShell, SearchField, SelectPopup, SubHeader, ToggleRow, VirtualList } from "../ui";
+import { ListRow, NumberRow, PillHeader, RowShell, SearchField, SelectPopup, SubHeader, ToggleRow, VirtualList } from "../ui";
 
 const SELECTOR_LIST_THRESHOLD = 11;
 
@@ -146,12 +146,8 @@ function TabsBlock({ editor, item, query, showHidden, onChange, depth }: SchemaI
 
   const useSelectorList = visibleTabs.length > SELECTOR_LIST_THRESHOLD;
 
-  const content = selected && (
-    <div className="rb-rows" style={{ minWidth: 0 }}>
-      {selected.visual && selected.visual.kind !== "materia" && (
-        <EntryPreview label={selected.label} visual={selected.visual} />
-      )}
-      {selected.tab.items.map((child, index) => (
+  const fields = selected
+    ? selected.tab.items.map((child, index) => (
         <SchemaItem
           key={`${selected.index}-${itemKey(child, index)}`}
           editor={editor}
@@ -161,7 +157,16 @@ function TabsBlock({ editor, item, query, showHidden, onChange, depth }: SchemaI
           onChange={onChange}
           depth={depth + 1}
         />
-      ))}
+      ))
+    : null;
+
+  // Inline (pill-tabs) branch keeps the lightweight stacked layout.
+  const inlineContent = selected && (
+    <div className="rb-rows" style={{ minWidth: 0 }}>
+      {selected.visual && selected.visual.kind !== "materia" && (
+        <EntryPreview label={selected.label} visual={selected.visual} />
+      )}
+      {fields}
     </div>
   );
 
@@ -184,7 +189,7 @@ function TabsBlock({ editor, item, query, showHidden, onChange, depth }: SchemaI
             </button>
           ))}
         </div>
-        {content}
+        {inlineContent}
       </div>
     );
   }
@@ -204,10 +209,10 @@ function TabsBlock({ editor, item, query, showHidden, onChange, depth }: SchemaI
         />
         <VirtualList
           items={filtered}
-          itemHeight={42}
-          height={Math.min(filtered.length * 42 + 4, 560)}
+          itemHeight={44}
+          height={Math.min(filtered.length * 44 + 4, 560)}
           renderItem={(entry) => (
-            <div style={{ padding: "0 2px 3px 0" }}>
+            <div style={{ padding: "0 0 2px" }}>
               <ListRow
                 icon={entry.visual?.src}
                 name={entry.label}
@@ -221,9 +226,45 @@ function TabsBlock({ editor, item, query, showHidden, onChange, depth }: SchemaI
           {t("editor.entryCount", { defaultValue: "{{count}} entries", count: filtered.length })}
         </div>
       </div>
-      <div style={{ minWidth: 0 }}>{content}</div>
+      <DetailPanel
+        label={selected?.label ?? ""}
+        visual={selected?.visual?.kind === "materia" ? undefined : selected?.visual}
+        description={detailDescriptionOf(selected)}
+      >
+        {fields}
+      </DetailPanel>
     </div>
   );
+}
+
+function DetailPanel({ label, visual, description, children }: {
+  label: string;
+  visual?: ResourceVisual;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="rb-detail">
+      <div className="rb-detail__head">
+        <PillHeader>{label}</PillHeader>
+      </div>
+      {description && <p className="rb-detail__desc">{description}</p>}
+      {visual && (
+        <div className="rb-detail__art">
+          <img src={visual.src} alt={label} loading="lazy" />
+        </div>
+      )}
+      <div className="rb-panel rb-panel--pad rb-detail__fields">{children}</div>
+    </div>
+  );
+}
+
+function detailDescriptionOf(entry?: TabEntry): string | undefined {
+  if (!entry) return undefined;
+  const withHint = entry.tab.items.find(
+    (c): c is ItemInt => c.type === "variable" && Boolean((c as ItemInt).hint),
+  );
+  return withHint ? stripHtml((withHint as ItemInt).hint!) : undefined;
 }
 
 function EntryPreview({ label, visual }: { label: string; visual: ResourceVisual }) {
@@ -536,5 +577,3 @@ function matchesQuery(item: Item, query: string, editor: RebirthSaveEditor, show
 function stripHtml(value: string): string {
   return value.replace(/<[^>]+>/g, "");
 }
-
-export { stripHtml as stripSchemaHtml };

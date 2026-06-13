@@ -9,12 +9,21 @@
   --rb-panel-solid: rgba(9, 17, 34, 0.93);
   --rb-stat-panel: linear-gradient(180deg, rgba(10, 22, 52, 0.92), rgba(5, 11, 28, 0.95));
 
-  /* Option rows (Options-screen pattern) */
-  --rb-row-label: linear-gradient(180deg, rgba(94, 115, 150, 0.85), rgba(70, 90, 124, 0.85));
-  --rb-row-value: linear-gradient(180deg, rgba(116, 136, 170, 0.55), rgba(94, 114, 148, 0.55));
-  --rb-row-hover: linear-gradient(180deg, rgba(108, 132, 172, 0.92), rgba(84, 106, 144, 0.92));
-  --rb-row-selected: linear-gradient(180deg, #1855c4 0%, #2e7ce8 55%, #1a5ecf 100%);
-  --rb-row-selected-glow: 0 0 0 1px rgba(150, 205, 255, 0.85), 0 0 14px rgba(64, 150, 255, 0.55), inset 0 0 18px rgba(120, 190, 255, 0.28);
+  /* Scene treatment — LOW tint so the game render reads through */
+  --rb-scene-tint: linear-gradient(160deg, rgba(6,12,26,0.42), rgba(8,18,42,0.30) 48%, rgba(3,6,14,0.55));
+  --rb-scene-vignette: radial-gradient(120% 90% at 50% 38%, transparent 52%, rgba(2,5,12,0.55) 100%);
+  --rb-scene-blue:
+    radial-gradient(circle at 72% 16%, rgba(64,140,255,0.10), transparent 40%),
+    radial-gradient(circle at 10% 84%, rgba(20,80,190,0.12), transparent 44%);
+
+  /* Option rows (Options-screen pattern) — near-solid muted slate bars */
+  --rb-row-label: linear-gradient(180deg, rgba(86, 106, 140, 0.94), rgba(70, 89, 121, 0.94));
+  --rb-row-value: linear-gradient(180deg, rgba(104, 124, 158, 0.82), rgba(88, 108, 142, 0.82));
+  --rb-row-hover: linear-gradient(180deg, rgba(118, 140, 176, 0.9), rgba(100, 122, 156, 0.9));
+  --rb-row-selected: linear-gradient(180deg, #1d59c8 0%, #2f7ce9 50%, #1b5ed0 100%);
+  --rb-row-value-selected: linear-gradient(180deg, #1a52bd 0%, #2a72df 50%, #1956c6 100%);
+  --rb-row-selected-glow: 0 0 0 1px rgba(170, 215, 255, 0.9), 0 0 16px rgba(64, 150, 255, 0.5), inset 0 0 20px rgba(120, 190, 255, 0.25);
+  --rb-row-seam: rgba(215, 232, 255, 0.16);
 
   /* Lines */
   --rb-border: rgba(155, 190, 240, 0.42);
@@ -34,14 +43,32 @@
   --rb-red: #ff6363;
   --rb-green: #6fe3a5;
   --rb-warn: #ffb454;
+  --rb-glow-blue: 0 0 10px rgba(120,190,255,0.35);
 
-  /* Pills (black capsule headers) */
-  --rb-pill-bg: linear-gradient(180deg, #11141b, #05070b);
-  --rb-pill-border: rgba(190, 215, 250, 0.5);
+  /* Pills (black capsule headers) — near-pure-black gloss + taper wing */
+  --rb-pill-bg: linear-gradient(180deg, #0c0f15 0%, #05070b 55%, #02040a 100%);
+  --rb-pill-border: rgba(196, 220, 255, 0.55);
+  --rb-pill-h: 44px;
+  --rb-pill-wing: 132px;
+
+  /* Typography scale — larger & airier, rows kept at 15.5 */
+  --rb-fs-base: 16px;
+  --rb-fs-row: 15.5px;
+  --rb-fs-value: 15.5px;
+  --rb-fs-pill: 19px;
+  --rb-fs-sub: 14.5px;
+  --rb-fs-hint: 12.5px;
+  --rb-fs-meta: 14px;
+  --rb-lh: 1.35;
+
+  /* Component sizing knobs */
+  --rb-orb-size: 22px;
+  --rb-list-icon: 28px;
+  --rb-detail-art-max: 240px;
 
   /* Misc */
-  --rb-radius: 3px;
+  --rb-radius: 2px;
   --rb-font: "M PLUS 1p", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
-  --rb-row-h: 38px;
+  --rb-row-h: 44px;
   --rb-speed: 110ms;
 }

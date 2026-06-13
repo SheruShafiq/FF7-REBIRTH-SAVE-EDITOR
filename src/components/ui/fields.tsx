@@ -60,18 +60,19 @@ export function ListRow({ icon, iconFallback, name, meta, selected, onClick, ...
   return (
     <button
       type="button"
-      className="rb-list-row"
+      className="rb-list-row rb-list-row--pick"
       data-nav=""
       aria-selected={selected || undefined}
       onClick={onClick}
       {...handlers}
     >
+      <span className="rb-list-row__bullet" aria-hidden />
+      <span className="rb-list-row__name">{name}</span>
       {icon ? (
         <img className="rb-list-row__icon" src={icon} alt="" loading="lazy" />
       ) : (
         <span className="rb-list-row__icon--placeholder">{iconFallback ?? "◆"}</span>
       )}
-      <span className="rb-list-row__name">{name}</span>
       {meta !== undefined && <span className="rb-list-row__meta">{meta}</span>}
     </button>
   );

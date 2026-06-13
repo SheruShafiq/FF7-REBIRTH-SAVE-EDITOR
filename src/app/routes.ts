@@ -1,7 +1,10 @@
 /**
- * Single source of truth for app navigation: every feature gets a real route
- * (deep-linkable), an i18n label, an icon, and a nav group. Pages resolve
- * editor sections through sectionId.
+ * Single source of truth for app navigation: every entry maps to a REAL
+ * editor section id (see RebirthSaveEditor.getFeatureSections) plus the
+ * synthetic dashboard / loadouts / active-party / experimental / operations
+ * surfaces. Sub-areas the game nests (Characters & gear under Party; World
+ * Intel / World Explorer / Queen's Blood under Events) are reached through
+ * that parent section's in-page tabs, exactly like the game.
  */
 import { assetPath } from "../core/assets";
 
@@ -78,26 +81,16 @@ export const APP_ROUTES: AppRouteDef[] = [
     keywords: ["party", "formation", "leader", "cloud", "zack", "sephiroth", "guest"],
   },
   {
+    // The "party" template section is the per-character stats/equipment editor.
     path: "/characters",
-    sectionId: "characters",
-    labelKey: "sections.characters",
-    fallback: "Characters",
-    descriptionKey: "tools.characters.description",
-    descriptionFallback: "Stats, affinity, outfits, abilities, and per-character values.",
-    icon: icon("party"),
-    group: "party",
-    keywords: ["characters", "stats", "affinity", "outfits", "abilities", "hp", "mp", "level"],
-  },
-  {
-    path: "/party-raw",
     sectionId: "party",
-    labelKey: "sections.party",
-    fallback: "Party (Raw)",
-    descriptionKey: "tools.party.description",
-    descriptionFallback: "Raw party schema values not covered by the focused tools.",
+    labelKey: "sections.characters",
+    fallback: "Characters & Gear",
+    descriptionKey: "tools.characters.description",
+    descriptionFallback: "Per-character levels, stats, equipment, abilities, and outfits.",
     icon: icon("party"),
     group: "party",
-    keywords: ["party raw", "schema"],
+    keywords: ["characters", "stats", "level", "hp", "mp", "equipment", "armor", "accessory", "abilities", "outfits", "affinity"],
   },
   {
     path: "/materia",
@@ -133,18 +126,7 @@ export const APP_ROUTES: AppRouteDef[] = [
     icon: icon("weapons"),
     group: "party",
     badge: "verified",
-    keywords: ["weapons", "weapon inventory"],
-  },
-  {
-    path: "/equipment",
-    sectionId: "equipment",
-    labelKey: "sections.equipment",
-    fallback: "Equipment",
-    descriptionKey: "tools.equipment.description",
-    descriptionFallback: "Armor, accessories, and summon assignments.",
-    icon: icon("weapons"),
-    group: "party",
-    keywords: ["equipment", "armor", "accessory", "summon", "gear"],
+    keywords: ["weapons", "weapon inventory", "upgrade"],
   },
   {
     path: "/inventory",
@@ -156,7 +138,7 @@ export const APP_ROUTES: AppRouteDef[] = [
     icon: icon("inventory"),
     group: "inventory",
     badge: "verified",
-    keywords: ["inventory", "items", "materials", "key items", "bulk add"],
+    keywords: ["inventory", "items", "materials", "key items", "bulk add", "armor", "accessories"],
   },
   {
     path: "/transmuter",
@@ -194,48 +176,15 @@ export const APP_ROUTES: AppRouteDef[] = [
     keywords: ["enemy", "intel", "assess", "bestiary"],
   },
   {
-    path: "/queens-blood",
-    sectionId: "queens-blood",
-    labelKey: "sections.queensBlood",
-    fallback: "Queen's Blood",
-    descriptionKey: "tools.queensBlood.description",
-    descriptionFallback: "Cards, opponents, and Queen's Blood completion flags.",
-    icon: icon("mini-games"),
-    group: "completion",
-    keywords: ["queen's blood", "queens blood", "cards", "qb"],
-  },
-  {
-    path: "/world-intel",
-    sectionId: "world-intel",
-    labelKey: "sections.worldIntel",
-    fallback: "World Intel",
-    descriptionKey: "tools.worldIntel.description",
-    descriptionFallback: "World Intel progress and region completion flags.",
-    icon: icon("events"),
-    group: "completion",
-    keywords: ["world intel", "regions", "grasslands", "junon", "corel", "gongaga", "nibel"],
-  },
-  {
-    path: "/world-explorer",
-    sectionId: "world-explorer",
-    labelKey: "sections.worldExplorer",
-    fallback: "World Explorer",
-    descriptionKey: "tools.worldExplorer.description",
-    descriptionFallback: "World exploration and discovery records.",
-    icon: icon("events"),
-    group: "completion",
-    keywords: ["world explorer", "chocobo stops", "discovery"],
-  },
-  {
     path: "/mini-games",
     sectionId: "mini-games",
     labelKey: "sections.miniGames",
     fallback: "Mini-Games",
     descriptionKey: "tools.miniGames.description",
-    descriptionFallback: "Mini-game progress and reward flags.",
+    descriptionFallback: "Mini-game progress, piano, and reward flags.",
     icon: icon("mini-games"),
     group: "completion",
-    keywords: ["mini-games", "piano", "scores"],
+    keywords: ["mini-games", "piano", "scores", "queen's blood", "cards"],
   },
   {
     path: "/challenges",
@@ -252,12 +201,12 @@ export const APP_ROUTES: AppRouteDef[] = [
     path: "/events",
     sectionId: "events",
     labelKey: "sections.events",
-    fallback: "Events",
+    fallback: "Events & World",
     descriptionKey: "tools.events.description",
-    descriptionFallback: "Mapped event and story-related flags.",
+    descriptionFallback: "Story flags plus World Intel, World Explorer, and Queen's Blood progress.",
     icon: icon("events"),
     group: "completion",
-    keywords: ["events", "story", "flags", "quests"],
+    keywords: ["events", "story", "flags", "quests", "world intel", "world explorer", "queen's blood", "regions"],
   },
   {
     path: "/operations",

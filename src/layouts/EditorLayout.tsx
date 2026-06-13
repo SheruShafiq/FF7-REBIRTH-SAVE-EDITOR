@@ -1,16 +1,19 @@
 /**
- * Persistent editor shell: top bar (file + save actions), main-menu style
- * side navigation, routed content, and the in-game bottom bar (description,
- * button hints, playtime/gil). Guards all editor routes behind a loaded save.
+ * Persistent editor shell, modeled on the in-game menus: no web chrome, no
+ * sidebar. The Main Menu page IS the navigation; every page returns to it
+ * with Esc / pad-B, and PgUp/PgDn (bumpers) cycle between sections. A slim
+ * translucent strip at the top carries the breadcrumb and save actions; the
+ * bottom bar shows the focused control's description, button hints, and
+ * playtime/gil, exactly like the game.
  */
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, NavLink, Outlet, useSearchParams } from "react-router-dom";
+import { Navigate, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
-import { APP_ROUTES, NAV_GROUPS } from "../app/routes";
+import { APP_ROUTES } from "../app/routes";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
-import { Chip, DialogShell, GameButton } from "../components/ui";
-import { assetCssUrl, assetPath } from "../core/assets";
+import { DialogShell, GameButton } from "../components/ui";
+import { assetCssUrl } from "../core/assets";
 import type { BulkAddCategory } from "../core/model";
 import { useDescription } from "../input/description";
 import { HintBar, useHints } from "../input/hints";
@@ -29,15 +32,19 @@ export const DIFF_PARAM = "diff";
 
 export function EditorLayout() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { isValidSave, saveFile, playtime, gil, exportSave, createBackup, ejectSave, pendingSafetyExport, resolveSafetyExport } = useSave();
   const { text: description } = useDescription();
-  const [navOpen, setNavOpen] = useState(() => window.innerWidth > 860);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const bulkCategory = searchParams.get(BULK_PARAM) as BulkAddCategory | null;
   const importOpen = searchParams.get(IMPORT_PARAM) === "1";
   const diffOpen = searchParams.get(DIFF_PARAM) === "1";
+  const isHome = location.pathname === "/home";
+  const activeRoute = APP_ROUTES.find((route) => route.path === location.pathname);
+  const anyDialogOpen = paletteOpen || !!bulkCategory || importOpen || diffOpen || !!pendingSafetyExport;
 
   const closeParam = useCallback((key: string) => {
     setSearchParams((params) => {
@@ -46,11 +53,16 @@ export function EditorLayout() {
     }, { replace: true });
   }, [setSearchParams]);
 
-  useHints([
+  useHints(isHome ? [
     { action: "navigate", label: t("hints.navigate", "Navigate") },
     { action: "confirm", label: t("hints.confirm", "Confirm") },
-    { action: "back", label: t("hints.back", "Back") },
     { action: "search", label: t("hints.search", "Search") },
+    { action: "save", label: t("hints.save", "Save") },
+  ] : [
+    { action: "navigate", label: t("hints.navigate", "Navigate") },
+    { action: "confirm", label: t("hints.confirm", "Confirm") },
+    { action: "back", label: t("hints.menu", "Main Menu") },
+    { action: "tabs", label: t("hints.sections", "Sections") },
     { action: "save", label: t("hints.save", "Save") },
   ]);
 
@@ -71,7 +83,37 @@ export function EditorLayout() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [exportSave]);
 
-  // Pad "menu/start" opens the palette too.
+  // Esc / pad-B returns to the Main Menu when no dialog is consuming it.
+  useEffect(() => {
+    function onBack(event: Event): void {
+      if (event.defaultPrevented || anyDialogOpen || isHome) return;
+      playSfx("cancel");
+      navigate("/home");
+    }
+    window.addEventListener("game-back", onBack);
+    return () => window.removeEventListener("game-back", onBack);
+  }, [anyDialogOpen, isHome, navigate]);
+
+  // Bumpers / PgUp / PgDn cycle through sections like character tabs.
+  useEffect(() => {
+    function cycle(delta: number): void {
+      if (anyDialogOpen) return;
+      const index = APP_ROUTES.findIndex((route) => route.path === location.pathname);
+      const next = APP_ROUTES[(Math.max(index, 0) + delta + APP_ROUTES.length) % APP_ROUTES.length];
+      playSfx("tab");
+      navigate(next.path);
+    }
+    const onPrev = () => cycle(-1);
+    const onNext = () => cycle(1);
+    window.addEventListener("game-tab-prev", onPrev);
+    window.addEventListener("game-tab-next", onNext);
+    return () => {
+      window.removeEventListener("game-tab-prev", onPrev);
+      window.removeEventListener("game-tab-next", onNext);
+    };
+  }, [anyDialogOpen, location.pathname, navigate]);
+
+  // Pad "menu/start" opens the palette.
   useEffect(() => {
     const onMenu = () => setPaletteOpen(true);
     window.addEventListener("game-menu", onMenu);
@@ -86,33 +128,29 @@ export function EditorLayout() {
     <div className="rb-app" style={{ "--rb-bg-image": assetCssUrl("game-assets/backgrounds/menu-bg.png") } as React.CSSProperties}>
       <div className="rb-backdrop-lines" />
 
-      <header className="rb-topbar">
-        <GameButton
-          size="sm"
-          variant="ghost"
-          aria-label={t("shell.toggleNav", "Toggle navigation")}
-          sfx={null}
-          onClick={() => {
-            playSfx(navOpen ? "sidebar_close" : "sidebar_open");
-            setNavOpen((open) => !open);
-          }}
-        >
-          ☰
-        </GameButton>
-        <div className="rb-topbar__brand">
-          <img src={assetPath("game-assets/rebirth-logo.png")} alt="FF7 Rebirth" />
-        </div>
-        <div className="rb-topbar__file">
-          <Chip tone="cyan">{saveFile!.filename}</Chip>
-          {saveFile!.dirty && (
-            <>
-              <span className="rb-dirty-dot" aria-hidden />
-              <span className="rb-muted" style={{ fontSize: 12 }}>{t("shell.unsaved", "Unsaved changes")}</span>
-            </>
+      <header className="rb-topstrip">
+        <div className="rb-topstrip__left">
+          {!isHome && (
+            <button
+              type="button"
+              className="rb-back"
+              data-nav=""
+              onClick={() => { playSfx("cancel"); navigate("/home"); }}
+            >
+              <span className="rb-back__diamond" aria-hidden />
+              {t("nav.home", "Main Menu")}
+            </button>
+          )}
+          {!isHome && activeRoute && (
+            <span className="rb-topstrip__crumb">{t(activeRoute.labelKey, activeRoute.fallback)}</span>
           )}
         </div>
-        <div className="rb-topbar__actions">
-          <GameButton size="sm" variant="ghost" description={t("shell.searchDesc", "Search every tool and field (Ctrl+K)")} onClick={() => { playSfx("sidebar_open"); setPaletteOpen(true); }}>
+        <div className="rb-topstrip__right">
+          <span className="rb-topstrip__file">
+            {saveFile!.filename}
+            {saveFile!.dirty && <span className="rb-dirty-dot" title={t("shell.unsaved", "Unsaved changes")} />}
+          </span>
+          <GameButton size="sm" variant="ghost" description={t("shell.searchDesc", "Search every tool and field (Ctrl+K)")} sfx={null} onClick={() => { playSfx("sidebar_open"); setPaletteOpen(true); }}>
             ◇ {t("shell.search", "Search")}
           </GameButton>
           <GameButton size="sm" variant="ghost" description={t("shell.backupDesc", "Write a timestamped backup copy of the save")} onClick={() => void createBackup()}>
@@ -121,7 +159,7 @@ export function EditorLayout() {
           <GameButton size="sm" variant="primary" description={t("shell.saveDesc", "Write changes to the save file (Ctrl+S)")} onClick={() => void exportSave(false)}>
             {t("shell.save", "Save")}
           </GameButton>
-          <GameButton size="sm" description={t("shell.saveAsDesc", "Write the edited save to a new file")} onClick={() => void exportSave(true)}>
+          <GameButton size="sm" variant="ghost" description={t("shell.saveAsDesc", "Write the edited save to a new file")} onClick={() => void exportSave(true)}>
             {t("shell.saveAs", "Save As")}
           </GameButton>
           <GameButton size="sm" variant="ghost" description={t("shell.ejectDesc", "Close this save and return to the load screen")} sfx={null} onClick={ejectSave}>
@@ -131,28 +169,9 @@ export function EditorLayout() {
         </div>
       </header>
 
-      <div className="rb-main">
-        <nav className={`rb-sidenav${navOpen ? "" : " rb-sidenav--collapsed"}`} aria-label={t("shell.navigation", "Navigation")}>
-          {NAV_GROUPS.map((group) => {
-            const routes = APP_ROUTES.filter((route) => route.group === group.id);
-            if (!routes.length) return null;
-            return (
-              <div key={group.id}>
-                <div className="rb-sidenav__group">{t(group.labelKey, group.fallback)}</div>
-                <div className="rb-menu-list">
-                  {routes.map((route) => (
-                    <NavItem key={route.path} route={route} onNavigate={() => { if (window.innerWidth <= 860) setNavOpen(false); }} />
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </nav>
-
-        <main className="rb-content">
-          <Outlet />
-        </main>
-      </div>
+      <main className="rb-content">
+        <Outlet />
+      </main>
 
       <footer className="rb-statusbar">
         <span className="rb-statusbar__desc">{description}</span>
@@ -195,31 +214,5 @@ export function EditorLayout() {
         </div>
       </DialogShell>
     </div>
-  );
-}
-
-function NavItem({ route, onNavigate }: { route: (typeof APP_ROUTES)[number]; onNavigate: () => void }) {
-  const { t } = useTranslation();
-  const { set, clear } = useDescription();
-  const description = t(route.descriptionKey, route.descriptionFallback);
-
-  return (
-    <NavLink
-      to={route.path}
-      end={route.path === "/materia"}
-      className="rb-menu-item"
-      data-nav=""
-      onClick={() => { playSfx("nav"); onNavigate(); }}
-      onMouseEnter={() => set(description)}
-      onMouseLeave={() => clear(description)}
-      onFocus={() => set(description)}
-      onBlur={() => clear(description)}
-    >
-      {route.icon && <img className="rb-menu-item__icon" src={route.icon} alt="" loading="lazy" />}
-      <span>{t(route.labelKey, route.fallback)}</span>
-      {route.badge === "verified" && <span className="rb-menu-item__badge">✓</span>}
-      {route.badge === "guarded" && <span className="rb-menu-item__badge rb-menu-item__badge--warn">!</span>}
-      {route.badge === "experimental" && <span className="rb-menu-item__badge rb-menu-item__badge--exp">β</span>}
-    </NavLink>
   );
 }

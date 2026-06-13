@@ -15,9 +15,13 @@ import { localizeDashboardLabel } from "../i18nUtils";
 import { useSave } from "../providers/SaveProvider";
 import { playSfx } from "../sfx";
 
+// Dashboard summary uses legacy/region section ids; map them to real routes.
 const SECTION_ALIASES: Record<string, string> = {
-  "queen-s-blood": "/queens-blood",
+  "queen-s-blood": "/mini-games",
+  "queens-blood": "/mini-games",
   minigames: "/mini-games",
+  "world-intel": "/events",
+  "world-explorer": "/events",
 };
 
 export default function CompletionPage() {
@@ -38,7 +42,7 @@ export default function CompletionPage() {
       navigate(alias);
       return;
     }
-    navigate(routeForSection(sectionId)?.path ?? "/home");
+    navigate(routeForSection(sectionId)?.path ?? "/completion");
   }
 
   const totalWorldIntel = summary.worldIntel.reduce((a, g) => a + g.total, 0);

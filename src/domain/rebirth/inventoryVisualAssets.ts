@@ -327,6 +327,17 @@ export function getCharacterVisualByIndex(index: number): ResourceVisual | undef
   };
 }
 
+/** Full-body character render (the standing art used in the menu scene). */
+export function getCharacterRenderByIndex(index: number): ResourceVisual | undefined {
+  const characterId = characterIdsByIndex[index];
+  if (!characterId) return undefined;
+  const character = importedVisualAssetManifest.characters[characterId];
+  const src = character?.render
+    ? importedAssetPath(character.render)
+    : assetPath(`game-assets/characters/renders/${characterId}.png`);
+  return { accent: "#8ee9ff", kind: "character", label: "Character", src, tone: "character" };
+}
+
 export function getOutfitVisual(resource: string, index: number): ResourceVisual | undefined {
   const imported = importedVisualAssetManifest.outfitResources[resource]?.[String(index)] || importedVisualAssetManifest.fallbacks.outfit;
 

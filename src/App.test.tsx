@@ -34,26 +34,37 @@ describe("App", () => {
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     await user.upload(input, file);
 
-    // Landing page after load is the main-menu style home.
-    expect((await screen.findAllByText("Main Menu")).length).toBeGreaterThan(0);
-    // The load screen itself is gone once a save is open (promo stays on Home).
+    // Landing page after load is the main-menu style home with the feature menu.
+    expect((await screen.findAllByText("Party & Builds")).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /active party/i }).length).toBeGreaterThan(0);
+    // The load screen itself is gone once a save is open.
     expect(screen.queryByRole("button", { name: /select save file/i })).not.toBeInTheDocument();
 
+    const openFromMenu = async (name: RegExp) => {
+      await user.click(screen.getAllByRole("button", { name })[0]);
+    };
+    const backToMenu = async () => {
+      await user.click(await screen.findByRole("button", { name: /main menu/i }));
+      await screen.findAllByText("Party & Builds");
+    };
+
     // Active Party page (verified writer).
-    await user.click(screen.getAllByRole("link", { name: /active party/i })[0]);
+    await openFromMenu(/active party/i);
     expect(await screen.findByText("Active Slots")).toBeInTheDocument();
     expect(screen.getByText("Reserve Order")).toBeInTheDocument();
     expect(document.querySelector('[data-testid="active-party-slot-0"]')).not.toBeNull();
+    await backToMenu();
 
     // Experimental gets its own page with deferred candidate scanning.
-    await user.click(screen.getAllByRole("link", { name: /experimental/i })[0]);
+    await openFromMenu(/experimental/i);
     const scanButton = await screen.findByRole("button", { name: /scan progress candidates/i });
     expect(scanButton).toBeInTheDocument();
     await user.click(scanButton);
     expect((await screen.findAllByText(/candidate/i)).length).toBeGreaterThan(0);
+    await backToMenu();
 
     // Operations page surfaces presets and reset flows.
-    await user.click(screen.getAllByRole("link", { name: /^operations/i })[0]);
+    await openFromMenu(/^operations/i);
     expect(await screen.findByText("Safe Presets")).toBeInTheDocument();
   }, 20_000);
 });
