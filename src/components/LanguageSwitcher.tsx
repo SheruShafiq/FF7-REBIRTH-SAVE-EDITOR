@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { SelectPopup } from "./ui";
@@ -7,8 +7,7 @@ import { playSfx } from "../sfx";
 
 export function LanguageSwitcher() {
   const { i18n } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const anchorRef = useRef<HTMLButtonElement>(null);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const currentLanguage: SupportedLanguage = i18n.language === "ja" ? "ja" : "en";
 
   const options = Object.entries(SUPPORTED_LANGUAGES).map(([code, lang]) => ({
@@ -25,27 +24,26 @@ export function LanguageSwitcher() {
   return (
     <>
       <button
-        ref={anchorRef}
         type="button"
         className="rb-btn rb-btn--ghost rb-btn--sm"
         data-nav=""
         aria-label="Language"
-        onClick={() => { playSfx("modal_open"); setOpen(true); }}
+        onClick={(event) => { playSfx("modal_open"); setAnchor(event.currentTarget); }}
       >
         <span aria-hidden>🌐</span>
         {SUPPORTED_LANGUAGES[currentLanguage].nativeName}
       </button>
-      {open && (
+      {anchor && (
         <SelectPopup
-          anchor={anchorRef.current}
+          anchor={anchor}
           options={options}
           selectedIndex={options.findIndex((option) => option.value === currentLanguage)}
           onSelect={(option) => {
-            setOpen(false);
+            setAnchor(null);
             playSfx("select");
             handleLanguageChange(option.value);
           }}
-          onClose={() => { playSfx("modal_close"); setOpen(false); }}
+          onClose={() => { playSfx("modal_close"); setAnchor(null); }}
         />
       )}
     </>

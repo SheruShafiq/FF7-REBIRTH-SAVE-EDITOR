@@ -26,8 +26,9 @@ describe("asset references", () => {
   it("resolves every static assetPath/assetCssUrl reference to a bundled file", () => {
     const refs = collectStaticAssetReferences();
 
-    // Guard against the scanner silently matching nothing.
-    expect(refs.length).toBeGreaterThanOrEqual(5);
+    // Guard against the scanner silently matching nothing. (Background images
+    // are now the animated Lifestream component, so static refs are fewer.)
+    expect(refs.length).toBeGreaterThanOrEqual(3);
 
     for (const { file, ref } of refs) {
       expect(existsSync(publicFilePath(ref)), `${ref} (referenced from ${file})`).toBe(true);

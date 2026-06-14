@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- provider modules co-locate their hooks/helpers (fast-refresh DX only). */
 /**
  * Contextual button hints, rendered in the bottom bar like the in-game UI
  * ("✕ Confirm  ○ Back"). Pages and dialogs push hint sets onto a stack with

@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'node_modules', 'playwright-report', 'test-results']),
+  globalIgnores(['dist', 'dist-electron', 'node_modules', 'playwright-report', 'test-results', 'convex/_generated']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

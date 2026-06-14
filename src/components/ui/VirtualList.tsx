@@ -18,6 +18,8 @@ interface VirtualListProps<T> {
 export function VirtualList<T>({ items, itemHeight, height = "100%", overscan = 8, className, renderItem }: VirtualListProps<T>) {
   const parentRef = useRef<HTMLDivElement>(null);
 
+  // TanStack Virtual exposes instance methods the React Compiler intentionally skips.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => parentRef.current,

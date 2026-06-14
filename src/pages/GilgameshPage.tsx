@@ -42,7 +42,7 @@ export default function GilgameshPage() {
         {t("gilgamesh.intro", "Replay the Gilgamesh summon gauntlet. Revert to the verified phase that lets you redo the gauntlet or refight Gilgamesh himself. Always keep a backup before applying.")}
       </p>
 
-      <div className="rb-equip-stage" style={{ minHeight: 460 }}>
+      <div className="rb-equip-stage" style={{ minHeight: "min(620px, calc(100vh - 240px))" }}>
         <div className="rb-equip-stage__rail">
           <GilgameshRebattle />
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

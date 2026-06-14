@@ -236,8 +236,8 @@ interface SelectRowProps<T> {
 }
 
 export function SelectRow<T>({ label, value, options, description, tag, onChange }: SelectRowProps<T>) {
-  const [open, setOpen] = useState(false);
-  const anchorRef = useRef<HTMLDivElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [anchor, setAnchor] = useState<Element | null>(null);
   const index = options.findIndex((option) => Object.is(option.value, value));
   const current = options[index];
 
@@ -249,28 +249,28 @@ export function SelectRow<T>({ label, value, options, description, tag, onChange
   }
 
   return (
-    <div ref={anchorRef} style={{ display: "contents" }}>
+    <div ref={wrapperRef} style={{ display: "contents" }}>
       <RowShell
         label={label}
         description={description}
         tag={tag}
         adjustable
         onAdjust={cycle}
-        onActivate={() => { playSfx("modal_open"); setOpen(true); }}
+        onActivate={() => { playSfx("modal_open"); setAnchor(wrapperRef.current?.querySelector(".rb-row__value") ?? null); }}
       >
         <span>{current?.label ?? String(value)}</span>
       </RowShell>
-      {open && (
+      {anchor && (
         <SelectPopup
-          anchor={anchorRef.current?.querySelector(".rb-row__value") ?? null}
+          anchor={anchor}
           options={options}
           selectedIndex={index}
           onSelect={(option) => {
-            setOpen(false);
+            setAnchor(null);
             playSfx("select");
             onChange(option.value);
           }}
-          onClose={() => { playSfx("modal_close"); setOpen(false); }}
+          onClose={() => { playSfx("modal_close"); setAnchor(null); }}
         />
       )}
     </div>
@@ -332,8 +332,6 @@ export function SelectPopup<T>({ anchor, options, selectedIndex, groupOf, onSele
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [anchor, onClose]);
 
-  let lastGroup: string | undefined;
-
   return createPortal(
     <>
       <div style={{ position: "fixed", inset: 0, zIndex: 1190 }} onClick={onClose} />
@@ -350,8 +348,8 @@ export function SelectPopup<T>({ anchor, options, selectedIndex, groupOf, onSele
         )}
         {shown.map((option, optionIndex) => {
           const group = groupOf?.(option);
-          const showGroup = group && group !== lastGroup;
-          if (group) lastGroup = group;
+          const prevGroup = optionIndex > 0 ? groupOf?.(shown[optionIndex - 1]) : undefined;
+          const showGroup = group && group !== prevGroup;
           const realIndex = options.indexOf(option);
           return (
             <div key={`${realIndex}-${optionIndex}`}>

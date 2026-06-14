@@ -27,3 +27,8 @@ playwright-report
 *.sln
 *.sw?
 .env
+
+# Local dev/test artifacts (not for production)
+public/__dev_fixture.sav
+.claude/design-synthesis.md
+/Rebirth UI Screenshots/

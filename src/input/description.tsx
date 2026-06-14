@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- provider modules co-locate their hooks/helpers (fast-refresh DX only). */
 /**
  * The in-game UI shows a one-line description of the highlighted menu entry in
  * a bar above the status ribbon. Components report their description on

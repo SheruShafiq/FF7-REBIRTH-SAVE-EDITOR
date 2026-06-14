@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- provider modules co-locate their hooks/helpers (fast-refresh DX only). */
 /**
  * Spatial input engine: keyboard arrows + Gamepad API drive a single semantic
  * input stream (up/down/left/right/confirm/back/...). Focus moves between any
@@ -218,12 +219,16 @@ const STICK_THRESHOLD = 0.55;
 export function InputProvider({ children }: { children: ReactNode }) {
   const [device, setDevice] = useState<InputDevice>("pointer");
   const [gamepadConnected, setGamepadConnected] = useState(false);
-  const deviceRef = useRef(device);
-  deviceRef.current = device;
+  // Mirror of `device` for the long-lived listeners below; updated only inside
+  // markDevice (never during render) so it stays in sync without a stale closure.
+  const deviceRef = useRef<InputDevice>("pointer");
 
   useEffect(() => {
     function markDevice(next: InputDevice): void {
-      if (deviceRef.current !== next) setDevice(next);
+      if (deviceRef.current !== next) {
+        deviceRef.current = next;
+        setDevice(next);
+      }
     }
 
     function onKeyDown(event: KeyboardEvent): void {

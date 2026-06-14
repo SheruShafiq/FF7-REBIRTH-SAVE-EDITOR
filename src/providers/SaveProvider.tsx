@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- provider modules co-locate their hooks/helpers (fast-refresh DX only). */
 /**
  * Owns the RebirthSaveEditor instance and the loaded save lifecycle:
  * open (browser picker / desktop bridge / drag-drop), export with inventory

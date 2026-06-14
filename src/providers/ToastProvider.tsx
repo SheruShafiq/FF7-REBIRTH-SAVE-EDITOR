@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- provider modules co-locate their hooks/helpers (fast-refresh DX only). */
 /**
  * All notifications go through notistack with custom Rebirth-styled snackbar
  * content. The useToast() API is unchanged from the old provider so call
