@@ -30,7 +30,7 @@ export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectio
   const sectionId = sectionIdProp ?? params.sectionId ?? "";
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { editor, sections, notifyChange } = useSave();
+  const { editor, sections, notifyChange, revision } = useSave();
   const [query, setQuery] = useState("");
   const [showHidden, setShowHidden] = useState(false);
   const deferredQuery = useDeferredValue(query);
@@ -74,7 +74,7 @@ export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectio
     <div className="rb-page" data-section={sectionId}>
       <div className="rb-page__head">
         <PillHeader>{label}</PillHeader>
-        <span className="rb-faint" style={{ fontSize: 11.5 }}>
+        <span className="rb-faint" style={{ fontSize: 11.5, marginLeft: "auto" }}>
           {counts.fields > 0 && t("editor.fieldsCount", { count: counts.fields })}
           {counts.fields > 0 && counts.flags > 0 && "  ·  "}
           {counts.flags > 0 && t("editor.flagsCount", { count: counts.flags })}
@@ -129,6 +129,7 @@ export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectio
         query={deferredQuery}
         showHidden={showHidden}
         onChange={notifyChange}
+        rev={revision}
       />
     </div>
   );

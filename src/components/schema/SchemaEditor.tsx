@@ -36,9 +36,11 @@ export interface SchemaEditorProps {
   query: string;
   showHidden: boolean;
   onChange: () => void;
+  /** Bumped by the host on every edit so memoized leaf rows re-read the save. */
+  rev?: number;
 }
 
-export function SchemaEditor({ editor, items, query, showHidden, onChange }: SchemaEditorProps) {
+export function SchemaEditor({ editor, items, query, showHidden, onChange, rev = 0 }: SchemaEditorProps) {
   return (
     <div className="rb-rows">
       {items.map((item, index) => (
@@ -49,6 +51,7 @@ export function SchemaEditor({ editor, items, query, showHidden, onChange }: Sch
           query={query}
           showHidden={showHidden}
           onChange={onChange}
+          rev={rev}
           depth={0}
         />
       ))}
@@ -61,16 +64,16 @@ interface SchemaItemProps extends Omit<SchemaEditorProps, "items"> {
   depth: number;
 }
 
-const SchemaItem = memo(function SchemaItem({ editor, item, query, showHidden, onChange, depth }: SchemaItemProps) {
+const SchemaItem = memo(function SchemaItem({ editor, item, query, showHidden, onChange, depth, rev }: SchemaItemProps) {
   if (isHidden(item, showHidden) || !matchesQuery(item, query, editor, showHidden)) {
     return null;
   }
 
   switch (item.type) {
     case "tabs":
-      return <TabsBlock editor={editor} item={item as ItemTabs} query={query} showHidden={showHidden} onChange={onChange} depth={depth} />;
+      return <TabsBlock editor={editor} item={item as ItemTabs} query={query} showHidden={showHidden} onChange={onChange} rev={rev} depth={depth} />;
     case "section":
-      return <SectionBlock editor={editor} item={item as ItemSection} query={query} showHidden={showHidden} onChange={onChange} depth={depth} />;
+      return <SectionBlock editor={editor} item={item as ItemSection} query={query} showHidden={showHidden} onChange={onChange} rev={rev} depth={depth} />;
     case "group":
       return <GroupRow editor={editor} item={item as ItemGroup} query={query} showHidden={showHidden} onChange={onChange} />;
     case "bitflags":
@@ -85,7 +88,7 @@ const SchemaItem = memo(function SchemaItem({ editor, item, query, showHidden, o
 });
 
 /* --- Sections (gold headers) -------------------------------------------------- */
-function SectionBlock({ editor, item, query, showHidden, onChange, depth }: SchemaItemProps & { item: ItemSection }) {
+function SectionBlock({ editor, item, query, showHidden, onChange, depth, rev }: SchemaItemProps & { item: ItemSection }) {
   return (
     <div>
       {item.name && <SubHeader>{stripHtml(item.name)}</SubHeader>}
@@ -98,6 +101,7 @@ function SectionBlock({ editor, item, query, showHidden, onChange, depth }: Sche
             query={query}
             showHidden={showHidden}
             onChange={onChange}
+            rev={rev}
             depth={depth + 1}
           />
         ))}
@@ -115,7 +119,7 @@ interface TabEntry {
   tab: ItemTabs["items"][number];
 }
 
-function TabsBlock({ editor, item, query, showHidden, onChange, depth }: SchemaItemProps & { item: ItemTabs }) {
+function TabsBlock({ editor, item, query, showHidden, onChange, depth, rev }: SchemaItemProps & { item: ItemTabs }) {
   const { t } = useTranslation();
   const [selectedIndex, setSelectedIndex] = useState(item.defaultIndex || 0);
   const [listFilter, setListFilter] = useState("");
@@ -155,6 +159,7 @@ function TabsBlock({ editor, item, query, showHidden, onChange, depth }: SchemaI
           query={query}
           showHidden={showHidden}
           onChange={onChange}
+          rev={rev}
           depth={depth + 1}
         />
       ))
@@ -228,7 +233,7 @@ function TabsBlock({ editor, item, query, showHidden, onChange, depth }: SchemaI
       </div>
       <DetailPanel
         label={selected?.label ?? ""}
-        visual={selected?.visual?.kind === "materia" ? undefined : selected?.visual}
+        visual={selected?.visual}
         description={detailDescriptionOf(selected)}
       >
         {fields}
@@ -250,7 +255,7 @@ function DetailPanel({ label, visual, description, children }: {
       </div>
       {description && <p className="rb-detail__desc">{description}</p>}
       {visual && (
-        <div className="rb-detail__art">
+        <div className={`rb-detail__art${visual.kind === "materia" ? " rb-detail__art--orb" : ""}`}>
           <img src={visual.src} alt={label} loading="lazy" />
         </div>
       )}

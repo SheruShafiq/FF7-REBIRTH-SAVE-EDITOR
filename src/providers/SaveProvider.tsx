@@ -31,6 +31,8 @@ interface SaveContextValue {
   playtime: string;
   snapshotBytes: ArrayBuffer | null;
   pendingSafetyExport: PendingSafetyExport | null;
+  /** Increments on every editor mutation so memoized rows re-read the save. */
+  revision: number;
   /** Re-render after any editor mutation. */
   notifyChange: () => void;
   openFile: () => Promise<void>;
@@ -61,6 +63,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
   const [snapshotBytes, setSnapshotBytes] = useState<ArrayBuffer | null>(null);
   const [pendingSafetyExport, setPendingSafetyExport] = useState<PendingSafetyExport | null>(null);
+  const [revision, setRevision] = useState(0);
   const desktopRuntime = hasDesktopBridge();
 
   const isValidSave = Boolean(saveFile?.validation.isValid);
@@ -69,6 +72,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
   const playtime = formatDuration(playtimeSeconds);
 
   const notifyChange = useCallback(() => {
+    setRevision((value) => value + 1);
     setSaveFile(editor.getSaveFile());
   }, [editor]);
 
@@ -203,6 +207,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     playtime,
     snapshotBytes,
     pendingSafetyExport,
+    revision,
     notifyChange,
     openFile,
     loadFile,
@@ -213,7 +218,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     ejectSave,
   }), [
     editor, saveFile, sections, isValidSave, isLoading, desktopRuntime, gil, playtime,
-    snapshotBytes, pendingSafetyExport, notifyChange, openFile, loadFile, exportSave,
+    snapshotBytes, pendingSafetyExport, revision, notifyChange, openFile, loadFile, exportSave,
     createBackup, resolveSafetyExport, ejectSave,
   ]);
 

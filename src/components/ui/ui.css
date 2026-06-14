@@ -183,33 +183,35 @@
 .rb-menu-item__badge--warn { color: var(--rb-warn); border-color: rgba(255, 180, 84, 0.45); }
 .rb-menu-item__badge--exp { color: #d9a0ff; border-color: rgba(217, 160, 255, 0.45); }
 
-/* --- Option rows (Options-screen pattern) — one solid slate bar ------------- */
-.rb-rows { display: flex; flex-direction: column; gap: 3px; }
+/* --- Option rows — one clean translucent bar, value right-aligned ----------- */
+.rb-rows { display: flex; flex-direction: column; gap: 4px; }
 
 .rb-row {
   display: grid;
-  grid-template-columns: minmax(0, 62fr) minmax(150px, 38fr);
+  grid-template-columns: minmax(0, 1fr) minmax(150px, auto);
   gap: 0;
   min-height: var(--rb-row-h);
   cursor: pointer;
-  border: 1px solid rgba(215, 232, 255, 0.20);
-  border-radius: var(--rb-radius);
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(34, 52, 86, 0.5), rgba(20, 32, 58, 0.5));
+  border: 1px solid rgba(150, 190, 240, 0.12);
+  border-left: 2px solid rgba(110, 170, 250, 0.30);
   overflow: hidden;
+  transition: background var(--rb-speed), border-color var(--rb-speed), box-shadow var(--rb-speed);
 }
-.rb-row--disabled { cursor: default; opacity: 0.45; }
+.rb-row--disabled { cursor: default; opacity: 0.42; }
 
 .rb-row__label {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 22px;
-  background: var(--rb-row-label);
+  padding: 4px 18px;
+  background: transparent;
   border: none;
-  border-right: 1px solid var(--rb-row-seam);
   font-size: var(--rb-fs-row);
   font-weight: 500;
-  letter-spacing: 0.02em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  letter-spacing: 0.015em;
+  color: var(--rb-text-dim);
   min-width: 0;
 }
 .rb-row__label-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -218,82 +220,66 @@
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  padding: 4px 16px 4px 30px;
-  background: var(--rb-row-value);
+  gap: 6px;
+  padding: 4px 18px;
+  background: transparent;
   border: none;
   font-size: var(--rb-fs-value);
   font-weight: 700;
-  letter-spacing: 0.02em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  letter-spacing: 0.01em;
+  color: var(--rb-text);
 }
-/* seam diamond at the value cell's left edge (the small ◄ in the reference) */
-.rb-row__value::before {
-  content: "◄";
-  position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
-  font-size: 10px; color: rgba(210, 232, 255, 0.55); pointer-events: none;
-}
-/* suppress the seam diamond whenever the value hosts an input, image, switch, or steppers */
-.rb-row__value:has(input)::before,
-.rb-row__value:has(img)::before,
-.rb-row__value:has(.rb-row__arrow)::before,
-.rb-row__value:has([role="switch"])::before { content: none; }
+/* the value text (span/switch) fills and right-aligns; arrows flank it */
+.rb-row__value > span,
+.rb-row__value > [role="switch"] { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* FOCUS/HOVER: one continuous edge-to-edge blue glow across BOTH segments */
+/* FOCUS/HOVER: clean edge-to-edge blue fill */
 .rb-row:not(.rb-row--disabled):hover,
 .rb-row:not(.rb-row--disabled):focus {
-  box-shadow: var(--rb-row-selected-glow);
+  background: var(--rb-row-selected);
   border-color: transparent;
+  border-left-color: #bfe2ff;
+  box-shadow: var(--rb-row-selected-glow);
 }
 .rb-row:not(.rb-row--disabled):hover .rb-row__label,
-.rb-row:not(.rb-row--disabled):focus .rb-row__label {
-  background: var(--rb-row-selected);
-  border-right-color: rgba(180, 220, 255, 0.35);
-}
+.rb-row:not(.rb-row--disabled):focus .rb-row__label { color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
 .rb-row:not(.rb-row--disabled):hover .rb-row__value,
-.rb-row:not(.rb-row--disabled):focus .rb-row__value {
-  background: var(--rb-row-value-selected);
-  color: #ffffff;
-}
-.rb-row:not(.rb-row--disabled):hover .rb-row__value::before,
-.rb-row:not(.rb-row--disabled):focus .rb-row__value::before { color: rgba(255, 255, 255, 0.85); }
+.rb-row:not(.rb-row--disabled):focus .rb-row__value { color: #ffffff; }
 
-/* Diamond stepper arrows in the value cell */
+/* Diamond stepper arrows flank the value, inline & right-aligned */
 .rb-row__arrow {
-  position: absolute;
-  top: 50%;
-  width: 22px;
-  height: 26px;
-  transform: translateY(-50%);
+  flex: 0 0 auto;
+  width: 18px;
+  height: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: none;
   border: none;
   cursor: pointer;
-  color: rgba(220, 238, 255, 0.85);
-  font-size: 11px;
+  color: rgba(220, 238, 255, 0.8);
+  font-size: 10px;
   padding: 0;
   opacity: 0;
   transition: opacity var(--rb-speed), color var(--rb-speed), transform var(--rb-speed);
 }
-.rb-row__arrow--left { left: 4px; }
-.rb-row__arrow--right { right: 4px; }
+.rb-row__arrow--left { order: -1; }
 .rb-row:hover .rb-row__arrow,
 .rb-row:focus .rb-row__arrow { opacity: 1; }
 .rb-row__arrow:hover { color: #ffffff; text-shadow: 0 0 8px rgba(170, 220, 255, 1); }
-.rb-row__arrow:active { transform: translateY(-50%) scale(0.85); }
+.rb-row__arrow:active { transform: scale(0.85); }
 .rb-row__arrow:disabled { opacity: 0.15 !important; cursor: default; }
 
 /* Inline numeric editing inside the value cell */
 .rb-row__input {
   width: 100%;
+  min-width: 60px;
   background: transparent;
   border: none;
   outline: none;
   color: inherit;
   font: inherit;
-  text-align: center;
+  text-align: right;
   text-shadow: inherit;
   padding: 0;
   -moz-appearance: textfield;
@@ -1088,10 +1074,21 @@
   filter: drop-shadow(0 14px 26px rgba(0,0,0,.6));
 }
 .rb-detail__fields { display: flex; flex-direction: column; gap: 5px; }
+/* Materia: render the orb large in a circular halo (icons are small PNGs) */
+.rb-detail__art--orb {
+  min-height: 200px;
+  background: radial-gradient(circle at 50% 50%, rgba(90,170,255,0.18), transparent 60%);
+}
+.rb-detail__art--orb img {
+  width: 150px; height: 150px; max-width: 150px; max-height: 150px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 22px rgba(120,200,255,0.55)) drop-shadow(0 8px 16px rgba(0,0,0,0.6));
+}
 @media (max-width: 900px) {
   .rb-detail { padding: 14px; }
   .rb-detail__art { min-height: 170px; }
   .rb-detail__art img { max-width: 170px; max-height: 170px; }
+  .rb-detail__art--orb img { width: 120px; height: 120px; }
 }
 
 /* --- Attributes panel (character stats) ----------------------------------- */
