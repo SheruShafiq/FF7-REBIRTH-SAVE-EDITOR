@@ -779,7 +779,8 @@
       "inventory": "Inventory",
       "completion": "Completion & World",
       "operations": "Operations",
-      "labs": "Labs"
+      "labs": "Labs",
+      "featured": "Featured"
     }
   },
   "shell": {
@@ -846,5 +847,13 @@
   "pwa": {
     "updateAvailable": "A new version is available.",
     "reload": "Reload"
+  },
+  "gilgamesh": {
+    "title": "Gilgamesh Rebattle",
+    "verified": "Verified in game",
+    "open": "Open Gilgamesh Rebattle",
+    "openLabs": "Diagnostics & Labs",
+    "labsDesc": "Diagnostics and hidden-progress candidates",
+    "intro": "Replay the Gilgamesh summon gauntlet. Revert to the verified phase that lets you redo the gauntlet or refight Gilgamesh himself. Always keep a backup before applying."
   }
 }

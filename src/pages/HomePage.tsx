@@ -58,7 +58,7 @@ export default function HomePage() {
             return (
               <div key={group.id}>
                 <div className="rb-menu-group">{t(group.labelKey, group.fallback)}</div>
-                <div className="rb-menu-list">
+                <div className={`rb-menu-list${group.id === "featured" ? " rb-menu-list--featured" : ""}`}>
                   {routes.map((route) => {
                     const description = t(route.descriptionKey, route.descriptionFallback);
                     return (

@@ -25,6 +25,7 @@ const EnemyIntelPage = lazy(async () => import("./pages/EnemyIntelPage"));
 const CompletionPage = lazy(async () => import("./pages/CompletionPage"));
 const OperationsPage = lazy(async () => import("./pages/OperationsPage"));
 const ExperimentalPage = lazy(async () => import("./pages/ExperimentalPage"));
+const GilgameshPage = lazy(async () => import("./pages/GilgameshPage"));
 
 /** Schema-backed routes that share the generic section page. Section ids
  *  match RebirthSaveEditor.getFeatureSections (the real top-level tabs). */
@@ -83,6 +84,7 @@ function App() {
                       <Route path="/completion" element={<CompletionPage />} />
                       <Route path="/operations" element={<OperationsPage />} />
                       <Route path="/experimental" element={<ExperimentalPage />} />
+                      <Route path="/gilgamesh" element={<GilgameshPage />} />
                       <Route path="/section/:sectionId" element={<SchemaSectionPage />} />
                       <Route path="*" element={<Navigate to="/home" replace />} />
                     </Route>

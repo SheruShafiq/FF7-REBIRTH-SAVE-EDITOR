@@ -8,7 +8,7 @@
  */
 import { assetPath } from "../core/assets";
 
-export type NavGroupId = "start" | "party" | "inventory" | "completion" | "operations" | "labs";
+export type NavGroupId = "featured" | "start" | "party" | "inventory" | "completion" | "operations" | "labs";
 
 export interface NavGroupDef {
   id: NavGroupId;
@@ -17,6 +17,7 @@ export interface NavGroupDef {
 }
 
 export const NAV_GROUPS: NavGroupDef[] = [
+  { id: "featured", labelKey: "nav.groups.featured", fallback: "Featured" },
   { id: "start", labelKey: "nav.groups.start", fallback: "Start" },
   { id: "party", labelKey: "nav.groups.party", fallback: "Party & Builds" },
   { id: "inventory", labelKey: "nav.groups.inventory", fallback: "Inventory" },
@@ -56,6 +57,17 @@ export const APP_ROUTES: AppRouteDef[] = [
     icon: icon("general"),
     group: "start",
     keywords: ["home", "main menu", "command center", "start", "overview"],
+  },
+  {
+    path: "/gilgamesh",
+    labelKey: "gilgamesh.title",
+    fallback: "Gilgamesh Rebattle",
+    descriptionKey: "gilgamesh.intro",
+    descriptionFallback: "Replay the Gilgamesh summon gauntlet — redo the gauntlet or refight Gilgamesh himself.",
+    icon: icon("experimental-progress"),
+    group: "featured",
+    badge: "verified",
+    keywords: ["gilgamesh", "rebattle", "refight", "gauntlet", "summon", "replay"],
   },
   {
     path: "/general",
@@ -112,9 +124,9 @@ export const APP_ROUTES: AppRouteDef[] = [
     descriptionKey: "tools.materiaLoadouts.description",
     descriptionFallback: "Capture, edit, preview, and apply materia builds with conflict review.",
     icon: icon("materia"),
-    group: "party",
+    group: "featured",
     badge: "verified",
-    keywords: ["loadout", "build", "profile", "capture", "apply"],
+    keywords: ["loadout", "build", "profile", "capture", "apply", "materia"],
   },
   {
     path: "/weapons",

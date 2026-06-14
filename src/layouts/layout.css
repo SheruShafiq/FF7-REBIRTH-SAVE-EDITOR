@@ -94,6 +94,24 @@
 }
 .rb-menu-group:first-child { margin-top: 4px; }
 
+/* Featured group: subtle gold emphasis so headline tools stand out (not loud) */
+.rb-menu-list--featured { position: relative; padding: 2px 0 6px; }
+.rb-menu-list--featured .rb-menu-item {
+  background: linear-gradient(90deg, rgba(216, 181, 84, 0.12), rgba(216, 181, 84, 0.02) 70%, transparent);
+}
+.rb-menu-list--featured .rb-menu-item::before {
+  border-color: rgba(232, 201, 120, 0.7);
+  background: rgba(216, 181, 84, 0.22);
+}
+.rb-menu-list--featured .rb-menu-item:hover,
+.rb-menu-list--featured .rb-menu-item:focus {
+  background: linear-gradient(90deg, rgba(216, 181, 84, 0.32), rgba(40, 110, 224, 0.22) 75%, transparent);
+}
+.rb-menu-list--featured .rb-menu-item:hover::before,
+.rb-menu-list--featured .rb-menu-item:focus::before {
+  background: #ffe9a8; border-color: #fff; box-shadow: 0 0 9px rgba(255, 225, 150, 0.95);
+}
+
 /* --- Load screen ------------------------------------------------------------- */
 .rb-load {
   flex: 1;

@@ -12,8 +12,8 @@ import { Navigate, Outlet, useLocation, useNavigate, useSearchParams } from "rea
 
 import { APP_ROUTES } from "../app/routes";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
+import { LifestreamBg } from "../components/LifestreamBg";
 import { DialogShell, GameButton } from "../components/ui";
-import { assetCssUrl } from "../core/assets";
 import type { BulkAddCategory } from "../core/model";
 import { useDescription } from "../input/description";
 import { HintBar, useHints } from "../input/hints";
@@ -125,7 +125,8 @@ export function EditorLayout() {
   }
 
   return (
-    <div className="rb-app" style={{ "--rb-bg-image": assetCssUrl("game-assets/backgrounds/menu-bg.png") } as React.CSSProperties}>
+    <div className="rb-app">
+      <LifestreamBg />
       <div className="rb-backdrop-lines" />
 
       <header className="rb-topstrip">

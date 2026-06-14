@@ -5,11 +5,11 @@
  */
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 
 import { Chip, GameButton, NumberRow, PillHeader, SelectRow, SubHeader, ToggleRow } from "../components/ui";
 import type { ExperimentalProgressCandidate, ExperimentalProgressCategory } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
-import { GILGAMESH_PHASES, GILGAMESH_VERIFIED_TARGETS } from "../domain/rebirth/gilgameshPhases";
 import { useHints } from "../input/hints";
 import { useSave } from "../providers/SaveProvider";
 import { useToast } from "../providers/toastContext";
@@ -17,21 +17,14 @@ import { playSfx } from "../sfx";
 
 type ExperimentalProgressReport = ReturnType<RebirthSaveEditor["getExperimentalProgressReport"]>;
 
-const gilgameshActions = [
-  { targetIndex: GILGAMESH_VERIFIED_TARGETS[0], key: "redoGauntlet" },
-  { targetIndex: GILGAMESH_VERIFIED_TARGETS[1], key: "refightGilgamesh" },
-] as const;
-
 const categoryOrder: ExperimentalProgressCategory[] = ["questStory", "regionalEvents", "unknownProgressBits", "rawProgressValues"];
 const INITIAL_CANDIDATE_ROWS = 24;
 
 export default function ExperimentalPage() {
   const { t } = useTranslation();
   const toast = useToast();
+  const navigate = useNavigate();
   const { editor, notifyChange } = useSave();
-  const [targetPhase, setTargetPhase] = useState(1);
-  const [phaseRevision, setPhaseRevision] = useState(0);
-  const [phaseResult, setPhaseResult] = useState<ReturnType<RebirthSaveEditor["applyGilgameshPhaseRevert"]> | null>(null);
   const [progressReport, setProgressReport] = useState<ExperimentalProgressReport | null>(null);
 
   useHints([
@@ -39,15 +32,6 @@ export default function ExperimentalPage() {
     { action: "confirm", label: t("hints.confirm", "Confirm") },
     { action: "back", label: t("hints.back", "Back") },
   ]);
-
-  const phasePreview = useMemo(() => {
-    void phaseRevision;
-    try {
-      return editor.previewGilgameshPhaseRevert(targetPhase);
-    } catch {
-      return null;
-    }
-  }, [editor, targetPhase, phaseRevision]);
 
   function loadProgressReport(): void {
     playSfx("select");
@@ -57,14 +41,6 @@ export default function ExperimentalPage() {
   function handleCandidateChange(candidate: ExperimentalProgressCandidate, value: boolean | number): void {
     editor.writeExperimentalCandidate(candidate.id, value);
     setProgressReport(editor.getExperimentalProgressReport());
-    notifyChange();
-  }
-
-  function handlePhaseRevert(): void {
-    playSfx("confirm");
-    setPhaseResult(editor.applyGilgameshPhaseRevert(targetPhase));
-    setPhaseRevision((revision) => revision + 1);
-    if (progressReport) setProgressReport(editor.getExperimentalProgressReport());
     notifyChange();
   }
 
@@ -96,8 +72,6 @@ export default function ExperimentalPage() {
     toast.info(t("experimentalProgress.diagnosticsExported", { label: kind === "party" ? t("experimentalProgress.party") : t("experimentalProgress.gauntlet") }));
   }
 
-  const detectedIndex = phasePreview?.detection.detectedIndex;
-
   return (
     <div className="rb-page">
       <div className="rb-page__head">
@@ -115,81 +89,15 @@ export default function ExperimentalPage() {
 
       <p className="rb-muted" style={{ margin: "0 0 14px", fontSize: 12.5 }}>⚠ {t("experimentalProgress.warning")}</p>
 
-      {/* Gilgamesh rebattle — verified, gets its own surface */}
-      <div
-        className="rb-panel rb-panel--pad"
-        style={{ borderColor: "rgba(255, 180, 84, 0.4)", borderLeft: "3px solid var(--rb-warn)", marginBottom: 16 }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+      {/* Gilgamesh rebattle now lives on its own headline page */}
+      <div className="rb-panel rb-panel--pad" style={{ borderLeft: "3px solid var(--rb-warn)", marginBottom: 16, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ flex: 1, minWidth: 240 }}>
           <SubHeader>{t("experimentalProgress.gilgameshPhases.title")}</SubHeader>
-          <Chip tone={detectedIndex !== null && detectedIndex !== undefined ? "cyan" : undefined}>
-            {detectedIndex !== null && detectedIndex !== undefined
-              ? t("experimentalProgress.gilgameshPhases.detected", {
-                label: t(`experimentalProgress.gilgameshPhases.items.${GILGAMESH_PHASES[detectedIndex].id}.label`, {
-                  defaultValue: GILGAMESH_PHASES[detectedIndex].label,
-                }),
-              })
-              : t("experimentalProgress.gilgameshPhases.detectedUnknown")}
-          </Chip>
+          <p className="rb-muted" style={{ margin: "4px 0 0", fontSize: 12.5 }}>{t("experimentalProgress.gilgameshPhases.description")}</p>
         </div>
-        <p className="rb-muted" style={{ margin: "6px 0 10px", fontSize: 12.5 }}>
-          {t("experimentalProgress.gilgameshPhases.description")}
-        </p>
-
-        <div className="rb-tabs" role="tablist">
-          {gilgameshActions.map((action) => (
-            <button
-              key={action.key}
-              type="button"
-              role="tab"
-              className="rb-tab"
-              data-nav=""
-              aria-selected={targetPhase === action.targetIndex}
-              onClick={() => { playSfx("tab"); setTargetPhase(action.targetIndex); }}
-            >
-              {t(`experimentalProgress.gilgameshPhases.options.${action.key}.label`)}
-            </button>
-          ))}
-        </div>
-        <p className="rb-muted" style={{ margin: "2px 0 6px", fontSize: 12 }}>
-          {t(`experimentalProgress.gilgameshPhases.options.${gilgameshActions.find((action) => action.targetIndex === targetPhase)?.key ?? "redoGauntlet"}.description`)}
-        </p>
-
-        {phasePreview && (
-          <p style={{ margin: "0 0 4px", fontSize: 12, color: "var(--rb-cyan)" }}>
-            {phasePreview.alreadyAtTarget
-              ? t("experimentalProgress.gilgameshPhases.alreadyAtTarget")
-              : t("experimentalProgress.gilgameshPhases.previewLine", {
-                bytes: phasePreview.byteChanges,
-                counters: phasePreview.counterAdjustments.length,
-              })}
-          </p>
-        )}
-        {phasePreview?.countersSkipped && (
-          <p style={{ margin: "0 0 6px", fontSize: 12, color: "var(--rb-warn)" }}>
-            ⚠ {t("experimentalProgress.gilgameshPhases.countersSkipped")}
-          </p>
-        )}
-
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}>
-          <GameButton
-            variant="warn"
-            size="sm"
-            sfx={null}
-            disabled={!phasePreview || phasePreview.alreadyAtTarget}
-            description={t("experimentalProgress.gilgameshPhases.untouchedNote")}
-            onClick={handlePhaseRevert}
-          >
-            {t("experimentalProgress.gilgameshPhases.apply")}
-          </GameButton>
-          <span className="rb-faint" style={{ fontSize: 11.5 }}>{t("experimentalProgress.gilgameshPhases.untouchedNote")}</span>
-        </div>
-
-        {phaseResult && (
-          <p style={{ margin: "8px 0 0", fontSize: 12, color: "var(--rb-green)" }}>
-            ✓ {t("experimentalProgress.gilgameshPhases.applied", { bytes: phaseResult.bytesChanged, counters: phaseResult.countersAdjusted })}
-          </p>
-        )}
+        <GameButton size="sm" variant="warn" onClick={() => { playSfx("nav"); navigate("/gilgamesh"); }}>
+          {t("gilgamesh.open", "Open Gilgamesh Rebattle")}
+        </GameButton>
       </div>
 
       {/* Diagnostics */}
