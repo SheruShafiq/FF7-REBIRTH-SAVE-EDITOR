@@ -8,9 +8,10 @@ import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
+import { LifestreamBg } from "../components/LifestreamBg";
 import { PromoCard } from "../components/PromoCard";
 import { GameButton } from "../components/ui";
-import { assetCssUrl, assetPath } from "../core/assets";
+import { assetPath } from "../core/assets";
 import { useHints } from "../input/hints";
 import { useSave } from "../providers/SaveProvider";
 
@@ -31,7 +32,6 @@ export default function LoadPage() {
   return (
     <div
       className="rb-app"
-      style={{ "--rb-bg-image": assetCssUrl("game-assets/rebirth-background.png") } as React.CSSProperties}
       onDragOver={(event) => { event.preventDefault(); setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}
       onDrop={(event) => {
@@ -40,6 +40,7 @@ export default function LoadPage() {
         void loadFile(event.dataTransfer.files[0]);
       }}
     >
+      <LifestreamBg />
       <div className="rb-backdrop-lines" />
       <header className="rb-topbar" style={{ borderBottom: "none", background: "transparent", justifyContent: "flex-end" }}>
         <LanguageSwitcher />

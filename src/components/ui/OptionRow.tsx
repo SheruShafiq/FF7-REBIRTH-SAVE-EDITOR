@@ -81,7 +81,7 @@ export function RowShell({ label, description, tag, valueClass, children, adjust
             aria-label="decrease"
             onClick={(event) => { event.stopPropagation(); onAdjust?.(-1); }}
           >
-            ◆
+            ‹
           </button>
         )}
         {children}
@@ -94,7 +94,7 @@ export function RowShell({ label, description, tag, valueClass, children, adjust
             aria-label="increase"
             onClick={(event) => { event.stopPropagation(); onAdjust?.(1); }}
           >
-            ◆
+            ›
           </button>
         )}
       </div>

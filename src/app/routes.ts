@@ -88,7 +88,7 @@ export const APP_ROUTES: AppRouteDef[] = [
     descriptionKey: "tools.activeParty.description",
     descriptionFallback: "Change who loads into the party — leaders, guests, Zack and Sephiroth included.",
     icon: icon("party"),
-    group: "party",
+    group: "featured",
     badge: "verified",
     keywords: ["party", "formation", "leader", "cloud", "zack", "sephiroth", "guest"],
   },
