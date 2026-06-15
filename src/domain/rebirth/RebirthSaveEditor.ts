@@ -78,6 +78,20 @@ import template from "./template";
 const VALID_FILE_NAME = /^ff7rebirth([0-9]+)\.sav$/i;
 const ENEMY_INTEL_BASE_OFFSET = 0x450d0;
 const ENEMY_INTEL_RECORD_SIZE = 0x10;
+const CHALLENGE_PROGRESS_BASE_OFFSET = 0x44f79;
+const CHALLENGE_RECORD_BASE_OFFSET = 0x4adf4;
+const CHALLENGE_RECORD_SIZE = 0x40;
+const CHALLENGE_UNSET_TIME = 0x7fffffff;
+
+const challengeDifficulties = [
+  { key: "easy", label: "Easy", bit: 2, timeShift: 0x4 },
+  { key: "normal", label: "Normal", bit: 3, timeShift: 0x8 },
+  { key: "hard", label: "Hard", bit: 4, timeShift: 0xc },
+  { key: "dynamic", label: "Dynamic", bit: 5, timeShift: 0x10 },
+] as const;
+
+type ChallengeDefinition = (typeof challenges)[number]["types"][number]["challenges"][number];
+export type ChallengeDifficultyKey = (typeof challengeDifficulties)[number]["key"];
 
 export type EnemyIntelState = "assessed" | "entry" | "missing";
 
@@ -104,6 +118,33 @@ export interface EnemyIntelRecord {
   skillLearned: boolean;
   staggered: boolean;
   state: EnemyIntelState;
+}
+
+export interface ChallengeDifficultyRecord {
+  completed: boolean;
+  key: ChallengeDifficultyKey;
+  label: string;
+  rawTime: number;
+  timeSeconds?: number;
+}
+
+export interface ChallengeRecord {
+  bestTimeSeconds?: number;
+  complete: boolean;
+  completionBit: number;
+  completionIndex: number;
+  difficulties: ChallengeDifficultyRecord[];
+  displayedCompletedDifficulty: number;
+  headlineComplete: boolean;
+  id: string;
+  members: number;
+  name: string;
+  reachedBattle: number;
+  recordComplete: boolean;
+  recordIndex: number;
+  recordProgressByte: number;
+  simulator: string;
+  type: string;
 }
 
 const enemyIntelFlags: Record<EnemyIntelFlagKey, { bit: number; offsetShift: number }> = {
@@ -738,7 +779,7 @@ export class RebirthSaveEditor {
       for (const type of simulator.types) {
         for (const c of type.challenges) {
           total++;
-          if (getBitflag(0x44f79 + c.completionIndex, c.completionBit)) completed++;
+          if (readChallengeCompletion(c).complete) completed++;
         }
       }
       return { label: simulator.name, sectionId: "challenges", completed, total };
@@ -764,6 +805,30 @@ export class RebirthSaveEditor {
   }
 
   // ─── Phase 3: Save Diff ────────────────────────────────────────────────────
+
+  getChallengeRecords(): ChallengeRecord[] {
+    this.assertLoaded();
+
+    return challenges.flatMap((simulator) =>
+      simulator.types.flatMap((type) =>
+        type.challenges.map((challenge) => {
+          const record = readChallengeCompletion(challenge);
+
+          return {
+            ...record,
+            id: `${simulator.name}/${type.name}/${challenge.recordIndex}`,
+            completionBit: challenge.completionBit,
+            completionIndex: challenge.completionIndex,
+            members: challenge.members,
+            name: challenge.name,
+            recordIndex: challenge.recordIndex,
+            simulator: simulator.name,
+            type: type.name,
+          };
+        }),
+      ),
+    );
+  }
 
   getEnemyIntelRecords(): EnemyIntelRecord[] {
     this.assertLoaded();
@@ -943,6 +1008,52 @@ function slugify(value: string): string {
 
 function enemyIntelBase(enemyIndex: number): number {
   return ENEMY_INTEL_BASE_OFFSET + enemyIndex * ENEMY_INTEL_RECORD_SIZE;
+}
+
+function challengeProgressionOffset(challenge: ChallengeDefinition): number {
+  return CHALLENGE_PROGRESS_BASE_OFFSET + challenge.completionIndex;
+}
+
+function challengeRecordOffset(challenge: ChallengeDefinition): number {
+  return CHALLENGE_RECORD_BASE_OFFSET + challenge.recordIndex * CHALLENGE_RECORD_SIZE;
+}
+
+function readChallengeCompletion(challenge: ChallengeDefinition): Omit<
+  ChallengeRecord,
+  "completionBit" | "completionIndex" | "id" | "members" | "name" | "recordIndex" | "simulator" | "type"
+> {
+  const recordOffset = challengeRecordOffset(challenge);
+  const recordProgressByte = getInt(recordOffset, "uint8");
+  const headlineComplete = getBitflag(challengeProgressionOffset(challenge), challenge.completionBit);
+  const difficulties = challengeDifficulties.map((difficulty) => {
+    const rawTime = getInt(recordOffset + difficulty.timeShift, "uint32");
+    const hasTime = rawTime > 0 && rawTime !== CHALLENGE_UNSET_TIME;
+
+    return {
+      completed: Boolean(recordProgressByte & (1 << difficulty.bit)) || hasTime,
+      key: difficulty.key,
+      label: difficulty.label,
+      rawTime,
+      timeSeconds: hasTime ? rawTime : undefined,
+    };
+  });
+  const recordComplete = difficulties.some((difficulty) => difficulty.completed);
+  const bestTimeSeconds = difficulties
+    .map((difficulty) => difficulty.timeSeconds)
+    .filter((time): time is number => typeof time === "number")
+    .toSorted((a, b) => a - b)[0];
+  const reachedBattleRaw = getInt(recordOffset + 0x2, "int8");
+
+  return {
+    bestTimeSeconds,
+    complete: headlineComplete || recordComplete,
+    difficulties,
+    displayedCompletedDifficulty: getInt(recordOffset + 0x1, "uint8"),
+    headlineComplete,
+    reachedBattle: reachedBattleRaw >= 0 ? reachedBattleRaw + 1 : 0,
+    recordComplete,
+    recordProgressByte,
+  };
 }
 
 function splitEnemyIntelLabel(label: string, fallbackIndex: number): { label: string; name: string; number: string } {

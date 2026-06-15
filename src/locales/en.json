@@ -57,7 +57,7 @@
     "queensBlood": "Queen's Blood",
     "weapons": "Weapons",
     "worldExplorer": "World Explorer",
-    "worldIntel": "World Intel"
+    "worldIntel": "World Intel Flags"
   },
   "navigation": {
     "activeParty": "Active Party",
@@ -262,7 +262,7 @@
     "chocoboStops": "Chocobo Stops",
     "completionStatus": "Completion Status",
     "enemyIntel": "Enemy Intel",
-    "enemiesAssessed": "Enemies Assessed",
+    "enemiesAssessed": "Assessed Flags",
     "entriesUnlocked": "Entries Unlocked",
     "gameCounter": "Game counter: {{count}} defeated players",
     "gameProgress": "Game Progress",
@@ -380,10 +380,29 @@
     "title": "Global Search"
   },
   "challenge": {
+    "complete": "Complete",
     "completed": "Completed",
     "difficulty": "Difficulty",
+    "filters": {
+      "all": "All",
+      "complete": "Complete",
+      "flagOnly": "Flag Only",
+      "incomplete": "Incomplete",
+      "recordOnly": "Record Only"
+    },
+    "flag": "Flag",
+    "headlineFlags": "Headline Flags",
+    "incomplete": "Incomplete",
+    "noMatches": "No challenge records match the current search and filter.",
+    "noTime": "No time",
     "notCompleted": "Not Completed",
+    "playLogComplete": "Play Log Complete",
+    "rawFields": "Raw Fields",
+    "reachedBattle": "Battle",
+    "record": "Record",
+    "recordCompletions": "Record Completions",
     "reward": "Reward",
+    "staleFlags": "Record Only",
     "title": "Challenges"
   },
   "settings": {
@@ -628,12 +647,12 @@
     "applyResetTitle": "Apply Reset Operation?",
     "dynamic": {
       "worldIntelCompleted": {
-        "description": "Marks all World Intel as completed in the {{region}} region.",
-        "label": "World Intel Completed: {{region}}"
+        "description": "Sets mapped World Intel completed flags in the {{region}} region. Does not write Chadley Materia Development, combat simulator prerequisites, quests, discovery flags, or rewards.",
+        "label": "World Intel Completed Flags: {{region}}"
       },
       "worldIntelReset": {
-        "description": "Clears every mapped World Intel \"completed\" flag in the {{region}} region so its objectives can be replayed. Discovery/entry flags and rewards are not modified.",
-        "label": "World Intel Reset: {{region}}"
+        "description": "Clears every mapped World Intel completed flag in the {{region}} region. Discovery/entry flags, Chadley development state, quests, and rewards are not modified.",
+        "label": "World Intel Completed Flags Reset: {{region}}"
       }
     },
     "guardedNotice": "Guarded presets modify values that may be cross-checked by the game. Review your save before continuing.",
@@ -641,8 +660,8 @@
     "guardedPresetsDescription": "These presets require confirmation - the game may validate the written values.",
     "items": {
       "challenges-all-completed": {
-        "description": "Sets the completion flag for every challenge across all simulators. Guarded - score/record data is not modified.",
-        "label": "All Challenges: Completed"
+        "description": "Sets the headline progression flag for every mapped challenge. Guarded - completion times, difficulty records, rewards, and unlock requirements are not modified.",
+        "label": "All Challenges: Headline Flags"
       },
       "chocobo-stops-all-complete": {
         "description": "Sets both discovered and repaired flags for every stop in all regions.",
@@ -673,8 +692,8 @@
         "label": "Queen's Blood: Reset All Opponents"
       },
       "world-intel-all-completed": {
-        "description": "Marks every World Intel entry as completed across all regions.",
-        "label": "All World Intel: Completed"
+        "description": "Sets every mapped World Intel completed flag across all regions. Does not write Chadley Materia Development, combat simulator prerequisites, quests, discovery flags, or rewards.",
+        "label": "All World Intel: Completed Flags"
       }
     },
     "preview": {

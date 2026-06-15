@@ -65,23 +65,25 @@ interface SchemaItemProps extends Omit<SchemaEditorProps, "items"> {
 }
 
 const SchemaItem = memo(function SchemaItem({ editor, item, query, showHidden, onChange, depth, rev }: SchemaItemProps) {
-  if (isHidden(item, showHidden) || !matchesQuery(item, query, editor, showHidden)) {
+  const prepared = editor.prepareItem(item);
+
+  if (isHidden(prepared, showHidden) || !matchesQuery(prepared, query, editor, showHidden)) {
     return null;
   }
 
-  switch (item.type) {
+  switch (prepared.type) {
     case "tabs":
-      return <TabsBlock editor={editor} item={item as ItemTabs} query={query} showHidden={showHidden} onChange={onChange} rev={rev} depth={depth} />;
+      return <TabsBlock editor={editor} item={prepared as ItemTabs} query={query} showHidden={showHidden} onChange={onChange} rev={rev} depth={depth} />;
     case "section":
-      return <SectionBlock editor={editor} item={item as ItemSection} query={query} showHidden={showHidden} onChange={onChange} rev={rev} depth={depth} />;
+      return <SectionBlock editor={editor} item={prepared as ItemSection} query={query} showHidden={showHidden} onChange={onChange} rev={rev} depth={depth} />;
     case "group":
-      return <GroupRow editor={editor} item={item as ItemGroup} query={query} showHidden={showHidden} onChange={onChange} />;
+      return <GroupRow editor={editor} item={prepared as ItemGroup} query={query} showHidden={showHidden} onChange={onChange} />;
     case "bitflags":
-      return <BitflagRows editor={editor} item={item as ItemBitflags} query={query} showHidden={showHidden} onChange={onChange} />;
+      return <BitflagRows editor={editor} item={prepared as ItemBitflags} query={query} showHidden={showHidden} onChange={onChange} />;
     case "variable":
-      return <VariableRow editor={editor} item={item as ItemInt} onChange={onChange} />;
+      return <VariableRow editor={editor} item={prepared as ItemInt} onChange={onChange} />;
     case "message":
-      return <p className="rb-muted" style={{ margin: "4px 2px", fontSize: 12.5 }}>{item.message}</p>;
+      return <p className="rb-muted" style={{ margin: "4px 2px", fontSize: 12.5 }}>{prepared.message}</p>;
     default:
       return null;
   }

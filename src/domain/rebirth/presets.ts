@@ -154,15 +154,16 @@ export const presets: Preset[] = [
   // ── World Intel ─────────────────────────────────────────────────────────────
   ...worldIntelRegions.map((region) => ({
     id: `world-intel-completed-${worldIntelRegionSlug(region.label)}`,
-    label: `World Intel Completed: ${region.label}`,
-    description: `Marks all World Intel as completed in the ${region.label} region.`,
+    label: `World Intel Completed Flags: ${region.label}`,
+    description: `Sets the mapped World Intel completed flags in the ${region.label} region. Does not write Chadley Materia Development, combat simulator prerequisites, quests, discovery flags, or rewards.`,
     risk: "safe" as const,
     apply: (editor: RebirthSaveEditor) => setAllFlags(editor, region.completedFlags, true),
   })),
   {
     id: "world-intel-all-completed",
-    label: "All World Intel: Completed",
-    description: "Marks every World Intel entry as completed across all regions.",
+    label: "All World Intel: Completed Flags",
+    description:
+      "Sets every mapped World Intel completed flag across all regions. Does not write Chadley Materia Development, combat simulator prerequisites, quests, discovery flags, or rewards.",
     risk: "safe",
     apply: (editor) => setAllFlags(editor, allWorldIntelFlags(), true),
   },
@@ -211,9 +212,9 @@ export const presets: Preset[] = [
   // ── Challenges ─────────────────────────────────────────────────────────────
   {
     id: "challenges-all-completed",
-    label: "All Challenges: Completed",
+    label: "All Challenges: Headline Flags",
     description:
-      "Sets the completion flag for every challenge across all simulators. Guarded – score/record data is not modified.",
+      "Sets the headline progression flag for every mapped challenge. Guarded - completion times, difficulty records, rewards, and unlock requirements are not modified.",
     risk: "guarded",
     apply: (editor) => setAllFlags(editor, allChallengeFlags(), true),
   },
@@ -254,9 +255,9 @@ export const presets: Preset[] = [
   },
   ...worldIntelRegions.map((region): Preset => ({
     id: `world-intel-reset-${worldIntelRegionSlug(region.label)}`,
-    label: `World Intel Reset: ${region.label}`,
+    label: `World Intel Completed Flags Reset: ${region.label}`,
     description:
-      `Clears every mapped World Intel "completed" flag in the ${region.label} region so its objectives can be replayed. Discovery/entry flags and rewards are not modified.`,
+      `Clears every mapped World Intel completed flag in the ${region.label} region. Discovery/entry flags, Chadley development state, quests, and rewards are not modified.`,
     risk: "guarded",
     category: "reset",
     preview: () => previewFlagChanges(region.completedFlags, false),

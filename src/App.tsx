@@ -22,6 +22,7 @@ const PartyPage = lazy(async () => import("./pages/PartyPage"));
 const MateriaLoadoutsPage = lazy(async () => import("./pages/MateriaLoadoutsPage"));
 const WeaponsPage = lazy(async () => import("./pages/WeaponsPage"));
 const EnemyIntelPage = lazy(async () => import("./pages/EnemyIntelPage"));
+const ChallengesPage = lazy(async () => import("./pages/ChallengesPage"));
 const CompletionPage = lazy(async () => import("./pages/CompletionPage"));
 const OperationsPage = lazy(async () => import("./pages/OperationsPage"));
 const ExperimentalPage = lazy(async () => import("./pages/ExperimentalPage"));
@@ -36,7 +37,6 @@ const SCHEMA_ROUTES: Array<{ path: string; sectionId: string }> = [
   { path: "/inventory", sectionId: "inventory" },
   { path: "/transmuter", sectionId: "item-transmuter" },
   { path: "/mini-games", sectionId: "mini-games" },
-  { path: "/challenges", sectionId: "challenges" },
   { path: "/events", sectionId: "events" },
 ];
 
@@ -81,6 +81,7 @@ function App() {
                       <Route path="/materia/loadouts" element={<MateriaLoadoutsPage />} />
                       <Route path="/weapons" element={<WeaponsPage />} />
                       <Route path="/enemy-intel" element={<EnemyIntelPage />} />
+                      <Route path="/challenges" element={<ChallengesPage />} />
                       <Route path="/completion" element={<CompletionPage />} />
                       <Route path="/operations" element={<OperationsPage />} />
                       <Route path="/experimental" element={<ExperimentalPage />} />

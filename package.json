@@ -80,6 +80,7 @@
     "file-saver": "^2.0.5",
     "i18next": "^26.3.1",
     "i18next-browser-languagedetector": "^8.2.1",
+    "koffi": "^2.16.2",
     "notistack": "^3.0.2",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",

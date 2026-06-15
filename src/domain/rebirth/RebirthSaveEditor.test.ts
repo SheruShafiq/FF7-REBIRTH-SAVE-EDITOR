@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { getItem } from "../../core/editorContext";
-import { getInt, setInt } from "../../core/byteOps";
+import { getInt, setBitflag, setInt } from "../../core/byteOps";
 import { RebirthSaveEditor, validateRebirthSave } from "./RebirthSaveEditor";
 import type { BulkAddOptions } from "../../core/model";
 import type { Item, ItemBitflags, ItemInt } from "../../core/types";
@@ -25,7 +25,7 @@ import {
   PARTY_FORMATION_UNASSIGNED_SLOT,
   PARTY_GLOBAL_STATUS_OFFSET,
 } from "./partyFormation";
-import { itemList, materiaList, weaponList } from "./resource";
+import { challenges, itemList, materiaList, weaponList } from "./resource";
 
 const fixturePath = path.resolve(process.cwd(), "src/test/fixtures/ff7rebirth001.sav");
 const zeroQuantityRowsFixturePath = path.resolve(process.cwd(), "saves/ff7rebirth005.sav");
@@ -71,9 +71,17 @@ const TEST_EMPTY = 0xffffffff;
 const TEST_ITEM_BASE = 0x4fa68;
 const TEST_ITEM_LENGTH = 0x20;
 const TEST_ITEM_SLOTS = 0x3e8;
+const TEST_CHALLENGE_PROGRESS_BASE = 0x44f79;
+const TEST_CHALLENGE_RECORD_BASE = 0x4adf4;
+const TEST_CHALLENGE_RECORD_SIZE = 0x40;
+const TEST_UNSET_CHALLENGE_TIME = 0x7fffffff;
 
 function itemOffset(slot: number, shift = 0): number {
   return TEST_ITEM_BASE + slot * TEST_ITEM_LENGTH + shift;
+}
+
+function challengeRecordOffset(recordIndex: number): number {
+  return TEST_CHALLENGE_RECORD_BASE + recordIndex * TEST_CHALLENGE_RECORD_SIZE;
 }
 
 function readPartySlotMap(): number[] {
@@ -100,6 +108,25 @@ function clearInventoryType(itemType: number): void {
       setInt(itemOffset(slot, 0x2), "uint8", 0xff);
       setInt(itemOffset(slot, 0x8), "uint32", TEST_EMPTY);
       setInt(itemOffset(slot, 0xc), "uint32", 0);
+    }
+  }
+}
+
+function clearChallengeCompletionState(): void {
+  for (const simulator of challenges) {
+    for (const type of simulator.types) {
+      for (const challenge of type.challenges) {
+        setBitflag(TEST_CHALLENGE_PROGRESS_BASE + challenge.completionIndex, challenge.completionBit, false);
+
+        const offset = challengeRecordOffset(challenge.recordIndex);
+        setInt(offset, "uint8", 0x1);
+        setInt(offset + 0x1, "uint8", 0x5);
+        setInt(offset + 0x2, "int8", -1);
+        setInt(offset + 0x4, "uint32", TEST_UNSET_CHALLENGE_TIME);
+        setInt(offset + 0x8, "uint32", TEST_UNSET_CHALLENGE_TIME);
+        setInt(offset + 0xc, "uint32", TEST_UNSET_CHALLENGE_TIME);
+        setInt(offset + 0x10, "uint32", TEST_UNSET_CHALLENGE_TIME);
+      }
     }
   }
 }
@@ -1052,6 +1079,45 @@ describe("RebirthSaveEditor", () => {
     expect(summary.enemyIntel.total).toBeGreaterThan(200);
     expect(summary.enemyIntel.entries).toBeGreaterThanOrEqual(0);
     expect(summary.enemyIntel.assessed).toBeGreaterThanOrEqual(0);
+  });
+
+  it("counts challenge record completion when the headline flag is stale", () => {
+    const editor = loadFixture();
+    const upaChallenge = challenges
+      .flatMap((simulator) => simulator.types)
+      .flatMap((type) => type.challenges)
+      .find((challenge) => challenge.recordIndex === 0x5e)!;
+
+    clearChallengeCompletionState();
+
+    const upaRecordOffset = challengeRecordOffset(upaChallenge.recordIndex);
+    setInt(upaRecordOffset, "uint8", 0x09);
+    setInt(upaRecordOffset + 0x1, "uint8", 1);
+    setInt(upaRecordOffset + 0x2, "int8", 3);
+    setInt(upaRecordOffset + 0x8, "uint32", 622);
+
+    const summary = editor.getDashboardSummary();
+    const challengeRecords = editor.getChallengeRecords();
+    const upaRecord = challengeRecords.find((record) => record.recordIndex === 0x5e)!;
+    const musclehead = summary.challenges.find((group) => group.label === "Musclehead Colosseum")!;
+
+    expect(summary.challenges.reduce((total, group) => total + group.completed, 0)).toBe(1);
+    expect(musclehead.completed).toBe(1);
+    expect(upaRecord.complete).toBe(true);
+    expect(upaRecord.headlineComplete).toBe(false);
+    expect(upaRecord.recordComplete).toBe(true);
+    expect(upaRecord.bestTimeSeconds).toBe(622);
+  });
+
+  it("does not count empty challenge records without headline flags", () => {
+    const editor = loadFixture();
+
+    clearChallengeCompletionState();
+
+    const summary = editor.getDashboardSummary();
+
+    expect(summary.challenges.reduce((total, group) => total + group.completed, 0)).toBe(0);
+    expect(editor.getChallengeRecords().every((record) => !record.complete)).toBe(true);
   });
 
   it("getDashboardSummary reflects written bitflags immediately", () => {

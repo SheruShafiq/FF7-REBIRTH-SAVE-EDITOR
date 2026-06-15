@@ -1,6 +1,6 @@
 # FF7 Rebirth Save Editor Backlog
 
-Last updated: 2026-06-11
+Last updated: 2026-06-15
 
 This README is currently a handoff backlog for the next implementation pass. Tickets
 are sorted from hardest to easiest, based on save-file risk, amount of unknown data,
@@ -18,6 +18,23 @@ and how much in-game verification is needed.
   two-member parties.
 - Completion Dashboard already reads World Intel, Queen's Blood, chocobo stops,
   piano, challenges, and Enemy Intel summaries.
+- 2026-06-15 parser/UI audit: core Enemy Intel and Challenges offsets still match
+  the original game-tools-collection reference editor. Challenge completion must
+  read both the old headline progression bit and the per-record difficulty/time
+  block; completed records can exist with stale headline flags (observed on UPA
+  record `0x5e`). Enemy Intel remains entry bit + assessed bit; do not remap the
+  assessed count to Play Log semantics without controlled before/after captures.
+- 2026-06-15 Chadley follow-up: Events / World Intel is still a raw flag surface,
+  not a verified PS5-to-PC completion transfer. Region completed flags do not
+  automatically write Chadley Materia Development levels, combat simulator
+  prerequisite records, quest completion, discovery/entry flags, rewards, or
+  summon materia inventory levels. Summon levels are also stored on the summon
+  materia inventory rows (`materiaLevel`), so Divine Intel flags alone may not
+  make Titan/Phoenix/etc. display as upgraded.
+- 2026-06-15 UI fix: `SchemaEditor` must call `prepareItem()` before rendering
+  sections. Character ability blocks depend on that hook to hide non-selected
+  characters; without it, Yuffie-only entries such as `Hunter's Precision` can
+  appear while another character is selected.
 - Materia loadouts are stored locally in browser storage or Electron user data.
   Profiles can now be deleted from the profile list (with confirmation).
 - Arabic localization has been removed; the app is English/Japanese only.
