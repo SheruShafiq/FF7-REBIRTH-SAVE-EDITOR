@@ -351,7 +351,7 @@
 .rb-home__render:nth-child(2) {
   animation-delay: 70ms;
   z-index: 1;
-  height: clamp(240px, 38vh, 420px);
+  /* height: clamp(240px, 38vh, 420px); */
 }
 
 .rb-home__render:nth-child(3) {
