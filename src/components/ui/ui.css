@@ -63,18 +63,9 @@
   color: var(--rb-text);
   width: fit-content;
   box-shadow: 0 0 16px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border-radius: 0px;
 }
-.rb-pill::after {
-  content: "";
-  position: absolute;
-  left: calc(100% + 8px);
-  top: 50%;
-  width: var(--rb-pill-wing);
-  height: 2px;
-  transform: translateY(-50%);
-  background: linear-gradient(90deg, rgba(208, 230, 255, 0.85), transparent);
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
+
 .rb-pill--center { margin: 0 auto; }
 .rb-pill--center::before {
   content: "";
@@ -87,6 +78,14 @@
   background: linear-gradient(-90deg, rgba(208, 230, 255, 0.85), transparent);
   clip-path: polygon(100% 0, 0 50%, 100% 100%);
 }
+
+.rb-load__logo_editor{
+  width: 40px;
+  height: auto;
+  filter: drop-shadow(0 0 14px rgba(83, 208, 255, 0.35));
+  animation: rb-logo-in 700ms ease-out;
+}
+
 
 /* --- Panels ---------------------------------------------------------------- */
 .rb-panel {
@@ -232,6 +231,7 @@
 .rb-row__label-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .rb-row__value {
+  text-align: center;
   position: relative;
   display: flex;
   align-items: center;
@@ -248,7 +248,7 @@
 }
 /* the value text (span/switch) fills and right-aligns; arrows flank it */
 .rb-row__value > span,
-.rb-row__value > [role="switch"] { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-row__value > [role="switch"] { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
 
 /* FOCUS/HOVER: glass lift + cyan accent + glow */
 .rb-row:not(.rb-row--disabled):hover,
@@ -303,6 +303,7 @@
   padding: 0;
   -moz-appearance: textfield;
   appearance: textfield;
+  text-align: center;
 }
 .rb-row__input::-webkit-outer-spin-button,
 .rb-row__input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
@@ -335,7 +336,7 @@
   gap: 12px;
   min-height: 44px;
   padding: 3px 12px;
-  background: linear-gradient(180deg, rgba(48, 66, 98, 0.78), rgba(34, 50, 78, 0.78));
+  /* background: linear-gradient(180deg, rgba(48, 66, 98, 0.78), rgba(34, 50, 78, 0.78)); */
   border: 1px solid rgba(215, 232, 255, 0.16);
   border-radius: var(--rb-radius);
   cursor: pointer;
@@ -345,14 +346,15 @@
   text-align: left;
   width: 100%;
   transition: background var(--rb-speed), box-shadow var(--rb-speed);
+  background: none;
+  /* border-right: none; */
 }
 .rb-list-row:hover,
 .rb-list-row:focus,
 .rb-list-row[aria-selected="true"] {
-  background: var(--rb-row-selected);
-  box-shadow: var(--rb-row-selected-glow);
-  border-color: transparent;
+  /* border-color: transparent; */
   border-radius: 0;            /* edge-to-edge full-bleed selection */
+  border: 1px solid var(--rb-green) !important;
 }
 .rb-list-row__icon {
   width: var(--rb-list-icon);
@@ -409,11 +411,12 @@
   color: var(--rb-text);
   background: linear-gradient(180deg, rgba(74, 96, 132, 0.85), rgba(50, 68, 98, 0.85));
   border: 1px solid var(--rb-border);
-  border-radius: 17px;
+  /* border-radius: 17px; */
   cursor: pointer;
   text-decoration: none;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   transition: background var(--rb-speed), box-shadow var(--rb-speed), transform 60ms;
+  background: none !important;
 }
 .rb-btn:hover, .rb-btn:focus {
   background: var(--rb-row-selected);
@@ -578,6 +581,8 @@
   border-radius: 14px;
   cursor: pointer;
   transition: all var(--rb-speed);
+  background: none !important;
+  border-radius: 0px;
 }
 .rb-tab:hover, .rb-tab:focus {
   color: var(--rb-text);
@@ -689,7 +694,7 @@
   letter-spacing: 0.05em;
   color: var(--rb-text-dim);
   border: 1px solid var(--rb-border-soft);
-  border-radius: 11px;
+  border-radius: 0px;
   background: rgba(10, 18, 36, 0.6);
   white-space: nowrap;
 }
@@ -1003,6 +1008,7 @@
   gap: 16px;
   flex-wrap: wrap;
   margin-bottom: 14px;
+  align-items: flex-end;
 }
 .rb-page__head .rb-pill { flex-shrink: 0; }
 .rb-page__head-actions { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }

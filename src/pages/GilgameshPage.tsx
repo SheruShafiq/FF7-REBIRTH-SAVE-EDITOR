@@ -52,7 +52,7 @@ export default function GilgameshPage() {
           </div>
         </div>
         <div className="rb-equip-stage__render">
-          <img src={assetPath("game-assets/characters/renders/sephiroth.png")} alt="" loading="lazy" />
+          <img src={assetPath("game-assets/characters/renders/gilgamesh.webp")} alt="" loading="lazy" />
         </div>
       </div>
     </div>

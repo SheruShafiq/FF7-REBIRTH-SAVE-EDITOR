@@ -49,9 +49,8 @@ export default function HomePage() {
 
   return (
     <div className="rb-home">
-      <div className="rb-home__scroll">
-        {/* Left: the menu */}
-        <nav className="rb-home__menu" aria-label={t("shell.navigation", "Navigation")}>
+      <nav className="rb-home__menu" aria-label={t("shell.navigation", "Navigation")}>
+        <div className="scrollableList">
           {NAV_GROUPS.map((group) => {
             const routes = APP_ROUTES.filter((route) => route.group === group.id && route.path !== "/home");
             if (!routes.length) return null;
@@ -84,9 +83,10 @@ export default function HomePage() {
               </div>
             );
           })}
-        </nav>
+        </div>
 
-        {/* Right: the scene — party renders, member cards, save status, promo */}
+      </nav>
+      <div className="rb-home__scroll">
         <div className="rb-home__hero">
           <div className="rb-home__renders" aria-hidden>
             {party.members.slice(0, 3).map((memberId) => {

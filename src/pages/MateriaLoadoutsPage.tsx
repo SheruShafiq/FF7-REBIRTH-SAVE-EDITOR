@@ -925,7 +925,7 @@ function MateriaBar({ container, disabled, label, options, slotInfo, slots, onCh
       <span className="rb-faint" style={{ fontSize: 10.5, letterSpacing: "0.08em", textTransform: "uppercase", opacity: disabled ? 0.4 : 1 }}>
         {label}
       </span>
-      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4, minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, minWidth: 0 }}>
         {slotGroups.map((group, gi) => (
           <span key={gi} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
             {group.kind === "pair" ? (

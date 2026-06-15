@@ -9,7 +9,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-
+import { assetPath } from "../core/assets";
 import { APP_ROUTES } from "../app/routes";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { LifestreamBg } from "../components/LifestreamBg";
@@ -145,6 +145,8 @@ export function EditorLayout() {
           {!isHome && activeRoute && (
             <span className="rb-topstrip__crumb">{t(activeRoute.labelKey, activeRoute.fallback)}</span>
           )}
+                    <img className="rb-load__logo_editor" src={assetPath("game-assets/rebirth-logo.png")} alt="Final Fantasy VII Rebirth" />
+
         </div>
         <div className="rb-topstrip__right">
           <span className="rb-topstrip__file">

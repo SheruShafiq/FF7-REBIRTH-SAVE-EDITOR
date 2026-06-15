@@ -212,7 +212,7 @@ export function ToggleRow({ label, checked, description, tag, disabled, onLabel,
       onAdjust={(delta) => toggle(delta > 0)}
       onActivate={() => toggle(!checked)}
     >
-      <span role="switch" aria-checked={checked}>
+      <span className="switchLabel" role="switch" aria-checked={checked}>
         {checked ? onLabel ?? t("ui.on", "On") : offLabel ?? t("ui.off", "Off")}
       </span>
     </RowShell>
