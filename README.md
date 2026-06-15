@@ -35,6 +35,10 @@ and how much in-game verification is needed.
   sections. Character ability blocks depend on that hook to hide non-selected
   characters; without it, Yuffie-only entries such as `Hunter's Precision` can
   appear while another character is selected.
+- 2026-06-15 Events-tab toggle fix: Operations presets write raw bitflags directly,
+  while individual Events toggles also run the `hiddenEvents` after-write hook.
+  That hook must treat paired hidden POI flags as optional; unpaired event rows
+  should simply write their own bit and not throw before the UI refresh/export path.
 - Materia loadouts are stored locally in browser storage or Electron user data.
   Profiles can now be deleted from the profile list (with confirmation).
 - Arabic localization has been removed; the app is English/Japanese only.

@@ -514,6 +514,27 @@ describe("RebirthSaveEditor", () => {
     expect(getInt(hiddenEvents.flags[0].offset, "bit", { bit: hiddenEvents.flags[0].bit })).toBe(1);
   });
 
+  it("writes Events hidden-event groups without crashing on unpaired flags", () => {
+    const editor = loadFixture();
+    const hiddenEvents = getItem("hiddenEvents") as ItemBitflags;
+    const unpairedFlag = hiddenEvents.flags.at(-1)!;
+    const pairedFlagIndex = hiddenEvents.flags.findIndex((flag, index) => !flag.hidden && hiddenEvents.flags[index + 1]?.hidden);
+    const pairedFlag = hiddenEvents.flags[pairedFlagIndex];
+    const pairedHiddenFlag = hiddenEvents.flags[pairedFlagIndex + 1];
+
+    expect(unpairedFlag.hidden).not.toBe(true);
+    expect(pairedFlag).toBeDefined();
+    expect(pairedHiddenFlag.hidden).toBe(true);
+
+    expect(() => editor.writeBitflag(hiddenEvents, unpairedFlag, true)).not.toThrow();
+    expect(getInt(unpairedFlag.offset, "bit", { bit: unpairedFlag.bit })).toBe(1);
+
+    editor.writeBitflag(hiddenEvents, pairedFlag, true);
+
+    expect(getInt(pairedFlag.offset, "bit", { bit: pairedFlag.bit })).toBe(1);
+    expect(getInt(pairedHiddenFlag.offset, "bit", { bit: pairedHiddenFlag.bit })).toBe(1);
+  });
+
   it("scans experimental progress candidates without overlapping known fields", () => {
     const editor = loadFixture();
     const firstReport = editor.getExperimentalProgressReport();
@@ -1137,6 +1158,32 @@ describe("RebirthSaveEditor", () => {
     // Either it was already on (no change) or it incremented by 1
     expect(afterSummary.worldIntel[0].completed).toBeGreaterThanOrEqual(initialCompleted);
     expect(grasslandsFlag.offset).toBeGreaterThan(0); // offset sanity
+  });
+
+  it("writes actual Events World Intel completed toggles through the schema item", () => {
+    const editor = loadFixture();
+    let completedItem: ItemBitflags | undefined;
+
+    walkItems(editor.getGameJson().items, (item) => {
+      if (
+        item.type === "bitflags"
+        && item.name === "Completed"
+        && (item as ItemBitflags).flags.some((candidate) => candidate.offset === 0x449b7 && candidate.bit === 2)
+      ) {
+        completedItem = item as ItemBitflags;
+      }
+    });
+
+    const flag = completedItem?.flags.find((candidate) => candidate.offset === 0x449b7 && candidate.bit === 2);
+
+    expect(completedItem).toBeDefined();
+    expect(flag).toBeDefined();
+
+    editor.writeBitflag(completedItem!, flag!, false);
+    expect(getInt(flag!.offset, "bit", { bit: flag!.bit })).toBe(0);
+
+    editor.writeBitflag(completedItem!, flag!, true);
+    expect(getInt(flag!.offset, "bit", { bit: flag!.bit })).toBe(1);
   });
 
   // ─── Phase 3: snapshot + diff ─────────────────────────────────────────────

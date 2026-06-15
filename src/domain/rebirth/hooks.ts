@@ -640,7 +640,7 @@ export function afterSetInt(item: Item, flag: ItemBitflag): void {
 
     const hiddenFlag = itemBitflags.flags[index + 1];
 
-    if (hiddenFlag.hidden) {
+    if (hiddenFlag?.hidden) {
       setInt(hiddenFlag.offset, "bit", checked, { bit: hiddenFlag.bit });
     }
   }
