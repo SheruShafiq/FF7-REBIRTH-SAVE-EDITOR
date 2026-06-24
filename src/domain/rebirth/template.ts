@@ -160,8 +160,7 @@ const template: GameJson = {
                           type: "bitflags",
                           flags: [
                             { offset: 0x44ab1, bit: 0, label: "Main Menu", hidden: true },
-                            { offset: 0x4493a, bit: 2, label: "Extra Settings" },
-                            { offset: 0x4493a, bit: 2, label: "Play Log" },
+                            { offset: 0x4493a, bit: 2, label: "Extra Settings / Play Log Menu" },
                             { offset: 0x44d2c, bit: 4, label: "Chapter Selection" },
                           ],
                         },

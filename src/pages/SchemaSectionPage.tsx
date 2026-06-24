@@ -8,6 +8,7 @@ import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 
+import { InventoryManagerDialog } from "../components/InventoryManagerDialog";
 import { routeForSection } from "../app/routes";
 import { SchemaEditor } from "../components/schema/SchemaEditor";
 import { GameButton, PillHeader, SearchField } from "../components/ui";
@@ -33,12 +34,16 @@ export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectio
   const { editor, sections, notifyChange, revision } = useSave();
   const [query, setQuery] = useState("");
   const [showHidden, setShowHidden] = useState(false);
+  const [inventoryManagerOpen, setInventoryManagerOpen] = useState(false);
   const deferredQuery = useDeferredValue(query);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const section = sections.find((entry) => entry.id === sectionId);
   const route = routeForSection(sectionId);
   const bulkCategory = BULK_CATEGORY_BY_SECTION[sectionId];
+  const hasInventoryManager = sectionId === "inventory" || sectionId === "materia" || sectionId === "item-transmuter";
+  const inventoryManagerKind = sectionId === "materia" ? "materia" : "generic";
+  const inventoryManagerItemType = sectionId === "item-transmuter" ? 0xa : undefined;
 
   useHints([
     { action: "navigate", label: t("hints.navigate", "Navigate") },
@@ -90,6 +95,19 @@ export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectio
               ◇ {t("bulk.open", "Bulk Add")}
             </GameButton>
           )}
+          {hasInventoryManager && (
+            <GameButton
+              size="sm"
+              description={t("inventoryTools.openDesc", "Add one selected entry, delete an owned entry, or filter by type.")}
+              sfx={null}
+              onClick={() => {
+                playSfx("modal_open");
+                setInventoryManagerOpen(true);
+              }}
+            >
+              + {t("inventoryTools.open", "Add / Delete")}
+            </GameButton>
+          )}
           {sectionId === "materia" && (
             <GameButton size="sm" description={t("tools.materiaLoadouts.description", "Capture, edit, preview, and apply materia builds.")} onClick={() => { playSfx("nav"); navigate("/materia/loadouts"); }}>
               {t("sections.materiaLoadouts", "Materia Loadouts")}
@@ -131,6 +149,15 @@ export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectio
         onChange={notifyChange}
         rev={revision}
       />
+      {inventoryManagerOpen && (
+        <InventoryManagerDialog
+          key={sectionId}
+          defaultKind={inventoryManagerKind}
+          defaultItemType={inventoryManagerItemType}
+          open
+          onClose={() => setInventoryManagerOpen(false)}
+        />
+      )}
     </div>
   );
 }

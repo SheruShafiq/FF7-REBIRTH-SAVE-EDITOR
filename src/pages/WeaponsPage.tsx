@@ -6,6 +6,7 @@ import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { InventoryManagerDialog } from "../components/InventoryManagerDialog";
 import { GameButton, PillHeader, SearchField, SelectPopup, ToggleRow, VirtualList } from "../components/ui";
 import { getWeaponVisualByIndex } from "../domain/rebirth/inventoryVisualAssets";
 import { useHints } from "../input/hints";
@@ -33,6 +34,7 @@ export default function WeaponsPage() {
   const { editor, notifyChange } = useSave();
   const [query, setQuery] = useState("");
   const [showEmpty, setShowEmpty] = useState(false);
+  const [inventoryManagerOpen, setInventoryManagerOpen] = useState(false);
   const [revision, setRevision] = useState(0);
   const [pickerSlot, setPickerSlot] = useState<number | null>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -105,6 +107,17 @@ export default function WeaponsPage() {
             onClick={() => navigate(`?${BULK_PARAM}=weapons`)}
           >
             ◇ {t("bulk.open", "Bulk Add")}
+          </GameButton>
+          <GameButton
+            size="sm"
+            description={t("inventoryTools.openDesc", "Add one selected entry, delete an owned entry, or filter by type.")}
+            sfx={null}
+            onClick={() => {
+              playSfx("modal_open");
+              setInventoryManagerOpen(true);
+            }}
+          >
+            + {t("inventoryTools.open", "Add / Delete")}
           </GameButton>
         </div>
       </div>
@@ -193,6 +206,13 @@ export default function WeaponsPage() {
             if (slot !== null) setSlot(slot, option.value as number);
           }}
           onClose={() => { playSfx("modal_close"); setPickerSlot(null); }}
+        />
+      )}
+      {inventoryManagerOpen && (
+        <InventoryManagerDialog
+          defaultKind="weapon"
+          open
+          onClose={() => setInventoryManagerOpen(false)}
         />
       )}
     </div>

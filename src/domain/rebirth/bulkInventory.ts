@@ -25,6 +25,33 @@ const MATERIA_SLOTS = 0x3e8;
 const GENERIC_ITEM_MAX = 99;
 const TOKEN_ITEM_MAX = 9_999_999;
 
+const CHARACTER_STRIDE = 0x100;
+const CHARACTER_COUNT = 9;
+const ARMOR_MATERIA_OFFSET = 0xac;
+const WEAPON_MATERIA_OFFSET = 0xf4;
+const EQUIPMENT_MATERIA_SLOTS = 8;
+
+export type InventoryEntryKind = "generic" | "materia" | "weapon";
+
+export interface AddInventoryEntryOptions {
+  index: number;
+  itemType?: number;
+  kind: InventoryEntryKind;
+  materiaLevelMode?: "max" | "specific";
+  materiaTargetLevel?: number;
+  quantity?: number;
+}
+
+export interface DeleteInventoryEntryOptions {
+  kind: InventoryEntryKind;
+  slot: number;
+}
+
+export interface InventoryMutationResult extends BulkAddResult {
+  deleted: number;
+  slot?: number;
+}
+
 export const bulkAddCategories: BulkAddCategoryDefinition[] = [
   { id: "weapons", label: "Weapons", kind: "weapons" },
   { id: "materia", label: "Materia", kind: "materia" },
@@ -81,6 +108,160 @@ export function getInventorySnapshot() {
     materia: scanMateriaSlots(),
     weapons: scanWeaponSlots(),
   };
+}
+
+export function addInventoryEntry(options: AddInventoryEntryOptions): InventoryMutationResult {
+  const result = createMutationResult();
+
+  if (options.kind === "weapon") {
+    const weapon = weaponList.find((entry) => entry.index === options.index);
+
+    if (!weapon) {
+      result.skippedInvalid += 1;
+      result.messages.push("Unknown weapon.");
+      return result;
+    }
+
+    const slot = findEmptyWeaponSlot();
+
+    if (slot === -1) {
+      result.skippedNoSpace += 1;
+      result.messages.push("No empty weapon slots are available.");
+      return result;
+    }
+
+    writeWeaponSlot(slot, weapon.index);
+    result.added = 1;
+    result.slot = slot;
+    refreshInventoryResources();
+    return result;
+  }
+
+  if (options.kind === "materia") {
+    const materia = materiaList.find((entry) => entry.index === options.index);
+
+    if (!materia) {
+      result.skippedInvalid += 1;
+      result.messages.push("Unknown materia.");
+      return result;
+    }
+
+    const slot = findEmptyMateriaSlot();
+
+    if (slot === -1) {
+      result.skippedNoSpace += 1;
+      result.messages.push("No empty materia slots are available.");
+      return result;
+    }
+
+    const level = options.materiaLevelMode === "max"
+      ? materia.ap.length
+      : clamp(Math.floor(options.materiaTargetLevel || 1), 1, materia.ap.length);
+    const ap = materia.ap[level - 1] ?? 0;
+
+    writeMateriaSlot(slot, materia.index, level, ap);
+    result.added = 1;
+    result.slot = slot;
+    refreshInventoryResources();
+    return result;
+  }
+
+  const item = itemList.find((entry) => entry.index === options.index);
+  const itemType = options.itemType ?? item?.type;
+
+  if (!item || itemType === undefined || item.type !== itemType) {
+    result.skippedInvalid += 1;
+    result.messages.push("Unknown item.");
+    return result;
+  }
+
+  if (itemType === 0xe || !isBulkSafeGenericItem(itemType, item.name)) {
+    result.skippedInvalid += 1;
+    result.messages.push(`${item.name} is guarded and cannot be added by the single-entry tool yet.`);
+    return result;
+  }
+
+  const quantity = clamp(Math.floor(options.quantity || 1), 1, itemType === 0x8 ? TOKEN_ITEM_MAX : GENERIC_ITEM_MAX);
+  const existing = scanGenericItemSlots().find((slot) => slot.index === item.index && slot.type === itemType);
+
+  if (existing) {
+    const max = itemType === 0x8 ? TOKEN_ITEM_MAX : GENERIC_ITEM_MAX;
+    const nextQuantity = clamp(existing.quantity + quantity, 0, max);
+
+    if (nextQuantity === existing.quantity) {
+      result.skippedInvalid += 1;
+      result.messages.push(`${item.name} is already at the maximum quantity.`);
+      return result;
+    }
+
+    setInt(itemOffset(existing.slot, 0xc), "uint32", nextQuantity);
+    result.updated = 1;
+    result.slot = existing.slot;
+  } else {
+    const slot = findEmptyGenericItemSlot();
+
+    if (slot === -1) {
+      result.skippedNoSpace += 1;
+      result.messages.push("No empty item slots are available.");
+      return result;
+    }
+
+    writeGenericItemSlot(slot, item.index, item.type, quantity);
+    result.added = 1;
+    result.slot = slot;
+  }
+
+  if (itemType === 0xd && (result.added > 0 || result.updated > 0)) {
+    syncQueensBloodDefeatedFlags();
+  }
+
+  refreshInventoryResources();
+  return result;
+}
+
+export function deleteInventoryEntry(options: DeleteInventoryEntryOptions): InventoryMutationResult {
+  const result = createMutationResult();
+
+  if (options.kind === "weapon") {
+    if (options.slot < 0 || options.slot >= WEAPON_SLOTS || getInt(weaponDataOffset(options.slot) + 0x4, "uint32") === EMPTY) {
+      result.skippedInvalid += 1;
+      result.messages.push("No weapon exists in that slot.");
+      return result;
+    }
+
+    clearWeaponSlot(options.slot);
+    result.deleted = 1;
+    result.slot = options.slot;
+    refreshInventoryResources();
+    return result;
+  }
+
+  if (options.kind === "materia") {
+    if (options.slot < 0 || options.slot >= MATERIA_SLOTS || getInt(materiaDataOffset(options.slot) + 0x4, "uint32") === EMPTY) {
+      result.skippedInvalid += 1;
+      result.messages.push("No materia exists in that slot.");
+      return result;
+    }
+
+    clearMateriaEquipReferences(getInt(materiaDataOffset(options.slot), "uint32"));
+    clearMateriaSlot(options.slot);
+    result.deleted = 1;
+    result.slot = options.slot;
+    refreshInventoryResources();
+    return result;
+  }
+
+  if (options.slot < 0 || options.slot >= ITEM_SLOTS || getInt(itemOffset(options.slot, 0x8), "uint32") === EMPTY) {
+    result.skippedInvalid += 1;
+    result.messages.push("No item exists in that slot.");
+    return result;
+  }
+
+  clearGenericItemSlot(options.slot);
+  result.deleted = 1;
+  result.slot = options.slot;
+  refreshInventoryResources();
+  return result;
 }
 
 function addWeapons(copies: number, allowDuplicates: boolean, result: BulkAddResult): void {
@@ -230,6 +411,56 @@ function writeMateriaSlot(slot: number, materiaIndex: number, level: number, ap:
   setInt(dataOffset + 0x8, "uint32", ap);
   setInt(dataOffset + 0x10, "uint8", level);
   setInt(dataOffset + 0x11, "uint8", 0x10);
+}
+
+function clearGenericItemSlot(slot: number): void {
+  setInt(itemOffset(slot, 0x2), "uint8", 0xff);
+  setInt(itemOffset(slot, 0x8), "uint32", EMPTY);
+  setInt(itemOffset(slot, 0xc), "uint32", 0);
+  setInt(itemOffset(slot, 0x10), "uint32", 0);
+}
+
+function clearWeaponSlot(slot: number): void {
+  const detailOffset = weaponDetailOffset(slot);
+  const dataOffset = weaponDataOffset(slot);
+
+  setInt(detailOffset + 0x2, "uint8", 0xff);
+  setInt(detailOffset + 0x8, "uint32", EMPTY);
+  setInt(detailOffset + 0xc, "uint32", 0);
+  setInt(detailOffset + 0x10, "uint32", 0);
+  setInt(dataOffset + 0x4, "uint32", EMPTY);
+}
+
+function clearMateriaSlot(slot: number): void {
+  const detailOffset = materiaDetailOffset(slot);
+  const dataOffset = materiaDataOffset(slot);
+
+  setInt(detailOffset + 0x2, "uint8", 0xff);
+  setInt(detailOffset + 0x8, "uint32", EMPTY);
+  setInt(detailOffset + 0xc, "uint32", 0);
+  setInt(detailOffset + 0x10, "uint32", 0);
+  setInt(dataOffset + 0x4, "uint32", EMPTY);
+  setInt(dataOffset + 0x8, "uint32", 0);
+  setInt(dataOffset + 0x10, "uint8", 0);
+  setInt(dataOffset + 0x11, "uint8", 0x10);
+}
+
+function clearMateriaEquipReferences(materiaId: number): void {
+  if (materiaId === EMPTY) {
+    return;
+  }
+
+  for (let characterId = 0; characterId < CHARACTER_COUNT; characterId += 1) {
+    for (const baseOffset of [WEAPON_MATERIA_OFFSET, ARMOR_MATERIA_OFFSET]) {
+      for (let slot = 0; slot < EQUIPMENT_MATERIA_SLOTS; slot += 1) {
+        const offset = characterId * CHARACTER_STRIDE + baseOffset + slot * 0x4;
+
+        if (getInt(offset, "uint32") === materiaId) {
+          setInt(offset, "uint32", EMPTY);
+        }
+      }
+    }
+  }
 }
 
 function scanGenericItemSlots(): { index: number; quantity: number; slot: number; type: number }[] {
@@ -405,5 +636,12 @@ function createResult(): BulkAddResult {
     skippedInvalid: 0,
     skippedNoSpace: 0,
     updated: 0,
+  };
+}
+
+function createMutationResult(): InventoryMutationResult {
+  return {
+    ...createResult(),
+    deleted: 0,
   };
 }

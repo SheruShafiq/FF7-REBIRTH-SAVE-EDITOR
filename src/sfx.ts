@@ -30,7 +30,41 @@ const SFX_FILES = {
 
 export type SfxName = keyof typeof SFX_FILES;
 
+const SFX_ENABLED_KEY = "rebirth-save-editor:sfx-enabled";
 const cache = new Map<SfxName, HTMLAudioElement>();
+const preferenceListeners = new Set<(enabled: boolean) => void>();
+let sfxEnabled = readSfxPreference();
+
+function readSfxPreference(): boolean {
+  try {
+    return typeof window === "undefined" || window.localStorage.getItem(SFX_ENABLED_KEY) !== "false";
+  } catch {
+    return true;
+  }
+}
+
+export function isSfxEnabled(): boolean {
+  return sfxEnabled;
+}
+
+export function setSfxEnabled(enabled: boolean): void {
+  sfxEnabled = enabled;
+
+  try {
+    window.localStorage.setItem(SFX_ENABLED_KEY, enabled ? "true" : "false");
+  } catch {
+    // Ignore unavailable storage in test or private browsing environments.
+  }
+
+  for (const listener of preferenceListeners) {
+    listener(enabled);
+  }
+}
+
+export function subscribeSfxPreference(listener: (enabled: boolean) => void): () => void {
+  preferenceListeners.add(listener);
+  return () => preferenceListeners.delete(listener);
+}
 
 function getAudio(name: SfxName): HTMLAudioElement {
   let audio = cache.get(name);
@@ -43,6 +77,10 @@ function getAudio(name: SfxName): HTMLAudioElement {
 }
 
 export function playSfx(name: SfxName): void {
+  if (!sfxEnabled) {
+    return;
+  }
+
   try {
     const clone = getAudio(name).cloneNode() as HTMLAudioElement;
     void clone.play().catch(() => undefined);

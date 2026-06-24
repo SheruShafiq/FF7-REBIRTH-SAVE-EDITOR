@@ -1,0 +1,353 @@
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { Chip, DialogShell, GameButton, NumberRow, SearchField, SelectRow, SubHeader, VirtualList } from "./ui";
+import { getItemVisualByIndex, getMateriaVisualByIndex, getWeaponVisualByIndex } from "../domain/rebirth/inventoryVisualAssets";
+import { itemList, itemTypes, materiaList, materiaTypes, weaponList } from "../domain/rebirth/resource";
+import type { InventoryEntryKind } from "../domain/rebirth/bulkInventory";
+import { useSave } from "../providers/SaveProvider";
+import { useToast } from "../providers/toastContext";
+
+type ManagedKind = InventoryEntryKind;
+
+interface InventoryManagerDialogProps {
+  defaultKind?: ManagedKind;
+  defaultItemType?: number;
+  open: boolean;
+  onClose: () => void;
+}
+
+interface InventorySnapshot {
+  items: Array<{ index: number; quantity: number; slot: number; type: number }>;
+  materia: Array<{ ap: number; index: number; level: number; slot: number }>;
+  weapons: Array<{ index: number; slot: number }>;
+}
+
+interface ExistingEntry {
+  ap?: number;
+  equippedBy?: number;
+  icon?: string;
+  index: number;
+  kind: ManagedKind;
+  label: string;
+  level?: number;
+  quantity?: number;
+  slot: number;
+  type?: number;
+  typeLabel?: string;
+}
+
+const ALL_TYPES = -1;
+
+export function InventoryManagerDialog({ defaultKind = "generic", defaultItemType, open, onClose }: InventoryManagerDialogProps) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const { editor, notifyChange } = useSave();
+  const [kind, setKind] = useState<ManagedKind>(defaultKind);
+  const [itemType, setItemType] = useState<number>(defaultItemType ?? ALL_TYPES);
+  const [materiaType, setMateriaType] = useState<number>(ALL_TYPES);
+  const [query, setQuery] = useState("");
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [quantity, setQuantity] = useState(1);
+  const [materiaLevelMode, setMateriaLevelMode] = useState<"max" | "specific">("max");
+  const [materiaLevel, setMateriaLevel] = useState(1);
+  const [revision, setRevision] = useState(0);
+  const [pendingDelete, setPendingDelete] = useState<ExistingEntry | null>(null);
+
+  const catalog = useMemo(() => {
+    if (kind === "weapon") {
+      return weaponList.map((entry) => ({ index: entry.index, label: entry.name, type: 0x3 }));
+    }
+
+    if (kind === "materia") {
+      return materiaList
+        .filter((entry) => materiaType === ALL_TYPES || entry.type === materiaType)
+        .map((entry) => ({ index: entry.index, label: entry.name, maxLevel: entry.ap.length, type: entry.type }));
+    }
+
+    return itemList
+      .filter((entry) => entry.type !== 0x3 && entry.type !== 0x6)
+      .filter((entry) => itemType === ALL_TYPES || entry.type === itemType)
+      .map((entry) => ({ index: entry.index, label: entry.name, type: entry.type }));
+  }, [itemType, kind, materiaType]);
+
+  const selectedCatalogEntry = catalog.find((entry) => entry.index === selectedIndex) ?? catalog[0];
+  const selectedValue = selectedCatalogEntry?.index ?? 0;
+  const existingEntries = useMemo(() => {
+    void revision;
+    return buildExistingEntries(editor.getInventorySnapshot());
+  }, [editor, revision]);
+  const visibleEntries = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+
+    return existingEntries
+      .filter((entry) => entry.kind === kind)
+      .filter((entry) => kind !== "generic" || itemType === ALL_TYPES || entry.type === itemType)
+      .filter((entry) => kind !== "materia" || materiaType === ALL_TYPES || entry.type === materiaType)
+      .filter((entry) => (
+        !normalizedQuery
+        || entry.label.toLowerCase().includes(normalizedQuery)
+        || entry.typeLabel?.toLowerCase().includes(normalizedQuery)
+        || `0x${entry.index.toString(16)}`.includes(normalizedQuery)
+      ));
+  }, [existingEntries, itemType, kind, materiaType, query]);
+
+  function commitMutation(message: string): void {
+    setRevision((value) => value + 1);
+    notifyChange();
+    toast.success(message);
+  }
+
+  function handleAdd(): void {
+    if (!selectedCatalogEntry) {
+      toast.info(t("inventoryTools.noSelection", "Choose an entry to add first."));
+      return;
+    }
+
+    const result = editor.addInventoryEntry({
+      index: selectedCatalogEntry.index,
+      itemType: kind === "generic" ? selectedCatalogEntry.type : undefined,
+      kind,
+      materiaLevelMode,
+      materiaTargetLevel: materiaLevel,
+      quantity,
+    });
+
+    if (result.added > 0 || result.updated > 0) {
+      commitMutation(t("inventoryTools.added", { defaultValue: "Inventory updated.", name: selectedCatalogEntry.label }));
+      return;
+    }
+
+    toast.error(result.messages[0] || t("inventoryTools.addFailed", "Could not add that entry."));
+  }
+
+  function confirmDelete(): void {
+    if (!pendingDelete) return;
+
+    const result = editor.deleteInventoryEntry({ kind: pendingDelete.kind, slot: pendingDelete.slot });
+
+    if (result.deleted > 0) {
+      commitMutation(t("inventoryTools.deleted", { defaultValue: "Removed {{name}}.", name: pendingDelete.label }));
+      setPendingDelete(null);
+      return;
+    }
+
+    toast.error(result.messages[0] || t("inventoryTools.deleteFailed", "Could not remove that entry."));
+    setPendingDelete(null);
+  }
+
+  return (
+    <>
+      <DialogShell
+        open={open}
+        width={760}
+        title={t("inventoryTools.title", "Inventory Manager")}
+        onClose={onClose}
+        actions={(
+          <>
+            <GameButton sfx="cancel" onClick={onClose}>{t("common.close", "Close")}</GameButton>
+            <GameButton variant="primary" sfx={null} disabled={!selectedCatalogEntry} onClick={handleAdd}>
+              {t("common.add", "Add")}
+            </GameButton>
+          </>
+        )}
+      >
+        <p className="rb-muted" style={{ margin: "0 0 12px", fontSize: 12.5 }}>
+          {t("inventoryTools.description", "Add one selected entry, filter owned entries by type, or remove entries from this save. Bulk Add remains available for full-category fills.")}
+        </p>
+
+        <div className="rb-rows" style={{ marginBottom: 12 }}>
+          <SelectRow
+            label={t("inventoryTools.kind", "Inventory Kind")}
+            value={kind}
+            options={[
+              { value: "generic" as const, label: t("inventoryTools.items", "Items / Gear") },
+              { value: "materia" as const, label: t("inventoryTools.materia", "Materia") },
+              { value: "weapon" as const, label: t("inventoryTools.weapons", "Weapons") },
+            ]}
+            onChange={(nextKind) => {
+              setKind(nextKind);
+              setSelectedIndex(null);
+            }}
+          />
+          {kind === "generic" && (
+            <SelectRow
+              label={t("inventoryTools.type", "Filter by Type")}
+              value={itemType}
+              options={[
+                { value: ALL_TYPES, label: t("common.all", "All") },
+                ...itemTypes
+                  .filter((entry) => entry.index !== 0x3 && entry.index !== 0x6)
+                  .map((entry) => ({ value: entry.index, label: entry.name })),
+              ]}
+              onChange={(value) => {
+                setItemType(value);
+                setSelectedIndex(null);
+              }}
+            />
+          )}
+          {kind === "materia" && (
+            <SelectRow
+              label={t("inventoryTools.type", "Filter by Type")}
+              value={materiaType}
+              options={[
+                { value: ALL_TYPES, label: t("common.all", "All") },
+                ...materiaTypes.map((entry) => ({ value: entry.index, label: entry.name })),
+              ]}
+              onChange={(value) => {
+                setMateriaType(value);
+                setSelectedIndex(null);
+              }}
+            />
+          )}
+          <SelectRow
+            label={t("inventoryTools.entry", "Entry")}
+            value={selectedValue}
+            options={catalog.map((entry) => ({ value: entry.index, label: entry.label }))}
+            onChange={setSelectedIndex}
+          />
+          {kind === "generic" && (
+            <NumberRow
+              label={t("inventory.quantity", "Quantity")}
+              value={quantity}
+              min={1}
+              max={99}
+              onCommit={setQuantity}
+            />
+          )}
+          {kind === "materia" && (
+            <>
+              <SelectRow
+                label={t("bulkInventory.materiaLevel", "Materia Level")}
+                value={materiaLevelMode}
+                options={[
+                  { value: "max" as const, label: t("bulkInventory.maxLevelAp", "Max Level + AP") },
+                  { value: "specific" as const, label: t("bulkInventory.specificLevel", "Specific Level") },
+                ]}
+                onChange={setMateriaLevelMode}
+              />
+              <NumberRow
+                label={t("bulkInventory.level", "Level")}
+                value={materiaLevel}
+                min={1}
+                max={5}
+                disabled={materiaLevelMode !== "specific"}
+                onCommit={setMateriaLevel}
+              />
+            </>
+          )}
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+          <SubHeader>{t("inventoryTools.owned", "Owned Entries")}</SubHeader>
+          <Chip>{visibleEntries.length}</Chip>
+          <SearchField
+            value={query}
+            onValueChange={setQuery}
+            placeholder={t("editor.searchPlaceholder", "Search...")}
+            style={{ marginLeft: "auto", maxWidth: 300 }}
+          />
+        </div>
+
+        {visibleEntries.length === 0 ? (
+          <p className="rb-muted" style={{ textAlign: "center", padding: 18 }}>{t("inventoryTools.noEntries", "No entries match the current filters.")}</p>
+        ) : (
+          <VirtualList
+            items={visibleEntries}
+            itemHeight={46}
+            height={Math.min(visibleEntries.length * 46 + 4, 320)}
+            renderItem={(entry) => (
+              <div style={{ padding: "0 2px 3px 0" }}>
+                <div className="rb-list-row" style={{ gridTemplateColumns: "32px minmax(0,1fr) auto auto", cursor: "default" }}>
+                  {entry.icon ? (
+                    <img className="rb-list-row__icon" src={entry.icon} alt="" loading="lazy" />
+                  ) : (
+                    <span className="rb-list-row__icon--placeholder">◇</span>
+                  )}
+                  <span className="rb-list-row__name">
+                    {entry.label}
+                    <span className="rb-list-row__meta" style={{ display: "block" }}>
+                      {entry.typeLabel ? `${entry.typeLabel} · ` : ""}
+                      {t("common.slot", { defaultValue: "Slot {{number}}", number: entry.slot + 1 })}
+                      {entry.quantity !== undefined ? ` · ${t("inventory.quantity", "Quantity")} ${entry.quantity}` : ""}
+                      {entry.level !== undefined ? ` · Lv ${entry.level}` : ""}
+                    </span>
+                  </span>
+                  <span className="rb-faint" style={{ fontSize: 11 }}>0x{entry.index.toString(16)}</span>
+                  <GameButton size="sm" variant="danger" sfx={null} onClick={() => setPendingDelete(entry)}>
+                    {t("common.delete", "Delete")}
+                  </GameButton>
+                </div>
+              </div>
+            )}
+          />
+        )}
+      </DialogShell>
+
+      <DialogShell
+        open={!!pendingDelete}
+        title={t("inventoryTools.deleteTitle", "Delete Entry?")}
+        onClose={() => setPendingDelete(null)}
+        actions={(
+          <>
+            <GameButton sfx="cancel" onClick={() => setPendingDelete(null)}>{t("common.cancel", "Cancel")}</GameButton>
+            <GameButton variant="danger" sfx={null} onClick={confirmDelete}>{t("common.delete", "Delete")}</GameButton>
+          </>
+        )}
+      >
+        <p className="rb-muted" style={{ margin: 0 }}>
+          {t("inventoryTools.deleteBody", { defaultValue: "Remove {{name}} from this save? Equipped materia will also be removed from character slots.", name: pendingDelete?.label ?? "" })}
+        </p>
+      </DialogShell>
+    </>
+  );
+}
+
+function buildExistingEntries(snapshot: InventorySnapshot): ExistingEntry[] {
+  const itemByIndex = new Map(itemList.map((entry) => [entry.index, entry]));
+  const itemTypeByIndex = new Map(itemTypes.map((entry) => [entry.index, entry.name]));
+  const materiaByIndex = new Map(materiaList.map((entry) => [entry.index, entry]));
+  const materiaTypeByIndex = new Map(materiaTypes.map((entry) => [entry.index, entry.name]));
+  const weaponByIndex = new Map(weaponList.map((entry) => [entry.index, entry.name]));
+
+  return [
+    ...snapshot.items.map((entry): ExistingEntry => {
+      const item = itemByIndex.get(entry.index);
+
+      return {
+        icon: getItemVisualByIndex(entry.index)?.src,
+        index: entry.index,
+        kind: "generic",
+        label: item?.name ?? `Item 0x${entry.index.toString(16)}`,
+        quantity: entry.quantity,
+        slot: entry.slot,
+        type: entry.type,
+        typeLabel: itemTypeByIndex.get(entry.type),
+      };
+    }),
+    ...snapshot.materia.map((entry): ExistingEntry => {
+      const materia = materiaByIndex.get(entry.index);
+
+      return {
+        ap: entry.ap,
+        icon: getMateriaVisualByIndex(entry.index)?.src,
+        index: entry.index,
+        kind: "materia",
+        label: materia?.name ?? `Materia 0x${entry.index.toString(16)}`,
+        level: entry.level,
+        slot: entry.slot,
+        type: materia?.type,
+        typeLabel: materia?.type !== undefined ? materiaTypeByIndex.get(materia.type) : undefined,
+      };
+    }),
+    ...snapshot.weapons.map((entry): ExistingEntry => ({
+      icon: getWeaponVisualByIndex(entry.index)?.src,
+      index: entry.index,
+      kind: "weapon",
+      label: weaponByIndex.get(entry.index) ?? `Weapon 0x${entry.index.toString(16)}`,
+      slot: entry.slot,
+      type: 0x3,
+      typeLabel: "Weapons",
+    })),
+  ];
+}

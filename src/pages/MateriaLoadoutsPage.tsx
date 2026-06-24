@@ -537,6 +537,28 @@ export default function MateriaLoadoutsPage() {
               </div>
 
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", margin: "12px 0" }}>
+                <GameButton
+                  size="sm"
+                  sfx={null}
+                  disabled={targets.length === characters.length}
+                  onClick={() => {
+                    playSfx("toggle_on");
+                    handleTargetChange(characters.map((character) => character.key));
+                  }}
+                >
+                  {t("common.all", "All")}
+                </GameButton>
+                <GameButton
+                  size="sm"
+                  sfx={null}
+                  disabled={targets.length === 0}
+                  onClick={() => {
+                    playSfx("toggle_off");
+                    handleTargetChange([]);
+                  }}
+                >
+                  {t("common.clear", "Clear")}
+                </GameButton>
                 {characters.map((character) => {
                   const isSelected = targets.includes(character.key);
                   const portrait = CHARACTER_PORTRAITS[character.key];
@@ -549,7 +571,9 @@ export default function MateriaLoadoutsPage() {
                       aria-pressed={isSelected}
                       aria-label={character.label}
                       onClick={() => {
-                        const next = isSelected ? [] : [character.key];
+                        const next = isSelected
+                          ? targets.filter((target) => target !== character.key)
+                          : [...targets, character.key];
                         playSfx(next.length > 0 ? "toggle_on" : "toggle_off");
                         handleTargetChange(next);
                       }}
@@ -858,13 +882,16 @@ function MateriaBar({ container, disabled, label, options, slotInfo, slots, onCh
     const slot = normalizedSlots[slotIndex];
     if (slot.materiaId === EMPTY) return undefined;
     const selected = options.find((o) => o.key === slot.materiaId);
-    return selected?.index != null ? getMateriaVisualByIndex(selected.index) : undefined;
+    const materiaIndex = selected?.index ?? slot.materiaIndex;
+
+    return materiaIndex != null && materiaIndex !== EMPTY ? getMateriaVisualByIndex(materiaIndex) : undefined;
   }
 
   function renderOrb(slotIndex: number, pairPartner?: number) {
     const slot = normalizedSlots[slotIndex];
     const isSlotEmpty = slot.materiaId === EMPTY;
     const selected = isSlotEmpty ? null : (options.find((o) => o.key === slot.materiaId) ?? null);
+    const selectedLabel = selected?.label ?? slot.name ?? materiaName(slot.materiaIndex);
     const visual = orbVisual(slotIndex);
     const partnerVisual = pairPartner !== undefined ? orbVisual(pairPartner) : undefined;
     const isLinkedSupportActive = pairPartner !== undefined && visual && partnerVisual
@@ -882,10 +909,10 @@ function MateriaBar({ container, disabled, label, options, slotInfo, slots, onCh
         aria-expanded={pickerSlot === slotIndex}
         aria-label={isSlotEmpty
           ? t("materiaLoadouts.slotEmptyAria", { slot: slotIndex + 1 })
-          : t("materiaLoadouts.slotAria", { label: selected?.label, slot: slotIndex + 1 })}
+          : t("materiaLoadouts.slotAria", { label: selectedLabel, slot: slotIndex + 1 })}
         title={isSlotEmpty
           ? t("materiaLoadouts.slotEmptyTooltip", { slot: slotIndex + 1 })
-          : t("materiaLoadouts.slotTooltip", { label: selected?.label, slot: slotIndex + 1 })}
+          : t("materiaLoadouts.slotTooltip", { label: selectedLabel, slot: slotIndex + 1 })}
         style={{
           "--rb-orb-accent": visual ? `${visual.accent}bb` : undefined,
           "--rb-orb-accent-strong": visual?.accent,

@@ -57,6 +57,9 @@ export default function ChallengesPage() {
         <SummaryTile label={t("challenge.recordCompletions", "Record Completions")} value={summary.recordComplete} total={summary.total} />
         <SummaryTile label={t("challenge.staleFlags", "Record Only")} value={summary.recordOnly} total={summary.total} tone={summary.recordOnly > 0 ? "warn" : "green"} />
       </div>
+      <p className="rb-muted" style={{ margin: "0 0 12px", fontSize: 12.5, maxWidth: 760 }}>
+        {t("challenge.mappingNote", "Challenge completion is shown from mapped headline flags plus mapped record rows. If your in-game Play Log says complete but this page shows gaps, the missing state is likely a separate challenge or reward dependency that still needs capture evidence.")}
+      </p>
 
       <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
         <SearchField

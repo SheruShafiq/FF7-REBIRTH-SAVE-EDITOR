@@ -18,7 +18,7 @@ import type { BulkAddCategory } from "../core/model";
 import { useDescription } from "../input/description";
 import { HintBar, useHints } from "../input/hints";
 import { formatInventorySafetyIssue, useSave } from "../providers/SaveProvider";
-import { playSfx } from "../sfx";
+import { isSfxEnabled, playSfx, setSfxEnabled, subscribeSfxPreference } from "../sfx";
 
 const CommandPalette = lazy(async () => import("../components/CommandPalette").then((m) => ({ default: m.CommandPalette })));
 const BulkInventoryDialog = lazy(async () => import("../components/BulkInventoryDialog").then((m) => ({ default: m.BulkInventoryDialog })));
@@ -37,6 +37,7 @@ export function EditorLayout() {
   const { isValidSave, saveFile, playtime, gil, exportSave, createBackup, ejectSave, pendingSafetyExport, resolveSafetyExport } = useSave();
   const { text: description } = useDescription();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(() => isSfxEnabled());
   const [searchParams, setSearchParams] = useSearchParams();
 
   const bulkCategory = searchParams.get(BULK_PARAM) as BulkAddCategory | null;
@@ -52,6 +53,8 @@ export function EditorLayout() {
       return params;
     }, { replace: true });
   }, [setSearchParams]);
+
+  useEffect(() => subscribeSfxPreference(setSoundEnabled), []);
 
   useHints(isHome ? [
     { action: "navigate", label: t("hints.navigate", "Navigate") },
@@ -155,6 +158,25 @@ export function EditorLayout() {
           </span>
           <GameButton size="sm" variant="ghost" description={t("shell.searchDesc", "Search every tool and field (Ctrl+K)")} sfx={null} onClick={() => { playSfx("sidebar_open"); setPaletteOpen(true); }}>
             ◇ {t("shell.search", "Search")}
+          </GameButton>
+          <GameButton
+            size="sm"
+            variant="ghost"
+            description={soundEnabled
+              ? t("shell.soundOffDesc", "Mute UI sound effects")
+              : t("shell.soundOnDesc", "Enable UI sound effects")}
+            sfx={null}
+            onClick={() => {
+              if (soundEnabled) {
+                playSfx("toggle_off");
+                setSfxEnabled(false);
+              } else {
+                setSfxEnabled(true);
+                playSfx("toggle_on");
+              }
+            }}
+          >
+            {soundEnabled ? t("shell.soundOn", "Sound On") : t("shell.soundOff", "Muted")}
           </GameButton>
           <GameButton size="sm" variant="ghost" description={t("shell.backupDesc", "Write a timestamped backup copy of the save")} onClick={() => void createBackup()}>
             {t("shell.backup", "Backup")}

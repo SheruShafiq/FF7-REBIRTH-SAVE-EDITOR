@@ -71,6 +71,8 @@ const TEST_EMPTY = 0xffffffff;
 const TEST_ITEM_BASE = 0x4fa68;
 const TEST_ITEM_LENGTH = 0x20;
 const TEST_ITEM_SLOTS = 0x3e8;
+const TEST_MATERIA_DATA_BASE = 0xbfa68;
+const TEST_MATERIA_DATA_LENGTH = 0x20;
 const TEST_CHALLENGE_PROGRESS_BASE = 0x44f79;
 const TEST_CHALLENGE_RECORD_BASE = 0x4adf4;
 const TEST_CHALLENGE_RECORD_SIZE = 0x40;
@@ -78,6 +80,10 @@ const TEST_UNSET_CHALLENGE_TIME = 0x7fffffff;
 
 function itemOffset(slot: number, shift = 0): number {
   return TEST_ITEM_BASE + slot * TEST_ITEM_LENGTH + shift;
+}
+
+function materiaDataOffset(slot: number, shift = 0): number {
+  return TEST_MATERIA_DATA_BASE + slot * TEST_MATERIA_DATA_LENGTH + shift;
 }
 
 function challengeRecordOffset(recordIndex: number): number {
@@ -732,6 +738,72 @@ describe("RebirthSaveEditor", () => {
     expect(addedTarget.ap).toBe(target.ap[1]);
   });
 
+  it("adds and deletes one selected materia entry", () => {
+    const editor = loadFixture();
+    const target = materiaList.find((materia) => materia.ap.length >= 3)!;
+    const beforeCount = editor.getInventorySnapshot().materia.filter((slot) => slot.index === target.index).length;
+
+    const addResult = editor.addInventoryEntry({
+      index: target.index,
+      kind: "materia",
+      materiaLevelMode: "specific",
+      materiaTargetLevel: 3,
+    });
+
+    expect(addResult.added).toBe(1);
+    expect(addResult.slot).toBeGreaterThanOrEqual(0);
+
+    const afterAdd = editor.getInventorySnapshot().materia.filter((slot) => slot.index === target.index);
+    const added = afterAdd.find((slot) => slot.slot === addResult.slot)!;
+
+    expect(afterAdd).toHaveLength(beforeCount + 1);
+    expect(added.level).toBe(3);
+    expect(added.ap).toBe(target.ap[2]);
+
+    const deleteResult = editor.deleteInventoryEntry({ kind: "materia", slot: addResult.slot! });
+
+    expect(deleteResult.deleted).toBe(1);
+    expect(editor.getInventorySnapshot().materia.filter((slot) => slot.index === target.index)).toHaveLength(beforeCount);
+  });
+
+  it("adds one selected item and updates its quantity on repeat add", () => {
+    const editor = loadFixture();
+    const target = itemList.find((item) => item.type === 0x0 && item.index !== 0x1)!;
+
+    clearInventoryType(0x0);
+
+    const addResult = editor.addInventoryEntry({ index: target.index, itemType: target.type, kind: "generic", quantity: 2 });
+
+    expect(addResult.added).toBe(1);
+    expect(editor.getInventorySnapshot().items.find((slot) => slot.index === target.index)?.quantity).toBe(2);
+
+    const updateResult = editor.addInventoryEntry({ index: target.index, itemType: target.type, kind: "generic", quantity: 3 });
+
+    expect(updateResult.updated).toBe(1);
+    expect(editor.getInventorySnapshot().items.find((slot) => slot.index === target.index)?.quantity).toBe(5);
+
+    const deleteResult = editor.deleteInventoryEntry({ kind: "generic", slot: addResult.slot! });
+
+    expect(deleteResult.deleted).toBe(1);
+    expect(editor.getInventorySnapshot().items.some((slot) => slot.index === target.index)).toBe(false);
+  });
+
+  it("adds and deletes one selected weapon entry", () => {
+    const editor = loadFixture();
+    const target = weaponList[0];
+    const beforeCount = editor.getInventorySnapshot().weapons.filter((slot) => slot.index === target.index).length;
+
+    const addResult = editor.addInventoryEntry({ index: target.index, kind: "weapon" });
+
+    expect(addResult.added).toBe(1);
+    expect(editor.getInventorySnapshot().weapons.filter((slot) => slot.index === target.index)).toHaveLength(beforeCount + 1);
+
+    const deleteResult = editor.deleteInventoryEntry({ kind: "weapon", slot: addResult.slot! });
+
+    expect(deleteResult.deleted).toBe(1);
+    expect(editor.getInventorySnapshot().weapons.filter((slot) => slot.index === target.index)).toHaveLength(beforeCount);
+  });
+
   it("adds armor and updates accessory quantities when duplicates are enabled", () => {
     const editor = loadFixture();
     const armorCandidates = itemList.filter((item) => item.type === 0x4);
@@ -960,6 +1032,50 @@ describe("RebirthSaveEditor", () => {
 
     expect(result.applied).toBe(1);
     expect(loadout.weaponMateria[0].materiaId).toBe(materia.id);
+  });
+
+  it("best-matches cross-save materia even when the matching copy is equipped elsewhere", () => {
+    const editor = loadFixture();
+    const materia = editor.getMateriaInventory()[0];
+    const missingId = 0x7ffffffd;
+
+    setInt(materiaDataOffset(materia.slot, 0x11), "uint8", 0);
+
+    const profile = {
+      createdAt: "2026-05-28T00:00:00.000Z",
+      id: "test-loadout-equipped-cross-save",
+      name: "Equipped Cross Save",
+      recipe: {
+        armorMateria: [],
+        characterId: 0,
+        include: {
+          armorMateria: false,
+          summon: false,
+          weaponMateria: true,
+          weaponMateriaSlots: [true, false, false, false, false, false, false, false],
+        },
+        weaponMateria: [{
+          ap: materia.ap,
+          container: "weapon" as const,
+          level: materia.level,
+          materiaId: missingId,
+          materiaIndex: materia.index,
+          name: materia.name,
+          slot: 0,
+        }],
+      },
+      updatedAt: "2026-05-28T00:00:00.000Z",
+    };
+
+    const plan = editor.previewApplyLoadout(profile, [1]);
+    const missingConflict = plan.conflicts.find((conflict) => conflict.type === "missing-materia")!;
+    const result = editor.applyLoadout(profile, [1], { [missingConflict.id]: "best-match" });
+    const loadout = editor.getCharacterLoadout(1);
+    const updatedMateria = editor.getMateriaInventory().find((entry) => entry.id === materia.id)!;
+
+    expect(result.applied).toBe(1);
+    expect(loadout.weaponMateria[0].materiaId).toBe(materia.id);
+    expect(updatedMateria.equippedBy).toBe(1);
   });
 
   // ─── Phase 1: getDashboardSummary ──────────────────────────────────────────

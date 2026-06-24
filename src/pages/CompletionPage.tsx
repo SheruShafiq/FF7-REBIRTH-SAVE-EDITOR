@@ -56,6 +56,9 @@ export default function CompletionPage() {
         <PillHeader>{t("sections.completionDashboard", "Completion")}</PillHeader>
         <Chip tone="green">✓ {t("dashboard.readSummary", "Read summary — nothing changes until you open an editor")}</Chip>
       </div>
+      <p className="rb-muted" style={{ margin: "0 0 14px", fontSize: 12.5, maxWidth: 760 }}>
+        {t("dashboard.mappingNote", "This dashboard reads the editor's mapped flags and records. The in-game Play Log can report 100% while Enemy Intel, challenges, quests, or Chadley prerequisites use additional state that is not mapped here yet.")}
+      </p>
 
       <div className="rb-grid">
         <DashGroup

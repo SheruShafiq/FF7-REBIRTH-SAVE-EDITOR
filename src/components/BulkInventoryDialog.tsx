@@ -72,7 +72,7 @@ export function BulkInventoryDialog({ open, category, onClose }: BulkInventoryDi
       )}
     >
       <p className="rb-muted" style={{ margin: "0 0 12px", fontSize: 12.5 }}>
-        {t("bulkInventory.intro", "Verified inventory writers. Guarded categories are clearly labeled; risky ones stay disabled.")}
+        {t("bulkInventory.intro", "Adds every safe entry in the selected category, optionally with duplicate copies. Use Add / Delete on the inventory pages when you only want one specific item, materia, or weapon.")}
       </p>
 
       <div className="rb-rows">

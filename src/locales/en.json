@@ -246,6 +246,7 @@
     "category": "Category",
     "close": "Close bulk inventory",
     "copies": "Copies",
+    "intro": "Adds every safe entry in the selected category, optionally with duplicate copies. Use Add / Delete on the inventory pages when you only want one specific item, materia, or weapon.",
     "level": "Level",
     "materiaLevel": "Materia level",
     "maxLevelAp": "Max level/AP",
@@ -290,7 +291,8 @@
     "statistics": "Statistics",
     "title": "Completion Dashboard",
     "totalEntries": "{{entries}} / {{total}} entries",
-    "worldIntel": "World Intel"
+    "worldIntel": "World Intel",
+    "mappingNote": "This dashboard reads the editor's mapped flags and records. The in-game Play Log can report 100% while Enemy Intel, challenges, quests, or Chadley prerequisites use additional state that is not mapped here yet."
   },
   "enemyIntel": {
     "assessed": "Assessed",
@@ -330,7 +332,7 @@
       "missing": "Missing",
       "needsAssess": "Needs Assess"
     },
-    "headline": "Set which enemies appear in Enemy Intel, which ones are assessed, and the optional combat notes the save tracks.",
+    "headline": "Set which enemies appear in Enemy Intel, which ones are assessed, and the optional combat notes the save tracks. The in-game Play Log can use additional completion records that are not fully mapped here yet.",
     "missing": "Missing",
     "needsAssess": "Needs assess",
     "noMatches": "No enemy records match the current search and filter.",
@@ -393,6 +395,7 @@
     "flag": "Flag",
     "headlineFlags": "Headline Flags",
     "incomplete": "Incomplete",
+    "mappingNote": "Challenge completion is shown from mapped headline flags plus mapped record rows. If your in-game Play Log says complete but this page shows gaps, the missing state is likely a separate challenge or reward dependency that still needs capture evidence.",
     "noMatches": "No challenge records match the current search and filter.",
     "noTime": "No time",
     "notCompleted": "Not Completed",
@@ -816,7 +819,32 @@
     "saveAsDesc": "Write the edited save to a new file",
     "eject": "Eject",
     "ejectDesc": "Close this save and return to the load screen",
-    "navigation": "Navigation"
+    "navigation": "Navigation",
+    "soundOff": "Muted",
+    "soundOffDesc": "Mute UI sound effects",
+    "soundOn": "Sound On",
+    "soundOnDesc": "Enable UI sound effects"
+  },
+  "inventoryTools": {
+    "addFailed": "Could not add that entry.",
+    "added": "Inventory updated.",
+    "deleteBody": "Remove {{name}} from this save? Equipped materia will also be removed from character slots.",
+    "deleteFailed": "Could not remove that entry.",
+    "deleted": "Removed {{name}}.",
+    "deleteTitle": "Delete Entry?",
+    "description": "Add one selected entry, filter owned entries by type, or remove entries from this save. Bulk Add remains available for full-category fills.",
+    "entry": "Entry",
+    "items": "Items / Gear",
+    "kind": "Inventory Kind",
+    "materia": "Materia",
+    "noEntries": "No entries match the current filters.",
+    "noSelection": "Choose an entry to add first.",
+    "open": "Add / Delete",
+    "openDesc": "Add one selected entry, delete an owned entry, or filter by type.",
+    "owned": "Owned Entries",
+    "title": "Inventory Manager",
+    "type": "Filter by Type",
+    "weapons": "Weapons"
   },
   "home": {
     "gil": "Gil",

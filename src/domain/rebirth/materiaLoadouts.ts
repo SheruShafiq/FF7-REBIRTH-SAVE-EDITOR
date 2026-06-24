@@ -459,16 +459,29 @@ function findBestMateriaMatch(
     .filter((entry) => (
       !excludedIds.has(entry.id)
       && entry.index === materia.materiaIndex
-      && (entry.equippedBy === 0x10 || entry.equippedBy === characterId)
     ))
     .toSorted((a, b) => {
       const desiredLevel = materia.level ?? 1;
       const desiredAp = materia.ap ?? 0;
       const aMeets = a.level >= desiredLevel && a.ap >= desiredAp ? 1 : 0;
       const bMeets = b.level >= desiredLevel && b.ap >= desiredAp ? 1 : 0;
+      const aOwnership = materiaOwnershipRank(a.equippedBy, characterId);
+      const bOwnership = materiaOwnershipRank(b.equippedBy, characterId);
 
-      return bMeets - aMeets || b.level - a.level || b.ap - a.ap || a.slot - b.slot;
+      return bMeets - aMeets || aOwnership - bOwnership || b.level - a.level || b.ap - a.ap || a.slot - b.slot;
     })[0];
+}
+
+function materiaOwnershipRank(equippedBy: number, characterId: number): number {
+  if (equippedBy === characterId) {
+    return 0;
+  }
+
+  if (equippedBy === 0x10) {
+    return 1;
+  }
+
+  return 2;
 }
 
 function createMateria(dataView: DataView, materia: MateriaSlotRecipe): MateriaInventoryEntry | undefined {

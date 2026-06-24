@@ -30,7 +30,17 @@ import type {
   SaveFile,
 } from "../../core/model";
 import type { GameJson, Item, ItemBitflag, ItemBitflagChecked, ItemBitflags, ItemInt, ItemSection } from "../../core/types";
-import { bulkAdd, bulkAddCategories, getInventorySnapshot, prioritizeCategory } from "./bulkInventory";
+import {
+  addInventoryEntry,
+  bulkAdd,
+  bulkAddCategories,
+  deleteInventoryEntry,
+  getInventorySnapshot,
+  prioritizeCategory,
+  type AddInventoryEntryOptions,
+  type DeleteInventoryEntryOptions,
+  type InventoryMutationResult,
+} from "./bulkInventory";
 import {
   QUEENS_BLOOD_DEFEATED_OFFSET,
   chocoboStopRegions,
@@ -302,6 +312,32 @@ export class RebirthSaveEditor {
     const result = bulkAdd(options);
 
     if (result.added > 0 || result.updated > 0) {
+      this.saveFile!.dirty = true;
+      this.invalidateDerivedState();
+    }
+
+    return result;
+  }
+
+  addInventoryEntry(options: AddInventoryEntryOptions): InventoryMutationResult {
+    this.assertLoaded();
+
+    const result = addInventoryEntry(options);
+
+    if (result.added > 0 || result.updated > 0) {
+      this.saveFile!.dirty = true;
+      this.invalidateDerivedState();
+    }
+
+    return result;
+  }
+
+  deleteInventoryEntry(options: DeleteInventoryEntryOptions): InventoryMutationResult {
+    this.assertLoaded();
+
+    const result = deleteInventoryEntry(options);
+
+    if (result.deleted > 0) {
       this.saveFile!.dirty = true;
       this.invalidateDerivedState();
     }
