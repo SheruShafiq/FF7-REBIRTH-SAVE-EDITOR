@@ -20,10 +20,10 @@ export const initialUpdateState: DesktopUpdateState = {
 
 export function desktopUpdateReducer(state: DesktopUpdateState, event: DesktopUpdateEvent | { type: "dismiss" }): DesktopUpdateState {
   if (event.type === "dismiss") {
-    return {
-      ...state,
-      open: false,
-    };
+    // Return the same reference when already closed so a redundant dismiss
+    // (e.g. notistack calling onClose on a programmatic close) can't churn state
+    // identity and re-trigger the show/hide effect in a loop.
+    return state.open ? { ...state, open: false } : state;
   }
 
   if (event.type === "checking") {

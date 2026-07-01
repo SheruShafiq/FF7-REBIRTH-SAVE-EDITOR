@@ -5,7 +5,7 @@
  */
 import { closeSnackbar, enqueueSnackbar } from "notistack";
 import type { TFunction } from "i18next";
-import { useEffect, useReducer, useSyncExternalStore } from "react";
+import { forwardRef, useEffect, useReducer, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
 import { hasDesktopBridge } from "../adapters/fileAdapter";
@@ -31,13 +31,16 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-function UpdateToastContent() {
+// notistack forks a ref onto whatever a snackbar renders (its Slide transition
+// reads nodeRef.current and throws "Custom snackbar is not refForwarding" if it
+// is null), so custom `content` must forward its ref to a real DOM node.
+export const UpdateToastContent = forwardRef<HTMLDivElement>((_props, ref) => {
   const { t } = useTranslation();
   const state = useSyncExternalStore(subscribe, () => storeState);
   const message = getUpdateMessage(state, t);
 
   return (
-    <div className="rb-toast rb-toast--achievement" role="alert">
+    <div ref={ref} className="rb-toast rb-toast--achievement" role="alert">
       <span className="rb-toast__glyph"><span>↻</span></span>
       <span className="rb-toast__msg">
         {message}
@@ -60,7 +63,8 @@ function UpdateToastContent() {
       )}
     </div>
   );
-}
+});
+UpdateToastContent.displayName = "UpdateToastContent";
 
 export function DesktopUpdatePrompt() {
   const { t } = useTranslation();
@@ -83,23 +87,37 @@ export function DesktopUpdatePrompt() {
 
   const showDialog = state.status === "downloaded";
   const showToast = state.open && !showDialog;
+  const persistToast = state.status === "available" || state.status === "downloading";
 
+  // Push the latest state to the external store so the persistent snackbar
+  // re-renders live (download progress) WITHOUT re-enqueueing it.
   useEffect(() => {
     publish(state);
+  }, [state]);
+
+  // Show/hide the snackbar only when its visibility or persistence actually
+  // changes. Download progress updates `state` many times a second but never
+  // flips these, so the snackbar is not re-enqueued per tick — re-enqueueing on
+  // every tick previously fed an infinite update loop (React error #185).
+  useEffect(() => {
     if (showToast) {
       enqueueSnackbar("", {
         key: SNACKBAR_KEY,
-        persist: state.status === "available" || state.status === "downloading",
+        persist: persistToast,
         autoHideDuration: 7000,
         preventDuplicate: true,
         content: () => <UpdateToastContent />,
         onClose: () => dispatch({ type: "dismiss" }),
       });
-      if (state.status === "available") playSfx("achievement");
     } else {
       closeSnackbar(SNACKBAR_KEY);
     }
-  }, [state, showToast]);
+  }, [showToast, persistToast]);
+
+  // Chime once when an update first becomes available.
+  useEffect(() => {
+    if (state.status === "available") playSfx("achievement");
+  }, [state.status]);
 
   if (!hasDesktopBridge()) return null;
 
