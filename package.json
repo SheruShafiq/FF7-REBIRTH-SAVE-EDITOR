@@ -1,7 +1,7 @@
 {
   "name": "ff7rebirthsaveeditor",
   "private": true,
-  "version": "1.2.9",
+  "version": "1.2.2",
   "description": "Final Fantasy VII Rebirth Save Editor.",
   "author": "Sheru Shafiq",
   "type": "module",
