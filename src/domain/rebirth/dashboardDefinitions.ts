@@ -241,6 +241,85 @@ export const worldIntelRegions: WorldIntelRegion[] = [
   },
 ];
 
+// ─── World Intel categories ───────────────────────────────────────────────────
+// Every "Completed" flag label is prefixed with its intel category (e.g.
+// "Expedition 1: …", "Excavation 2: …"). Resets behave very differently per
+// category, so the category is derived from that prefix.
+
+export type WorldIntelCategory =
+  | "activation"
+  | "chocobo"
+  | "moogle"
+  | "expedition"
+  | "divine"
+  | "excavation"
+  | "fiend"
+  | "classified"
+  | "phenomenon";
+
+const WORLD_INTEL_CATEGORY_TOKENS = new Set<WorldIntelCategory>([
+  "activation",
+  "chocobo",
+  "moogle",
+  "expedition",
+  "divine",
+  "excavation",
+  "fiend",
+  "classified",
+  "phenomenon",
+]);
+
+/** Category prefix of a World Intel flag label, or undefined if unrecognised. */
+export function worldIntelCategory(label: string): WorldIntelCategory | undefined {
+  const token = label.trim().toLowerCase().split(/[\s:]/, 1)[0] as WorldIntelCategory;
+  return WORLD_INTEL_CATEGORY_TOKENS.has(token) ? token : undefined;
+}
+
+// Categories the blanket per-region World Intel reset is allowed to clear.
+// Excluded on purpose:
+//  • phenomenon  – the Protorelic quest chains (scene-actor state, softlocks)
+//  • expedition  – Lifespring intel (scene-actor state, softlocks on replay)
+//  • chocobo     – chocobo-capture intel (scene-actor state, softlocks)
+//  • excavation  – handled by the dedicated Excavation reset that also frees the
+//                  dug Transmuter Chips (see EXCAVATION_CHIP_DROPS)
+export const RESETTABLE_WORLD_INTEL_CATEGORIES: readonly WorldIntelCategory[] = [
+  "activation",
+  "moogle",
+  "divine",
+  "fiend",
+  "classified",
+];
+
+// ─── Excavation Intel → Transmuter Chips ──────────────────────────────────────
+// The game hides an excavation site's dig icons while the player still owns the
+// chips buried there, so a flag-only reset never respawns the site. Clearing the
+// completed flag AND removing these chips is what lets a site be re-dug.
+//
+// Keyed by the exact "Completed" flag label. Values are resource.ts item indices
+// (all item type 0xa, "Transmuter Chips"). Verified against the Game8 and
+// PowerPyx excavation dig-site guides, 2026-07. Gongaga's Mako-Laden Canyon has
+// only two chips; every other site has three.
+export const EXCAVATION_CHIP_ITEM_TYPE = 0xa;
+
+export const EXCAVATION_CHIP_DROPS: Record<string, number[]> = {
+  // Grasslands
+  "Excavation 1: Bygone Settlement": [0x4e37, 0x4e20, 0x4e36], // Windmill Gear, Armor Upgrades 1, Cushion
+  "Excavation 2: Pipeline Depository": [0x4e30, 0x4e2c, 0x4e21], // Camaraderie Earrings, Basic Accessories, Armor Upgrades 2
+  // Junon
+  "Excavation: The Scars of War": [0x4e31, 0x4e22, 0x4e23], // Psychic's Charm, Armor Upgrades 3, Armor Upgrades 4
+  // Corel
+  "Excavation 1: Valve Factory Ruins": [0x4e24, 0x4e2d, 0x4e38], // Armor Upgrades 5, Advanced Accessories, Boiler Valve
+  "Excavation 2: Deserted Village": [0x4e32, 0x4e39, 0x4e25], // Karmic Cowl, Bird Trap, Armor Upgrades 6
+  // Gongaga
+  "Excavation 1: Mako-Laden Canyon": [0x4e26, 0x4e3b], // Armor Upgrades 7, Supreme Accessories
+  "Excavation 2: Wildgrove Ruins": [0x4e33, 0x4e3c, 0x4e27], // Malboro Orb, Immunity Accessories, Armor Upgrades 8
+  // Cosmo Canyon
+  "Excavation 1: Dilapidated Ship": [0x4e28, 0x4e3d, 0x4e2f], // Armor Upgrades 9, Healing Carcanet, Advanced Items
+  "Excavation 2: Cosmo Range Ruins": [0x4e34, 0x4e29, 0x4e3e], // Draconic Ring, Armor Upgrades 10, Safety Bit
+  // Nibel
+  "Excavation: Island Base": [0x4e2a, 0x4e2b, 0x4e35], // Armor Upgrades 11, Armor Upgrades 12, Expeditionary Medal
+};
+
 // ─── Chocobo Stops per region ─────────────────────────────────────────────────
 
 export const chocoboStopRegions: ChocoboStopRegion[] = [

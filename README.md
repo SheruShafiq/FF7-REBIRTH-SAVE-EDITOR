@@ -318,9 +318,35 @@ STATUS (2026-06-11): Implemented, pending in-game verification.
   change (`preview()` on the preset). No global reset-everything exists.
 - Unit tests cover flag clearing, counter reset, region isolation, and preview
   accuracy (`src/domain/rebirth/presets.test.ts`).
-- REMAINING: load a reset save in game and verify opponents/objectives are
-  replayable and that no Chadley/reward state breaks. Until then the group stays
-  labeled experimental.
+
+STATUS (2026-07-01): First in-game verification pass came back (user feedback).
+Region World Intel reset was too blunt — clearing certain intel categories by
+flag alone breaks them because they carry scene-actor / event-sequence state a
+save edit cannot restore. Findings and fixes:
+
+- Expedition & Chocobo intel: replaying after a flag reset SOFTLOCKS (Cloud
+  frozen after the prompt / after mounting the chocobo, no map, forced quit).
+  Same failure class as the Gilgamesh gauntlet reset. Both categories are now
+  EXCLUDED from the blanket region reset (`RESETTABLE_WORLD_INTEL_CATEGORIES` in
+  `dashboardDefinitions.ts`).
+- Phenomenon (Protorelic) intel: only the Gilgamesh gauntlet (its own dedicated
+  feature) is replayable; the six regional Protorelic chains are not — they need
+  active scene-actor editing, not flag toggles. Now EXCLUDED from the region
+  reset for every region. Meridian Ocean is Protorelic-only, so it no longer
+  gets a region reset preset at all.
+- Excavation intel: a flag reset alone never respawns the dig sites because the
+  game hides them while the player still owns the dug Transmuter Chips. Added
+  dedicated per-region `world-intel-excavation-reset-<region>` presets that clear
+  the excavation completed flags AND remove the mapped chips (shown in the
+  preview). Chip map verified against Game8 + PowerPyx dig-site guides and the
+  `resource.ts` item indices (`EXCAVATION_CHIP_DROPS`, block `0x4e20-0x4e3e`).
+- The blanket region reset now only clears Activation, Moogle, Divine, Fiend, and
+  Classified completed flags. An Operations-page note explains why the others are
+  disabled (`presets.resetDisabledNote`).
+- REMAINING: (a) in-game confirm that Excavation sites respawn after the chip
+  removal + re-dig, and that the remaining resettable categories are safe; (b)
+  map the Expedition / Chocobo / Protorelic scene-actor state before those can be
+  re-enabled (probe-save workflow). Group stays labeled experimental.
 
 Goal: Let completed saves replay permanent overworld content that Chapter Select
 does not reset.

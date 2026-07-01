@@ -117,6 +117,17 @@ export default function OperationsPage() {
         onApply={handleApplyRequest}
       />
 
+      {resetPresets.length > 0 && (
+        <div
+          className="rb-panel rb-panel--pad"
+          style={{ margin: "-6px 0 16px", borderLeft: "3px solid var(--rb-warn)" }}
+        >
+          <p className="rb-muted" style={{ margin: 0, fontSize: 12 }}>
+            ⚠ {t("presets.resetDisabledNote")}
+          </p>
+        </div>
+      )}
+
       {/* Guarded/reset confirmation with exact-change preview */}
       <DialogShell
         open={!!confirmPreset}
@@ -265,6 +276,7 @@ function localizePresetDescription(t: TFn, preset: Preset): string {
 function dynamicWorldIntelPreset(id: string): { key: string; region: string } | undefined {
   const prefixes: Record<string, string> = {
     "world-intel-completed-": "worldIntelCompleted",
+    "world-intel-excavation-reset-": "worldIntelExcavationReset",
     "world-intel-reset-": "worldIntelReset",
   };
 

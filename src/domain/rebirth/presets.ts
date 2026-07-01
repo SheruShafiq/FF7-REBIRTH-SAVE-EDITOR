@@ -7,12 +7,18 @@
 import { getBitflag, getInt } from "../../core/byteOps";
 import type { RebirthSaveEditor } from "./RebirthSaveEditor";
 import {
+  EXCAVATION_CHIP_DROPS,
+  EXCAVATION_CHIP_ITEM_TYPE,
   QUEENS_BLOOD_DEFEATED_OFFSET,
+  RESETTABLE_WORLD_INTEL_CATEGORIES,
   chocoboStopRegions,
   queensBloodPlayerFlags,
+  worldIntelCategory,
   worldIntelRegions,
+  type FlagRef,
+  type WorldIntelRegion,
 } from "./dashboardDefinitions";
-import { challenges, pianoPieces } from "./resource";
+import { challenges, itemList, pianoPieces } from "./resource";
 
 export type PresetCategory = "complete" | "reset";
 
@@ -120,6 +126,74 @@ function writeQueensBloodDefeatedCounter(editor: RebirthSaveEditor, value: numbe
 
 function worldIntelRegionSlug(label: string): string {
   return label.toLowerCase().replace(/\s+/g, "-");
+}
+
+/** Completed flags in a region whose category the blanket reset may clear. */
+function resettableRegionFlags(region: WorldIntelRegion): FlagRef[] {
+  return region.completedFlags.filter((flag) => {
+    const category = worldIntelCategory(flag.label);
+    return category !== undefined && RESETTABLE_WORLD_INTEL_CATEGORIES.includes(category);
+  });
+}
+
+interface ExcavationSite {
+  flag: FlagRef;
+  chipIndices: number[];
+}
+
+/** Excavation Intel sites in a region, each paired with the chips it buries. */
+function regionExcavationSites(region: WorldIntelRegion): ExcavationSite[] {
+  return region.completedFlags
+    .filter((flag) => worldIntelCategory(flag.label) === "excavation")
+    .map((flag) => ({ flag, chipIndices: EXCAVATION_CHIP_DROPS[flag.label] ?? [] }));
+}
+
+function chipName(index: number): string {
+  return itemList.find((entry) => entry.index === index)?.name ?? `Item 0x${index.toString(16)}`;
+}
+
+/** Inventory slots currently holding the given Transmuter Chips. */
+function ownedChipSlots(editor: RebirthSaveEditor, chipIndices: number[]): { index: number; quantity: number; slot: number }[] {
+  const { items } = editor.getInventorySnapshot();
+  const owned: { index: number; quantity: number; slot: number }[] = [];
+
+  for (const index of chipIndices) {
+    const entry = items.find((slot) => slot.index === index && slot.type === EXCAVATION_CHIP_ITEM_TYPE);
+    if (entry && entry.quantity > 0) {
+      owned.push({ index: entry.index, quantity: entry.quantity, slot: entry.slot });
+    }
+  }
+
+  return owned;
+}
+
+function previewExcavationReset(editor: RebirthSaveEditor, sites: ExcavationSite[]): PresetPreview {
+  const preview = previewFlagChanges(sites.map((site) => site.flag), false);
+
+  for (const site of sites) {
+    const owned = new Map(ownedChipSlots(editor, site.chipIndices).map((entry) => [entry.index, entry]));
+
+    for (const chipIndex of site.chipIndices) {
+      const entry = owned.get(chipIndex);
+      if (entry) {
+        preview.changes.push({ label: `Remove — ${chipName(chipIndex)}`, before: entry.quantity, after: 0 });
+      } else {
+        preview.alreadyApplied += 1;
+      }
+    }
+  }
+
+  return preview;
+}
+
+function applyExcavationReset(editor: RebirthSaveEditor, sites: ExcavationSite[]): void {
+  setAllFlags(editor, sites.map((site) => site.flag), false);
+
+  const chipIndices = sites.flatMap((site) => site.chipIndices);
+  // Snapshot once; slots are fixed positions, so deleting one never renumbers another.
+  for (const { slot } of ownedChipSlots(editor, chipIndices)) {
+    editor.deleteInventoryEntry({ kind: "generic", slot });
+  }
 }
 
 // ─── Preset catalogue ────────────────────────────────────────────────────────
@@ -253,14 +327,38 @@ export const presets: Preset[] = [
       writeQueensBloodDefeatedCounter(editor, 0);
     },
   },
-  ...worldIntelRegions.map((region): Preset => ({
-    id: `world-intel-reset-${worldIntelRegionSlug(region.label)}`,
-    label: `World Intel Completed Flags Reset: ${region.label}`,
-    description:
-      `Clears every mapped World Intel completed flag in the ${region.label} region. Discovery/entry flags, Chadley development state, quests, and rewards are not modified.`,
-    risk: "guarded",
-    category: "reset",
-    preview: () => previewFlagChanges(region.completedFlags, false),
-    apply: (editor) => setAllFlags(editor, region.completedFlags, false),
-  })),
+  // Blanket per-region reset. Deliberately scoped to categories that are safe to
+  // clear with flags alone. Expedition, Chocobo, and Phenomenon (Protorelic) are
+  // excluded because replaying them needs scene-actor edits, not flag toggles –
+  // clearing their flags softlocks the game on replay. Excavation has its own
+  // reset (below) that also frees the dug Transmuter Chips. Regions with nothing
+  // resettable (Meridian Ocean is Protorelic-only) get no reset preset.
+  ...worldIntelRegions
+    .map((region) => ({ region, flags: resettableRegionFlags(region) }))
+    .filter(({ flags }) => flags.length > 0)
+    .map(({ region, flags }): Preset => ({
+      id: `world-intel-reset-${worldIntelRegionSlug(region.label)}`,
+      label: `World Intel Completed Flags Reset: ${region.label}`,
+      description:
+        `Clears the mapped Activation, Moogle, Divine, Fiend, and Classified completed flags in the ${region.label} region. Expedition, Chocobo, and Phenomenon (Protorelic) intel are excluded – a flag-only reset desyncs their scene actors and softlocks the game. Excavation intel has its own reset that also frees the dug Transmuter Chips. Discovery/entry flags, Chadley development state, quests, and rewards are not modified.`,
+      risk: "guarded",
+      category: "reset",
+      preview: () => previewFlagChanges(flags, false),
+      apply: (editor) => setAllFlags(editor, flags, false),
+    })),
+  // Excavation Intel reset: clears the excavation completed flag(s) AND removes
+  // the Transmuter Chips buried at those sites, so the dig icons respawn in game.
+  ...worldIntelRegions
+    .map((region) => ({ region, sites: regionExcavationSites(region) }))
+    .filter(({ sites }) => sites.length > 0)
+    .map(({ region, sites }): Preset => ({
+      id: `world-intel-excavation-reset-${worldIntelRegionSlug(region.label)}`,
+      label: `Excavation Intel Reset: ${region.label}`,
+      description:
+        `Clears the mapped Excavation Intel completed flags in the ${region.label} region and removes the Transmuter Chips dug up there. The game hides an excavation site's dig icons while you still own its chips, so removing them is required for the site to reappear and be re-dug.`,
+      risk: "guarded",
+      category: "reset",
+      preview: (editor) => previewExcavationReset(editor, sites),
+      apply: (editor) => applyExcavationReset(editor, sites),
+    })),
 ];

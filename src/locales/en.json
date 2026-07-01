@@ -653,8 +653,12 @@
         "description": "Sets mapped World Intel completed flags in the {{region}} region. Does not write Chadley Materia Development, combat simulator prerequisites, quests, discovery flags, or rewards.",
         "label": "World Intel Completed Flags: {{region}}"
       },
+      "worldIntelExcavationReset": {
+        "description": "Clears the mapped Excavation Intel completed flags in {{region}} and removes the Transmuter Chips dug up there. The game hides an excavation site's dig icons while you still own its chips, so removing them is required for the site to reappear and be re-dug.",
+        "label": "Excavation Intel Reset: {{region}}"
+      },
       "worldIntelReset": {
-        "description": "Clears every mapped World Intel completed flag in the {{region}} region. Discovery/entry flags, Chadley development state, quests, and rewards are not modified.",
+        "description": "Clears the mapped Activation, Moogle, Divine, Fiend, and Classified completed flags in {{region}}. Expedition, Chocobo, and Phenomenon (Protorelic) intel are excluded because a flag-only reset softlocks the game on replay. Excavation intel has its own reset that also frees the dug Transmuter Chips. Discovery/entry flags, Chadley development state, quests, and rewards are not modified.",
         "label": "World Intel Completed Flags Reset: {{region}}"
       }
     },
@@ -706,6 +710,7 @@
       "title": "Exact changes ({{count}})"
     },
     "resetChip": "Reset",
+    "resetDisabledNote": "Protorelic (Phenomenon), Expedition, and Chocobo intel resets are intentionally disabled. Replaying them needs scene-actor editing, not just save flags — clearing the flags alone softlocks the game on replay, so they stay off until each is mapped. Excavation Intel resets also delete the Transmuter Chips you dug there, because the game hides the dig sites while you still own the chips.",
     "resetNotice": "Reset operations clear progress so content can be replayed. They are experimental until verified in game - export a backup of your save first.",
     "resetOperations": "Reset Operations (Experimental)",
     "resetOperationsDescription": "Clears progress flags so permanent overworld content can be replayed. Not yet verified in game - back up your save before applying.",
