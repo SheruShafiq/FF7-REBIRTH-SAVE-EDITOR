@@ -58,7 +58,7 @@ describe("Rebirth visual assets", () => {
     expect(manifestPaths.length).toBeGreaterThan(700);
 
     manifestPaths.forEach((asset) => {
-      expect(existsSync(path.join(process.cwd(), "public", "game-assets", asset)), asset).toBe(true);
+      expect(existsSync(publicGameAssetPath(asset)), asset).toBe(true);
     });
   });
 });
@@ -86,7 +86,13 @@ function expectExistingAssetUrl(url: string): void {
 
   const asset = url.slice(index + marker.length);
 
-  expect(existsSync(path.join(process.cwd(), "public", "game-assets", asset)), asset).toBe(true);
+  expect(existsSync(publicGameAssetPath(asset)), asset).toBe(true);
+}
+
+function publicGameAssetPath(asset: string): string {
+  const optimized = asset.endsWith(".png") ? `${asset.slice(0, -4)}.webp` : asset;
+
+  return path.join(process.cwd(), "public", "game-assets", optimized);
 }
 
 function collectManifestPaths(value: unknown): string[] {

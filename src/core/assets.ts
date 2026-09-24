@@ -8,7 +8,12 @@ const BASE = (() => {
 })();
 
 export function assetPath(path: string): string {
-  return `${BASE}${path.replace(/^\/+/, "")}`;
+  const normalized = path.replace(/^\/+/, "");
+  const optimized = normalized.startsWith("game-assets/") && normalized.endsWith(".png")
+    ? `${normalized.slice(0, -4)}.webp`
+    : normalized;
+
+  return `${BASE}${optimized}`;
 }
 
 export function assetCssUrl(path: string): string {

@@ -81,8 +81,11 @@ function expectVisualSrcExists(src: string | undefined, label: string, checked: 
 /** Maps an assetPath() result (or raw public-relative path) onto the public dir. */
 function publicFilePath(ref: string): string {
   const cleaned = ref.replace(/^\.?\/+/, "");
+  const optimized = cleaned.startsWith("game-assets/") && cleaned.endsWith(".png")
+    ? `${cleaned.slice(0, -4)}.webp`
+    : cleaned;
 
-  return path.join(publicDir, cleaned);
+  return path.join(publicDir, optimized);
 }
 
 function collectStaticAssetReferences(): { file: string; ref: string }[] {
