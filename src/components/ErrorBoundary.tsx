@@ -9,6 +9,9 @@ import i18next from "i18next";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
 import { saveEditedFile } from "../adapters/fileAdapter";
+import "./dialogs.css";
+import { AlertTriangle, Download, RotateCcw } from "./ui/icons";
+import { EmptyState, GameButton, Panel } from "./ui/primitives";
 
 export interface RecoverableSave {
   bytes: ArrayBuffer;
@@ -92,31 +95,38 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     const canDownload = Boolean(this.props.getRecoverySave);
 
     return (
-      <div className="rb-page" role="alert" style={{ display: "grid", gap: 12, justifyItems: "start", padding: 24 }}>
-        <h2 style={{ margin: 0 }}>{tr("errorBoundary.title", "Something went wrong")}</h2>
-        <p className="rb-muted" style={{ margin: 0, maxWidth: 560 }}>
-          {tr(
-            "errorBoundary.body",
-            "This page hit an unexpected error. Your edits are still in memory. Download the current save before doing anything else, then try again.",
-          )}
-        </p>
-        <pre
-          className="rb-faint"
-          style={{ margin: 0, maxWidth: "100%", overflow: "auto", fontSize: 12, whiteSpace: "pre-wrap" }}
-        >
-          {error.message}
-        </pre>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          {canDownload && (
-            <button type="button" className="rb-btn rb-btn--primary" onClick={() => void this.downloadSave()}>
-              {tr("errorBoundary.download", "Download current save")}
-            </button>
-          )}
-          <button type="button" className="rb-btn" onClick={this.reset}>
-            {tr("errorBoundary.retry", "Try again")}
-          </button>
-        </div>
-        {downloadMessage && <p style={{ margin: 0, fontSize: 12.5 }}>{downloadMessage}</p>}
+      <div className="rb-crash" role="alert">
+        <Panel tone="danger" className="rb-crash__card">
+          <EmptyState
+            icon={AlertTriangle}
+            title={tr("errorBoundary.title", "Something went wrong")}
+            action={(
+              <div className="rb-stack rb-stack--sm">
+                <div className="rb-crash__actions">
+                  {canDownload && (
+                    <GameButton variant="primary" icon={Download} sfx={null} onClick={() => void this.downloadSave()}>
+                      {tr("errorBoundary.download", "Download current save")}
+                    </GameButton>
+                  )}
+                  <GameButton icon={RotateCcw} sfx={null} onClick={this.reset}>
+                    {tr("errorBoundary.retry", "Try again")}
+                  </GameButton>
+                </div>
+                {downloadMessage && <p className="rb-note">{downloadMessage}</p>}
+              </div>
+            )}
+          >
+            <div className="rb-stack rb-stack--sm">
+              <p className="rb-note">
+                {tr(
+                  "errorBoundary.body",
+                  "This page hit an unexpected error. Your edits are still in memory. Download the current save before doing anything else, then try again.",
+                )}
+              </p>
+              <pre className="rb-crash__error">{error.message}</pre>
+            </div>
+          </EmptyState>
+        </Panel>
       </div>
     );
   }

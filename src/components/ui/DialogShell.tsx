@@ -1,12 +1,17 @@
 /**
- * Modal dialog with the in-game popup look: dark panel, centered black pill
- * title with wing lines. Owns its nav scope so arrow/gamepad navigation is
- * trapped inside, and closes on Esc / pad-B via the game-back event.
+ * Modal dialog: dark solid panel, left-aligned title (+ optional description)
+ * with an icon close button on the right, scrolling body and a footer action
+ * row. Owns its nav scope so arrow/gamepad navigation is trapped inside, and
+ * closes on Esc / pad-B via the game-back event.
  */
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 
 import { playSfx } from "../../sfx";
+import "../dialogs.css";
+import { X } from "./icons";
+import { IconButton } from "./primitives";
 
 const FOCUSABLE = [
   "a[href]",
@@ -29,6 +34,8 @@ function focusableWithin(root: HTMLElement): HTMLElement[] {
 interface DialogShellProps {
   open: boolean;
   title: ReactNode;
+  /** Optional one-line explanation shown under the title. */
+  description?: ReactNode;
   width?: number;
   children: ReactNode;
   actions?: ReactNode;
@@ -37,10 +44,12 @@ interface DialogShellProps {
   onClose: () => void;
 }
 
-export function DialogShell({ open, title, width, children, actions, sfx = true, onClose }: DialogShellProps) {
+export function DialogShell({ open, title, description, width, children, actions, sfx = true, onClose }: DialogShellProps) {
+  const { t } = useTranslation();
   const dialogRef = useRef<HTMLDivElement>(null);
   const playedOpen = useRef(false);
   const titleId = useId();
+  const descriptionId = useId();
   // Callers usually pass an inline onClose; keep the latest in a ref so the focus
   // effect below only runs on open/close and never steals focus on re-render.
   const onCloseRef = useRef(onClose);
@@ -65,7 +74,10 @@ export function DialogShell({ open, title, width, children, actions, sfx = true,
     if (!dialog) return;
 
     const previous = document.activeElement as HTMLElement | null;
-    (dialog.querySelector<HTMLElement>("[data-nav]") ?? dialog).focus();
+    // Start on the first control in the body/footer; the header close button is a fallback.
+    (dialog.querySelector<HTMLElement>(".rb-dialog__body [data-nav], .rb-dialog__actions [data-nav]")
+      ?? dialog.querySelector<HTMLElement>("[data-nav]")
+      ?? dialog).focus();
 
     const onBack = (event: Event) => {
       event.preventDefault();
@@ -116,12 +128,17 @@ export function DialogShell({ open, title, width, children, actions, sfx = true,
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         data-nav-scope=""
         style={width ? ({ "--rb-dialog-w": `${width}px` } as React.CSSProperties) : undefined}
       >
         <div className="rb-dialog__head">
-          <div id={titleId} className="rb-pill rb-pill--center">{title}</div>
+          <div className="rb-dialog__titles">
+            <h2 id={titleId} className="rb-dialog__title">{title}</h2>
+            {description && <p id={descriptionId} className="rb-dialog__desc">{description}</p>}
+          </div>
+          <IconButton icon={X} label={t("common.close", "Close")} sfx={null} className="rb-dialog__close" onClick={onClose} />
         </div>
         <div className="rb-dialog__body">{children}</div>
         {actions && <div className="rb-dialog__actions">{actions}</div>}

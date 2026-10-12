@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Chip, DialogShell, GameButton, NumberRow, SearchField, SelectRow, SubHeader, VirtualList } from "./ui";
+import "./dialogs.css";
+import { Badge, DialogShell, EmptyState, GameButton, Icons, NumberRow, SearchField, SectionTitle, SelectRow, VirtualList } from "./ui";
 import { getItemVisualByIndex, getMateriaVisualByIndex, getWeaponVisualByIndex } from "../domain/rebirth/inventoryVisualAssets";
 import { itemList, itemTypes, materiaList, materiaTypes, weaponList } from "../domain/rebirth/resource";
 import { EquippedGearDeleteError, type InventoryEntryKind } from "../domain/rebirth/bulkInventory";
@@ -160,21 +161,19 @@ export function InventoryManagerDialog({ defaultKind = "generic", defaultItemTyp
         open={open}
         width={760}
         title={t("inventoryTools.title", "Inventory Manager")}
+        description={t("inventoryTools.description", "Add one selected entry, filter owned entries by type, or remove entries from this save. Bulk Add remains available for full-category fills.")}
         onClose={onClose}
         actions={(
           <>
             <GameButton sfx="cancel" onClick={onClose}>{t("common.close", "Close")}</GameButton>
-            <GameButton variant="primary" sfx={null} disabled={!selectedCatalogEntry} onClick={handleAdd}>
+            <GameButton variant="primary" icon={Icons.Plus} sfx={null} disabled={!selectedCatalogEntry} onClick={handleAdd}>
               {t("common.add", "Add")}
             </GameButton>
           </>
         )}
       >
-        <p className="rb-muted" style={{ margin: "0 0 12px", fontSize: 12.5 }}>
-          {t("inventoryTools.description", "Add one selected entry, filter owned entries by type, or remove entries from this save. Bulk Add remains available for full-category fills.")}
-        </p>
-
-        <div className="rb-rows" style={{ marginBottom: 12 }}>
+        <SectionTitle>{t("inventoryTools.add", { defaultValue: "Add Entry" })}</SectionTitle>
+        <div className="rb-rows">
           <SelectRow
             label={t("inventoryTools.kind", "Inventory Kind")}
             value={kind}
@@ -256,43 +255,41 @@ export function InventoryManagerDialog({ defaultKind = "generic", defaultItemTyp
           )}
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-          <SubHeader>{t("inventoryTools.owned", "Owned Entries")}</SubHeader>
-          <Chip>{visibleEntries.length}</Chip>
+        <div className="rb-inv-owned">
+          <SectionTitle aside={<Badge>{visibleEntries.length}</Badge>}>{t("inventoryTools.owned", "Owned Entries")}</SectionTitle>
           <SearchField
             value={query}
             onValueChange={setQuery}
             placeholder={t("editor.searchPlaceholder", "Search...")}
-            style={{ marginLeft: "auto", maxWidth: 300 }}
           />
         </div>
 
         {visibleEntries.length === 0 ? (
-          <p className="rb-muted" style={{ textAlign: "center", padding: 18 }}>{t("inventoryTools.noEntries", "No entries match the current filters.")}</p>
+          <EmptyState icon={Icons.Package} title={t("inventoryTools.noEntries", "No entries match the current filters.")} />
         ) : (
           <VirtualList
             items={visibleEntries}
             itemHeight={46}
             height={Math.min(visibleEntries.length * 46 + 4, 320)}
             renderItem={(entry) => (
-              <div style={{ padding: "0 2px 3px 0" }}>
-                <div className="rb-list-row" style={{ gridTemplateColumns: "32px minmax(0,1fr) auto auto", cursor: "default" }}>
+              <div className="rb-inv-row-wrap">
+                <div className="rb-inv-row">
                   {entry.icon ? (
-                    <img className="rb-list-row__icon" src={entry.icon} alt="" loading="lazy" />
+                    <img className="rb-inv-row__icon" src={entry.icon} alt="" loading="lazy" />
                   ) : (
-                    <span className="rb-list-row__icon--placeholder">◇</span>
+                    <span className="rb-inv-row__icon--placeholder"><Icons.Package size={14} aria-hidden /></span>
                   )}
-                  <span className="rb-list-row__name">
-                    {entry.label}
-                    <span className="rb-list-row__meta" style={{ display: "block" }}>
+                  <span className="rb-inv-row__text">
+                    <span className="rb-inv-row__name">{entry.label}</span>
+                    <span className="rb-inv-row__meta">
                       {entry.typeLabel ? `${entry.typeLabel} · ` : ""}
                       {t("common.slot", { defaultValue: "Slot {{number}}", number: entry.slot + 1 })}
                       {entry.quantity !== undefined ? ` · ${t("inventory.quantity", "Quantity")} ${entry.quantity}` : ""}
                       {entry.level !== undefined ? ` · Lv ${entry.level}` : ""}
                     </span>
                   </span>
-                  <span className="rb-faint" style={{ fontSize: 11 }}>0x{entry.index.toString(16)}</span>
-                  <GameButton size="sm" variant="danger" sfx={null} onClick={() => setPendingDelete(entry)}>
+                  <span className="rb-inv-row__id">0x{entry.index.toString(16)}</span>
+                  <GameButton size="sm" variant="danger" icon={Icons.Trash2} sfx={null} onClick={() => setPendingDelete(entry)}>
                     {t("common.delete", "Delete")}
                   </GameButton>
                 </div>
@@ -309,13 +306,14 @@ export function InventoryManagerDialog({ defaultKind = "generic", defaultItemTyp
         actions={(
           <>
             <GameButton sfx="cancel" onClick={() => setPendingDelete(null)}>{t("common.cancel", "Cancel")}</GameButton>
-            <GameButton variant="danger" sfx={null} onClick={confirmDelete}>{t("common.delete", "Delete")}</GameButton>
+            <GameButton variant="danger" icon={Icons.Trash2} sfx={null} onClick={confirmDelete}>{t("common.delete", "Delete")}</GameButton>
           </>
         )}
       >
-        <p className="rb-muted" style={{ margin: 0 }}>
-          {t("inventoryTools.deleteBody", { defaultValue: "Remove {{name}} from this save? Equipped materia will also be removed from character slots.", name: pendingDelete?.label ?? "" })}
-        </p>
+        <div className="rb-callout-box rb-callout-box--danger">
+          <Icons.AlertTriangle size={16} aria-hidden />
+          <span>{t("inventoryTools.deleteBody", { defaultValue: "Remove {{name}} from this save? Equipped materia will also be removed from character slots.", name: pendingDelete?.label ?? "" })}</span>
+        </div>
       </DialogShell>
     </>
   );
