@@ -2,10 +2,12 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { Chip, GameButton, PillHeader, ProgressBar, SearchField, SubHeader } from "../components/ui";
+import { Badge, EmptyState, GameButton, Icons, PageHeader, Panel, ProgressBar, SearchField, Stat, Toolbar } from "../components/ui";
 import type { ChallengeRecord } from "../domain/rebirth/RebirthSaveEditor";
 import { useHints } from "../input/hints";
 import { useSave } from "../providers/SaveProvider";
+import { playSfx } from "../sfx";
+import "./pages-b.css";
 
 type ChallengeFilter = "all" | "complete" | "incomplete" | "recordOnly" | "flagOnly";
 
@@ -41,34 +43,36 @@ export default function ChallengesPage() {
     [filter, normalizedQuery, records],
   );
   const visibleGroups = useMemo(() => groupBySimulator(visibleRecords), [visibleRecords]);
+  const allComplete = summary.total > 0 && summary.complete === summary.total;
 
   return (
     <div className="rb-page">
-      <div className="rb-page__head">
-        <PillHeader>{t("sections.challenges", "Challenges")}</PillHeader>
-        <Chip tone={summary.complete === summary.total ? "green" : "cyan"}>
-          {summary.complete} / {summary.total} {t("challenge.playLogComplete", "Play Log Complete")}
-        </Chip>
+      <PageHeader
+        title={t("sections.challenges", "Challenges")}
+        badges={
+          <Badge tone={allComplete ? "success" : "info"} icon={allComplete ? Icons.Check : undefined}>
+            {summary.complete} / {summary.total} {t("challenge.playLogComplete", "Play Log Complete")}
+          </Badge>
+        }
+        description={t("challenge.mappingNote", "Challenge completion is shown from mapped headline flags plus mapped record rows. If your in-game Play Log says complete but this page shows gaps, the missing state is likely a separate challenge or reward dependency that still needs capture evidence.")}
+        meta={t("enemyIntel.visibleCount", { visible: visibleRecords.length, total: records.length })}
+        actions={
+          <GameButton size="sm" variant="ghost" icon={Icons.Wrench} onClick={() => navigate("/section/challenges")}>
+            {t("challenge.rawFields", "Raw Fields")}
+          </GameButton>
+        }
+      />
+
+      <div className="rb-grid rb-grid--stats">
+        <Stat label={t("challenge.playLogComplete", "Play Log Complete")} value={summary.complete} total={summary.total} tone="gold" />
+        <Stat label={t("challenge.headlineFlags", "Headline Flags")} value={summary.headlineComplete} total={summary.total} />
+        <Stat label={t("challenge.recordCompletions", "Record Completions")} value={summary.recordComplete} total={summary.total} />
+        <Stat label={t("challenge.staleFlags", "Record Only")} value={summary.recordOnly} total={summary.total} tone={summary.recordOnly > 0 ? "warning" : "success"} />
       </div>
 
-      <div className="rb-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", marginBottom: 14 }}>
-        <SummaryTile label={t("challenge.playLogComplete", "Play Log Complete")} value={summary.complete} total={summary.total} gold />
-        <SummaryTile label={t("challenge.headlineFlags", "Headline Flags")} value={summary.headlineComplete} total={summary.total} />
-        <SummaryTile label={t("challenge.recordCompletions", "Record Completions")} value={summary.recordComplete} total={summary.total} />
-        <SummaryTile label={t("challenge.staleFlags", "Record Only")} value={summary.recordOnly} total={summary.total} tone={summary.recordOnly > 0 ? "warn" : "green"} />
-      </div>
-      <p className="rb-muted" style={{ margin: "0 0 12px", fontSize: 12.5, maxWidth: 760 }}>
-        {t("challenge.mappingNote", "Challenge completion is shown from mapped headline flags plus mapped record rows. If your in-game Play Log says complete but this page shows gaps, the missing state is likely a separate challenge or reward dependency that still needs capture evidence.")}
-      </p>
-
-      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
-        <SearchField
-          value={query}
-          onValueChange={setQuery}
-          placeholder={t("editor.searchPlaceholder")}
-          style={{ flex: "1 1 220px", maxWidth: 360 }}
-        />
-        <div className="rb-tabs" style={{ margin: 0 }} role="tablist">
+      <Toolbar>
+        <SearchField value={query} onValueChange={setQuery} placeholder={t("editor.searchPlaceholder")} />
+        <div className="rb-tabs" role="tablist">
           {filters.map((value) => (
             <button
               key={value}
@@ -77,33 +81,36 @@ export default function ChallengesPage() {
               className="rb-tab"
               data-nav=""
               aria-selected={filter === value}
-              onClick={() => setFilter(value)}
+              onClick={() => { playSfx("tab"); setFilter(value); }}
             >
               {t(`challenge.filters.${value}`, filterLabel(value))}
             </button>
           ))}
         </div>
-        <GameButton size="sm" variant="ghost" onClick={() => navigate("/section/challenges")}>
-          {t("challenge.rawFields", "Raw Fields")}
-        </GameButton>
-      </div>
+      </Toolbar>
 
       {visibleRecords.length === 0 ? (
-        <p className="rb-muted" style={{ textAlign: "center", padding: 28 }}>{t("challenge.noMatches", "No challenge records match the current search and filter.")}</p>
+        <Panel>
+          <EmptyState icon={Icons.Search} title={t("challenge.noMatches", "No challenge records match the current search and filter.")} />
+        </Panel>
       ) : (
-        <div style={{ display: "grid", gap: 14 }}>
+        <div className="rb-stack">
           {visibleGroups.map((group) => (
-            <section key={group.simulator} className="rb-panel rb-panel--pad">
-              <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
-                <SubHeader>{group.simulator}</SubHeader>
-                <Chip>{group.completed} / {group.records.length}</Chip>
-              </div>
-              <div style={{ display: "grid", gap: 8 }}>
-                {group.records.map((record) => (
-                  <ChallengeRow key={record.id} record={record} />
-                ))}
-              </div>
-            </section>
+            <Panel
+              key={group.simulator}
+              flush
+              className="pb-flush"
+              title={group.simulator}
+              aside={
+                <Badge tone={group.completed === group.records.length ? "success" : "neutral"} icon={group.completed === group.records.length ? Icons.Check : undefined}>
+                  {group.completed} / {group.records.length}
+                </Badge>
+              }
+            >
+              {group.records.map((record) => (
+                <ChallengeRow key={record.id} record={record} />
+              ))}
+            </Panel>
           ))}
         </div>
       )}
@@ -113,48 +120,27 @@ export default function ChallengesPage() {
 
 function ChallengeRow({ record }: { record: ChallengeRecord }) {
   const { t } = useTranslation();
-  const statusTone = record.complete ? "green" : "red";
 
   return (
-    <div
-      className="rb-list-row"
-      style={{
-        gridTemplateColumns: "minmax(180px, 1.3fr) minmax(110px, 0.7fr) auto",
-        cursor: "default",
-      }}
-    >
-      <div style={{ minWidth: 0 }}>
-        <div className="rb-list-row__name">{record.name}</div>
-        <div className="rb-list-row__meta">
+    <div className="pb-challenge-row">
+      <div>
+        <div className="pb-challenge-row__name">{record.name}</div>
+        <div className="pb-challenge-row__meta">
           {record.type} · 0x{record.recordIndex.toString(16)}
         </div>
       </div>
-      <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
+      <div className="pb-challenge-row__progress">
         <ProgressBar value={record.complete ? 1 : 0} max={1} gold={record.complete} />
-        <span className="rb-faint" style={{ fontSize: 11 }}>
+        <span className="pb-challenge-row__meta">
           {record.bestTimeSeconds === undefined ? t("challenge.noTime", "No time") : formatTime(record.bestTimeSeconds)}
           {record.reachedBattle > 0 ? ` · ${t("challenge.reachedBattle", "Battle")} ${record.reachedBattle}` : ""}
         </span>
       </div>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
-        <Chip tone={statusTone}>{record.complete ? t("challenge.complete", "Complete") : t("challenge.incomplete", "Incomplete")}</Chip>
-        <Chip tone={record.headlineComplete ? "green" : undefined}>{t("challenge.flag", "Flag")}</Chip>
-        <Chip tone={record.recordComplete ? "cyan" : undefined}>{t("challenge.record", "Record")}</Chip>
+      <div className="pb-challenge-row__badges">
+        <Badge tone={record.complete ? "success" : "danger"}>{record.complete ? t("challenge.complete", "Complete") : t("challenge.incomplete", "Incomplete")}</Badge>
+        <Badge tone={record.headlineComplete ? "success" : "neutral"}>{t("challenge.flag", "Flag")}</Badge>
+        <Badge tone={record.recordComplete ? "info" : "neutral"}>{t("challenge.record", "Record")}</Badge>
       </div>
-    </div>
-  );
-}
-
-function SummaryTile({ label, value, total, gold, tone }: { label: string; value: number; total: number; gold?: boolean; tone?: "cyan" | "green" | "warn" }) {
-  return (
-    <div className="rb-panel rb-panel--pad">
-      <div className="rb-faint" style={{ fontSize: 11, marginBottom: 4 }}>{label}</div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginBottom: 8 }}>
-        <span style={{ fontSize: 22, fontWeight: 800 }}>{value}</span>
-        <span className="rb-faint">/ {total}</span>
-        {tone && <Chip tone={tone}>{label}</Chip>}
-      </div>
-      <ProgressBar value={value} max={total} gold={gold || value === total} />
     </div>
   );
 }

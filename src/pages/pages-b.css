@@ -1,0 +1,113 @@
+/* ==========================================================================
+   Page-specific classes for Completion, Challenges, Enemy Intel, Operations.
+   Tokens only; everything else comes from ui.css helpers.
+   ========================================================================== */
+
+/* --- Completion: category panels ------------------------------------------ */
+.pb-cards {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  align-items: stretch;
+}
+.pb-cards > .rb-panel { height: 100%; }
+.pb-cards .rb-panel__body { flex: 1; gap: var(--sp-2); }
+.pb-cards .rb-panel__title { white-space: nowrap; }
+
+.pb-meter-link {
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  transition: background var(--speed), border-color var(--speed);
+}
+.pb-meter-link:hover,
+.pb-meter-link:focus {
+  background: linear-gradient(90deg, rgba(59, 139, 255, 0.2), rgba(59, 139, 255, 0.06));
+  border-color: rgba(120, 180, 255, 0.28);
+}
+.pb-meter-link__done { color: var(--success); flex-shrink: 0; align-self: center; }
+.pb-meter-link--done .rb-meter__label { font-weight: 700; }
+
+.pb-foot { margin-top: auto; padding-top: var(--sp-1); }
+
+/* --- Challenges ----------------------------------------------------------- */
+.pb-challenge-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) minmax(120px, 0.8fr) auto;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--line-1);
+}
+.pb-challenge-row:first-child { border-top: none; }
+.pb-challenge-row__name { font-size: var(--fs-base); font-weight: 600; color: var(--text-1); overflow-wrap: anywhere; }
+.pb-challenge-row__meta { font-size: var(--fs-xs); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.pb-challenge-row__progress { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pb-challenge-row__badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 760px) {
+  .pb-challenge-row { grid-template-columns: minmax(0, 1fr); }
+  .pb-challenge-row__badges { justify-content: flex-start; }
+}
+
+/* --- Enemy Intel ---------------------------------------------------------- */
+.pb-enemy-split { grid-template-columns: minmax(280px, 1fr) minmax(320px, 440px); }
+@media (max-width: 900px) {
+  .pb-enemy-split { grid-template-columns: minmax(0, 1fr); }
+}
+.pb-enemy-list { padding: var(--sp-2); }
+.pb-enemy-row-wrap { padding: 0 0 2px; }
+.pb-enemy-row {
+  grid-template-columns: 44px minmax(0, 1fr) auto 24px;
+  min-height: 44px;
+}
+.pb-enemy-row__num { font-size: var(--fs-xs); color: var(--text-3); text-align: right; font-variant-numeric: tabular-nums; }
+.pb-enemy-row__state { display: flex; align-items: center; justify-content: center; color: var(--text-3); }
+.pb-enemy-row__state--entry { color: var(--info); }
+.pb-enemy-row__state--assessed { color: var(--success); }
+.pb-enemy-detail { position: sticky; top: 0; align-self: start; }
+@media (max-width: 900px) {
+  .pb-enemy-detail { position: static; }
+}
+.pb-enemy-detail .rb-tabs { width: 100%; }
+.pb-enemy-detail .rb-tab { flex: 1; justify-content: center; padding: 0 var(--sp-2); }
+
+/* --- Operations ----------------------------------------------------------- */
+.pb-tools { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.pb-tool { height: 100%; }
+.pb-tool .rb-panel__body { flex: 1; align-items: flex-start; }
+.pb-tool .rb-note { flex: 1; }
+
+.pb-preset {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--line-1);
+}
+.pb-preset:first-child { border-top: none; }
+.pb-preset__text { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pb-preset__title { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; font-size: var(--fs-base); font-weight: 600; color: var(--text-1); }
+.pb-preset > .rb-btn { flex-shrink: 0; }
+.pb-group-note { padding: var(--sp-3) var(--sp-4); }
+.pb-group-foot { padding: var(--sp-3) var(--sp-4) var(--sp-4); }
+
+.pb-changes {
+  max-height: 240px;
+  overflow-y: auto;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--surface-sunken);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius);
+}
+.pb-change { display: flex; gap: var(--sp-3); align-items: baseline; padding: 3px 0; font-size: var(--fs-sm); }
+.pb-change__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-change__values { white-space: nowrap; color: var(--text-3); }
+.pb-dialog-title { margin: 0; font-weight: 700; }
+.pb-flush > .rb-panel__body { gap: 0; }

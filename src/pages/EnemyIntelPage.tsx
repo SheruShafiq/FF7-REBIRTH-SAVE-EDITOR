@@ -7,8 +7,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Chip, DialogShell, GameButton, NumberRow, PillHeader, ProgressBar, SearchField, SubHeader, ToggleRow, VirtualList } from "../components/ui";
-import { assetPath } from "../core/assets";
+import { DialogShell, EmptyState, GameButton, Icons, NumberRow, PageHeader, Panel, SearchField, SectionTitle, Stat, ToggleRow, Toolbar, VirtualList } from "../components/ui";
 import type {
   EnemyIntelFlagKey,
   EnemyIntelRecord,
@@ -18,6 +17,7 @@ import { useHints } from "../input/hints";
 import { useSave } from "../providers/SaveProvider";
 import { useToast } from "../providers/toastContext";
 import { playSfx } from "../sfx";
+import "./pages-b.css";
 
 type EnemyIntelFilter = "all" | "assessed" | "combat" | "missing" | "needsAssess";
 type BulkAction = "assessed" | "clear" | "entry";
@@ -107,42 +107,36 @@ export default function EnemyIntelPage() {
 
   return (
     <div className="rb-page">
-      {/* Hero summary with the enemy-intel section art */}
-      <div
-        className="rb-panel"
-        style={{
-          position: "relative",
-          overflow: "hidden",
-          padding: "16px 20px",
-          marginBottom: 16,
-          background: [
-            "linear-gradient(90deg, rgba(0, 8, 24, 0.95), rgba(0, 8, 24, 0.74) 48%, rgba(0, 8, 24, 0.25))",
-            `url(${assetPath("game-assets/sections/enemy-intel.png")}) right center / auto 130% no-repeat`,
-            "rgba(0, 8, 24, 0.9)",
-          ].join(", "),
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
-          <PillHeader>{t("sections.enemyIntel", "Enemy Intel")}</PillHeader>
-          <Chip tone="cyan">{t("enemyIntel.visibleCount", { visible: visibleRecords.length, total: records.length })}</Chip>
-        </div>
-        <p className="rb-muted" style={{ margin: "0 0 14px", maxWidth: 680, fontSize: 13 }}>{t("enemyIntel.headline")}</p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 10, maxWidth: 720 }}>
-          <SummaryTile label={t("enemyIntel.entries")} value={summary.entries} total={summary.total} />
-          <SummaryTile label={t("enemyIntel.assessed")} value={summary.assessed} total={summary.total} gold />
-          <SummaryTile label={t("enemyIntel.needsAssess")} value={summary.needsAssess} total={summary.total} />
-          <SummaryTile label={t("enemyIntel.missing")} value={summary.missing} total={summary.total} />
-        </div>
+      <PageHeader
+        title={t("sections.enemyIntel", "Enemy Intel")}
+        description={t("enemyIntel.headline")}
+        meta={t("enemyIntel.visibleCount", { visible: visibleRecords.length, total: records.length })}
+      />
+
+      <div className="rb-grid rb-grid--stats">
+        <Stat label={t("enemyIntel.entries")} value={summary.entries} total={summary.total} />
+        <Stat label={t("enemyIntel.assessed")} value={summary.assessed} total={summary.total} tone="gold" />
+        <Stat label={t("enemyIntel.needsAssess")} value={summary.needsAssess} total={summary.total} tone="warning" />
+        <Stat label={t("enemyIntel.missing")} value={summary.missing} total={summary.total} />
       </div>
 
-      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
-        <SearchField
-          value={query}
-          onValueChange={setQuery}
-          placeholder={t("editor.searchPlaceholder")}
-          style={{ flex: "1 1 220px", maxWidth: 340 }}
-        />
-        <div className="rb-tabs" style={{ margin: 0 }} role="tablist">
+      <Toolbar
+        end={(
+          <>
+            <GameButton size="sm" icon={Icons.Eye} description={t("enemyIntel.bulk.entry.body", { count: visibleRecords.length })} onClick={() => requestBulk("entry")}>
+              {t("enemyIntel.unlockFiltered")}
+            </GameButton>
+            <GameButton size="sm" variant="primary" icon={Icons.CircleCheck} description={t("enemyIntel.bulk.assessed.body", { count: visibleRecords.length })} onClick={() => requestBulk("assessed")}>
+              {t("enemyIntel.assessFiltered")}
+            </GameButton>
+            <GameButton size="sm" variant="danger" icon={Icons.Trash2} description={t("enemyIntel.bulk.clear.body", { count: visibleRecords.length })} onClick={() => requestBulk("clear")}>
+              {t("enemyIntel.clearFiltered")}
+            </GameButton>
+          </>
+        )}
+      >
+        <SearchField value={query} onValueChange={setQuery} placeholder={t("editor.searchPlaceholder")} />
+        <div className="rb-tabs" role="tablist">
           {FILTERS.map((value) => (
             <button
               key={value}
@@ -157,64 +151,47 @@ export default function EnemyIntelPage() {
             </button>
           ))}
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginLeft: "auto" }}>
-          <GameButton size="sm" description={t("enemyIntel.bulk.entry.body", { count: visibleRecords.length })} onClick={() => requestBulk("entry")}>
-            {t("enemyIntel.unlockFiltered")}
-          </GameButton>
-          <GameButton size="sm" variant="primary" description={t("enemyIntel.bulk.assessed.body", { count: visibleRecords.length })} onClick={() => requestBulk("assessed")}>
-            {t("enemyIntel.assessFiltered")}
-          </GameButton>
-          <GameButton size="sm" variant="danger" description={t("enemyIntel.bulk.clear.body", { count: visibleRecords.length })} onClick={() => requestBulk("clear")}>
-            {t("enemyIntel.clearFiltered")}
-          </GameButton>
-        </div>
-      </div>
+      </Toolbar>
 
-      <div className="rb-split" style={{ gridTemplateColumns: "minmax(280px, 1fr) minmax(320px, 420px)" }}>
-        <div>
+      <div className="rb-split pb-enemy-split">
+        <Panel flush>
           {visibleRecords.length === 0 ? (
-            <p className="rb-muted" style={{ textAlign: "center", padding: 28 }}>{t("enemyIntel.noMatches")}</p>
+            <EmptyState icon={Icons.Search} title={t("enemyIntel.noMatches")} />
           ) : (
             <VirtualList
               items={visibleRecords}
               itemHeight={46}
-              height="calc(100vh - 470px)"
+              height="max(360px, calc(100dvh - 500px))"
+              className="pb-enemy-list"
               renderItem={(record) => (
-                <div style={{ padding: "0 2px 3px 0" }} data-testid={`enemy-intel-row-${record.number}`}>
+                <div className="pb-enemy-row-wrap" data-testid={`enemy-intel-row-${record.number}`}>
                   <button
                     type="button"
-                    className="rb-list-row"
+                    className="rb-list-row pb-enemy-row"
                     data-nav=""
                     aria-selected={selected?.index === record.index}
-                    style={{ gridTemplateColumns: "44px minmax(0,1fr) auto auto" }}
                     onClick={() => { playSfx("nav"); setSelectedIndex(record.index); }}
                   >
-                    <span className="rb-faint" style={{ fontSize: 10.5, textAlign: "right" }}>#{record.number}</span>
+                    <span className="pb-enemy-row__num">#{record.number}</span>
                     <span className="rb-list-row__name">{record.name}</span>
-                    {record.defeated > 0 && <span className="rb-list-row__meta">×{record.defeated}</span>}
-                    <span
-                      title={stateLabel(record.state, t)}
-                      style={{
-                        color: record.state === "assessed" ? "var(--rb-green)" : record.state === "entry" ? "var(--rb-cyan)" : "var(--rb-text-faint)",
-                        fontSize: 13,
-                      }}
-                    >
-                      {record.state === "assessed" ? "✦" : record.state === "entry" ? "◈" : "◇"}
+                    <span className="rb-list-row__meta">{record.defeated > 0 ? `×${record.defeated}` : ""}</span>
+                    <span className={`pb-enemy-row__state pb-enemy-row__state--${record.state}`} title={stateLabel(record.state, t)}>
+                      <StateIcon state={record.state} />
                     </span>
                   </button>
                 </div>
               )}
             />
           )}
-        </div>
+        </Panel>
 
-        <div className="rb-split__list" style={{ maxHeight: "none" }}>
-          {selected && (
-            <div className="rb-panel rb-panel--pad">
-              <div className="rb-faint" style={{ fontSize: 11 }}>{t("enemyIntel.enemyNumber", { number: selected.number })}</div>
-              <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 10 }}>{selected.name}</div>
-
-              <SubHeader>{t("enemyIntel.currentState")}</SubHeader>
+        {selected && (
+          <div className="pb-enemy-detail">
+            <Panel
+              title={selected.name}
+              aside={t("enemyIntel.enemyNumber", { number: selected.number })}
+            >
+              <SectionTitle>{t("enemyIntel.currentState")}</SectionTitle>
               <div className="rb-tabs" role="tablist">
                 {(["missing", "entry", "assessed"] as EnemyIntelState[]).map((state) => (
                   <button
@@ -230,9 +207,7 @@ export default function EnemyIntelPage() {
                   </button>
                 ))}
               </div>
-              <p className="rb-muted" style={{ fontSize: 12, margin: "2px 0 10px" }}>
-                {stateMeaning(selected.state, t)}
-              </p>
+              <p className="rb-note">{stateMeaning(selected.state, t)}</p>
 
               <div className="rb-rows">
                 <NumberRow
@@ -248,7 +223,7 @@ export default function EnemyIntelPage() {
                 />
               </div>
 
-              <SubHeader>{t("enemyIntel.combatNotes")}</SubHeader>
+              <SectionTitle>{t("enemyIntel.combatNotes")}</SectionTitle>
               <div className="rb-rows">
                 {combatFlags.map((flag) => (
                   <ToggleRow
@@ -259,9 +234,9 @@ export default function EnemyIntelPage() {
                   />
                 ))}
               </div>
-            </div>
-          )}
-        </div>
+            </Panel>
+          </div>
+        )}
       </div>
 
       <DialogShell
@@ -277,7 +252,7 @@ export default function EnemyIntelPage() {
           </>
         )}
       >
-        <p className="rb-muted" style={{ margin: 0 }}>
+        <p className="rb-note">
           {t(`enemyIntel.bulk.${pendingBulk?.action ?? "entry"}.body`, { count: pendingBulk?.count ?? 0 })}
         </p>
       </DialogShell>
@@ -285,17 +260,10 @@ export default function EnemyIntelPage() {
   );
 }
 
-function SummaryTile({ label, value, total, gold }: { label: string; value: number; total: number; gold?: boolean }) {
-  return (
-    <div className="rb-stats" style={{ padding: "8px 12px" }}>
-      <div className="rb-faint" style={{ fontSize: 11 }}>{label}</div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 5, margin: "3px 0 7px" }}>
-        <span style={{ fontSize: 20, fontWeight: 700, lineHeight: 1 }}>{value}</span>
-        <span className="rb-faint" style={{ fontSize: 11 }}>/ {total}</span>
-      </div>
-      <ProgressBar value={value} max={total} gold={gold} />
-    </div>
-  );
+function StateIcon({ state }: { state: EnemyIntelState }) {
+  if (state === "assessed") return <Icons.CircleCheck size={16} aria-hidden />;
+  if (state === "entry") return <Icons.Eye size={16} aria-hidden />;
+  return <Icons.EyeOff size={16} aria-hidden />;
 }
 
 function summarizeEnemyIntel(records: EnemyIntelRecord[]) {

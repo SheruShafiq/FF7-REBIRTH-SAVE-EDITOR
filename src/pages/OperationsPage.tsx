@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { Chip, DialogShell, GameButton, PillHeader, SubHeader } from "../components/ui";
+import { Badge, DialogShell, GameButton, Icons, PageHeader, Panel, SectionTitle } from "../components/ui";
 import { type Preset, type PresetPreview, presets } from "../domain/rebirth/presets";
 import { useHints } from "../input/hints";
 import { DIFF_PARAM, IMPORT_PARAM } from "../layouts/EditorLayout";
@@ -15,6 +15,7 @@ import { localizeDashboardLabel, localizeRisk, localizeValue } from "../i18nUtil
 import { useSave } from "../providers/SaveProvider";
 import { useToast } from "../providers/toastContext";
 import { playSfx } from "../sfx";
+import "./pages-b.css";
 
 export default function OperationsPage() {
   const { t } = useTranslation();
@@ -70,40 +71,32 @@ export default function OperationsPage() {
 
   return (
     <div className="rb-page">
-      <div className="rb-page__head">
-        <PillHeader>{t("sections.operations", "Operations")}</PillHeader>
-        <Chip tone="warn">{t("operations.previewRequired", "Preview before apply")}</Chip>
-        <div className="rb-page__head-actions">
-          <GameButton size="sm" description={t("shell.backupOriginalDesc", "Write a timestamped backup copy of the original, unedited save file")} onClick={() => void createBackup()}>
-            {t("shell.backup", "Backup")}
-          </GameButton>
-        </div>
-      </div>
+      <PageHeader
+        title={t("sections.operations", "Operations")}
+        badges={<Badge tone="warning" icon={Icons.ShieldAlert}>{t("operations.previewRequired", "Preview before apply")}</Badge>}
+        description={t("operations.intro", "Safe presets apply immediately. Guarded and reset operations show the exact byte-level changes before anything is written. Create a backup first.")}
+      />
 
-      <p className="rb-muted" style={{ margin: "0 0 16px", fontSize: 12.5 }}>
-        {t("operations.intro", "Safe presets apply immediately. Guarded and reset operations show the exact byte-level changes before anything is written. Create a backup first.")}
-      </p>
-
-      {/* Transfer & compare */}
-      <div className="rb-grid" style={{ marginBottom: 18 }}>
-        <div className="rb-panel rb-panel--pad">
-          <SubHeader>{t("operations.importTitle", "Import From Another Save")}</SubHeader>
-          <p className="rb-muted" style={{ margin: "6px 0 10px", fontSize: 12.5 }}>
-            {t("operations.importDesc", "Copy selected sections from a source save after reviewing the transfer.")}
-          </p>
-          <GameButton variant="primary" size="sm" onClick={() => navigate(`?${IMPORT_PARAM}=1`)}>
-            ◇ {t("operations.openImport", "Open Import")}
+      {/* Transfer, compare & backup */}
+      <div className="rb-grid pb-tools">
+        <Panel title={t("operations.importTitle", "Import From Another Save")} className="pb-tool">
+          <p className="rb-note">{t("operations.importDesc", "Copy selected sections from a source save after reviewing the transfer.")}</p>
+          <GameButton variant="primary" size="sm" icon={Icons.Download} onClick={() => navigate(`?${IMPORT_PARAM}=1`)}>
+            {t("operations.openImport", "Open Import")}
           </GameButton>
-        </div>
-        <div className="rb-panel rb-panel--pad">
-          <SubHeader>{t("operations.diffTitle", "Save Diff / Snapshot")}</SubHeader>
-          <p className="rb-muted" style={{ margin: "6px 0 10px", fontSize: 12.5 }}>
-            {t("operations.diffDesc", "Compare the current save against a snapshot before deciding what to keep.")}
-          </p>
-          <GameButton size="sm" onClick={() => navigate(`?${DIFF_PARAM}=1`)}>
-            ◇ {t("operations.openDiff", "Open Save Diff")}
+        </Panel>
+        <Panel title={t("operations.diffTitle", "Save Diff / Snapshot")} className="pb-tool">
+          <p className="rb-note">{t("operations.diffDesc", "Compare the current save against a snapshot before deciding what to keep.")}</p>
+          <GameButton size="sm" icon={Icons.ArrowLeftRight} onClick={() => navigate(`?${DIFF_PARAM}=1`)}>
+            {t("operations.openDiff", "Open Save Diff")}
           </GameButton>
-        </div>
+        </Panel>
+        <Panel title={t("operations.backupTitle", "Backup")} className="pb-tool">
+          <p className="rb-note">{t("shell.backupOriginalDesc", "Write a timestamped backup copy of the original, unedited save file")}</p>
+          <GameButton size="sm" icon={Icons.Archive} description={t("shell.backupOriginalDesc", "Write a timestamped backup copy of the original, unedited save file")} onClick={() => void createBackup()}>
+            {t("operations.createBackup", "Create Backup")}
+          </GameButton>
+        </Panel>
       </div>
 
       <PresetGroup
@@ -125,18 +118,8 @@ export default function OperationsPage() {
         tone="reset"
         presets={resetPresets}
         onApply={handleApplyRequest}
+        note={t("presets.resetDisabledNote")}
       />
-
-      {resetPresets.length > 0 && (
-        <div
-          className="rb-panel rb-panel--pad"
-          style={{ margin: "-6px 0 16px", borderLeft: "3px solid var(--rb-warn)" }}
-        >
-          <p className="rb-muted" style={{ margin: 0, fontSize: 12 }}>
-            ⚠ {t("presets.resetDisabledNote")}
-          </p>
-        </div>
-      )}
 
       {/* Guarded/reset confirmation with exact-change preview */}
       <DialogShell
@@ -160,39 +143,42 @@ export default function OperationsPage() {
       >
         {confirmPreset && (
           <>
-            <p style={{ margin: "0 0 4px", fontWeight: 700 }}>{localizePresetLabel(t, confirmPreset)}</p>
-            <p className="rb-muted" style={{ margin: "0 0 10px", fontSize: 12.5 }}>{localizePresetDescription(t, confirmPreset)}</p>
+            <div>
+              <p className="pb-dialog-title">{localizePresetLabel(t, confirmPreset)}</p>
+              <p className="rb-note">{localizePresetDescription(t, confirmPreset)}</p>
+            </div>
 
             {confirmPreview && (
               confirmPreview.changes.length === 0 ? (
-                <p className="rb-muted" style={{ fontSize: 12.5 }}>{t("presets.preview.noChanges")}</p>
+                <p className="rb-note">{t("presets.preview.noChanges")}</p>
               ) : (
-                <>
-                  <SubHeader>{t("presets.preview.title", { count: confirmPreview.changes.length })}</SubHeader>
-                  <div className="rb-panel" style={{ maxHeight: 240, overflowY: "auto", padding: "6px 12px" }}>
+                <div>
+                  <SectionTitle>{t("presets.preview.title", { count: confirmPreview.changes.length })}</SectionTitle>
+                  <div className="pb-changes">
                     {confirmPreview.changes.map((change, index) => (
-                      <div key={`${change.label}-${index}`} style={{ display: "flex", gap: 10, alignItems: "baseline", padding: "3px 0", fontSize: 12 }}>
-                        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={change.label}>
+                      <div key={`${change.label}-${index}`} className="pb-change">
+                        <span className="pb-change__label" title={change.label}>
                           {change.i18nKey ? t(change.i18nKey, { defaultValue: change.label }) : change.label}
                         </span>
-                        <span className="rb-faint" style={{ whiteSpace: "nowrap" }}>
-                          {localizeValue(t, change.before)} → <span style={{ color: "var(--rb-cyan)" }}>{localizeValue(t, change.after)}</span>
+                        <span className="pb-change__values">
+                          {localizeValue(t, change.before)} → <span className="rb-value-text">{localizeValue(t, change.after)}</span>
                         </span>
                       </div>
                     ))}
                   </div>
                   {confirmPreview.alreadyApplied > 0 && (
-                    <p className="rb-faint" style={{ fontSize: 11.5, margin: "6px 0 0" }}>
+                    <p className="rb-note rb-faint">
                       {t("presets.preview.alreadyApplied", { count: confirmPreview.alreadyApplied })}
                     </p>
                   )}
-                </>
+                </div>
               )
             )}
 
-            <p style={{ margin: "12px 0 0", fontSize: 12.5, color: "var(--rb-warn)" }}>
-              ⚠ {confirmPreset.category === "reset" ? t("presets.resetNotice") : t("presets.guardedNotice")}
-            </p>
+            <div className="rb-callout-box rb-callout-box--warning">
+              <Icons.AlertTriangle size={16} aria-hidden />
+              <span>{confirmPreset.category === "reset" ? t("presets.resetNotice") : t("presets.guardedNotice")}</span>
+            </div>
           </>
         )}
       </DialogShell>
@@ -200,62 +186,60 @@ export default function OperationsPage() {
   );
 }
 
-function PresetGroup({ title, description, tone, presets: groupPresets, onApply }: {
+function PresetGroup({ title, description, tone, presets: groupPresets, onApply, note }: {
   title: string;
   description?: string;
   tone: "safe" | "guarded" | "reset";
   presets: Preset[];
   onApply: (preset: Preset) => void;
+  note?: string;
 }) {
   const { t } = useTranslation();
   if (!groupPresets.length) return null;
 
-  const accent = tone === "safe" ? "var(--rb-cyan)" : tone === "guarded" ? "var(--rb-warn)" : "var(--rb-red)";
-
   return (
-    <div className="rb-panel" style={{ marginBottom: 16, borderLeft: `3px solid ${accent}` }}>
-      <div style={{ padding: "12px 16px 4px" }}>
-        <SubHeader>{title}</SubHeader>
-        {description && <p className="rb-muted" style={{ margin: "4px 0 0", fontSize: 12 }}>{description}</p>}
-      </div>
-      <div style={{ padding: "6px 16px 14px", display: "grid", gap: 8 }}>
-        {groupPresets.map((preset) => (
-          <div
-            key={preset.id}
-            style={{
-              display: "flex",
-              gap: 14,
-              alignItems: "center",
-              flexWrap: "wrap",
-              padding: "8px 10px",
-              background: "rgba(8, 15, 30, 0.5)",
-              border: "1px solid var(--rb-border-soft)",
-            }}
-          >
-            <div style={{ flex: "1 1 320px", minWidth: 0 }}>
-              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                <span style={{ fontWeight: 700, fontSize: 13.5 }}>{localizePresetLabel(t, preset)}</span>
-                {preset.category === "reset" ? (
-                  <Chip tone="red">{t("presets.resetChip")}</Chip>
-                ) : preset.risk === "guarded" ? (
-                  <Chip tone="warn">{localizeRisk(t, preset.risk)}</Chip>
-                ) : null}
-              </div>
-              <span className="rb-muted" style={{ fontSize: 12 }}>{localizePresetDescription(t, preset)}</span>
-            </div>
-            <GameButton
-              size="sm"
-              sfx={preset.risk === "guarded" ? "modal_open" : null}
-              variant={tone === "reset" ? "danger" : tone === "guarded" ? "warn" : "primary"}
-              description={localizePresetDescription(t, preset)}
-              onClick={() => onApply(preset)}
-            >
-              {t("common.apply")}
-            </GameButton>
+    <Panel
+      flush
+      className="pb-flush"
+      title={title}
+      tone={tone === "guarded" ? "warning" : tone === "reset" ? "danger" : "default"}
+      aside={<Badge tone={tone === "guarded" ? "warning" : tone === "reset" ? "danger" : "neutral"}>{groupPresets.length}</Badge>}
+    >
+      {description && <p className="rb-note pb-group-note">{description}</p>}
+      {groupPresets.map((preset) => (
+        <div key={preset.id} className="pb-preset">
+          <div className="pb-preset__text">
+            <span className="pb-preset__title">
+              {localizePresetLabel(t, preset)}
+              {preset.category === "reset" ? (
+                <Badge tone="danger">{t("presets.resetChip")}</Badge>
+              ) : preset.risk === "guarded" ? (
+                <Badge tone="warning">{localizeRisk(t, preset.risk)}</Badge>
+              ) : null}
+            </span>
+            <span className="rb-note">{localizePresetDescription(t, preset)}</span>
           </div>
-        ))}
-      </div>
-    </div>
+          <GameButton
+            size="sm"
+            icon={tone === "reset" ? Icons.RotateCcw : tone === "guarded" ? Icons.ShieldAlert : Icons.Check}
+            sfx={preset.risk === "guarded" ? "modal_open" : null}
+            variant={tone === "reset" ? "danger" : tone === "guarded" ? "warn" : "default"}
+            description={localizePresetDescription(t, preset)}
+            onClick={() => onApply(preset)}
+          >
+            {t("common.apply")}
+          </GameButton>
+        </div>
+      ))}
+      {note && (
+        <div className="pb-group-foot">
+          <div className="rb-callout-box rb-callout-box--warning">
+            <Icons.AlertTriangle size={16} aria-hidden />
+            <span>{note}</span>
+          </div>
+        </div>
+      )}
+    </Panel>
   );
 }
 
