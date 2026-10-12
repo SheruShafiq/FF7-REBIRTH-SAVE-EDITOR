@@ -1,4 +1,4 @@
-import { bitToOffset, getInt, setInt } from "../../core/byteOps";
+import { bitToOffset, getActiveDataView, getInt, setInt } from "../../core/byteOps";
 import { getItem, getResource, updateResources } from "../../core/editorContext";
 
 import type {
@@ -24,22 +24,88 @@ import {
   pianoPieces,
 } from "./resource";
 import { PARTY_FORMATION_EMPTY_ID, readActivePartyFormation, writeActivePartyFormation } from "./partyFormation";
+import {
+  EMPTY_SLOT,
+  GIL_ITEM_INDEX,
+  GIL_SCAN_SLOTS,
+  ITEM_ID_SHIFT,
+  ITEM_INDEX_SHIFT,
+  ITEM_QUANTITY_SHIFT,
+  ITEM_RECORD_LENGTH,
+  ITEM_SLOTS,
+  ITEM_TYPE_MATERIA,
+  ITEM_TYPE_SHIFT,
+  ITEM_TYPE_TRADING_TOKEN,
+  ITEM_TYPE_WEAPON,
+  MATERIA_DATA_BASE,
+  MATERIA_DATA_EQUIPPED_BY_SHIFT,
+  MATERIA_DATA_ID_SHIFT,
+  MATERIA_DATA_INDEX_SHIFT,
+  MATERIA_DATA_LENGTH,
+  MATERIA_SLOTS,
+  MATERIA_UNEQUIPPED,
+  WEAPON_DATA_BASE,
+  WEAPON_DATA_ID_SHIFT,
+  WEAPON_DATA_INDEX_SHIFT,
+  WEAPON_DATA_LENGTH,
+  WEAPON_SLOTS,
+  isSummonMateriaIndex,
+  materiaDetailOffset,
+  weaponDetailOffset,
+} from "./saveLayout";
 
-// Cache for gil slot offset to avoid O(0x800) linear scans on every access.
-let _gilSlotIndex: number | null = null;
+// Cache for the gil row so reads avoid an O(0x800) scan on every access. The
+// cache is keyed to the DataView it was computed for and re-verified on every
+// use, so a new load, a cloned editor, or a deleted/moved gil row never serves
+// a stale slot. `invalidateInventoryCaches` drops it explicitly.
+let gilSlotCache: { slot: number; view: DataView } | undefined;
 
-function findGilSlot(itemIntOffset: number): number {
-  if (_gilSlotIndex !== null && _gilSlotIndex >= 0) return _gilSlotIndex;
-  for (let i = 0x0; i < 0x800; i += 0x1) {
-    const val = getInt(itemIntOffset + i * 0x20, "uint32");
-    if (val === 0x1) {
-      _gilSlotIndex = i;
-      return i;
+/** Drops every hook-level cache derived from the current save's inventory. */
+export function invalidateInventoryCaches(): void {
+  gilSlotCache = undefined;
+}
+
+/** Called by the editor context before parsing a newly loaded save. */
+export function beforeItemsParsing(): void {
+  invalidateInventoryCaches();
+}
+
+/** Called by the editor context when a different editor instance becomes active. */
+export function onContextActivated(): void {
+  invalidateInventoryCaches();
+}
+
+/**
+ * `gilIndexOffset` is the schema gil item's offset, i.e. the item index field
+ * (+0x8) of inventory row 0.
+ */
+function findGilSlot(gilIndexOffset: number): number {
+  const view = getActiveDataView();
+
+  if (
+    gilSlotCache
+    && gilSlotCache.view === view
+    && getInt(gilIndexOffset + gilSlotCache.slot * ITEM_RECORD_LENGTH, "uint32") === GIL_ITEM_INDEX
+  ) {
+    return gilSlotCache.slot;
+  }
+
+  gilSlotCache = undefined;
+
+  for (let slot = 0; slot < GIL_SCAN_SLOTS; slot += 1) {
+    if (getInt(gilIndexOffset + slot * ITEM_RECORD_LENGTH, "uint32") === GIL_ITEM_INDEX) {
+      gilSlotCache = { slot, view };
+      return slot;
     }
   }
-  _gilSlotIndex = -1; // not found
+
   return -1;
 }
+
+/** Offset of a schema `item-N` / `materia-N` / `weapon-N` row's index field relative to its row start. */
+const ITEM_ROW_INDEX_TO_TYPE = ITEM_INDEX_SHIFT - ITEM_TYPE_SHIFT;
+const ITEM_ROW_INDEX_TO_ID = ITEM_INDEX_SHIFT - ITEM_ID_SHIFT;
+const ITEM_ROW_INDEX_TO_QUANTITY = ITEM_QUANTITY_SHIFT - ITEM_INDEX_SHIFT;
 
 export function overrideParseItem(item: Item): Item {
   if ("id" in item && item.id?.match(/relationship-/)) {
@@ -91,9 +157,10 @@ export function overrideItem(item: Item): Item {
   } else if ("id" in item && item.id === "itemQuantity") {
     const itemInt = item as ItemInt;
 
-    const type = getInt(itemInt.offset - 0xa, "uint8");
+    // itemQuantity sits at row +0xc; the type byte is at row +0x2.
+    const type = getInt(itemInt.offset - (ITEM_QUANTITY_SHIFT - ITEM_TYPE_SHIFT), "uint8");
 
-    if (type === 0x8) {
+    if (type === ITEM_TYPE_TRADING_TOKEN) {
       itemInt.max = undefined;
     }
 
@@ -122,7 +189,7 @@ export function overrideGetInt(item: Item): [boolean, number | undefined] {
     const slotIndex = findGilSlot(itemInt.offset);
 
     if (slotIndex >= 0) {
-      return [true, getInt(itemInt.offset + slotIndex * 0x20 + 0x4, "uint32")];
+      return [true, getInt(itemInt.offset + slotIndex * ITEM_RECORD_LENGTH + ITEM_ROW_INDEX_TO_QUANTITY, "uint32")];
     }
     return [true, 0];
   } else if ("id" in item && item.id === "partyLevel") {
@@ -234,15 +301,10 @@ export function overrideSetInt(item: Item, value: string): boolean {
     return true;
   } else if ("id" in item && item.id === "gil") {
     const itemInt = item as ItemInt;
+    const slotIndex = findGilSlot(itemInt.offset);
 
-    for (let i = 0x0; i < 0x800; i += 0x1) {
-      const item = getInt(itemInt.offset + i * 0x20, "uint32");
-
-      if (item === 0x1) {
-        setInt(itemInt.offset + i * 0x20 + 0x4, "uint32", value);
-
-        return true;
-      }
+    if (slotIndex >= 0) {
+      setInt(itemInt.offset + slotIndex * ITEM_RECORD_LENGTH + ITEM_ROW_INDEX_TO_QUANTITY, "uint32", value);
     }
 
     return true;
@@ -358,22 +420,25 @@ export function afterSetInt(item: Item, flag: ItemBitflag): void {
 
     const materiaIndex = getInt(itemInt.offset, "uint32");
 
-    const detailsOffset = itemInt.offset - 0x5f004;
+    // materia-N points at the data row's index field (data row + 0x4).
+    const rowOffset = itemInt.offset - MATERIA_DATA_INDEX_SHIFT;
+    const slot = (rowOffset - MATERIA_DATA_BASE) / MATERIA_DATA_LENGTH;
+    const detailsOffset = materiaDetailOffset(slot);
 
-    let type = 0x6;
-    let id = getInt(detailsOffset + 0x4, "uint32");
+    let type = ITEM_TYPE_MATERIA;
+    let id = getInt(detailsOffset + ITEM_ID_SHIFT, "uint32");
     let quantity = 1;
 
-    if (materiaIndex === 0xffffffff) {
+    if (materiaIndex === EMPTY_SLOT) {
       type = 0xff;
-      id = 0xffffffff;
+      id = EMPTY_SLOT;
       quantity = 0;
     }
 
-    setInt(detailsOffset + 0x2, "uint8", type);
-    setInt(detailsOffset + 0x8, "uint32", materiaIndex);
-    setInt(detailsOffset + 0xc, "uint32", quantity);
-    setInt(itemInt.offset - 0x4, "uint32", id);
+    setInt(detailsOffset + ITEM_TYPE_SHIFT, "uint8", type);
+    setInt(detailsOffset + ITEM_INDEX_SHIFT, "uint32", materiaIndex);
+    setInt(detailsOffset + ITEM_QUANTITY_SHIFT, "uint32", quantity);
+    setInt(rowOffset + MATERIA_DATA_ID_SHIFT, "uint32", id);
     setInt(itemInt.offset + 0x4, "uint32", 0);
     setInt(itemInt.offset + 0xc, "uint8", 1);
 
@@ -419,26 +484,27 @@ export function afterSetInt(item: Item, flag: ItemBitflag): void {
   } else if ("id" in item && item.id?.match(/weapon-/)) {
     const itemInt = item as ItemInt;
 
-    const [index] = item.id.splitInt();
-
     const weaponIndex = getInt(itemInt.offset, "uint32");
 
-    const detailsOffset = itemInt.offset - index * 0x40 - 0x54004;
+    // weapon-N points at the data row's index field (data row + 0x4).
+    const rowOffset = itemInt.offset - WEAPON_DATA_INDEX_SHIFT;
+    const slot = (rowOffset - WEAPON_DATA_BASE) / WEAPON_DATA_LENGTH;
+    const detailsOffset = weaponDetailOffset(slot);
 
-    let type = 0x3;
-    let id = getInt(detailsOffset + 0x4, "uint32");
+    let type = ITEM_TYPE_WEAPON;
+    let id = getInt(detailsOffset + ITEM_ID_SHIFT, "uint32");
     let quantity = 1;
 
-    if (weaponIndex === 0xffffffff) {
+    if (weaponIndex === EMPTY_SLOT) {
       type = 0xff;
-      id = 0xffffffff;
+      id = EMPTY_SLOT;
       quantity = 0;
     }
 
-    setInt(detailsOffset + 0x2, "uint8", type);
-    setInt(detailsOffset + 0x8, "uint32", weaponIndex);
-    setInt(detailsOffset + 0xc, "uint32", quantity);
-    setInt(itemInt.offset - 0x4, "uint32", id);
+    setInt(detailsOffset + ITEM_TYPE_SHIFT, "uint8", type);
+    setInt(detailsOffset + ITEM_INDEX_SHIFT, "uint32", weaponIndex);
+    setInt(detailsOffset + ITEM_QUANTITY_SHIFT, "uint32", quantity);
+    setInt(rowOffset + WEAPON_DATA_ID_SHIFT, "uint32", id);
 
     updateResources("equippedWeaponNames");
     updateResources("inventoryWeaponNames");
@@ -447,18 +513,19 @@ export function afterSetInt(item: Item, flag: ItemBitflag): void {
 
     const itemIndex = getInt(itemInt.offset, "uint32");
 
-    let quantity = getInt(itemInt.offset + 0x4, "uint32");
+    let quantity = getInt(itemInt.offset + ITEM_ROW_INDEX_TO_QUANTITY, "uint32");
 
-    if (itemIndex !== 0xffffffff && quantity === 0) {
+    if (itemIndex !== EMPTY_SLOT && quantity === 0) {
       quantity = 1;
-    } else if (itemIndex === 0xffffffff) {
+    } else if (itemIndex === EMPTY_SLOT) {
       quantity = 0;
     }
 
     const type = itemList.find((item) => item.index === itemIndex)?.type;
 
-    setInt(itemInt.offset + 0x4, "uint32", quantity);
-    setInt(itemInt.offset - 0x6, "uint8", type !== undefined ? type : 0xff);
+    setInt(itemInt.offset + ITEM_ROW_INDEX_TO_QUANTITY, "uint32", quantity);
+    setInt(itemInt.offset - ITEM_ROW_INDEX_TO_TYPE, "uint8", type !== undefined ? type : 0xff);
+    invalidateInventoryCaches();
 
     updateResources("accessories");
     updateResources("armors");
@@ -660,6 +727,15 @@ function checkPianoRank(index: number, offset: number, score: number): void {
   setInt(offset, "bit", checked ? 1 : 0, { bit: bit });
 }
 
+let itemTypeLookup: Map<number, number> | undefined;
+
+/** Catalogue index -> item type, built once (itemList is static). */
+function itemTypeByIndex(): Map<number, number> {
+  itemTypeLookup ??= new Map(itemList.map((item) => [item.index, item.type]));
+
+  return itemTypeLookup;
+}
+
 export function getItemNames(): Resource {
   const names: Resource = {};
 
@@ -667,7 +743,7 @@ export function getItemNames(): Resource {
     names[item.index] = item.name;
   });
 
-  names[0xffffffff] = "-";
+  names[EMPTY_SLOT] = "-";
 
   return names;
 }
@@ -692,18 +768,18 @@ export function getInventoryNames(itemType: number): Resource {
 
   const items = getItemNames() as Resource;
 
-  for (let i = 0x0; i < 0x3e8; i += 0x1) {
-    const id = getInt(itemItem.offset + i * 0x20 - 0x4, "uint32");
-    const index = getInt(itemItem.offset + i * 0x20, "uint32");
+  for (let i = 0x0; i < ITEM_SLOTS; i += 0x1) {
+    const id = getInt(itemItem.offset + i * ITEM_RECORD_LENGTH - ITEM_ROW_INDEX_TO_ID, "uint32");
+    const index = getInt(itemItem.offset + i * ITEM_RECORD_LENGTH, "uint32");
 
-    const type = itemList.find((item) => item.index === index)?.type;
+    const type = itemTypeByIndex().get(index);
 
     if (type === itemType) {
       names[id] = items[index];
     }
   }
 
-  names[0xffffffff] = "-";
+  names[EMPTY_SLOT] = "-";
 
   return names;
 }
@@ -715,10 +791,10 @@ export function getInventoryItemNames(): Resource {
 
   const items = getItemNames() as Resource;
 
-  for (let i = 0x0; i < 0x3e8; i += 0x1) {
-    const index = getInt(itemItem.offset + i * 0x20, "uint32");
+  for (let i = 0x0; i < ITEM_SLOTS; i += 0x1) {
+    const index = getInt(itemItem.offset + i * ITEM_RECORD_LENGTH, "uint32");
 
-    if (index !== 0xffffffff) {
+    if (index !== EMPTY_SLOT) {
       names[i] = items[index];
     }
   }
@@ -737,19 +813,22 @@ export function getInventoryMateriaNames(
   const materias = getResource("materias") as Resource;
   const characters = getResource("characters") as Resource;
 
-  for (let i = 0x0; i < 0x3e8; i += 0x1) {
-    const id = getInt(materiaItem.offset + i * 0x20 - 0x4, "uint32");
-    const materia = getInt(materiaItem.offset + i * 0x20, "uint32");
-    const character = getInt(materiaItem.offset + i * 0x20 + 0xd, "uint8");
-    const isSummon = materia >= 0x36b1 && materia <= 0x36c4;
+  const indexToId = MATERIA_DATA_INDEX_SHIFT - MATERIA_DATA_ID_SHIFT;
+  const indexToEquippedBy = MATERIA_DATA_EQUIPPED_BY_SHIFT - MATERIA_DATA_INDEX_SHIFT;
 
-    if (materia !== 0xffffffff && (!type || (type === "summons" && isSummon))) {
-      names[idAsKey ? id : i] =
-        `${materias[materia]}${character !== 0x10 ? ` (${characters[character][0]})` : ""}`;
+  for (let i = 0x0; i < MATERIA_SLOTS; i += 0x1) {
+    const id = getInt(materiaItem.offset + i * MATERIA_DATA_LENGTH - indexToId, "uint32");
+    const materia = getInt(materiaItem.offset + i * MATERIA_DATA_LENGTH, "uint32");
+    const character = getInt(materiaItem.offset + i * MATERIA_DATA_LENGTH + indexToEquippedBy, "uint8");
+    const isSummon = isSummonMateriaIndex(materia);
+
+    if (materia !== EMPTY_SLOT && (!type || (type === "summons" && isSummon))) {
+      const owner = character !== MATERIA_UNEQUIPPED ? characters[character]?.[0] : undefined;
+      names[idAsKey ? id : i] = `${materias[materia]}${owner ? ` (${owner})` : ""}`;
     }
   }
 
-  names[0xffffffff] = "-";
+  names[EMPTY_SLOT] = "-";
 
   return names;
 }
@@ -774,16 +853,18 @@ export function getInventoryWeaponNames(idAsKey: boolean): Resource {
 
   const weapons = getResource("weapons") as Resource;
 
-  for (let i = 0x0; i < 0x80; i += 0x1) {
-    const id = getInt(weaponItem.offset + i * 0x60 - 0x4, "uint32");
-    const index = getInt(weaponItem.offset + i * 0x60, "uint32");
+  const indexToId = WEAPON_DATA_INDEX_SHIFT - WEAPON_DATA_ID_SHIFT;
 
-    if (index !== 0xffffffff) {
+  for (let i = 0x0; i < WEAPON_SLOTS; i += 0x1) {
+    const id = getInt(weaponItem.offset + i * WEAPON_DATA_LENGTH - indexToId, "uint32");
+    const index = getInt(weaponItem.offset + i * WEAPON_DATA_LENGTH, "uint32");
+
+    if (index !== EMPTY_SLOT) {
       names[idAsKey ? id : i] = weapons[index];
     }
   }
 
-  names[0xffffffff] = "-";
+  names[EMPTY_SLOT] = "-";
 
   return names;
 }

@@ -1,6 +1,7 @@
 {
   "common": {
     "add": "追加",
+    "all": "すべて",
     "apply": "適用",
     "cancel": "キャンセル",
     "characterWithId": "キャラクター {{id}}",
@@ -53,6 +54,7 @@
     "materia": "マテリア",
     "materiaLoadouts": "マテリアロードアウト",
     "miniGames": "ミニゲーム",
+    "operations": "オペレーション",
     "party": "パーティ",
     "queensBlood": "クイーンズ・ブラッド",
     "weapons": "武器",
@@ -115,7 +117,12 @@
     "searchPlaceholder": "検索",
     "showHiddenFields": "非表示フィールドを表示",
     "unsavedChanges": "未保存の変更",
-    "value": "値"
+    "value": "値",
+    "filterEntries": "項目を絞り込み…",
+    "entryCount": "{{count}} 項目",
+    "testedField": "検証済みフィールド",
+    "sectionMissing": "このセクションは、読み込み済みのセーブでは利用できません。",
+    "showHiddenDesc": "未マッピングの生フィールドを表示します。編集には注意してください。"
   },
   "app": {
     "ejectSave": "セーブを取り出す",
@@ -132,7 +139,9 @@
       "treasureTrove": "{{item}} はトレジャートローブのトロフィーです。ゲームがミニゲームやチャレンジの記録と照合する可能性があります。",
       "unknownItem": "インベントリスロット {{slot}} に不明なアイテムインデックス {{index}} があります。",
       "wrongType": "インベントリスロット {{slot}} の {{item}} は種類 {{actual}} として保存されていますが、期待値は {{expected}} です。",
-      "zeroQuantity": "インベントリスロット {{slot}} の {{item}} は数量が 0 です。"
+      "zeroQuantity": "インベントリスロット {{slot}} の {{item}} は数量が 0 です。",
+      "danglingEquipment": "{{character}} の{{where}}が、インベントリに存在しなくなった {{item}} を指しています。保存する前にその枠を装備し直してください。",
+      "danglingSlot": "{{field}}スロット {{slot}}"
     },
     "saveAs": "名前を付けて保存",
     "saveFileWritten": "保存しました: {{filename}}",
@@ -140,7 +149,10 @@
     "sectionImport": "セクションインポート",
     "toggleNavigation": "ナビゲーションを切り替え",
     "saveLoaded": "セーブを読み込みました: {{filename}}",
-    "backupWritten": "バックアップを書き出しました: {{filename}}"
+    "backupWritten": "バックアップを書き出しました: {{filename}}",
+    "discardUnsavedConfirm": "現在のセーブに未保存の変更があります。破棄して続行しますか?",
+    "nothingToSave": "保存する前にセーブファイルを開いてください。",
+    "previousSaveBackedUp": "以前のファイルを {{path}} にバックアップしました"
   },
   "validation": {
     "invalidSave": "有効なセーブファイルではありません。",
@@ -149,7 +161,10 @@
     "saveNameRequired": "セーブファイル名は \"ff7rebirth001.sav\" のような形式にしてください。",
     "saveWriteFailed": "セーブファイルを書き込めませんでした。",
     "selectedSaveReadFailed": "選択したセーブファイルを読み込めませんでした。",
-    "wrongFilename": "\"ff7rebirth{xxx}.sav\" 形式のファイルに対応しています。"
+    "wrongFilename": "\"ff7rebirth{xxx}.sav\" 形式のファイルに対応しています。",
+    "saveTruncated": "このファイルは FF7 Rebirth の PC 版セーブより小さいため、途中で切れているか、別のゲームやプラットフォームのファイルである可能性があります。元のセーブをコピーし直してもう一度お試しください。",
+    "saveOversized": "このファイルは FF7 Rebirth の PC 版セーブより大きいため、破損しているか、別のゲームやプラットフォームのファイルである可能性があります。",
+    "invalidHeader": "FF7 Rebirth のセーブではないようです。ファイルのヘッダーが一致しません。破損しているか、別のゲームのファイルである可能性があります。"
   },
   "developerPromo": {
     "builtBy": "Sheru 制作",
@@ -174,13 +189,28 @@
   },
   "activeParty": {
     "activeSlots": "アクティブ枠",
+    "backupHint": "特殊なゲスト編成を保存する前に、バックアップを作成してください。",
     "guestNotice": "{{names}} は本来この場面では使用できません。ゲストパーティ (ザックス/セフィロス、カスタムリーダー、少人数パーティを含む) は 2026-06-12 にゲーム内で検証済みです - それでも大切なセーブはバックアップしてください。",
+    "guestPair": "ゲストペア",
+    "guestPairDesc": "現在のリーダーにザックス + セフィロスのゲストを加えます",
     "leader": "リーダー: {{name}}",
+    "leaderDesc": "リーダーが最初に読み込まれ、フィールドで操作するキャラクターになります。",
+    "leaderSlot": "リーダー",
     "noReserveData": "控えデータがありません",
     "partyCache": "パーティキャッシュ",
     "presetActive": "プリセット {{number}} 使用中",
+    "quickFormations": "クイック編成",
     "reserveOrder": "控え順",
-    "slotMap": "スロットマップ"
+    "slotDesc": "ザックスやセフィロスのゲストを含む、すべての操作可能キャラクター。",
+    "slotMap": "スロットマップ",
+    "solo": "リーダーのみ",
+    "soloDesc": "リーダーのみ - 読み込みと戦闘を確認済み",
+    "specialCharacters": "特別キャラクター",
+    "storySafe": "ストーリー安全",
+    "storySafeDesc": "クラウド / バレット / ティファ - ストーリー進行用の標準トリオ",
+    "twoMember": "2人編成",
+    "twoMemberDesc": "最初の2枠を維持し、3枠目を空にします",
+    "verifiedWriter": "検証済みのパーティ書き込み"
   },
   "weapons": {
     "addWeapon": "武器を追加",
@@ -194,6 +224,7 @@
     "removeFromInventory": "インベントリから削除",
     "removeWeapon": "武器を削除",
     "removeWeaponFromSlot": "スロットから武器を削除",
+    "showEmptyDesc": "未使用のインベントリスロットを表示して、埋められるようにします。",
     "showEmptySlots": "空スロットを表示",
     "slots": "スロット",
     "title": "武器",
@@ -227,6 +258,7 @@
   "bulkInventory": {
     "addAll": "すべて追加",
     "allowDuplicates": "重複を許可",
+    "allowDuplicatesDesc": "すでに所持している項目の追加コピーを加えます。",
     "categories": {
       "accessories": "アクセサリ",
       "armor": "防具",
@@ -246,6 +278,7 @@
     "category": "カテゴリ",
     "close": "一括インベントリを閉じる",
     "copies": "コピー数",
+    "intro": "選択したカテゴリのすべての安全な項目を追加します。重複コピーを加えることもできます。特定のアイテム・マテリア・武器を1つだけ追加したい場合は、各インベントリページの追加 / 削除を使ってください。",
     "level": "レベル",
     "materiaLevel": "マテリアレベル",
     "maxLevelAp": "最大レベル/AP",
@@ -290,7 +323,9 @@
     "statistics": "統計",
     "title": "達成状況ダッシュボード",
     "totalEntries": "{{entries}} / {{total}} 項目",
-    "worldIntel": "ワールドレポート"
+    "worldIntel": "ワールドレポート",
+    "mappingNote": "このダッシュボードは、エディターでマッピング済みのフラグと記録を読み取っています。ゲーム内のプレイログが100%と表示されていても、エネミーレポート、チャレンジ、クエスト、チャドリーの前提条件は、ここではまだマッピングされていない別の状態を使用している場合があります。",
+    "readSummary": "読み取り専用のサマリーです。エディターを開くまで何も変更されません"
   },
   "desktopUpdate": {
     "available": "デスクトップ版アップデートがあります。",
@@ -321,10 +356,30 @@
     "title": "全体検索"
   },
   "challenge": {
+    "complete": "完了",
     "completed": "完了",
     "difficulty": "難易度",
+    "filters": {
+      "all": "すべて",
+      "complete": "完了",
+      "flagOnly": "フラグのみ",
+      "incomplete": "未完了",
+      "recordOnly": "記録のみ"
+    },
+    "flag": "フラグ",
+    "headlineFlags": "代表フラグ",
+    "incomplete": "未完了",
+    "mappingNote": "チャレンジの達成状況は、マッピング済みの代表フラグとマッピング済みの記録行から表示しています。ゲーム内のプレイログでは完了なのにこのページに不足が表示される場合は、別のチャレンジまたは報酬の依存関係が未確認の状態として残っている可能性があります。",
+    "noMatches": "現在の検索条件とフィルターに一致するチャレンジの記録がありません。",
+    "noTime": "タイムなし",
     "notCompleted": "未完了",
+    "playLogComplete": "プレイログ上は完了",
+    "rawFields": "生フィールド",
+    "reachedBattle": "バトル",
+    "record": "記録",
+    "recordCompletions": "記録上の達成数",
     "reward": "報酬",
+    "staleFlags": "記録のみ",
     "title": "チャレンジ"
   },
   "settings": {
@@ -441,7 +496,15 @@
       },
       "previewLine": "{{bytes}} バイトをパッチし、{{counters}} 個のカウンターを調整します。",
       "title": "ギルガメッシュアイランド - フェーズリバート",
-      "untouchedNote": "パーティ、インベントリ (プロトレリック・報酬含む)、マテリア、エネミーレポートは変更されません。"
+      "untouchedNote": "パーティ、インベントリ (プロトレリック・報酬含む)、マテリア、エネミーレポートは変更されません。",
+      "applyFailed": "ギルガメッシュの巻き戻しに失敗しました: {{message}}",
+      "confirmTitle": "ギルガメッシュの進行状況を戻しますか?",
+      "confirmUnknownApply": "それでも戻す",
+      "confirmApply": "進行状況を戻す",
+      "confirmUnknownWarning": "現在のギルガメッシュのフェーズを検出できませんでした。認識できないセーブ状態を戻す操作は未検証で、進行状況が破損する可能性があります。バックアップがあり、リスクを理解している場合のみ続行してください。",
+      "confirmBody": "開いているセーブのギルガメッシュの進行状況を書き換えます。先にバックアップを作成してください。",
+      "unknownPhase": "現在のギルガメッシュアイランドのフェーズを確実に検出できなかったため、何も変更していません。続行するには、フェーズ不明での巻き戻しを明示的に確認してください。",
+      "outOfRange": "このセーブはギルガメッシュのフェーズデータに対して小さすぎるため、何も変更していません。"
     },
     "gilgameshRebattle": "ギルガメッシュアイランド - 再戦",
     "highConfidence": "高信頼 {{count}}",
@@ -560,11 +623,36 @@
     "unableToImport": "マテリアロードアウトプロファイルをインポートできません。",
     "updated": "{{name}} を更新しました。",
     "weapon": "武器",
-    "weaponMateria": "武器マテリア"
+    "weaponMateria": "武器マテリア",
+    "captureFailed": "そのキャラクターのロードアウトを読み取れませんでした。",
+    "previewFailed": "このロードアウトのプレビューを表示できませんでした。",
+    "applyFailed": "このロードアウトを適用できませんでした。",
+    "loading": "ロードアウトを読み込み中…",
+    "loadFailedNote": "保存済みのロードアウトは変更されていません。正常に読み込めるまで、何も保存されません。",
+    "retryLoad": "再試行",
+    "previewApply": "適用をプレビュー",
+    "library": "ロードアウトライブラリ",
+    "buildEditor": "ビルドエディター",
+    "applyPanel": "ビルドを適用",
+    "applySuccessGear": "適用しました: {{applied}} フィールド変更、{{created}} マテリア作成、{{skipped}} スキップ。スキップした装備: {{gear}}。",
+    "gearConflict": {
+      "title": "スキップされる装備",
+      "intro": "次の装備変更はこのセーブに適用できないため、その装備はそのままになります。ロードアウトのそれ以外の内容は適用されます。",
+      "line": "スキップ: {{character}} の{{field}} ({{item}}) — {{reason}}",
+      "short": "{{character}} の{{field}}",
+      "reason": {
+        "missing": "このセーブにありません",
+        "wrongKind": "種類が一致しない装備です",
+        "wrongCharacter": "別のキャラクター専用です",
+        "inUse": "すでに {{owner}} が装備しています",
+        "emptyWeapon": "武器なしの状態にはできません"
+      }
+    }
   },
   "presets": {
     "applied": "適用しました: {{label}}",
     "applyAnyway": "それでも適用",
+    "applyFailed": "{{label}} を適用できませんでした: {{message}}",
     "applyGuardedTitle": "要確認プリセットを適用しますか?",
     "applyResetTitle": "リセット操作を適用しますか?",
     "dynamic": {
@@ -648,6 +736,7 @@
     "snapshot": "スナップショット",
     "snapshotSize": "スナップショット: {{size}} KB",
     "takeSnapshot": "スナップショット取得 (現在状態)",
+    "takeSnapshotDesc": "現在の状態を記憶して、後で比較できるようにします",
     "title": "セーブ差分",
     "totalChanges": "合計 {{count}} 件の変更"
   },
@@ -656,7 +745,6 @@
     "chooseSections": "ステップ 2: インポートするセクションを選択",
     "confirmBody": "{{filename}} から現在のセーブへバイト列をコピーします。この操作によりセーブは未保存状態になります。",
     "confirmTitle": "セクションをインポートしますか?",
-    "imported": "インポートしました: {{label}}",
     "invalidSource": "有効な FF7 Rebirth セーブファイルではありません。",
     "selectSource": "ステップ 1: インポート元セーブファイルを選択",
     "sections": {
@@ -697,7 +785,10 @@
         "label": "ワールドレポート - ニブル"
       }
     },
-    "title": "別セーブからセクションをインポート"
+    "title": "別セーブからセクションをインポート",
+    "importFailed": "{{label}} をインポートできませんでした: {{message}}",
+    "sizeMismatch": "インポート元のセーブが開いているセーブとサイズが異なるため、何もインポートしませんでした。",
+    "importedBytes": "インポートしました: {{label}} ({{changed}} バイトを変更)"
   },
   "ui": {
     "on": "オン",
@@ -714,7 +805,9 @@
     "run": "実行",
     "pickWeapon": "武器を選択",
     "selectEnemy": "エネミーを選択",
-    "openEditor": "エディターを開く"
+    "openEditor": "エディターを開く",
+    "menu": "メインメニュー",
+    "sections": "セクション"
   },
   "nav": {
     "home": "メインメニュー",
@@ -736,14 +829,18 @@
     "search": "検索",
     "searchDesc": "すべてのツールと項目を検索 (Ctrl+K)",
     "backup": "バックアップ",
-    "backupDesc": "タイムスタンプ付きのバックアップを書き出す",
     "save": "保存",
     "saveDesc": "セーブファイルに変更を書き込む (Ctrl+S)",
     "saveAs": "別名で保存",
     "saveAsDesc": "編集したセーブを新しいファイルに書き出す",
     "eject": "取り出す",
     "ejectDesc": "このセーブを閉じて読み込み画面に戻る",
-    "navigation": "ナビゲーション"
+    "navigation": "ナビゲーション",
+    "soundOff": "ミュート中",
+    "soundOffDesc": "UI効果音をミュートする",
+    "soundOn": "サウンドあり",
+    "soundOnDesc": "UI効果音を有効にする",
+    "backupOriginalDesc": "未編集の元のセーブファイルのバックアップを、タイムスタンプ付きで書き出す"
   },
   "home": {
     "gil": "ギル",
@@ -783,7 +880,8 @@
     "bulkWeapons": "武器一括追加",
     "bulkTransmuter": "チップ一括追加",
     "importSave": "別のセーブからインポート",
-    "saveDiff": "セーブ差分 / スナップショット"
+    "saveDiff": "セーブ差分 / スナップショット",
+    "searchLabel": "ページ、操作、フィールドを検索"
   },
   "bulk": {
     "open": "一括追加",
@@ -801,5 +899,99 @@
     "openLabs": "診断とラボ",
     "labsDesc": "診断と隠し進行度の候補",
     "intro": "ギルガメッシュ召喚ガントレットを再挑戦します。確認済みのフェーズに戻して、ガントレットのやり直しやギルガメッシュ本体との再戦が可能です。適用前に必ずバックアップを取ってください。"
+  },
+  "enemyIntel": {
+    "assessFiltered": "絞り込み結果をみやぶる",
+    "assessed": "みやぶり済み",
+    "bulk": {
+      "assessed": {
+        "body": "絞り込まれた敵の記録 {{count}} 件を、項目解放済みかつみやぶり済みにします。",
+        "title": "絞り込んだ敵をみやぶりますか?"
+      },
+      "clear": {
+        "body": "絞り込まれた敵の記録 {{count}} 件の項目フラグとみやぶりフラグを解除します。戦闘メモと撃破数は変更されません。",
+        "title": "絞り込んだレポートをクリアしますか?"
+      },
+      "entry": {
+        "body": "絞り込まれた敵の記録 {{count}} 件の項目を解放します。既存のみやぶりフラグは変更されません。",
+        "title": "絞り込んだ項目を解放しますか?"
+      }
+    },
+    "bulkApplied": "エネミーレポートを更新しました: {{count}} 件の記録を変更。",
+    "clearFiltered": "絞り込み結果をクリア",
+    "combatNotes": "戦闘メモ",
+    "currentState": "レポートの状態",
+    "defeatedDesc": "この敵を撃破した回数。",
+    "defeatedShort": "{{count}} 体撃破",
+    "enemyNumber": "エネミー #{{number}}",
+    "entries": "項目",
+    "fields": {
+      "defeated": "撃破数",
+      "limitBreakLanded": "リミット技を命中",
+      "partCrippled": "部位を破壊",
+      "skillLearned": "スキルを習得",
+      "staggered": "ヒート状態にした"
+    },
+    "filters": {
+      "all": "すべて",
+      "assessed": "みやぶり済み",
+      "combat": "戦闘メモ",
+      "missing": "未登録",
+      "needsAssess": "要みやぶり"
+    },
+    "headline": "エネミーレポートに表示する敵、みやぶり済みの敵、およびセーブが記録している任意の戦闘メモを設定します。ゲーム内のプレイログは、ここではまだ完全にはマッピングされていない追加の達成記録を使用する場合があります。",
+    "missing": "未登録",
+    "needsAssess": "要みやぶり",
+    "noMatches": "現在の検索条件とフィルターに一致する敵の記録がありません。",
+    "noSelection": "レポートを編集する敵の記録を選択してください。",
+    "noVisibleRecords": "更新できる表示中の敵の記録がありません。",
+    "rawFields": "エネミーレポートの生フィールド",
+    "registry": "エネミーレポート一覧",
+    "stateMeaning": {
+      "assessed": "エネミーレポートに表示され、みやぶり済みになっています。",
+      "entry": "エネミーレポートに表示されますが、みやぶり済みではありません。",
+      "missing": "解放済みのエネミーレポート項目として表示されません。"
+    },
+    "states": {
+      "assessed": "みやぶり済み",
+      "entry": "項目あり",
+      "missing": "未登録"
+    },
+    "unlockFiltered": "絞り込み結果を解放",
+    "visibleCount": "{{visible}} / {{total}} 件表示中"
+  },
+  "inventoryTools": {
+    "addFailed": "その項目を追加できませんでした。",
+    "added": "インベントリを更新しました。",
+    "deleteBody": "このセーブから {{name}} を削除しますか? 装備中のマテリアはキャラクターのスロットからも外されます。",
+    "deleteFailed": "その項目を削除できませんでした。",
+    "deleteTitle": "項目を削除しますか?",
+    "deleted": "{{name}} を削除しました。",
+    "description": "選択した項目を1つ追加したり、所持項目を種類で絞り込んだり、このセーブから項目を削除したりできます。カテゴリ全体を一括で追加する場合は、一括追加を使ってください。",
+    "entry": "項目",
+    "items": "アイテム / 装備",
+    "kind": "インベントリの種類",
+    "materia": "マテリア",
+    "noEntries": "現在のフィルターに一致する項目がありません。",
+    "noSelection": "先に追加する項目を選択してください。",
+    "open": "追加 / 削除",
+    "openDesc": "選択した項目を1つ追加、所持項目を削除、または種類で絞り込みます。",
+    "owned": "所持中の項目",
+    "title": "インベントリ管理",
+    "type": "種類で絞り込み",
+    "weapons": "武器",
+    "equippedGearDelete": "この装備はキャラクターが装備中です。削除する前に、ゲーム内で外すか別の装備に変更してください。",
+    "equippedGearDeleteBy": "{{name}} は {{characters}} が装備中のため削除できません。先に装備を外すか、別の装備に変更してください。"
+  },
+  "tools": {
+    "activeParty": {
+      "description": "パーティに入るメンバーを変更します。リーダー、ゲスト、ザックスやセフィロスも設定できます。"
+    },
+    "itemTransmuter": {
+      "description": "トランスミューターチップとクラフトでインベントリを解放します。"
+    },
+    "materiaLoadouts": {
+      "description": "マテリアのビルドを取り込み、編集、プレビュー、適用します。"
+    }
   }
 }

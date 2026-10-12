@@ -1,8 +1,10 @@
 import "../../core/prototype";
 
-import { getBitflag, getInt, setActiveDataView, setBitflag, setInt } from "../../core/byteOps";
+import { assertInBounds, dataTypeToLength, getBitflag, getInt, setActiveDataView, setBitflag, setInt } from "../../core/byteOps";
 import {
+  activateEditorContext,
   getCurrentGameJson,
+  getEditorContextHandle,
   getItem,
   initializeEditorContext,
   notifyAfterSet,
@@ -11,8 +13,8 @@ import {
   setEditorDataView,
   updateResources,
   utilsExists,
+  type EditorContextHandle,
 } from "../../core/editorContext";
-import { clone } from "../../core/format";
 import type {
   BulkAddOptions,
   BulkAddResult,
@@ -43,9 +45,13 @@ import {
 } from "./bulkInventory";
 import {
   QUEENS_BLOOD_DEFEATED_OFFSET,
+  assertValidByteRanges,
   chocoboStopRegions,
+  findTransferableSectionByRanges,
+  getTransferableSectionMasks,
   queensBloodPlayerFlags,
   worldIntelRegions,
+  type TransferableSection,
 } from "./dashboardDefinitions";
 import {
   applyGilgameshResetCandidate,
@@ -64,10 +70,12 @@ import {
   detectGilgameshPhase,
   previewGilgameshPhaseRevert,
   type GilgameshPhaseDetection,
+  type GilgameshPhaseRevertOptions,
   type GilgameshPhaseRevertPreview,
   type GilgameshPhaseRevertResult,
 } from "./gilgameshPhases";
 import * as hooks from "./hooks";
+import { invalidateInventoryCaches } from "./hooks";
 import { validateInventorySafety as validateRebirthInventorySafety } from "./inventorySafety";
 import {
   applyLoadout,
@@ -83,9 +91,29 @@ import {
   type PartyFormationWriteResult,
 } from "./partyFormation";
 import { challenges, enemies, pianoPieces } from "./resource";
+import { REBIRTH_SAVE_HEADER, REBIRTH_SAVE_SIZE } from "./saveLayout";
 import template from "./template";
 
 const VALID_FILE_NAME = /^ff7rebirth([0-9]+)\.sav$/i;
+
+/**
+ * Exact validation messages returned by `validateRebirthSave`. They are stable
+ * strings so the UI can map each one to an i18n key (also exposed as
+ * `validation.code`).
+ */
+export const SAVE_VALIDATION_MESSAGES = {
+  invalidFilename: 'Works with "ff7rebirth{xxx}.sav" files.',
+  empty: "The save file is empty.",
+  truncated: "The save file is smaller than an FF7 Rebirth save (23,381,104 bytes). It may be truncated or damaged.",
+  oversized: "The save file is larger than an FF7 Rebirth save (23,381,104 bytes). It may be damaged or from another game.",
+  invalidHeader: "The save file header does not match an FF7 Rebirth save.",
+} as const;
+
+export type SaveValidationCode = keyof typeof SAVE_VALIDATION_MESSAGES;
+
+/** Thrown by importSection when the source save is not the same size as the open save. */
+export const SECTION_IMPORT_SIZE_MISMATCH_MESSAGE =
+  "The source save is not the same size as the open save, so no section was imported.";
 const ENEMY_INTEL_BASE_OFFSET = 0x450d0;
 const ENEMY_INTEL_RECORD_SIZE = 0x10;
 const CHALLENGE_PROGRESS_BASE_OFFSET = 0x44f79;
@@ -171,6 +199,9 @@ export class RebirthSaveEditor {
   private gameJson?: GameJson;
   private featureSections?: FeatureSection[];
   private experimentalProgressReport?: ExperimentalProgressReport;
+  /** This editor's module-level context (schema, hooks, data view, dirty callback). */
+  private contextHandle?: EditorContextHandle;
+  private transactionDepth = 0;
 
   async load(file: File): Promise<SaveFile> {
     return this.loadArrayBuffer(file.name, await file.arrayBuffer());
@@ -204,6 +235,8 @@ export class RebirthSaveEditor {
       this.gameJson = undefined;
     }
 
+    this.contextHandle = getEditorContextHandle();
+
     return this.getSaveFile();
   }
 
@@ -212,7 +245,53 @@ export class RebirthSaveEditor {
     this.gameJson = undefined;
     this.featureSections = undefined;
     this.experimentalProgressReport = undefined;
+    this.contextHandle = undefined;
     resetEditorContext();
+  }
+
+  /**
+   * Runs `operation` as an all-or-nothing edit: the working bytes are
+   * snapshotted first and restored (with the previous dirty flag) if the
+   * operation throws, so callers never see a half-applied multi-step write.
+   * Nested calls join the outermost transaction. Copying the 23 MB buffer is
+   * reserved for multi-step operations; single-field writes validate first.
+   */
+  transaction<T>(operation: () => T): T {
+    this.assertLoaded();
+
+    if (this.transactionDepth > 0) {
+      return operation();
+    }
+
+    const saveFile = this.saveFile!;
+    const view = saveFile.dataView;
+    const bytes = new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+    const backup = bytes.slice();
+    const wasDirty = saveFile.dirty;
+
+    this.transactionDepth += 1;
+
+    try {
+      return operation();
+    } catch (error) {
+      bytes.set(backup);
+      saveFile.dirty = wasDirty;
+      this.invalidateDerivedState();
+      this.activate();
+      // Resource lists (inventory names, etc.) may have been rebuilt from the
+      // partial state; rebuild them from the restored bytes.
+      updateResources();
+      throw error;
+    } finally {
+      this.transactionDepth -= 1;
+    }
+  }
+
+  /** Re-installs this editor's context as the active module-level context. */
+  private activate(): void {
+    if (this.contextHandle) {
+      activateEditorContext(this.contextHandle);
+    }
   }
 
   getSaveFile(): SaveFile {
@@ -309,7 +388,7 @@ export class RebirthSaveEditor {
   bulkAdd(options: BulkAddOptions): BulkAddResult {
     this.assertLoaded();
 
-    const result = bulkAdd(options);
+    const result = this.transaction(() => bulkAdd(options));
 
     if (result.added > 0 || result.updated > 0) {
       this.saveFile!.dirty = true;
@@ -322,7 +401,7 @@ export class RebirthSaveEditor {
   addInventoryEntry(options: AddInventoryEntryOptions): InventoryMutationResult {
     this.assertLoaded();
 
-    const result = addInventoryEntry(options);
+    const result = this.transaction(() => addInventoryEntry(options));
 
     if (result.added > 0 || result.updated > 0) {
       this.saveFile!.dirty = true;
@@ -332,10 +411,15 @@ export class RebirthSaveEditor {
     return result;
   }
 
+  /**
+   * Deletes one inventory entry. Throws `EquippedGearDeleteError` (message
+   * `EQUIPPED_GEAR_DELETE_MESSAGE`) when a weapon, armor, or accessory is
+   * currently equipped by any character; nothing is changed in that case.
+   */
   deleteInventoryEntry(options: DeleteInventoryEntryOptions): InventoryMutationResult {
     this.assertLoaded();
 
-    const result = deleteInventoryEntry(options);
+    const result = this.transaction(() => deleteInventoryEntry(options));
 
     if (result.deleted > 0) {
       this.saveFile!.dirty = true;
@@ -369,7 +453,7 @@ export class RebirthSaveEditor {
   applyPartyFormation(formation: readonly number[]): PartyFormationWriteResult {
     this.assertLoaded();
 
-    const result = writePartyFormation(this.saveFile!.dataView, formation);
+    const result = this.transaction(() => writePartyFormation(this.saveFile!.dataView, formation));
 
     if (result.changed > 0) {
       this.saveFile!.dirty = true;
@@ -410,7 +494,7 @@ export class RebirthSaveEditor {
   ): LoadoutApplyResult {
     this.assertLoaded();
 
-    const result = applyLoadout(this.saveFile!.dataView, profile, targets, resolutions);
+    const result = this.transaction(() => applyLoadout(this.saveFile!.dataView, profile, targets, resolutions));
 
     if (result.applied > 0 || result.created > 0) {
       this.saveFile!.dirty = true;
@@ -486,10 +570,15 @@ export class RebirthSaveEditor {
     return previewGilgameshPhaseRevert(this.saveFile!.dataView, targetIndex);
   }
 
-  applyGilgameshPhaseRevert(targetIndex: number): GilgameshPhaseRevertResult {
+  /**
+   * Reverts Gilgamesh Island to a captured phase. Throws (changing nothing)
+   * when the current phase is not detected confidently unless
+   * `{ allowUnknownPhase: true }` is passed after an explicit user confirmation.
+   */
+  applyGilgameshPhaseRevert(targetIndex: number, options: GilgameshPhaseRevertOptions = {}): GilgameshPhaseRevertResult {
     this.assertLoaded();
 
-    const result = applyGilgameshPhaseRevert(this.saveFile!.dataView, targetIndex);
+    const result = this.transaction(() => applyGilgameshPhaseRevert(this.saveFile!.dataView, targetIndex, options));
 
     if (result.bytesChanged > 0 || result.countersAdjusted > 0) {
       this.saveFile!.dirty = true;
@@ -506,7 +595,7 @@ export class RebirthSaveEditor {
       throw new Error("Full gauntlet reset is disabled pending diagnostics.");
     }
 
-    const result = applyGilgameshResetCandidate(this.saveFile!.dataView, state);
+    const result = this.transaction(() => applyGilgameshResetCandidate(this.saveFile!.dataView, state));
 
     if (result.changed > 0) {
       this.saveFile!.dirty = true;
@@ -517,6 +606,8 @@ export class RebirthSaveEditor {
   }
 
   read(path: string): unknown {
+    this.activate();
+
     const item = getItem(path);
 
     if (!item) {
@@ -535,6 +626,8 @@ export class RebirthSaveEditor {
   }
 
   write(path: string, value: number | string | boolean): void {
+    this.activate();
+
     const item = getItem(path);
 
     if (!item) {
@@ -575,6 +668,8 @@ export class RebirthSaveEditor {
   }
 
   readInt(item: ItemInt): number {
+    this.activate();
+
     const prepared = this.prepareItem(item);
     const overridden = runHook<[boolean, number | undefined]>("overrideGetInt", prepared);
 
@@ -592,9 +687,14 @@ export class RebirthSaveEditor {
   }
 
   writeInt(item: ItemInt, value: number | string | boolean): void {
+    this.activate();
+
     const prepared = this.prepareItem(item);
     const normalized = typeof value === "boolean" ? (value ? 1 : 0) : value;
     let isOverriden = false;
+
+    // Single-field write: validate the target before any hook or byte write.
+    this.assertItemInBounds(prepared);
 
     if (utilsExists("overrideSetInt")) {
       isOverriden = Boolean(runHook("overrideSetInt", prepared, `${normalized}`));
@@ -621,6 +721,8 @@ export class RebirthSaveEditor {
   }
 
   readBitflags(item: ItemBitflags): ItemBitflagChecked[] {
+    this.activate();
+
     const prepared = this.prepareItem(item);
     const overridden = runHook<[boolean, ItemBitflagChecked[]]>("overrideGetInt", prepared);
 
@@ -637,8 +739,12 @@ export class RebirthSaveEditor {
   }
 
   writeBitflag(item: ItemBitflags, flag: ItemBitflag, checked: boolean): void {
+    this.activate();
+
     const prepared = this.prepareItem(item);
     let isOverriden = false;
+
+    this.assertFlagInBounds(flag);
 
     if (utilsExists("overrideSetInt")) {
       isOverriden = Boolean(runHook("overrideSetInt", prepared, checked, flag));
@@ -655,6 +761,8 @@ export class RebirthSaveEditor {
   }
 
   prepareItem<T extends Item>(item: T): T {
+    this.activate();
+
     if (utilsExists("overrideItem")) {
       return runHook<T>("overrideItem", item) || item;
     }
@@ -690,13 +798,20 @@ export class RebirthSaveEditor {
     return this.getSaveFile();
   }
 
+  /**
+   * Returns an independent editor over a copy of the current bytes. The clone
+   * has its own buffer and context; this editor stays the active one.
+   */
   clone(): RebirthSaveEditor {
     this.assertLoaded();
 
     const editor = new RebirthSaveEditor();
     const save = this.getSaveFile();
 
-    editor.loadArrayBuffer(save.filename, clone(save.dataView.buffer) as ArrayBuffer);
+    editor.loadArrayBuffer(save.filename, this.export({ markClean: false }));
+    // Loading made the clone's context active; hand it back to this editor so
+    // module-level reads keep targeting this save until the clone is used.
+    this.activate();
 
     return editor;
   }
@@ -704,35 +819,95 @@ export class RebirthSaveEditor {
   // ─── Phase 4: Section Transfer ────────────────────────────────────────────
 
   /**
-   * Copy byte ranges from `sourceBytes` into this editor's working buffer.
-   * Only the specific byte ranges described by the `TransferableSection` are
-   * written; the rest of the save is untouched.
+   * Copies one transferable section from `sourceBytes` into this save.
+   *
+   * `section` may be a `TransferableSection` (preferred) or its `byteRanges`
+   * array (legacy callers). Bytes owned by a single section are copied whole;
+   * bytes shared between sections (e.g. World Intel and Chocobo Stops at
+   * 0x449bb) are copied only for this section's own flag bits. The source must
+   * be a valid save of exactly the same size, and ranges must be well formed;
+   * otherwise nothing is written.
    */
-  importSection(sourceBytes: ArrayBuffer, byteRanges: { start: number; end: number }[]): void {
+  importSection(
+    sourceBytes: ArrayBuffer,
+    section: TransferableSection | readonly { end: number; start: number }[],
+  ): { changedBytes: number } {
     this.assertLoaded();
 
-    const srcView = new DataView(sourceBytes);
     const destView = this.saveFile!.dataView;
 
-    for (const range of byteRanges) {
-      const end = Math.min(range.end, srcView.byteLength, destView.byteLength);
-      for (let offset = range.start; offset < end; offset++) {
-        destView.setUint8(offset, srcView.getUint8(offset));
-      }
+    if (sourceBytes.byteLength !== destView.byteLength) {
+      throw new Error(SECTION_IMPORT_SIZE_MISMATCH_MESSAGE);
     }
 
-    this.saveFile!.dirty = true;
-    this.invalidateDerivedState();
+    const sourceValidation = validateRebirthSaveBytes(sourceBytes);
+
+    if (!sourceValidation.isValid) {
+      throw new Error(sourceValidation.message);
+    }
+
+    const ranges = "byteRanges" in section ? section.byteRanges : section;
+
+    assertValidByteRanges(ranges, destView.byteLength);
+
+    const knownSection = "byteRanges" in section ? section : findTransferableSectionByRanges(ranges);
+    const masks = knownSection ? getTransferableSectionMasks(knownSection) : fullByteMasks(ranges);
+    const srcView = new DataView(sourceBytes);
+
+    return this.transaction(() => {
+      let changedBytes = 0;
+
+      for (const [offset, mask] of masks) {
+        if (mask === 0) continue;
+
+        const current = destView.getUint8(offset);
+        const next = (current & ~mask) | (srcView.getUint8(offset) & mask);
+
+        if (next !== current) {
+          destView.setUint8(offset, next);
+          changedBytes += 1;
+        }
+      }
+
+      if (changedBytes > 0) {
+        this.saveFile!.dirty = true;
+      }
+
+      this.invalidateDerivedState();
+
+      return { changedBytes };
+    });
   }
 
   private assertLoaded(): void {
     if (!this.saveFile || !this.saveFile.validation.isValid || !this.gameJson) {
       throw new Error("No valid FF7 Rebirth save is loaded.");
     }
+
+    this.activate();
+  }
+
+  private assertItemInBounds(item: ItemInt): void {
+    const view = this.saveFile?.dataView;
+
+    if (!view || item.offset === undefined || item.dataType === "int64" || item.dataType === "uint64") {
+      return;
+    }
+
+    assertInBounds(view, item.offset, dataTypeToLength(item.dataType));
+  }
+
+  private assertFlagInBounds(flag: ItemBitflag): void {
+    const view = this.saveFile?.dataView;
+
+    if (view) {
+      assertInBounds(view, flag.offset, 1);
+    }
   }
 
   private invalidateDerivedState(): void {
     this.experimentalProgressReport = undefined;
+    invalidateInventoryCaches();
   }
 
   // ─── Phase 1: Completion Dashboard ────────────────────────────────────────
@@ -899,7 +1074,10 @@ export class RebirthSaveEditor {
 
   setEnemyIntelState(enemyIndex: number, state: EnemyIntelState): void {
     this.assertLoaded();
+    this.transaction(() => this.writeEnemyIntelState(enemyIndex, state));
+  }
 
+  private writeEnemyIntelState(enemyIndex: number, state: EnemyIntelState): void {
     switch (state) {
       case "assessed":
         this.writeEnemyIntelFlag(enemyIndex, "entry", true);
@@ -919,15 +1097,17 @@ export class RebirthSaveEditor {
   setEnemyIntelFlag(enemyIndex: number, flagKey: EnemyIntelFlagKey, checked: boolean): void {
     this.assertLoaded();
 
-    if (flagKey === "assessed" && checked) {
-      this.writeEnemyIntelFlag(enemyIndex, "entry", true);
-    }
+    this.transaction(() => {
+      if (flagKey === "assessed" && checked) {
+        this.writeEnemyIntelFlag(enemyIndex, "entry", true);
+      }
 
-    if (flagKey === "entry" && !checked) {
-      this.writeEnemyIntelFlag(enemyIndex, "assessed", false);
-    }
+      if (flagKey === "entry" && !checked) {
+        this.writeEnemyIntelFlag(enemyIndex, "assessed", false);
+      }
 
-    this.writeEnemyIntelFlag(enemyIndex, flagKey, checked);
+      this.writeEnemyIntelFlag(enemyIndex, flagKey, checked);
+    });
   }
 
   setEnemyDefeatedCount(enemyIndex: number, count: number): void {
@@ -948,6 +1128,10 @@ export class RebirthSaveEditor {
   applyEnemyIntelBulk(enemyIndexes: readonly number[], action: "assessed" | "clear" | "entry"): number {
     this.assertLoaded();
 
+    return this.transaction(() => this.writeEnemyIntelBulk(enemyIndexes, action));
+  }
+
+  private writeEnemyIntelBulk(enemyIndexes: readonly number[], action: "assessed" | "clear" | "entry"): number {
     let changed = 0;
     const uniqueIndexes = [...new Set(enemyIndexes)];
 
@@ -1022,20 +1206,49 @@ export class RebirthSaveEditor {
 
 export function validateRebirthSave(filename: string, buffer: ArrayBuffer): SaveFile["validation"] {
   if (!VALID_FILE_NAME.test(filename)) {
-    return {
-      isValid: false,
-      message: 'Works with "ff7rebirth{xxx}.sav" files.',
-    };
+    return invalid("invalidFilename");
   }
 
+  return validateRebirthSaveBytes(buffer);
+}
+
+/** Validates save contents only (size and header), independent of the filename. */
+export function validateRebirthSaveBytes(buffer: ArrayBuffer): SaveFile["validation"] {
   if (buffer.byteLength === 0) {
-    return {
-      isValid: false,
-      message: "The save file is empty.",
-    };
+    return invalid("empty");
+  }
+
+  if (buffer.byteLength < REBIRTH_SAVE_SIZE) {
+    return invalid("truncated");
+  }
+
+  if (buffer.byteLength > REBIRTH_SAVE_SIZE) {
+    return invalid("oversized");
+  }
+
+  const header = new Uint8Array(buffer, 0, REBIRTH_SAVE_HEADER.length);
+
+  if (REBIRTH_SAVE_HEADER.some((byte, index) => header[index] !== byte)) {
+    return invalid("invalidHeader");
   }
 
   return { isValid: true };
+}
+
+function invalid(code: SaveValidationCode): SaveFile["validation"] {
+  return { code, isValid: false, message: SAVE_VALIDATION_MESSAGES[code] };
+}
+
+function fullByteMasks(ranges: readonly { end: number; start: number }[]): Map<number, number> {
+  const masks = new Map<number, number>();
+
+  for (const range of ranges) {
+    for (let offset = range.start; offset < range.end; offset += 1) {
+      masks.set(offset, 0xff);
+    }
+  }
+
+  return masks;
 }
 
 function slugify(value: string): string {

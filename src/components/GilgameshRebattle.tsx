@@ -6,10 +6,12 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Chip, GameButton, SubHeader } from "./ui";
+import { Chip, DialogShell, GameButton, SubHeader } from "./ui";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { GILGAMESH_PHASES, GILGAMESH_VERIFIED_TARGETS } from "../domain/rebirth/gilgameshPhases";
+import { localizeDomainError } from "../domainErrors";
 import { useSave } from "../providers/SaveProvider";
+import { useToast } from "../providers/toastContext";
 import { playSfx } from "../sfx";
 
 const gilgameshActions = [
@@ -17,37 +19,51 @@ const gilgameshActions = [
   { targetIndex: GILGAMESH_VERIFIED_TARGETS[1], key: "refightGilgamesh" },
 ] as const;
 
+type PhaseRevertResult = ReturnType<RebirthSaveEditor["applyGilgameshPhaseRevert"]>;
+
 export function GilgameshRebattle() {
   const { t } = useTranslation();
-  const { editor, notifyChange } = useSave();
+  const toast = useToast();
+  const { editor, notifyChange, revision } = useSave();
   const [targetPhase, setTargetPhase] = useState(1);
-  const [phaseRevision, setPhaseRevision] = useState(0);
-  const [phaseResult, setPhaseResult] = useState<ReturnType<RebirthSaveEditor["applyGilgameshPhaseRevert"]> | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [phaseResult, setPhaseResult] = useState<PhaseRevertResult | null>(null);
 
   const phasePreview = useMemo(() => {
-    void phaseRevision;
+    void revision;
     try {
       return editor.previewGilgameshPhaseRevert(targetPhase);
     } catch {
       return null;
     }
-  }, [editor, targetPhase, phaseRevision]);
-
-  function handlePhaseRevert(): void {
-    playSfx("confirm");
-    setPhaseResult(editor.applyGilgameshPhaseRevert(targetPhase));
-    setPhaseRevision((revision) => revision + 1);
-    notifyChange();
-  }
+  }, [editor, targetPhase, revision]);
 
   const detectedIndex = phasePreview?.detection.detectedIndex;
+  const phaseUnknown = detectedIndex === null || detectedIndex === undefined;
+  const targetKey = gilgameshActions.find((action) => action.targetIndex === targetPhase)?.key ?? "redoGauntlet";
+
+  function handlePhaseRevert(): void {
+    setConfirming(false);
+    playSfx("confirm");
+    try {
+      setPhaseResult(editor.applyGilgameshPhaseRevert(targetPhase, { allowUnknownPhase: phaseUnknown }));
+    } catch (error) {
+      setPhaseResult(null);
+      toast.error(t("experimentalProgress.gilgameshPhases.applyFailed", {
+        defaultValue: "Gilgamesh revert failed: {{message}}",
+        message: localizeDomainError(error, t),
+      }));
+    } finally {
+      notifyChange();
+    }
+  }
 
   return (
     <div className="rb-panel rb-panel--pad" style={{ borderColor: "rgba(255, 180, 84, 0.4)", borderLeft: "3px solid var(--rb-warn)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <SubHeader>{t("experimentalProgress.gilgameshPhases.title")}</SubHeader>
-        <Chip tone={detectedIndex !== null && detectedIndex !== undefined ? "cyan" : undefined}>
-          {detectedIndex !== null && detectedIndex !== undefined
+        <Chip tone={!phaseUnknown ? "cyan" : undefined}>
+          {!phaseUnknown
             ? t("experimentalProgress.gilgameshPhases.detected", {
               label: t(`experimentalProgress.gilgameshPhases.items.${GILGAMESH_PHASES[detectedIndex].id}.label`, {
                 defaultValue: GILGAMESH_PHASES[detectedIndex].label,
@@ -76,7 +92,7 @@ export function GilgameshRebattle() {
         ))}
       </div>
       <p className="rb-muted" style={{ margin: "2px 0 6px", fontSize: 12 }}>
-        {t(`experimentalProgress.gilgameshPhases.options.${gilgameshActions.find((action) => action.targetIndex === targetPhase)?.key ?? "redoGauntlet"}.description`)}
+        {t(`experimentalProgress.gilgameshPhases.options.${targetKey}.description`)}
       </p>
 
       {phasePreview && (
@@ -102,7 +118,7 @@ export function GilgameshRebattle() {
           sfx={null}
           disabled={!phasePreview || phasePreview.alreadyAtTarget}
           description={t("experimentalProgress.gilgameshPhases.untouchedNote")}
-          onClick={handlePhaseRevert}
+          onClick={() => { playSfx("modal_open"); setConfirming(true); }}
         >
           {t("experimentalProgress.gilgameshPhases.apply")}
         </GameButton>
@@ -114,6 +130,47 @@ export function GilgameshRebattle() {
           ✓ {t("experimentalProgress.gilgameshPhases.applied", { bytes: phaseResult.bytesChanged, counters: phaseResult.countersAdjusted })}
         </p>
       )}
+
+      <DialogShell
+        open={confirming}
+        width={520}
+        title={t("experimentalProgress.gilgameshPhases.confirmTitle", { defaultValue: "Revert Gilgamesh progress?" })}
+        onClose={() => setConfirming(false)}
+        actions={(
+          <>
+            <GameButton sfx="cancel" onClick={() => setConfirming(false)}>{t("common.cancel")}</GameButton>
+            <GameButton variant={phaseUnknown ? "danger" : "warn"} sfx={null} onClick={handlePhaseRevert}>
+              {phaseUnknown
+                ? t("experimentalProgress.gilgameshPhases.confirmUnknownApply", { defaultValue: "Revert anyway" })
+                : t("experimentalProgress.gilgameshPhases.confirmApply", { defaultValue: "Revert progress" })}
+            </GameButton>
+          </>
+        )}
+      >
+        <p style={{ margin: "0 0 6px", fontWeight: 700 }}>
+          {t(`experimentalProgress.gilgameshPhases.options.${targetKey}.label`)}
+        </p>
+        {phasePreview && (
+          <p className="rb-muted" style={{ margin: "0 0 10px", fontSize: 12.5 }}>
+            {t("experimentalProgress.gilgameshPhases.previewLine", {
+              bytes: phasePreview.byteChanges,
+              counters: phasePreview.counterAdjustments.length,
+            })}
+          </p>
+        )}
+        {phaseUnknown && (
+          <p style={{ margin: "0 0 10px", fontSize: 12.5, fontWeight: 700, color: "var(--rb-red)" }}>
+            ⚠ {t("experimentalProgress.gilgameshPhases.confirmUnknownWarning", {
+              defaultValue: "The current Gilgamesh phase could not be detected. Reverting an unrecognised save state is unverified and may corrupt your progress. Only continue if you have a backup and accept the risk.",
+            })}
+          </p>
+        )}
+        <p style={{ margin: 0, fontSize: 12.5, color: "var(--rb-warn)" }}>
+          {t("experimentalProgress.gilgameshPhases.confirmBody", {
+            defaultValue: "This rewrites Gilgamesh progress in your open save. Create a backup first.",
+          })}
+        </p>
+      </DialogShell>
     </div>
   );
 }

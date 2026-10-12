@@ -12,7 +12,16 @@ import App from './App.tsx'
 
 import { initPwaUpdates } from './pwa/swUpdate'
 
-const savedLanguage = localStorage.getItem('i18nextLng')
+function readStoredLanguage(): string | null {
+  // Storage can throw (blocked site data, sandboxed iframes, private modes).
+  try {
+    return window.localStorage.getItem('i18nextLng')
+  } catch {
+    return null
+  }
+}
+
+const savedLanguage = readStoredLanguage()
 const initialLanguage = savedLanguage === 'ja' ? 'ja' : 'en'
 document.documentElement.dir = 'ltr'
 document.documentElement.lang = initialLanguage

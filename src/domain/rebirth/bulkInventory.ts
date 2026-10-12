@@ -1,35 +1,55 @@
 import { getInt, setInt } from "../../core/byteOps";
 import { updateResources } from "../../core/editorContext";
 import type { BulkAddCategory, BulkAddCategoryDefinition, BulkAddOptions, BulkAddResult } from "../../core/model";
+import { invalidateInventoryCaches } from "./hooks";
 import { itemList, materiaList, weaponList } from "./resource";
-import { QUEENS_BLOOD_DEFEATED_OFFSET, queensBloodPlayerFlags } from "./dashboardDefinitions";
-
-const EMPTY = 0xffffffff;
-
-const ITEM_BASE = 0x4fa68;
-const ITEM_LENGTH = 0x20;
-const ITEM_SLOTS = 0x3e8;
-
-const WEAPON_DETAIL_BASE = 0x5fa68;
-const WEAPON_DETAIL_LENGTH = 0x20;
-const WEAPON_DATA_BASE = 0xb3a68;
-const WEAPON_DATA_LENGTH = 0x60;
-const WEAPON_SLOTS = 0x80;
-
-const MATERIA_DETAIL_BASE = 0x60a68;
-const MATERIA_DETAIL_LENGTH = 0x20;
-const MATERIA_DATA_BASE = 0xbfa68;
-const MATERIA_DATA_LENGTH = 0x20;
-const MATERIA_SLOTS = 0x3e8;
+import {
+  CHARACTER_ACCESSORY_OFFSET,
+  CHARACTER_ARMOR_OFFSET,
+  CHARACTER_COUNT,
+  CHARACTER_SUMMON_OFFSET,
+  CHARACTER_WEAPON_OFFSET,
+  EMPTY_SLOT as EMPTY,
+  EQUIPMENT_MATERIA_SLOTS,
+  ITEM_ID_SHIFT,
+  ITEM_SLOTS,
+  ITEM_TYPE_ACCESSORY,
+  ITEM_TYPE_ARMOR,
+  MATERIA_SLOTS,
+  WEAPON_SLOTS,
+  characterMateriaSlotOffset,
+  characterOffset,
+  itemSlotOffset,
+  materiaDataOffset,
+  materiaDetailOffset,
+  weaponDataOffset,
+  weaponDetailOffset,
+} from "./saveLayout";
 
 const GENERIC_ITEM_MAX = 99;
 const TOKEN_ITEM_MAX = 9_999_999;
 
-const CHARACTER_STRIDE = 0x100;
-const CHARACTER_COUNT = 9;
-const ARMOR_MATERIA_OFFSET = 0xac;
-const WEAPON_MATERIA_OFFSET = 0xf4;
-const EQUIPMENT_MATERIA_SLOTS = 8;
+/** Message used when a delete is refused because a character has the entry equipped. */
+export const EQUIPPED_GEAR_DELETE_MESSAGE = "This gear is equipped by a character. Unequip it in game (or equip something else) before deleting it.";
+
+/**
+ * Thrown by `deleteInventoryEntry` when the weapon, armor, or accessory is
+ * currently equipped. Deleting it would leave the character's equipment field
+ * pointing at a removed row (the game expects a weapon to always be equipped).
+ */
+export class EquippedGearDeleteError extends Error {
+  readonly characterIds: number[];
+  readonly kind: InventoryEntryKind;
+  readonly slot: number;
+
+  constructor(kind: InventoryEntryKind, slot: number, characterIds: number[]) {
+    super(EQUIPPED_GEAR_DELETE_MESSAGE);
+    this.name = "EquippedGearDeleteError";
+    this.characterIds = characterIds;
+    this.kind = kind;
+    this.slot = slot;
+  }
+}
 
 export type InventoryEntryKind = "generic" | "materia" | "weapon";
 
@@ -211,10 +231,6 @@ export function addInventoryEntry(options: AddInventoryEntryOptions): InventoryM
     result.slot = slot;
   }
 
-  if (itemType === 0xd && (result.added > 0 || result.updated > 0)) {
-    syncQueensBloodDefeatedFlags();
-  }
-
   refreshInventoryResources();
   return result;
 }
@@ -229,6 +245,7 @@ export function deleteInventoryEntry(options: DeleteInventoryEntryOptions): Inve
       return result;
     }
 
+    assertNotEquipped("weapon", options.slot, getInt(weaponDataOffset(options.slot), "uint32"), [CHARACTER_WEAPON_OFFSET]);
     clearWeaponSlot(options.slot);
     result.deleted = 1;
     result.slot = options.slot;
@@ -255,6 +272,17 @@ export function deleteInventoryEntry(options: DeleteInventoryEntryOptions): Inve
     result.skippedInvalid += 1;
     result.messages.push("No item exists in that slot.");
     return result;
+  }
+
+  const itemType = getInt(itemOffset(options.slot, 0x2), "uint8");
+
+  if (itemType === ITEM_TYPE_ARMOR || itemType === ITEM_TYPE_ACCESSORY) {
+    assertNotEquipped(
+      "generic",
+      options.slot,
+      getInt(itemOffset(options.slot, ITEM_ID_SHIFT), "uint32"),
+      [itemType === ITEM_TYPE_ARMOR ? CHARACTER_ARMOR_OFFSET : CHARACTER_ACCESSORY_OFFSET],
+    );
   }
 
   clearGenericItemSlot(options.slot);
@@ -349,10 +377,6 @@ function addGenericItems(itemType: number, copies: number, allowDuplicates: bool
     writeGenericItemSlot(slot, item.index, item.type, allowDuplicates ? copies : 1);
     result.added += 1;
   }
-
-  if (itemType === 0xd && (result.added > 0 || result.updated > 0)) {
-    syncQueensBloodDefeatedFlags();
-  }
 }
 
 function isBulkSafeGenericItem(itemType: number, name: string): boolean {
@@ -363,16 +387,12 @@ function isBulkSafeGenericItem(itemType: number, name: string): boolean {
   return true;
 }
 
-// Sets all Queen's Blood NPC defeat bitflags and updates the defeated-players counter.
-// This prevents game-side inconsistency when cards are added without completing QB matches.
-function syncQueensBloodDefeatedFlags(): void {
-  setInt(QUEENS_BLOOD_DEFEATED_OFFSET, "uint32", queensBloodPlayerFlags.length);
-
-  for (const flag of queensBloodPlayerFlags) {
-    const current = getInt(flag.offset, "uint8");
-    setInt(flag.offset, "uint8", current | (1 << flag.bit));
-  }
-}
+// Adding Queen's Blood cards deliberately does NOT touch opponent progress.
+// An earlier version marked all 30 opponents defeated and overwrote the
+// defeated counter on every card add. Real saves own cards with only some
+// opponents beaten (e.g. 34 cards / 9 opponents), so that side effect was not
+// needed for cards to appear and silently destroyed the player's progress. Use
+// the explicit "Queen's Blood: All Players Defeated" preset to set those flags.
 
 function writeGenericItemSlot(slot: number, itemIndex: number, itemType: number, quantity: number): void {
   const max = itemType === 0x8 ? TOKEN_ITEM_MAX : GENERIC_ITEM_MAX;
@@ -445,20 +465,52 @@ function clearMateriaSlot(slot: number): void {
   setInt(dataOffset + 0x11, "uint8", 0x10);
 }
 
+/** Characters whose equipment field(s) reference the given instance id. */
+export function charactersEquipping(instanceId: number, fieldOffsets: readonly number[]): number[] {
+  if (instanceId === EMPTY) {
+    return [];
+  }
+
+  const holders: number[] = [];
+
+  for (let characterId = 0; characterId < CHARACTER_COUNT; characterId += 1) {
+    if (fieldOffsets.some((field) => getInt(characterOffset(characterId, field), "uint32") === instanceId)) {
+      holders.push(characterId);
+    }
+  }
+
+  return holders;
+}
+
+function assertNotEquipped(kind: InventoryEntryKind, slot: number, instanceId: number, fieldOffsets: readonly number[]): void {
+  const holders = charactersEquipping(instanceId, fieldOffsets);
+
+  if (holders.length > 0) {
+    throw new EquippedGearDeleteError(kind, slot, holders);
+  }
+}
+
 function clearMateriaEquipReferences(materiaId: number): void {
   if (materiaId === EMPTY) {
     return;
   }
 
   for (let characterId = 0; characterId < CHARACTER_COUNT; characterId += 1) {
-    for (const baseOffset of [WEAPON_MATERIA_OFFSET, ARMOR_MATERIA_OFFSET]) {
+    for (const container of ["weapon", "armor"] as const) {
       for (let slot = 0; slot < EQUIPMENT_MATERIA_SLOTS; slot += 1) {
-        const offset = characterId * CHARACTER_STRIDE + baseOffset + slot * 0x4;
+        const offset = characterMateriaSlotOffset(characterId, container, slot);
 
         if (getInt(offset, "uint32") === materiaId) {
           setInt(offset, "uint32", EMPTY);
         }
       }
+    }
+
+    // A summon materia equipped in the summon slot is referenced the same way.
+    const summonOffset = characterOffset(characterId, CHARACTER_SUMMON_OFFSET);
+
+    if (getInt(summonOffset, "uint32") === materiaId) {
+      setInt(summonOffset, "uint32", EMPTY);
     }
   }
 }
@@ -576,6 +628,7 @@ export function prioritizeCategory(category: BulkAddCategory): { count: number }
 }
 
 function refreshInventoryResources(): void {
+  invalidateInventoryCaches();
   updateResources("accessories");
   updateResources("armors");
   updateResources("equippableMateriaNames");
@@ -600,28 +653,8 @@ function normalizeCopies(options: BulkAddOptions): number {
   return clamp(Math.floor(options.copiesPerEntry || 1), 1, 99);
 }
 
-function itemSlotOffset(slot: number): number {
-  return ITEM_BASE + slot * ITEM_LENGTH;
-}
-
 function itemOffset(slot: number, shift: number): number {
   return itemSlotOffset(slot) + shift;
-}
-
-function weaponDetailOffset(slot: number): number {
-  return WEAPON_DETAIL_BASE + slot * WEAPON_DETAIL_LENGTH;
-}
-
-function weaponDataOffset(slot: number): number {
-  return WEAPON_DATA_BASE + slot * WEAPON_DATA_LENGTH;
-}
-
-function materiaDetailOffset(slot: number): number {
-  return MATERIA_DETAIL_BASE + slot * MATERIA_DETAIL_LENGTH;
-}
-
-function materiaDataOffset(slot: number): number {
-  return MATERIA_DATA_BASE + slot * MATERIA_DATA_LENGTH;
 }
 
 function clamp(value: number, min: number, max: number): number {

@@ -8,7 +8,8 @@ import { useTranslation } from "react-i18next";
 
 import { type TransferableSection, transferableSections } from "../domain/rebirth/dashboardDefinitions";
 import { validateRebirthSave } from "../domain/rebirth/RebirthSaveEditor";
-import { useSave } from "../providers/SaveProvider";
+import { localizeDomainError } from "../domainErrors";
+import { localizeValidationMessage, useSave } from "../providers/SaveProvider";
 import { useToast } from "../providers/toastContext";
 import { localizeRisk } from "../i18nUtils";
 import { playSfx } from "../sfx";
@@ -32,24 +33,41 @@ export function SectionImportDialog({ open, onClose }: SectionImportDialogProps)
   async function handleSourceFile(file: File): Promise<void> {
     setSourceError("");
     setSourceBytes(null);
-    const buf = await file.arrayBuffer();
-    const validation = validateRebirthSave(file.name, buf);
-    if (!validation.isValid) {
-      setSourceError(localizeSourceValidationMessage(t, validation.message));
-      return;
+    try {
+      const buf = await file.arrayBuffer();
+      const validation = validateRebirthSave(file.name, buf);
+      if (!validation.isValid) {
+        setSourceError(localizeValidationMessage(validation, t));
+        return;
+      }
+      playSfx("file_load");
+      setSourceBytes(buf);
+      setSourceFilename(file.name);
+    } catch (error) {
+      setSourceError(error instanceof Error && error.message ? localizeDomainError(error, t) : t("sectionImport.invalidSource"));
     }
-    playSfx("file_load");
-    setSourceBytes(buf);
-    setSourceFilename(file.name);
   }
 
   function confirmImport(): void {
     if (!confirmSection || !sourceBytes) return;
     playSfx("confirm");
-    editor.importSection(sourceBytes, confirmSection.byteRanges);
-    notifyChange();
-    toast.success(t("sectionImport.imported", { label: localizeTransferableSectionLabel(t, confirmSection) }));
-    setConfirmSection(null);
+    try {
+      const { changedBytes } = editor.importSection(sourceBytes, confirmSection);
+      toast.success(t("sectionImport.importedBytes", {
+        changed: changedBytes,
+        label: localizeTransferableSectionLabel(t, confirmSection),
+      }));
+    } catch (error) {
+      toast.error(t("sectionImport.importFailed", {
+        defaultValue: "Could not import {{label}}: {{message}}",
+        label: localizeTransferableSectionLabel(t, confirmSection),
+        message: localizeDomainError(error, t),
+      }));
+    } finally {
+      // Bytes may have changed even if the import threw part-way through.
+      notifyChange();
+      setConfirmSection(null);
+    }
   }
 
   return (
@@ -150,10 +168,4 @@ function localizeTransferableSectionLabel(t: TFn, section: TransferableSection):
 
 function localizeTransferableSectionDescription(t: TFn, section: TransferableSection): string {
   return t(`sectionImport.sections.${section.id}.description`, { defaultValue: section.description });
-}
-
-function localizeSourceValidationMessage(t: TFn, message: string | undefined): string {
-  if (message === 'Works with "ff7rebirth{xxx}.sav" files.') return t("validation.wrongFilename");
-  if (message === "The save file is empty.") return t("validation.saveEmpty");
-  return message || t("sectionImport.invalidSource");
 }

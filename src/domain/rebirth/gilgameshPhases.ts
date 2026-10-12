@@ -124,6 +124,23 @@ export interface GilgameshPhaseRevertResult {
   targetIndex: number;
 }
 
+export interface GilgameshPhaseRevertOptions {
+  /**
+   * Write even when the current phase cannot be detected confidently. Counter
+   * adjustments are still skipped in that case (they are relative to the
+   * detected phase). Only pass this after an explicit user confirmation.
+   */
+  allowUnknownPhase?: boolean;
+}
+
+/** Error message when the current phase is not detected and allowUnknownPhase was not passed. */
+export const GILGAMESH_UNKNOWN_PHASE_MESSAGE =
+  "The current Gilgamesh Island phase could not be detected confidently, so nothing was changed. Confirm the unknown-phase revert explicitly to continue.";
+
+/** Error message when a patch point or counter lies outside the loaded save. */
+export const GILGAMESH_OUT_OF_RANGE_MESSAGE =
+  "This save is too small for the Gilgamesh phase data, so nothing was changed.";
+
 const DETECTION_SET = new Set(GILGAMESH_DETECTION_OFFSETS);
 const MIN_DETECTION_RATIO = 0.9;
 const MIN_DETECTION_LEAD = 2;
@@ -133,6 +150,7 @@ export function detectGilgameshPhase(view: DataView): GilgameshPhaseDetection {
   const perPhase = GILGAMESH_PHASES.map(() => 0);
 
   for (const point of detectionPoints) {
+    // Detection is read-only, so a too-small buffer simply fails to match.
     if (point.offset >= view.byteLength) continue;
     const current = view.getUint8(point.offset) & point.mask;
 
@@ -164,12 +182,12 @@ export function detectGilgameshPhase(view: DataView): GilgameshPhaseDetection {
 
 export function previewGilgameshPhaseRevert(view: DataView, targetIndex: number): GilgameshPhaseRevertPreview {
   assertPhaseIndex(targetIndex);
+  assertPatchSurfaceInRange(view);
 
   const detection = detectGilgameshPhase(view);
   let byteChanges = 0;
 
   for (const point of GILGAMESH_PATCH_POINTS) {
-    if (point.offset >= view.byteLength) continue;
     const current = view.getUint8(point.offset);
     const next = (current & ~point.mask) | (point.values[targetIndex] & point.mask);
     if (next !== current) byteChanges += 1;
@@ -180,7 +198,6 @@ export function previewGilgameshPhaseRevert(view: DataView, targetIndex: number)
 
   if (!countersSkipped) {
     for (const counter of GILGAMESH_COUNTER_POINTS) {
-      if (counter.offset + 4 > view.byteLength) continue;
       const delta = counter.values[targetIndex] - counter.values[detection.detectedIndex!];
       if (delta === 0) continue;
       const current = view.getUint32(counter.offset, true);
@@ -198,14 +215,24 @@ export function previewGilgameshPhaseRevert(view: DataView, targetIndex: number)
   };
 }
 
-export function applyGilgameshPhaseRevert(view: DataView, targetIndex: number): GilgameshPhaseRevertResult {
+export function applyGilgameshPhaseRevert(
+  view: DataView,
+  targetIndex: number,
+  options: GilgameshPhaseRevertOptions = {},
+): GilgameshPhaseRevertResult {
   assertPhaseIndex(targetIndex);
 
+  // Both checks run before the first write so a refusal never leaves a
+  // half-reverted island behind.
   const preview = previewGilgameshPhaseRevert(view, targetIndex);
+
+  if (preview.detection.detectedIndex === null && !options.allowUnknownPhase) {
+    throw new Error(GILGAMESH_UNKNOWN_PHASE_MESSAGE);
+  }
+
   let bytesChanged = 0;
 
   for (const point of GILGAMESH_PATCH_POINTS) {
-    if (point.offset >= view.byteLength) continue;
     const current = view.getUint8(point.offset);
     const next = (current & ~point.mask) | (point.values[targetIndex] & point.mask);
 
@@ -226,6 +253,16 @@ export function applyGilgameshPhaseRevert(view: DataView, targetIndex: number): 
     detectedIndex: preview.detection.detectedIndex,
     targetIndex,
   };
+}
+
+function assertPatchSurfaceInRange(view: DataView): void {
+  const outOfRange =
+    GILGAMESH_PATCH_POINTS.some((point) => point.offset < 0 || point.offset >= view.byteLength) ||
+    GILGAMESH_COUNTER_POINTS.some((counter) => counter.offset < 0 || counter.offset + 4 > view.byteLength);
+
+  if (outOfRange) {
+    throw new RangeError(GILGAMESH_OUT_OF_RANGE_MESSAGE);
+  }
 }
 
 function assertPhaseIndex(index: number): void {

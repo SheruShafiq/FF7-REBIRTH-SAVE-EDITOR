@@ -6,6 +6,18 @@ import type {
   ExperimentalProgressReport,
 } from "../../core/model";
 import type { GameJson, Item, ItemBitflags, ItemInt } from "../../core/types";
+import {
+  ITEM_INDEX_SHIFT,
+  ITEM_TABLE_BASE,
+  ITEM_TYPE_SHIFT,
+  MATERIA_DATA_INDEX_SHIFT,
+  itemSlotOffset,
+  materiaDataOffset,
+  materiaDetailOffset,
+} from "./saveLayout";
+
+/** Upper bound of the inventory/materia storage heuristic used by party diagnostics. */
+const INVENTORY_STORAGE_END = 0xc7a68;
 
 interface CandidateRange {
   confidence: ExperimentalProgressConfidence;
@@ -25,14 +37,66 @@ interface KnownSaveMap {
   bitBytes: Set<number>;
   bitKeys: Set<string>;
   byteOffsets: Set<number>;
+  /** Sorted by offset so nearby-label lookups can binary search. */
   fields: KnownField[];
 }
 
+/**
+ * Inventory rows the Gilgamesh reset clears. The captured patches were taken
+ * from one save where the island rewards landed in generic item row 688
+ * (Transmuter Chip: Genji Armaments) and materia row 182 (Gilgamesh). In other
+ * saves those rows hold unrelated items, so a guarded patch is only applied
+ * when its row still holds the expected reward.
+ */
+export interface GilgameshRewardGuard {
+  expectedIndex: number;
+  kind: "item" | "materia";
+  label: string;
+  slot: number;
+}
+
 interface GilgameshPatch {
+  guard?: GilgameshRewardGuard;
   label: string;
   mask: number;
   offset: number;
   value: number;
+}
+
+export const GILGAMESH_REWARD_ITEM_GUARD: GilgameshRewardGuard = {
+  expectedIndex: 0x4e3f,
+  kind: "item",
+  label: "Transmuter Chip: Genji Armaments",
+  slot: 688,
+};
+
+export const GILGAMESH_REWARD_MATERIA_GUARD: GilgameshRewardGuard = {
+  expectedIndex: 0x36c1,
+  kind: "materia",
+  label: "Gilgamesh materia",
+  slot: 182,
+};
+
+function guarded(guard: GilgameshRewardGuard, patches: GilgameshPatch[]): GilgameshPatch[] {
+  return patches.map((patch) => ({ ...patch, guard }));
+}
+
+/** True when the guarded inventory row still holds the expected reward. */
+function rewardGuardMatches(dataView: DataView, guard: GilgameshRewardGuard): boolean {
+  if (guard.kind === "item") {
+    const row = itemSlotOffset(guard.slot);
+
+    return row + 0x20 <= dataView.byteLength
+      && dataView.getUint32(row + ITEM_INDEX_SHIFT, true) === guard.expectedIndex
+      && dataView.getUint8(row + ITEM_TYPE_SHIFT) !== 0xff;
+  }
+
+  const detail = materiaDetailOffset(guard.slot);
+  const data = materiaDataOffset(guard.slot);
+
+  return data + 0x20 <= dataView.byteLength
+    && dataView.getUint32(data + MATERIA_DATA_INDEX_SHIFT, true) === guard.expectedIndex
+    && dataView.getUint32(detail + ITEM_INDEX_SHIFT, true) === guard.expectedIndex;
 }
 
 export interface GilgameshPatchChange {
@@ -44,6 +108,8 @@ export interface GilgameshPatchChange {
 }
 
 export interface GilgameshResetCandidatePatch {
+  /** Present on reward-row patches that only apply when the row holds the expected reward. */
+  guard?: GilgameshRewardGuard;
   hexOffset: string;
   label: string;
   mask: number;
@@ -55,6 +121,10 @@ export interface GilgameshResetCandidateResult {
   alreadyTarget: number;
   changed: number;
   changes: GilgameshPatchChange[];
+  /** Reward rows left untouched because they no longer hold the expected reward. */
+  skippedRewardSlots?: GilgameshRewardGuard[];
+  /** Patches not applied because their reward guard did not match. */
+  skippedPatches?: number;
   total: number;
 }
 
@@ -484,15 +554,21 @@ const gilgameshRebattlePatches: GilgameshPatch[] = [
     label: "Clear Chadley island spawn trigger (set by game after Gilgamesh defeated, cleared after Chadley cutscene)",
   },
   // Gilgamesh completion reward records — set to 0xFF (empty) to allow rewards on next victory
-  ...exactBytePatches(0x5506a, [0xff], "Reset Gilgamesh island completion reward slot A"),
-  ...exactBytePatches(0x55070, [0xff, 0xff, 0xff, 0xff], "Reset Gilgamesh island completion reward slot A data"),
-  ...exactBytePatches(0x55074, [0x00], "Reset Gilgamesh island completion reward slot A active flag"),
-  ...exactBytePatches(0x55078, [0x00, 0x00], "Reset Gilgamesh island completion reward slot A extra"),
-  ...exactBytePatches(0x6212a, [0xff], "Reset Gilgamesh island completion reward slot B"),
-  ...exactBytePatches(0x62130, [0xff, 0xff, 0xff, 0xff], "Reset Gilgamesh island completion reward slot B data"),
-  ...exactBytePatches(0x62134, [0x00], "Reset Gilgamesh island completion reward slot B active flag"),
-  ...exactBytePatches(0x62138, [0x00, 0x00], "Reset Gilgamesh island completion reward slot B extra"),
-  ...exactBytePatches(0xc1128, [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], "Reset Gilgamesh island completion reward slot C"),
+  // Slot A = generic item row 688 (+0x2 type, +0x8 index, +0xc quantity, +0x10 order);
+  // slot B = materia detail row 182; slot C = materia data row 182 (id + index).
+  ...guarded(GILGAMESH_REWARD_ITEM_GUARD, [
+    ...exactBytePatches(0x5506a, [0xff], "Reset Gilgamesh island completion reward slot A"),
+    ...exactBytePatches(0x55070, [0xff, 0xff, 0xff, 0xff], "Reset Gilgamesh island completion reward slot A data"),
+    ...exactBytePatches(0x55074, [0x00], "Reset Gilgamesh island completion reward slot A active flag"),
+    ...exactBytePatches(0x55078, [0x00, 0x00], "Reset Gilgamesh island completion reward slot A extra"),
+  ]),
+  ...guarded(GILGAMESH_REWARD_MATERIA_GUARD, [
+    ...exactBytePatches(0x6212a, [0xff], "Reset Gilgamesh island completion reward slot B"),
+    ...exactBytePatches(0x62130, [0xff, 0xff, 0xff, 0xff], "Reset Gilgamesh island completion reward slot B data"),
+    ...exactBytePatches(0x62134, [0x00], "Reset Gilgamesh island completion reward slot B active flag"),
+    ...exactBytePatches(0x62138, [0x00, 0x00], "Reset Gilgamesh island completion reward slot B extra"),
+    ...exactBytePatches(0xc1128, [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], "Reset Gilgamesh island completion reward slot C"),
+  ]),
   // Post-battle actor state bytes — zero throughout entire pre-victory journey, set only on Gilgamesh defeat
   ...exactBytePatches(0x10e308, [0x00, 0x00, 0x00, 0x00], "Reset Gilgamesh post-battle actor state"),
   {
@@ -624,8 +700,23 @@ export const gilgameshResetCandidatePatches: GilgameshResetCandidatePatch[] = gi
   hexOffset: toHex(patch.offset),
 }));
 
+// The known-field map only depends on the parsed schema, which is rebuilt per
+// load; caching it per items array makes rescans after edits cheap.
+const knownSaveMapCache = new WeakMap<Item[], KnownSaveMap>();
+
+function getKnownSaveMap(items: Item[]): KnownSaveMap {
+  let known = knownSaveMapCache.get(items);
+
+  if (!known) {
+    known = collectKnownSaveMap(items);
+    knownSaveMapCache.set(items, known);
+  }
+
+  return known;
+}
+
 export function scanExperimentalProgress(gameJson: GameJson, dataView: DataView): ExperimentalProgressReport {
-  const known = collectKnownSaveMap(gameJson.items);
+  const known = getKnownSaveMap(gameJson.items);
   const candidates = [
     ...scanUnknownBits(dataView, known),
     ...scanRawValues(dataView, known),
@@ -711,15 +802,19 @@ const gilgameshGauntletPatches: GilgameshPatch[] = [
   ...exactBytePatches(0xe3e88, [0xfd, 0xdc], "Restore island scene state id to pre-fight value (gauntlet)"),
   ...exactBytePatches(0xe3ea0, [0x1b, 0xd6], "Restore island scene state id to pre-fight value (gauntlet)"),
   // ── Completion reward slots (same as retry — reset to empty) ─────────────
-  ...exactBytePatches(0x5506a, [0xff], "Reset Gilgamesh island completion reward slot A (gauntlet)"),
-  ...exactBytePatches(0x55070, [0xff, 0xff, 0xff, 0xff], "Reset completion reward slot A data (gauntlet)"),
-  ...exactBytePatches(0x55074, [0x00], "Reset completion reward slot A active flag (gauntlet)"),
-  ...exactBytePatches(0x55078, [0x00, 0x00], "Reset completion reward slot A extra (gauntlet)"),
-  ...exactBytePatches(0x6212a, [0xff], "Reset completion reward slot B (gauntlet)"),
-  ...exactBytePatches(0x62130, [0xff, 0xff, 0xff, 0xff], "Reset completion reward slot B data (gauntlet)"),
-  ...exactBytePatches(0x62134, [0x00], "Reset completion reward slot B active flag (gauntlet)"),
-  ...exactBytePatches(0x62138, [0x00, 0x00], "Reset completion reward slot B extra (gauntlet)"),
-  ...exactBytePatches(0xc1128, [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], "Reset completion reward slot C (gauntlet)"),
+  ...guarded(GILGAMESH_REWARD_ITEM_GUARD, [
+    ...exactBytePatches(0x5506a, [0xff], "Reset Gilgamesh island completion reward slot A (gauntlet)"),
+    ...exactBytePatches(0x55070, [0xff, 0xff, 0xff, 0xff], "Reset completion reward slot A data (gauntlet)"),
+    ...exactBytePatches(0x55074, [0x00], "Reset completion reward slot A active flag (gauntlet)"),
+    ...exactBytePatches(0x55078, [0x00, 0x00], "Reset completion reward slot A extra (gauntlet)"),
+  ]),
+  ...guarded(GILGAMESH_REWARD_MATERIA_GUARD, [
+    ...exactBytePatches(0x6212a, [0xff], "Reset completion reward slot B (gauntlet)"),
+    ...exactBytePatches(0x62130, [0xff, 0xff, 0xff, 0xff], "Reset completion reward slot B data (gauntlet)"),
+    ...exactBytePatches(0x62134, [0x00], "Reset completion reward slot B active flag (gauntlet)"),
+    ...exactBytePatches(0x62138, [0x00, 0x00], "Reset completion reward slot B extra (gauntlet)"),
+    ...exactBytePatches(0xc1128, [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], "Reset completion reward slot C (gauntlet)"),
+  ]),
   // ── Post-battle actor state ───────────────────────────────────────────────
   ...exactBytePatches(0x10e308, [0x00, 0x00, 0x00, 0x00], "Reset Gilgamesh post-battle actor state (gauntlet)"),
   // ── Local event bitfields (same as retry) ────────────────────────────────
@@ -825,8 +920,25 @@ export function applyGilgameshResetCandidate(dataView: DataView, state: Gilgames
   const patches = state === "gauntlet" ? gilgameshGauntletPatches : gilgameshRebattlePatches;
   const changes: GilgameshPatchChange[] = [];
   let alreadyTarget = 0;
+  let skippedPatches = 0;
+
+  // Validate the whole surface and evaluate every reward guard before the
+  // first write, so guards see the original rows and a refusal changes nothing.
+  const outOfRange = patches.find((patch) => patch.offset < 0 || patch.offset >= dataView.byteLength);
+
+  if (outOfRange) {
+    throw new RangeError(`Gilgamesh reset patch ${toHex(outOfRange.offset)} is outside the loaded save, so nothing was changed.`);
+  }
+
+  const guards = [...new Set(patches.map((patch) => patch.guard).filter((guard): guard is GilgameshRewardGuard => Boolean(guard)))];
+  const failedGuards = new Set(guards.filter((guard) => !rewardGuardMatches(dataView, guard)));
 
   for (const patch of patches) {
+    if (patch.guard && failedGuards.has(patch.guard)) {
+      skippedPatches += 1;
+      continue;
+    }
+
     const current = dataView.getUint8(patch.offset);
     const next = (current & ~patch.mask) | (patch.value & patch.mask);
 
@@ -849,6 +961,8 @@ export function applyGilgameshResetCandidate(dataView: DataView, state: Gilgames
     alreadyTarget,
     changed: changes.length,
     changes,
+    skippedPatches,
+    skippedRewardSlots: [...failedGuards],
     total: patches.length,
   };
 }
@@ -1079,7 +1193,8 @@ function scorePartyCandidate(
     reasons.push("Each row has unique non-empty character IDs.");
   }
 
-  if (offset >= 0x4fa68 && offset < 0xc7a68) {
+  // Inventory tables run from the generic item table to just past the materia data table.
+  if (offset >= ITEM_TABLE_BASE && offset < INVENTORY_STORAGE_END) {
     score -= 45;
     reasons.push("Offset is inside inventory/materia storage, a common false-positive region.");
   }
@@ -1289,6 +1404,8 @@ function collectKnownSaveMap(items: Item[]): KnownSaveMap {
     });
   });
 
+  known.fields.sort((a, b) => a.offset - b.offset);
+
   return known;
 }
 
@@ -1304,13 +1421,38 @@ function walkItems(items: Item[], callback: (item: Item) => void): void {
   });
 }
 
+const NEARBY_LABEL_DISTANCE = 0x30;
+
+/** First index in the offset-sorted `fields` whose offset is >= `offset`. */
+function lowerBound(fields: KnownField[], offset: number): number {
+  let low = 0;
+  let high = fields.length;
+
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+
+    if (fields[mid].offset < offset) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+
+  return low;
+}
+
 function nearbyLabels(fields: KnownField[], offset: number): string[] {
+  // Only the window within NEARBY_LABEL_DISTANCE matters; fields are sorted.
+  const start = lowerBound(fields, offset - NEARBY_LABEL_DISTANCE);
+  const end = lowerBound(fields, offset + NEARBY_LABEL_DISTANCE + 1);
+
   return fields
+    .slice(start, end)
     .map((field) => ({
       distance: Math.abs(field.offset - offset),
       label: field.bit === undefined ? field.label : `${field.label} (${toHex(field.offset)}.${field.bit})`,
     }))
-    .filter((field) => field.distance <= 0x30)
+    .filter((field) => field.distance <= NEARBY_LABEL_DISTANCE)
     .sort((a, b) => a.distance - b.distance || a.label.localeCompare(b.label))
     .map((field) => field.label)
     .filter((label, index, labels) => labels.indexOf(label) === index)

@@ -61,6 +61,21 @@ export async function saveEditedFile(filename: string, buffer: ArrayBuffer, forc
   };
 }
 
+/** Writes a backup copy. On desktop this never changes which file Save overwrites. */
+export async function saveBackupFile(filename: string, buffer: ArrayBuffer): Promise<SaveAdapterResult> {
+  if (hasDesktopBridge()) {
+    return toSaveAdapterResult(await window.ff7Desktop!.saveBackupFile(buffer, filename));
+  }
+
+  downloadSave(filename, buffer);
+
+  return {
+    canceled: false,
+    filename,
+    saved: true,
+  };
+}
+
 export function downloadSave(filename: string, buffer: ArrayBuffer): void {
   const blob = new Blob([buffer], {
     type: "application/octet-stream",

@@ -529,8 +529,18 @@ export interface TransferableSection {
   label: string;
   risk: "safe" | "guarded";
   description: string;
-  /** Inclusive byte ranges to copy verbatim (safe sections only). */
+  /** Byte ranges `[start, end)` this section owns (safe sections only). */
   byteRanges: { start: number; end: number }[];
+  /**
+   * The section's own flag definitions. Where a byte is shared with another
+   * section (e.g. 0x449bb: Grasslands Classified intel bit 0, Chocobo Stop
+   * repaired bits 1-7) only these bits are copied; see getTransferableSectionMasks.
+   */
+  flags?: readonly FlagRef[];
+}
+
+function regionCompletedFlags(label: string): FlagRef[] {
+  return worldIntelRegions.find((region) => region.label === label)?.completedFlags ?? [];
 }
 
 export const transferableSections: TransferableSection[] = [
@@ -539,6 +549,7 @@ export const transferableSections: TransferableSection[] = [
     label: "World Intel – Grasslands",
     risk: "safe",
     description: "Copies all Grasslands World Intel completion, discovered, and entry flags.",
+    flags: regionCompletedFlags("Grasslands"),
     byteRanges: [
       { start: 0x449b6, end: 0x449bb + 1 },
       { start: 0x44dbd, end: 0x44dc1 + 1 },
@@ -549,6 +560,7 @@ export const transferableSections: TransferableSection[] = [
     label: "World Intel – Junon",
     risk: "safe",
     description: "Copies all Junon World Intel flags.",
+    flags: regionCompletedFlags("Junon"),
     byteRanges: [
       { start: 0x449bd, end: 0x449c1 + 1 },
       { start: 0x44df9, end: 0x44dfc + 1 },
@@ -559,6 +571,7 @@ export const transferableSections: TransferableSection[] = [
     label: "World Intel – Corel",
     risk: "safe",
     description: "Copies all Corel World Intel flags.",
+    flags: regionCompletedFlags("Corel"),
     byteRanges: [
       { start: 0x449c5, end: 0x449ca + 1 },
       { start: 0x44e3a, end: 0x44e3e + 1 },
@@ -569,6 +582,7 @@ export const transferableSections: TransferableSection[] = [
     label: "World Intel – Gongaga",
     risk: "safe",
     description: "Copies all Gongaga World Intel flags.",
+    flags: regionCompletedFlags("Gongaga"),
     byteRanges: [
       { start: 0x449cc, end: 0x449d2 + 1 },
       { start: 0x44e77, end: 0x44e7b + 1 },
@@ -579,6 +593,7 @@ export const transferableSections: TransferableSection[] = [
     label: "World Intel – Cosmo Canyon",
     risk: "safe",
     description: "Copies all Cosmo Canyon World Intel flags.",
+    flags: regionCompletedFlags("Cosmo Canyon"),
     byteRanges: [
       { start: 0x449d4, end: 0x449d8 + 1 },
       { start: 0x44eb7, end: 0x44ebb + 1 },
@@ -589,6 +604,7 @@ export const transferableSections: TransferableSection[] = [
     label: "World Intel – Nibel",
     risk: "safe",
     description: "Copies all Nibel World Intel flags.",
+    flags: regionCompletedFlags("Nibel"),
     byteRanges: [
       { start: 0x449db, end: 0x449df + 1 },
       { start: 0x44ef2, end: 0x44ef5 + 1 },
@@ -599,6 +615,7 @@ export const transferableSections: TransferableSection[] = [
     label: "Chocobo Stops (All Regions)",
     risk: "safe",
     description: "Copies all Chocobo Stop discovered and repaired flags across every region.",
+    flags: chocoboStopRegions.flatMap((region) => [...region.discoveredFlags, ...region.repairedFlags]),
     byteRanges: [
       { start: 0x449bb, end: 0x449bc + 1 },
       { start: 0x449c2, end: 0x449c3 + 1 },
@@ -629,6 +646,64 @@ export const transferableSections: TransferableSection[] = [
     label: "Queen's Blood Player Flags",
     risk: "safe",
     description: "Copies the per-player defeated flags (not the running total counter).",
+    flags: queensBloodPlayerFlags,
     byteRanges: [{ start: 0x44fc4, end: 0x44fc7 + 1 }],
   },
 ];
+
+/**
+ * Per-byte copy masks for a section import.
+ *
+ * - A byte that only this section's ranges cover is copied whole (0xff), as
+ *   before: those ranges were chosen as pure flag storage for the section.
+ * - A byte that several sections cover (0x449bb, 0x449ca, 0x449d1, 0x449df) is
+ *   copied only for the bits named by this section's own flag definitions, so
+ *   importing World Intel never rewrites Chocobo Stop bits and vice versa.
+ *
+ * Throws for malformed ranges (negative, reversed, or empty).
+ */
+export function getTransferableSectionMasks(section: TransferableSection): Map<number, number> {
+  assertValidByteRanges(section.byteRanges);
+
+  const masks = new Map<number, number>();
+
+  for (const range of section.byteRanges) {
+    for (let offset = range.start; offset < range.end; offset += 1) {
+      masks.set(offset, sharedByteOwners(offset).length > 1 ? ownFlagMask(section, offset) : 0xff);
+    }
+  }
+
+  return masks;
+}
+
+/** Validates `[start, end)` ranges; optionally also against a buffer length. */
+export function assertValidByteRanges(ranges: readonly { end: number; start: number }[], byteLength?: number): void {
+  for (const range of ranges) {
+    if (!Number.isInteger(range.start) || !Number.isInteger(range.end) || range.start < 0 || range.end <= range.start) {
+      throw new RangeError(`Invalid byte range ${range.start}-${range.end}: ranges must be non-negative with end > start.`);
+    }
+
+    if (byteLength !== undefined && range.end > byteLength) {
+      throw new RangeError(`Byte range 0x${range.start.toString(16)}-0x${range.end.toString(16)} is outside the save (${byteLength} bytes).`);
+    }
+  }
+}
+
+/** Finds the transferable section whose ranges equal `ranges` (same reference or same values). */
+export function findTransferableSectionByRanges(ranges: readonly { end: number; start: number }[]): TransferableSection | undefined {
+  return transferableSections.find((section) => (
+    section.byteRanges === ranges
+    || (section.byteRanges.length === ranges.length
+      && section.byteRanges.every((range, index) => range.start === ranges[index].start && range.end === ranges[index].end))
+  ));
+}
+
+function sharedByteOwners(offset: number): TransferableSection[] {
+  return transferableSections.filter((section) => section.byteRanges.some((range) => offset >= range.start && offset < range.end));
+}
+
+function ownFlagMask(section: TransferableSection, offset: number): number {
+  return (section.flags ?? [])
+    .filter((flag) => flag.offset === offset)
+    .reduce((mask, flag) => mask | (1 << flag.bit), 0);
+}

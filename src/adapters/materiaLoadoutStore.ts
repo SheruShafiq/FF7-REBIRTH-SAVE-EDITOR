@@ -1,9 +1,10 @@
 import { saveAs } from "file-saver";
 
 import { hasDesktopBridge } from "./fileAdapter";
-import type { LoadoutMateriaContainer, LoadoutFieldSelection, MateriaLoadoutProfile } from "../core/model";
+import type { LoadoutFieldSelection, LoadoutMateriaContainer, MateriaLoadoutProfile, MateriaSlotRecipe } from "../core/model";
 
 const STORAGE_KEY = "ff7rebirth.materiaLoadoutProfiles.v1";
+const SLOT_COUNT = 8;
 
 export async function loadMateriaLoadoutProfiles(): Promise<MateriaLoadoutProfile[]> {
   const raw = hasDesktopBridge()
@@ -39,7 +40,41 @@ export function parseProfilesJson(contents: string): MateriaLoadoutProfile[] {
     throw new Error("The loadout profile file does not contain a profiles array.");
   }
 
-  return parsed.profiles.filter(isProfile);
+  return ensureUniqueProfileIds(
+    parsed.profiles.map(normalizeProfile).filter((profile): profile is MateriaLoadoutProfile => profile !== null),
+    [],
+  );
+}
+
+/**
+ * Returns `incoming` with every id made unique against `existing` and against
+ * earlier entries of `incoming`. Colliding profiles get a fresh id so that
+ * re-importing an export never produces duplicate React keys / double deletes.
+ */
+export function ensureUniqueProfileIds(
+  incoming: MateriaLoadoutProfile[],
+  existing: Array<Pick<MateriaLoadoutProfile, "id">>,
+): MateriaLoadoutProfile[] {
+  const seen = new Set(existing.map((profile) => profile.id));
+
+  return incoming.map((profile) => {
+    let id = profile.id;
+
+    while (!id || seen.has(id)) {
+      id = newProfileId();
+    }
+    seen.add(id);
+
+    return id === profile.id ? profile : { ...profile, id };
+  });
+}
+
+export function newProfileId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+
+  return `profile-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function parseProfilesImport(contents: string, defaultProfileName = "Imported Loadout"): MateriaLoadoutProfile[] {
@@ -55,12 +90,17 @@ export function parseProfilesImport(contents: string, defaultProfileName = "Impo
 export function parseProfilesCsv(contents: string, defaultProfileName = "Imported Loadout"): MateriaLoadoutProfile[] {
   const rows = parseCsv(contents);
   const [header, ...data] = rows;
+
+  if (!header) {
+    return [];
+  }
+
   const indexes = new Map(header.map((name, index) => [name, index]));
   const profiles = new Map<string, MateriaLoadoutProfile>();
   const now = new Date().toISOString();
 
   for (const row of data) {
-    const profileId = cell(row, indexes, "profileId") || crypto.randomUUID();
+    const profileId = cell(row, indexes, "profileId") || newProfileId();
     const profileName = cell(row, indexes, "profileName") || defaultProfileName;
     const characterId = Number(cell(row, indexes, "characterId") || 0);
     const field = cell(row, indexes, "field");
@@ -126,7 +166,12 @@ export function parseProfilesCsv(contents: string, defaultProfileName = "Importe
     }
   }
 
-  return [...profiles.values()];
+  return ensureUniqueProfileIds(
+    [...profiles.values()]
+      .map(normalizeProfile)
+      .filter((profile): profile is MateriaLoadoutProfile => profile !== null),
+    [],
+  );
 }
 
 export function serializeProfilesCsv(profiles: MateriaLoadoutProfile[]): string {
@@ -176,10 +221,99 @@ export function downloadProfilesCsv(profiles: MateriaLoadoutProfile[]): void {
   saveAs(new Blob([serializeProfilesCsv(profiles)], { type: "text/csv" }), "materia-loadouts.csv");
 }
 
-function isProfile(value: unknown): value is MateriaLoadoutProfile {
-  const candidate = value as MateriaLoadoutProfile;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
-  return Boolean(candidate && typeof candidate.id === "string" && typeof candidate.name === "string" && candidate.recipe);
+function finiteNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function isoDate(value: unknown, fallback: string): string {
+  return typeof value === "string" && !Number.isNaN(Date.parse(value)) ? value : fallback;
+}
+
+function normalizeStoredSlots(value: unknown, container: LoadoutMateriaContainer): MateriaSlotRecipe[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  const bySlot = new Map<number, MateriaSlotRecipe>();
+
+  for (const entry of value) {
+    if (!isRecord(entry)) continue;
+    const slot = finiteNumber(entry.slot);
+    const materiaId = finiteNumber(entry.materiaId);
+
+    if (slot === undefined || materiaId === undefined || !Number.isInteger(slot) || slot < 0 || slot >= SLOT_COUNT) {
+      continue;
+    }
+
+    bySlot.set(slot, {
+      ap: finiteNumber(entry.ap),
+      container,
+      level: finiteNumber(entry.level),
+      materiaId,
+      materiaIndex: finiteNumber(entry.materiaIndex),
+      name: typeof entry.name === "string" ? entry.name : undefined,
+      slot,
+    });
+  }
+
+  return [...bySlot.values()].sort((a, b) => a.slot - b.slot);
+}
+
+function normalizeStoredSlotFlags(value: unknown): boolean[] {
+  const flags = Array.isArray(value) ? value : [];
+
+  return Array.from({ length: SLOT_COUNT }, (_, index) => (typeof flags[index] === "boolean" ? flags[index] as boolean : true));
+}
+
+function normalizeStoredInclude(value: unknown): LoadoutFieldSelection {
+  const include = isRecord(value) ? value : {};
+  const flag = (key: string, fallback: boolean): boolean => (typeof include[key] === "boolean" ? include[key] as boolean : fallback);
+
+  return {
+    accessory: flag("accessory", false),
+    armor: flag("armor", false),
+    armorMateria: flag("armorMateria", true),
+    armorMateriaSlots: normalizeStoredSlotFlags(include.armorMateriaSlots),
+    summon: flag("summon", true),
+    weapon: flag("weapon", false),
+    weaponMateria: flag("weaponMateria", true),
+    weaponMateriaSlots: normalizeStoredSlotFlags(include.weaponMateriaSlots),
+  };
+}
+
+/**
+ * Validates an untrusted profile (stored JSON / import) and rebuilds it with a
+ * complete recipe shape. Returns null when it is not recognisably a profile.
+ */
+export function normalizeProfile(value: unknown): MateriaLoadoutProfile | null {
+  if (!isRecord(value) || typeof value.id !== "string" || !value.id || typeof value.name !== "string" || !isRecord(value.recipe)) {
+    return null;
+  }
+
+  const recipe = value.recipe;
+  const now = new Date().toISOString();
+  const createdAt = isoDate(value.createdAt, now);
+
+  return {
+    createdAt,
+    id: value.id,
+    name: value.name,
+    recipe: {
+      accessory: finiteNumber(recipe.accessory),
+      armor: finiteNumber(recipe.armor),
+      armorMateria: normalizeStoredSlots(recipe.armorMateria, "armor"),
+      characterId: finiteNumber(recipe.characterId) ?? 0,
+      include: normalizeStoredInclude(recipe.include),
+      summon: finiteNumber(recipe.summon),
+      weapon: finiteNumber(recipe.weapon),
+      weaponMateria: normalizeStoredSlots(recipe.weaponMateria, "weapon"),
+    },
+    updatedAt: isoDate(value.updatedAt, createdAt),
+  };
 }
 
 function csvCell(value: string): string {

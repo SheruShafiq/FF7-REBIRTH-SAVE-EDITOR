@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import "./prototype";
 
 import { getInt, setActiveDataView, setDirtyCallback } from "./byteOps";
@@ -27,13 +26,42 @@ interface ParseItemOptions {
   checksumsDisabled?: boolean;
 }
 
+/**
+ * Hook functions exported by a game's hooks module. Parameters are typed as
+ * `never[]` so any concrete hook signature is assignable; call sites go through
+ * `callHook`, which is the single place the arguments are forwarded.
+ */
+export type EditorHook = (...args: never[]) => unknown;
+export type EditorHooks = Record<string, EditorHook | unknown>;
+
 interface EditorContextState {
+  checksums: ItemChecksum[];
   dataView?: DataView;
   gameJson: GameJson;
-  hooks: Record<string, (...args: any[]) => any>;
+  hooks: EditorHooks;
   onDirty?: () => void;
   template: GameJson;
 }
+
+/**
+ * Opaque handle to one loaded editor's module-level context. Editors keep the
+ * handle returned after loading and re-activate it before every operation so
+ * several editor instances (e.g. `clone()`) never read each other's buffers.
+ */
+export type EditorContextHandle = Readonly<{ readonly __editorContext: unique symbol }>;
+
+/** Mutable item draft used while parsing; template items are never mutated. */
+type ItemDraft = Record<string, unknown> & {
+  button?: { action?: string };
+  control?: { offsetEnd: number; offsetStart: number };
+  disableTabIf?: ItemIntCondition | LogicalOperator<ItemIntCondition> | string;
+  disabled?: boolean;
+  items?: Item[];
+  name?: string;
+  offset?: number;
+  overrideShift?: { parent: number; shift: number };
+  type?: string;
+};
 
 const emptyTemplate: GameJson = {
   validator: {
@@ -44,8 +72,8 @@ const emptyTemplate: GameJson = {
   items: [],
 };
 
-let checksums: ItemChecksum[] = [];
 let state: EditorContextState = {
+  checksums: [],
   gameJson: emptyTemplate,
   hooks: {},
   template: emptyTemplate,
@@ -53,11 +81,12 @@ let state: EditorContextState = {
 
 export function initializeEditorContext(
   template: GameJson,
-  hooks: Record<string, (...args: any[]) => any>,
+  hooks: EditorHooks,
   dataView: DataView,
   onDirty?: () => void,
 ): GameJson {
   state = {
+    checksums: [],
     dataView,
     gameJson: template,
     hooks,
@@ -73,6 +102,7 @@ export function initializeEditorContext(
 
 export function resetEditorContext(): void {
   state = {
+    checksums: [],
     gameJson: emptyTemplate,
     hooks: {},
     template: emptyTemplate,
@@ -80,6 +110,34 @@ export function resetEditorContext(): void {
 
   setActiveDataView(undefined);
   setDirtyCallback(undefined);
+}
+
+/** Returns a handle to the currently active context (see `activateEditorContext`). */
+export function getEditorContextHandle(): EditorContextHandle {
+  return state as unknown as EditorContextHandle;
+}
+
+/**
+ * Makes a previously captured context the active one again: the schema,
+ * resources, hooks, dirty callback, and data view all switch back together.
+ * Calls the `onContextActivated` hook when switching between contexts so hook
+ * modules can drop caches that belong to another save.
+ */
+export function activateEditorContext(handle: EditorContextHandle): void {
+  const next = handle as unknown as EditorContextState;
+  const switched = next !== state;
+
+  state = next;
+  setActiveDataView(next.dataView);
+  setDirtyCallback(next.onDirty);
+
+  if (switched) {
+    runHook("onContextActivated");
+  }
+}
+
+function callHook<T = unknown>(name: string, ...params: unknown[]): T {
+  return (state.hooks[name] as (...args: unknown[]) => unknown)(...params) as T;
 }
 
 export function getCurrentGameJson(): GameJson {
@@ -99,20 +157,20 @@ export function runHook<T = unknown>(name: string, ...params: unknown[]): T | un
     return undefined;
   }
 
-  return state.hooks[name](...params) as T;
+  return callHook<T>(name, ...params);
 }
 
 export function enrichGameJson(): GameJson {
-  checksums = [];
+  state.checksums = [];
 
   let shifts: number[] = [];
 
   if (utilsExists("initShifts")) {
-    shifts = state.hooks.initShifts(shifts);
+    shifts = callHook<number[]>("initShifts", shifts);
   }
 
   if (utilsExists("beforeItemsParsing")) {
-    state.hooks.beforeItemsParsing();
+    callHook("beforeItemsParsing");
   }
 
   const items = state.template.items.map((item) => parseItem(item, shifts));
@@ -120,7 +178,7 @@ export function enrichGameJson(): GameJson {
   state.gameJson = {
     validator: state.template.validator,
     items,
-    checksums,
+    checksums: state.checksums,
     resources: state.template.resources,
     resourcesGroups: state.template.resourcesGroups,
     resourcesLabels: state.template.resourcesLabels,
@@ -131,7 +189,7 @@ export function enrichGameJson(): GameJson {
   updateResourcesGroups();
 
   if (utilsExists("onReady")) {
-    state.hooks.onReady();
+    callHook("onReady");
   }
 
   return state.gameJson;
@@ -159,13 +217,58 @@ function getOverridedShift(shifts: number[], parent: number, shift: number, shif
   }, 0);
 }
 
+/**
+ * Copies an item for parsing without deep-cloning its children: every child is
+ * parsed (and therefore copied) on its own, so cloning the whole subtree at
+ * every level made template parsing quadratic in nesting depth.
+ */
+function cloneItemShallowChildren(item: Item): ItemDraft {
+  const { items, ...rest } = item as Item & { items?: Item[] };
+  const draft = clonePlainData(rest) as ItemDraft;
+
+  if (items !== undefined) {
+    draft.items = items;
+  }
+
+  return draft;
+}
+
+/**
+ * Deep copy for schema data (plain objects, arrays, and primitives). Much
+ * faster than structuredClone for the tens of thousands of small template
+ * objects parsed on every load; anything else falls back to `clone`.
+ */
+function clonePlainData<T>(value: T): T {
+  if (value === null || typeof value !== "object") {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    return value.map((entry) => clonePlainData(entry)) as T;
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+
+  if (prototype !== Object.prototype && prototype !== null) {
+    return clone(value);
+  }
+
+  const copy: Record<string, unknown> = {};
+
+  for (const key of Object.keys(value)) {
+    copy[key] = clonePlainData((value as Record<string, unknown>)[key]);
+  }
+
+  return copy as T;
+}
+
 export function parseItem(
   item: Item,
   shifts: number[],
   parents: ItemParent[] = [],
   options: ParseItemOptions = {},
 ): Item {
-  let newItem = clone(item) as any;
+  let newItem = cloneItemShallowChildren(item);
 
   ["id", "dataViewAltKey", "resource"].forEach((key) => {
     regexReplace(newItem, key, parents);
@@ -178,7 +281,7 @@ export function parseItem(
   const instanceIndex = parents[parents.length - 1]?.index || 0;
 
   if (utilsExists("overrideParseItem")) {
-    newItem = state.hooks.overrideParseItem(newItem, instanceIndex);
+    newItem = callHook<ItemDraft>("overrideParseItem", newItem, instanceIndex);
   }
 
   if (newItem.name !== undefined) {
@@ -186,7 +289,7 @@ export function parseItem(
   }
 
   if (utilsExists("overrideShift")) {
-    shifts = state.hooks.overrideShift(item, shifts, instanceIndex);
+    shifts = callHook<number[]>("overrideShift", item, shifts, instanceIndex);
   }
 
   if (newItem.offset !== undefined) {
@@ -199,7 +302,7 @@ export function parseItem(
   }
 
   if (newItem.type === "bitflags") {
-    return parseBitflags(newItem, shifts, instanceIndex);
+    return parseBitflags(newItem as unknown as ItemBitflags, shifts, instanceIndex);
   }
 
   if (newItem.type === "checksum") {
@@ -212,22 +315,22 @@ export function parseItem(
       newItem.disabled = true;
     }
 
-    checksums.push(newItem as ItemChecksum);
+    state.checksums.push(newItem as unknown as ItemChecksum);
   } else if (newItem.type === "component") {
-    return parseComponent(newItem, parents);
+    return parseComponent(newItem as unknown as ItemComponent, parents);
   } else if (newItem.type === "container") {
-    return parseContainer(newItem, shifts, parents, options);
+    return parseContainer(newItem as unknown as ItemContainer, shifts, parents, options);
   }
 
   if (newItem.disableTabIf) {
-    newItem.disableTabIf = parseConditions(newItem.disableTabIf, shifts, parents);
+    newItem.disableTabIf = parseConditions(newItem.disableTabIf, shifts, parents) as ItemDraft["disableTabIf"];
   }
 
   if (newItem.items) {
     newItem.items = newItem.items.map((subitem: Item) => parseItem(subitem, shifts, parents, options));
   }
 
-  return newItem;
+  return newItem as unknown as Item;
 }
 
 function parseBitflags(item: ItemBitflags, shifts: number[], instanceIndex: number): ItemBitflags {
@@ -284,7 +387,7 @@ function parseContainer(
   parents: ItemParent[],
   options: ParseItemOptions,
 ): Item {
-  const parsedItem: any = {
+  const parsedItem: Record<string, unknown> & { items: Record<string, unknown>[] } = {
     id: item.id,
     type: item.instanceType,
     enumeration: item.enumeration,
@@ -299,7 +402,7 @@ function parseContainer(
   };
 
   if (item.prependSubinstance) {
-    item.prependSubinstance.forEach((subitem: any) => {
+    item.prependSubinstance.forEach((subitem) => {
       parsedItem.items.push({
         ...subitem,
         items: subitem.items?.map((child: Item) => parseItem(child, shifts, parents, options)) || [],
@@ -312,7 +415,7 @@ function parseContainer(
     let isOverrided = false;
 
     if (utilsExists("overrideParseContainerItemsShifts")) {
-      [isOverrided, instanceShifts] = state.hooks.overrideParseContainerItemsShifts(item, shifts, i);
+      [isOverrided, instanceShifts] = callHook<[boolean, number[]]>("overrideParseContainerItemsShifts", item, shifts, i);
     }
 
     if (!isOverrided) {
@@ -322,7 +425,7 @@ function parseContainer(
     const disabled = getShift(instanceShifts) === -1;
     const itemParents = [...parents, { id: item.instanceId || "", index: i }];
 
-    const parsedSubitem: any = {
+    const parsedSubitem: Record<string, unknown> = {
       flex: item.flex,
       noMargin: item.noMargin,
       disabled,
@@ -349,7 +452,7 @@ function parseContainer(
   }
 
   if (item.appendSubinstance) {
-    item.appendSubinstance.forEach((subitem: any) => {
+    item.appendSubinstance.forEach((subitem) => {
       parsedItem.items.push({
         ...subitem,
         items: subitem.items?.map((child: Item) => parseItem(child, shifts, parents, options)) || [],
@@ -357,28 +460,34 @@ function parseContainer(
     });
   }
 
-  return parsedItem as Item;
+  return parsedItem as unknown as Item;
 }
 
-function regexReplace(item: any, key: string, parents: ItemParent[]): void {
-  if (item[key] === undefined || !String(item[key]).match(/%/)) {
+function regexReplace(item: Record<string, unknown>, key: string, parents: ItemParent[]): void {
+  const original = item[key];
+
+  if (typeof original !== "string" || !original.includes("%")) {
     return;
   }
 
-  if (item[key].match(/%index%/)) {
+  let value = original;
+
+  if (value.match(/%index%/)) {
     const instanceIndex = parents.at(-1)?.index || 0;
-    item[key] = item[key].replace("%index%", `${instanceIndex}`);
+    value = value.replace("%index%", `${instanceIndex}`);
   }
 
-  if (item[key].match(/%parent(\d|)%/)) {
+  if (value.match(/%parent(\d|)%/)) {
     let match: RegExpExecArray | null;
 
-    while ((match = /%parent(\d|)%/.exec(item[key]))) {
+    while ((match = /%parent(\d|)%/.exec(value))) {
       const n = 2 + (parseInt(match[1], 10) || 0);
       const parentIndex = parents.at(-n)?.index || 0;
-      item[key] = item[key].replace(match[0], `${parentIndex}`);
+      value = value.replace(match[0], `${parentIndex}`);
     }
   }
+
+  item[key] = value;
 }
 
 export function getItem(id: string, items?: Item[]): Item | undefined {
@@ -469,7 +578,7 @@ export function updateResourcesGroups(resource = "", overrideValues?: ResourceGr
   };
 }
 
-export function evaluateHookExpression<T = any>(expression: string): T {
+export function evaluateHookExpression<T = unknown>(expression: string): T {
   const match = /^([A-Za-z0-9_]+)\((.*)\)$/.exec(expression.trim());
 
   if (!match) {
@@ -483,7 +592,7 @@ export function evaluateHookExpression<T = any>(expression: string): T {
     return expression as T;
   }
 
-  return state.hooks[method](...params) as T;
+  return callHook<T>(method, ...params);
 }
 
 function splitParams(rawParams: string): string[] {
@@ -543,11 +652,11 @@ export function readCondition(condition: ItemIntCondition | LogicalOperator<Item
   }
 
   if ("$and" in condition) {
-    return condition.$and!.every((subCondition) => readCondition(subCondition as any));
+    return condition.$and!.every((subCondition) => readCondition(subCondition as unknown as ItemIntCondition));
   }
 
   if ("$or" in condition) {
-    return condition.$or!.some((subCondition) => readCondition(subCondition as any));
+    return condition.$or!.some((subCondition) => readCondition(subCondition as unknown as ItemIntCondition));
   }
 
   const itemCondition = condition as ItemIntCondition;
@@ -586,6 +695,6 @@ export function getEditorDataView(): DataView | undefined {
 
 export function notifyAfterSet(item: Item, flag?: ItemBitflag): void {
   if (utilsExists("afterSetInt")) {
-    state.hooks.afterSetInt(item, flag);
+    callHook("afterSetInt", item, flag);
   }
 }

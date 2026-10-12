@@ -35,7 +35,8 @@ describe("App", () => {
     await user.upload(input, file);
 
     // Landing page after load is the main-menu style home with the feature menu.
-    expect((await screen.findAllByText("Party & Builds")).length).toBeGreaterThan(0);
+    // The editor chunk is loaded on demand, and its first import is slow under vitest's transform.
+    expect((await screen.findAllByText("Party & Builds", {}, { timeout: 10_000 })).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /active party/i }).length).toBeGreaterThan(0);
     // The load screen itself is gone once a save is open.
     expect(screen.queryByRole("button", { name: /select save file/i })).not.toBeInTheDocument();

@@ -5,6 +5,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import {
+  isValidDesktopBackupFilename,
   isValidDesktopSaveFilename,
   type DesktopOpenSaveResult,
   type DesktopSaveResult,
@@ -673,6 +674,47 @@ handle("desktop:save-save-file-as", async (_event, bytes, suggestedName): Promis
   }
 
   return saveAs(validated.bytes, validateSuggestedName(suggestedName) ?? "ff7rebirth001.sav");
+});
+
+handle("desktop:save-backup-file", async (_event, bytes, suggestedName): Promise<DesktopSaveResult> => {
+  const validated = validateSaveBytes(bytes);
+
+  if ("error" in validated) {
+    return { canceled: false, error: validated.error, saved: false };
+  }
+
+  const name = validateSuggestedName(suggestedName);
+  const defaultName = name && isValidDesktopBackupFilename(name) ? name : "ff7rebirth001.backup.sav";
+  const result = await showSaveDialog({
+    defaultPath: currentSavePath ? path.join(path.dirname(currentSavePath), defaultName) : defaultName,
+    filters: saveFilters(),
+    title: "Save FF7 Rebirth Backup",
+  });
+
+  if (result.canceled || !result.filePath) {
+    return { canceled: true, saved: false };
+  }
+
+  const filename = path.basename(result.filePath);
+
+  // A backup must never land on a live slot file (or become the Save target).
+  if (!isValidDesktopBackupFilename(filename)) {
+    return {
+      canceled: false,
+      error: 'Backups must be named like "ff7rebirth001.backup.sav" so they are not mistaken for a live save.',
+      saved: false,
+    };
+  }
+
+  return serialized(async (): Promise<DesktopSaveResult> => {
+    try {
+      await atomicWriteFile(result.filePath!, validated.bytes);
+    } catch (error) {
+      return { canceled: false, error: `Could not write the backup: ${errorMessage(error)}`, saved: false };
+    }
+
+    return { canceled: false, filename, path: result.filePath, saved: true };
+  });
 });
 
 handle("desktop:get-app-version", () => app.getVersion());

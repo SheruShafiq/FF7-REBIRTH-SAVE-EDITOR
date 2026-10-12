@@ -48,10 +48,20 @@ export default function OperationsPage() {
 
   function applyPreset(preset: Preset): void {
     playSfx("confirm");
-    preset.apply(editor);
-    notifyChange();
-    toast.success(t("presets.applied", { label: localizePresetLabel(t, preset) }));
-    setConfirmPreset(null);
+    try {
+      preset.apply(editor);
+      toast.success(t("presets.applied", { label: localizePresetLabel(t, preset) }));
+    } catch (error) {
+      toast.error(t("presets.applyFailed", {
+        defaultValue: "Could not apply {{label}}: {{message}}",
+        label: localizePresetLabel(t, preset),
+        message: error instanceof Error ? error.message : String(error),
+      }));
+    } finally {
+      // A preset may have written some bytes before throwing.
+      notifyChange();
+      setConfirmPreset(null);
+    }
   }
 
   const safePresets = presets.filter((p) => p.risk === "safe" && p.category !== "reset");
@@ -64,7 +74,7 @@ export default function OperationsPage() {
         <PillHeader>{t("sections.operations", "Operations")}</PillHeader>
         <Chip tone="warn">{t("operations.previewRequired", "Preview before apply")}</Chip>
         <div className="rb-page__head-actions">
-          <GameButton size="sm" description={t("shell.backupDesc", "Write a timestamped backup copy of the save")} onClick={() => void createBackup()}>
+          <GameButton size="sm" description={t("shell.backupOriginalDesc", "Write a timestamped backup copy of the original, unedited save file")} onClick={() => void createBackup()}>
             {t("shell.backup", "Backup")}
           </GameButton>
         </div>

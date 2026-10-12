@@ -5,6 +5,8 @@ import type {
   LoadoutApplyResult,
   LoadoutConflictResolution,
   LoadoutFieldSelection,
+  LoadoutGearConflict,
+  LoadoutGearField,
   LoadoutMateriaContainer,
   MateriaLoadoutProfile,
   MateriaInventoryRecord,
@@ -12,38 +14,36 @@ import type {
 } from "../../core/model";
 import { getEquipmentMateriaSlotInfo, type EquipmentMateriaSlotInfo } from "./equipmentMateriaSlots";
 import { characters, materiaList, materias } from "./resource";
-
-const EMPTY = 0xffffffff;
-
-const CHARACTER_STRIDE = 0x100;
-const CHARACTER_COUNT = 9;
-const WEAPON_OFFSET = 0xcc;
-const ARMOR_OFFSET = 0xd0;
-const SUMMON_OFFSET = 0xd4;
-const ACCESSORY_OFFSET = 0xd8;
-const ARMOR_MATERIA_OFFSET = 0xac;
-const WEAPON_MATERIA_OFFSET = 0xf4;
-const EQUIPMENT_MATERIA_SLOTS = 8;
-
-const MATERIA_DETAIL_BASE = 0x60a68;
-const MATERIA_DETAIL_LENGTH = 0x20;
-const MATERIA_DATA_BASE = 0xbfa68;
-const MATERIA_DATA_LENGTH = 0x20;
-const MATERIA_SLOTS = 0x3e8;
-
-// Weapon inventory layout (0x80 weapon slots, stride 0x60)
-// Each slot: [instance_id @ -4, type_index @ +0, ...]
-const WEAPON_ITEM_ID_BASE = 0xb3a68;    // uint32 instance ID
-const WEAPON_ITEM_TYPE_BASE = 0xb3a6c;  // uint32 type index (0x3e9 = Buster Sword, etc.)
-const WEAPON_ITEM_STRIDE = 0x60;
-const WEAPON_INVENTORY_COUNT = 0x80;
-
-// Item inventory layout (0x3e8 item slots, stride 0x20) — armors are type 4
-// Each slot: [instance_id @ -4, type_index @ +0, ...]
-const ITEM_ID_BASE = 0x4fa6c;           // uint32 instance ID
-const ITEM_TYPE_BASE = 0x4fa70;         // uint32 type index (0x7d0 = Metal Bracer, etc.)
-const ITEM_STRIDE = 0x20;
-const ITEM_INVENTORY_COUNT = 0x3e8;
+import {
+  CHARACTER_ACCESSORY_OFFSET as ACCESSORY_OFFSET,
+  CHARACTER_ARMOR_OFFSET as ARMOR_OFFSET,
+  CHARACTER_COUNT,
+  CHARACTER_SUMMON_OFFSET as SUMMON_OFFSET,
+  CHARACTER_WEAPON_OFFSET as WEAPON_OFFSET,
+  EMPTY_SLOT as EMPTY,
+  EQUIPMENT_MATERIA_SLOTS,
+  ITEM_ID_SHIFT,
+  ITEM_INDEX_SHIFT,
+  ITEM_SLOTS,
+  ITEM_TYPE_ACCESSORY,
+  ITEM_TYPE_ARMOR,
+  ITEM_TYPE_MATERIA,
+  ITEM_TYPE_SHIFT,
+  MATERIA_DATA_LENGTH,
+  MATERIA_SLOTS,
+  MATERIA_UNEQUIPPED,
+  WEAPON_DATA_ID_SHIFT,
+  WEAPON_DATA_INDEX_SHIFT,
+  WEAPON_SLOTS,
+  characterMateriaSlotOffset,
+  characterOffset as layoutCharacterOffset,
+  isSummonMateriaIndex,
+  itemSlotOffset,
+  materiaDataOffset,
+  materiaDetailOffset,
+  weaponDataOffset,
+  weaponOwnerCharacter,
+} from "./saveLayout";
 
 interface MateriaInventoryEntry {
   ap: number;
@@ -80,33 +80,20 @@ export function getCharacterEquipmentSlotInfo(
 ): EquipmentMateriaSlotInfo | undefined {
   const instanceId = readCharacterValue(dataView, characterId, container === "weapon" ? WEAPON_OFFSET : ARMOR_OFFSET);
 
-  if (instanceId === EMPTY) {
+  return getEquipmentMateriaSlotInfo(container, resolveEquipmentIndex(dataView, container, instanceId));
+}
+
+/** Catalogue index of the weapon/armor row with this instance id, or undefined. */
+function resolveEquipmentIndex(dataView: DataView, container: LoadoutMateriaContainer, instanceId: number | undefined): number | undefined {
+  if (instanceId === undefined || instanceId === EMPTY) {
     return undefined;
   }
 
-  if (container === "weapon") {
-    for (let i = 0; i < WEAPON_INVENTORY_COUNT; i += 1) {
-      const id = dataView.getUint32(WEAPON_ITEM_ID_BASE + i * WEAPON_ITEM_STRIDE, true);
+  const entry = container === "weapon"
+    ? scanWeaponInventory(dataView).get(instanceId)
+    : scanGearItemInventory(dataView).get(instanceId);
 
-      if (id === instanceId) {
-        const typeIndex = dataView.getUint32(WEAPON_ITEM_TYPE_BASE + i * WEAPON_ITEM_STRIDE, true);
-
-        return typeIndex !== EMPTY ? getEquipmentMateriaSlotInfo(container, typeIndex) : undefined;
-      }
-    }
-  } else {
-    for (let i = 0; i < ITEM_INVENTORY_COUNT; i += 1) {
-      const id = dataView.getUint32(ITEM_ID_BASE + i * ITEM_STRIDE, true);
-
-      if (id === instanceId) {
-        const typeIndex = dataView.getUint32(ITEM_TYPE_BASE + i * ITEM_STRIDE, true);
-
-        return typeIndex !== EMPTY ? getEquipmentMateriaSlotInfo(container, typeIndex) : undefined;
-      }
-    }
-  }
-
-  return undefined;
+  return entry && entry.index !== EMPTY ? entry.index : undefined;
 }
 
 export function getCharacterLoadout(dataView: DataView, characterId: number, include: LoadoutFieldSelection = DEFAULT_INCLUDE): CharacterLoadoutRecipe {
@@ -130,6 +117,10 @@ export function previewApplyLoadout(dataView: DataView, profile: MateriaLoadoutP
   const inventory = scanMateriaInventory(dataView);
   const reserved = new Map<number, ReservedMateriaUse>();
 
+  targets.forEach(assertCharacterId);
+
+  const gearPlan = planGearAssignments(dataView, recipe, targets);
+
   for (const characterId of targets) {
     collectCapacityConflicts(dataView, profile.id, characterId, recipe, "weapon", conflicts);
     collectCapacityConflicts(dataView, profile.id, characterId, recipe, "armor", conflicts);
@@ -145,6 +136,7 @@ export function previewApplyLoadout(dataView: DataView, profile: MateriaLoadoutP
 
   return {
     conflicts,
+    gearConflicts: gearPlan.conflicts,
     profileId: profile.id,
     targets,
     warnings: conflicts.filter((conflict) => conflict.severity === "warning"),
@@ -171,24 +163,17 @@ export function applyLoadout(
   const recipe = normalizeRecipe(profile.recipe);
   const reserved = new Set<number>();
 
+  // Validate everything that could throw before the first write.
+  targets.forEach(assertCharacterId);
+  [...recipe.weaponMateria, ...recipe.armorMateria].forEach((materia) => assertMateriaSlot(materia.slot));
+
+  const gearPlan = planGearAssignments(dataView, recipe, targets);
+
+  skipped += gearPlan.conflicts.length;
+
   for (const characterId of targets) {
-    if (recipe.include.weapon && recipe.weapon !== undefined) {
-      writeCharacterValue(dataView, characterId, WEAPON_OFFSET, recipe.weapon);
-      applied += 1;
-    }
-
-    if (recipe.include.armor && recipe.armor !== undefined) {
-      writeCharacterValue(dataView, characterId, ARMOR_OFFSET, recipe.armor);
-      applied += 1;
-    }
-
-    if (recipe.include.accessory && recipe.accessory !== undefined) {
-      writeCharacterValue(dataView, characterId, ACCESSORY_OFFSET, recipe.accessory);
-      applied += 1;
-    }
-
-    if (recipe.include.summon && recipe.summon !== undefined) {
-      writeCharacterValue(dataView, characterId, SUMMON_OFFSET, recipe.summon);
+    for (const assignment of gearPlan.assignments.filter((entry) => entry.characterId === characterId)) {
+      writeCharacterValue(dataView, characterId, GEAR_FIELD_OFFSETS[assignment.field], assignment.instanceId);
       applied += 1;
     }
 
@@ -251,12 +236,198 @@ export function applyLoadout(
     warnings.push("Some selected gear still has unmapped materia slot capacity; verify those builds in-game.");
   }
 
+  if (gearPlan.conflicts.length) {
+    warnings.push(`${gearPlan.conflicts.length} gear assignment${gearPlan.conflicts.length === 1 ? " was" : "s were"} skipped: ${gearPlan.conflicts.map((conflict) => conflict.message).join(" ")}`);
+  }
+
   return {
     applied,
     created,
+    gearConflicts: gearPlan.conflicts,
     skipped,
     warnings,
   };
+}
+
+// ─── Gear (weapon / armor / accessory / summon) validation ────────────────────
+
+const GEAR_FIELDS: readonly LoadoutGearField[] = ["weapon", "armor", "accessory", "summon"];
+
+const GEAR_FIELD_OFFSETS: Record<LoadoutGearField, number> = {
+  accessory: ACCESSORY_OFFSET,
+  armor: ARMOR_OFFSET,
+  summon: SUMMON_OFFSET,
+  weapon: WEAPON_OFFSET,
+};
+
+interface GearAssignment {
+  characterId: number;
+  field: LoadoutGearField;
+  instanceId: number;
+}
+
+interface GearInventoryEntry {
+  index: number;
+}
+
+/**
+ * Decides which recipe gear writes are safe for each target, in target order.
+ * Gear fields hold unique *instance ids*, so a write is skipped (and reported)
+ * when the instance does not exist in this save, is the wrong kind of gear, is
+ * a weapon for another character, or is already held by / planned for a
+ * different character. A target that already holds the instance keeps it.
+ */
+function planGearAssignments(
+  dataView: DataView,
+  recipe: CharacterLoadoutRecipe,
+  targets: readonly number[],
+): { assignments: GearAssignment[]; conflicts: LoadoutGearConflict[] } {
+  const assignments: GearAssignment[] = [];
+  const conflicts: LoadoutGearConflict[] = [];
+  const requested = GEAR_FIELDS
+    .filter((field) => recipe.include[field] && recipe[field] !== undefined)
+    .map((field) => ({ field, instanceId: recipe[field]! }));
+
+  if (!requested.length) {
+    return { assignments, conflicts };
+  }
+
+  const weapons = scanWeaponInventory(dataView);
+  const gearItems = scanGearItemInventory(dataView);
+  const materiaById = new Map(scanMateriaInventory(dataView).map((entry) => [entry.id, entry]));
+  // Simulated equipment state so later targets see earlier assignments.
+  const equipped = new Map<string, number>();
+  const holderOf = (field: LoadoutGearField, instanceId: number, except: number): number | undefined => {
+    for (let characterId = 0; characterId < CHARACTER_COUNT; characterId += 1) {
+      if (characterId === except) continue;
+      const value = equipped.get(`${characterId}:${field}`) ?? readCharacterValue(dataView, characterId, GEAR_FIELD_OFFSETS[field]);
+      if (value === instanceId) return characterId;
+    }
+    return undefined;
+  };
+
+  for (const characterId of targets) {
+    for (const { field, instanceId } of requested) {
+      const conflict = (reason: LoadoutGearConflict["reason"], message: string, currentOwner?: number) => {
+        conflicts.push({ characterId, currentOwner, field, instanceId, message, reason });
+      };
+
+      if (instanceId === EMPTY) {
+        if (field === "weapon") {
+          conflict("empty-weapon", `${characterName(characterId)} must keep a weapon equipped; the empty weapon in this loadout was skipped.`);
+          continue;
+        }
+      } else {
+        const kindProblem = gearKindProblem(field, instanceId, characterId, weapons, gearItems, materiaById);
+
+        if (kindProblem) {
+          conflict(kindProblem.reason, `${characterName(characterId)} ${field}: ${kindProblem.message}`);
+          continue;
+        }
+
+        const current = equipped.get(`${characterId}:${field}`) ?? readCharacterValue(dataView, characterId, GEAR_FIELD_OFFSETS[field]);
+        const holder = current === instanceId ? undefined : holderOf(field, instanceId, characterId);
+
+        if (holder !== undefined) {
+          conflict(
+            "in-use",
+            `${characterName(characterId)} ${field}: ${toHex(instanceId)} is already equipped by ${characterName(holder)}, so it was not assigned twice.`,
+            holder,
+          );
+          continue;
+        }
+      }
+
+      equipped.set(`${characterId}:${field}`, instanceId);
+      assignments.push({ characterId, field, instanceId });
+    }
+  }
+
+  return { assignments, conflicts };
+}
+
+function gearKindProblem(
+  field: LoadoutGearField,
+  instanceId: number,
+  characterId: number,
+  weapons: Map<number, GearInventoryEntry>,
+  gearItems: Map<number, GearInventoryEntry & { type: number }>,
+  materiaById: Map<number, MateriaInventoryEntry>,
+): { message: string; reason: LoadoutGearConflict["reason"] } | undefined {
+  if (field === "weapon") {
+    const weapon = weapons.get(instanceId);
+
+    if (!weapon) {
+      return { message: `weapon ${toHex(instanceId)} is not in this save's inventory.`, reason: "missing" };
+    }
+
+    const owner = weaponOwnerCharacter(weapon.index);
+
+    if (owner !== characterId) {
+      return {
+        message: `weapon ${toHex(instanceId)} can only be equipped by ${owner === undefined ? "an unknown character" : characterName(owner)}.`,
+        reason: "wrong-character",
+      };
+    }
+
+    return undefined;
+  }
+
+  if (field === "summon") {
+    const materia = materiaById.get(instanceId);
+
+    if (!materia) {
+      return { message: `summon materia ${toHex(instanceId)} is not in this save's inventory.`, reason: "missing" };
+    }
+
+    return isSummonMateriaIndex(materia.index)
+      ? undefined
+      : { message: `${materiaName(materia.index)} is not a summon materia.`, reason: "wrong-kind" };
+  }
+
+  const expectedType = field === "armor" ? ITEM_TYPE_ARMOR : ITEM_TYPE_ACCESSORY;
+  const item = gearItems.get(instanceId);
+
+  if (!item) {
+    return { message: `${field} ${toHex(instanceId)} is not in this save's inventory.`, reason: "missing" };
+  }
+
+  return item.type === expectedType
+    ? undefined
+    : { message: `${toHex(instanceId)} is not ${field === "armor" ? "an armor" : "an accessory"} item.`, reason: "wrong-kind" };
+}
+
+/** Weapon rows keyed by instance id. */
+function scanWeaponInventory(dataView: DataView): Map<number, GearInventoryEntry> {
+  const entries = new Map<number, GearInventoryEntry>();
+
+  for (let slot = 0; slot < WEAPON_SLOTS; slot += 1) {
+    const offset = weaponDataOffset(slot);
+    const index = dataView.getUint32(offset + WEAPON_DATA_INDEX_SHIFT, true);
+
+    if (index !== EMPTY) {
+      entries.set(dataView.getUint32(offset + WEAPON_DATA_ID_SHIFT, true), { index });
+    }
+  }
+
+  return entries;
+}
+
+/** Armor and accessory rows from the generic item table keyed by instance id. */
+function scanGearItemInventory(dataView: DataView): Map<number, GearInventoryEntry & { type: number }> {
+  const entries = new Map<number, GearInventoryEntry & { type: number }>();
+
+  for (let slot = 0; slot < ITEM_SLOTS; slot += 1) {
+    const offset = itemSlotOffset(slot);
+    const index = dataView.getUint32(offset + ITEM_INDEX_SHIFT, true);
+    const type = dataView.getUint8(offset + ITEM_TYPE_SHIFT);
+
+    if (index !== EMPTY && (type === ITEM_TYPE_ARMOR || type === ITEM_TYPE_ACCESSORY)) {
+      entries.set(dataView.getUint32(offset + ITEM_ID_SHIFT, true), { index, type });
+    }
+  }
+
+  return entries;
 }
 
 export function normalizeInclude(include: LoadoutFieldSelection): LoadoutFieldSelection {
@@ -375,7 +546,7 @@ function collectMateriaConflict(
     return;
   }
 
-  if (exact.equippedBy !== 0x10 && exact.equippedBy !== characterId) {
+  if (exact.equippedBy !== MATERIA_UNEQUIPPED && exact.equippedBy !== characterId) {
     conflicts.push({
       ...conflictBase,
       currentOwner: exact.equippedBy,
@@ -410,7 +581,7 @@ function resolveMateriaForApply(
   const id = conflictId(profileId, characterId, materia);
   const requestedResolution = resolutions[id];
 
-  if (exact && !reserved.has(exact.id) && (exact.equippedBy === 0x10 || exact.equippedBy === characterId)) {
+  if (exact && !reserved.has(exact.id) && (exact.equippedBy === MATERIA_UNEQUIPPED || exact.equippedBy === characterId)) {
     return { materiaId: exact.id, skipped: false };
   }
 
@@ -477,7 +648,7 @@ function materiaOwnershipRank(equippedBy: number, characterId: number): number {
     return 0;
   }
 
-  if (equippedBy === 0x10) {
+  if (equippedBy === MATERIA_UNEQUIPPED) {
     return 1;
   }
 
@@ -507,7 +678,7 @@ function createMateria(dataView: DataView, materia: MateriaSlotRecipe): MateriaI
   const level = clamp(materia.level ?? levelForMateria(materia.materiaIndex, materia.ap ?? 0), 1, maxLevelForMateria(materia.materiaIndex));
   const ap = materia.ap ?? apForLevel(materia.materiaIndex, level);
 
-  dataView.setUint8(detailOffset + 0x2, 0x6);
+  dataView.setUint8(detailOffset + 0x2, ITEM_TYPE_MATERIA);
   dataView.setUint32(detailOffset + 0x8, materia.materiaIndex, true);
   dataView.setUint32(detailOffset + 0xc, 1, true);
   dataView.setUint32(detailOffset + 0x10, nextMateriaOrder(dataView), true);
@@ -515,11 +686,11 @@ function createMateria(dataView: DataView, materia: MateriaSlotRecipe): MateriaI
   dataView.setUint32(dataOffset + 0x4, materia.materiaIndex, true);
   dataView.setUint32(dataOffset + 0x8, ap, true);
   dataView.setUint8(dataOffset + 0x10, level);
-  dataView.setUint8(dataOffset + 0x11, 0x10);
+  dataView.setUint8(dataOffset + 0x11, MATERIA_UNEQUIPPED);
 
   return {
     ap,
-    equippedBy: 0x10,
+    equippedBy: MATERIA_UNEQUIPPED,
     id,
     index: materia.materiaIndex,
     level,
@@ -560,7 +731,7 @@ function recomputeMateriaEquippedBy(dataView: DataView): void {
   const inventoryById = new Map(scanMateriaInventory(dataView).map((entry) => [entry.id, entry]));
 
   for (const entry of inventoryById.values()) {
-    dataView.setUint8(materiaDataOffset(entry.slot) + 0x11, 0x10);
+    dataView.setUint8(materiaDataOffset(entry.slot) + 0x11, MATERIA_UNEQUIPPED);
   }
 
   for (let characterId = 0; characterId < CHARACTER_COUNT; characterId += 1) {
@@ -650,12 +821,13 @@ function getTargetEquipmentSlotInfo(
   recipe: CharacterLoadoutRecipe,
   container: LoadoutMateriaContainer,
 ): EquipmentMateriaSlotInfo | undefined {
-  const equipmentIndex = targetEquipmentIndex(dataView, characterId, recipe, container);
+  // Equipment fields hold instance ids; capacity is keyed by catalogue index.
+  const instanceId = targetEquipmentInstance(dataView, characterId, recipe, container);
 
-  return getEquipmentMateriaSlotInfo(container, equipmentIndex);
+  return getEquipmentMateriaSlotInfo(container, resolveEquipmentIndex(dataView, container, instanceId));
 }
 
-function targetEquipmentIndex(
+function targetEquipmentInstance(
   dataView: DataView,
   characterId: number,
   recipe: CharacterLoadoutRecipe,
@@ -684,24 +856,35 @@ function readCharacterValue(dataView: DataView, characterId: number, offset: num
   return dataView.getUint32(characterOffset(characterId, offset), true);
 }
 
+function assertCharacterId(characterId: number): void {
+  if (!Number.isInteger(characterId) || characterId < 0 || characterId >= CHARACTER_COUNT) {
+    throw new RangeError(`Unknown character id: ${characterId}`);
+  }
+}
+
 function writeCharacterValue(dataView: DataView, characterId: number, offset: number, value: number): void {
   dataView.setUint32(characterOffset(characterId, offset), value, true);
 }
 
 function readMateriaSlot(dataView: DataView, characterId: number, container: LoadoutMateriaContainer, slot: number): number {
-  return dataView.getUint32(characterOffset(characterId, materiaSlotOffset(container, slot)), true);
+  return dataView.getUint32(characterMateriaSlotOffset(characterId, container, slot), true);
 }
 
 function writeMateriaSlot(dataView: DataView, characterId: number, container: LoadoutMateriaContainer, slot: number, materiaId: number): void {
-  dataView.setUint32(characterOffset(characterId, materiaSlotOffset(container, slot)), materiaId, true);
+  assertMateriaSlot(slot);
+  dataView.setUint32(characterMateriaSlotOffset(characterId, container, slot), materiaId, true);
+}
+
+function assertMateriaSlot(slot: number): void {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= EQUIPMENT_MATERIA_SLOTS) {
+    throw new RangeError(`Materia slot ${slot} is outside 0-${EQUIPMENT_MATERIA_SLOTS - 1}.`);
+  }
 }
 
 function characterOffset(characterId: number, offset: number): number {
-  return characterId * CHARACTER_STRIDE + offset;
-}
+  assertCharacterId(characterId);
 
-function materiaSlotOffset(container: LoadoutMateriaContainer, slot: number): number {
-  return (container === "weapon" ? WEAPON_MATERIA_OFFSET : ARMOR_MATERIA_OFFSET) + slot * 0x4;
+  return layoutCharacterOffset(characterId, offset);
 }
 
 function normalizeSlotInclude(slots: boolean[] | undefined): boolean[] {
@@ -730,14 +913,6 @@ function nextMateriaOrder(dataView: DataView): number {
   }
 
   return order + 1;
-}
-
-function materiaDetailOffset(slot: number): number {
-  return MATERIA_DETAIL_BASE + slot * MATERIA_DETAIL_LENGTH;
-}
-
-function materiaDataOffset(slot: number): number {
-  return MATERIA_DATA_BASE + slot * MATERIA_DATA_LENGTH;
 }
 
 function levelForMateria(materiaIndex: number, ap: number): number {

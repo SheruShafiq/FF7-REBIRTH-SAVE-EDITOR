@@ -60,6 +60,7 @@ function createDesktopBridge(overrides: Partial<DesktopBridge> = {}): DesktopBri
     openSaveFile: vi.fn(),
     saveSaveFile: vi.fn(),
     saveSaveFileAs: vi.fn(),
+    saveBackupFile: vi.fn(),
     ...overrides,
   } as DesktopBridge;
 }

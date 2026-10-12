@@ -4,7 +4,10 @@ import { useTranslation } from "react-i18next";
 import { Chip, DialogShell, GameButton, NumberRow, SearchField, SelectRow, SubHeader, VirtualList } from "./ui";
 import { getItemVisualByIndex, getMateriaVisualByIndex, getWeaponVisualByIndex } from "../domain/rebirth/inventoryVisualAssets";
 import { itemList, itemTypes, materiaList, materiaTypes, weaponList } from "../domain/rebirth/resource";
-import type { InventoryEntryKind } from "../domain/rebirth/bulkInventory";
+import { EquippedGearDeleteError, type InventoryEntryKind } from "../domain/rebirth/bulkInventory";
+import { characterName } from "../domain/rebirth/materiaLoadouts";
+import { localizeDomainError } from "../domainErrors";
+import { localizeCharacterName } from "../i18nUtils";
 import { useSave } from "../providers/SaveProvider";
 import { useToast } from "../providers/toastContext";
 
@@ -122,7 +125,24 @@ export function InventoryManagerDialog({ defaultKind = "generic", defaultItemTyp
   function confirmDelete(): void {
     if (!pendingDelete) return;
 
-    const result = editor.deleteInventoryEntry({ kind: pendingDelete.kind, slot: pendingDelete.slot });
+    let result: ReturnType<typeof editor.deleteInventoryEntry>;
+    try {
+      result = editor.deleteInventoryEntry({ kind: pendingDelete.kind, slot: pendingDelete.slot });
+    } catch (error) {
+      if (error instanceof EquippedGearDeleteError) {
+        // Refused before any write: nothing changed, so there is nothing to re-render.
+        toast.error(t("inventoryTools.equippedGearDeleteBy", {
+          characters: error.characterIds.map((id) => localizeCharacterName(t, id, characterName(id))).join(", "),
+          name: pendingDelete.label,
+        }));
+      } else {
+        // Unexpected failure: the editor rolls back, but re-read the save to be safe.
+        notifyChange();
+        toast.error(localizeDomainError(error, t));
+      }
+      setPendingDelete(null);
+      return;
+    }
 
     if (result.deleted > 0) {
       commitMutation(t("inventoryTools.deleted", { defaultValue: "Removed {{name}}.", name: pendingDelete.label }));
