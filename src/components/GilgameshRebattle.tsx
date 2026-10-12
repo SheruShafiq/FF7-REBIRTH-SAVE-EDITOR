@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Chip, DialogShell, GameButton, SubHeader } from "./ui";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { GILGAMESH_PHASES, GILGAMESH_VERIFIED_TARGETS } from "../domain/rebirth/gilgameshPhases";
+import { localizeDomainError } from "../domainErrors";
 import { useSave } from "../providers/SaveProvider";
 import { useToast } from "../providers/toastContext";
 import { playSfx } from "../sfx";
@@ -19,8 +20,6 @@ const gilgameshActions = [
 ] as const;
 
 type PhaseRevertResult = ReturnType<RebirthSaveEditor["applyGilgameshPhaseRevert"]>;
-/** The domain call gains an options argument; typed here so this compiles either way. */
-type PhaseRevertWithOptions = (targetIndex: number, options?: { allowUnknownPhase?: boolean }) => PhaseRevertResult;
 
 export function GilgameshRebattle() {
   const { t } = useTranslation();
@@ -47,13 +46,12 @@ export function GilgameshRebattle() {
     setConfirming(false);
     playSfx("confirm");
     try {
-      const apply = editor.applyGilgameshPhaseRevert as PhaseRevertWithOptions;
-      setPhaseResult(apply.call(editor, targetPhase, phaseUnknown ? { allowUnknownPhase: true } : undefined));
+      setPhaseResult(editor.applyGilgameshPhaseRevert(targetPhase, { allowUnknownPhase: phaseUnknown }));
     } catch (error) {
       setPhaseResult(null);
       toast.error(t("experimentalProgress.gilgameshPhases.applyFailed", {
         defaultValue: "Gilgamesh revert failed: {{message}}",
-        message: error instanceof Error ? error.message : String(error),
+        message: localizeDomainError(error, t),
       }));
     } finally {
       notifyChange();

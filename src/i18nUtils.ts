@@ -96,6 +96,17 @@ export function localizeCharacterName(t: TFunction, characterId: number, fallbac
   return key ? tx(t, `character.${key}`, fallback || `Character ${characterId}`) : fallback || tx(t, "common.characterWithId", "Character {{id}}", { id: characterId });
 }
 
+const characterEnglishNamePrefixes: Array<[prefix: string, id: number]> = [
+  ["Cloud", 0], ["Barret", 1], ["Tifa", 2], ["Aerith", 3], ["Red XIII", 4],
+  ["Yuffie", 5], ["Cait Sith", 6], ["Zack", 7], ["Sephiroth", 8],
+];
+
+/** Localizes a character from the domain's English display name (e.g. "Cloud Strife"); unknown names pass through. */
+export function localizeCharacterNameByEnglishName(t: TFunction, name: string): string {
+  const match = characterEnglishNamePrefixes.find(([prefix]) => name.startsWith(prefix));
+  return match ? localizeCharacterName(t, match[1], name) : name;
+}
+
 export function localizeCharacterVisualId(t: TFunction, characterId: string, fallback: string): string {
   const key = characterVisualKeys[characterId];
   return key ? tx(t, `character.${key}`, fallback) : fallback;

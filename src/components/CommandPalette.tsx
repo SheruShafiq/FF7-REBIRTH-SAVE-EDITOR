@@ -59,7 +59,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     {
       id: "backup",
       label: t("palette.createBackup", "Create Backup"),
-      description: t("shell.backupDesc", "Write a timestamped backup copy of the save"),
+      description: t("shell.backupOriginalDesc", "Write a timestamped backup copy of the original, unedited save file"),
       keywords: ["backup", "copy", "safety"],
       run: () => void createBackup(),
     },

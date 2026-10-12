@@ -4,13 +4,16 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DialogShell, GameButton, SelectRow, SubHeader } from "../../components/ui";
-import type { LoadoutApplyConflict, LoadoutConflictResolution, LoadoutMateriaContainer } from "../../core/model";
+import type { LoadoutApplyConflict, LoadoutConflictResolution, LoadoutGearConflict, LoadoutMateriaContainer } from "../../core/model";
 import { characterName } from "../../domain/rebirth/materiaLoadouts";
 import { localizeCharacterName, localizeContainer } from "../../i18nUtils";
 import { playSfx } from "../../sfx";
+import { formatGearConflict } from "./gearConflicts";
 
-export function ApplyReviewDialog({ conflicts, onApply, onClose, open, resolutions, setResolutions }: {
+export function ApplyReviewDialog({ conflicts, gearConflicts = [], onApply, onClose, open, resolutions, setResolutions }: {
   conflicts: LoadoutApplyConflict[];
+  /** Gear (weapon/armor/accessory/summon) assignments the apply will skip. */
+  gearConflicts?: LoadoutGearConflict[];
   onApply: () => void;
   onClose: () => void;
   open: boolean;
@@ -70,6 +73,18 @@ export function ApplyReviewDialog({ conflicts, onApply, onClose, open, resolutio
         </p>
       )}
 
+      {gearConflicts.length > 0 && (
+        <div className="rb-panel rb-panel--pad" style={{ borderColor: "rgba(255, 180, 84, 0.4)", marginBottom: 10 }}>
+          <SubHeader>{t("materiaLoadouts.gearConflict.title")}</SubHeader>
+          <p className="rb-muted" style={{ margin: "4px 0 6px", fontSize: 12 }}>{t("materiaLoadouts.gearConflict.intro")}</p>
+          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--rb-warn)" }}>
+            {gearConflicts.map((conflict) => (
+              <li key={`${conflict.characterId}-${conflict.field}-${conflict.instanceId}`}>{formatGearConflict(t, conflict)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {overflowWarnings.map((conflict) => (
         <div key={conflict.id} className="rb-panel rb-panel--pad" style={{ borderColor: "rgba(255, 180, 84, 0.4)", marginBottom: 10 }}>
           <p style={{ margin: "0 0 8px", fontSize: 12.5 }}>{formatConflictMessage(t, conflict)}</p>
@@ -123,7 +138,7 @@ export function ApplyReviewDialog({ conflicts, onApply, onClose, open, resolutio
         </>
       )}
 
-      {!conflicts.length && (
+      {!conflicts.length && !gearConflicts.length && (
         <p style={{ margin: 0, fontSize: 13, color: "var(--rb-green)" }}>✓ {t("materiaLoadouts.conflict.noConflicts")}</p>
       )}
     </DialogShell>

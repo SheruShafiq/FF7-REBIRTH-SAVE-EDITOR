@@ -16,7 +16,7 @@ import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { LifestreamBg } from "../components/LifestreamBg";
 import { DialogShell, GameButton } from "../components/ui";
 import type { BulkAddCategory } from "../core/model";
-import { useDescription } from "../input/description";
+import { useDescriptionText } from "../input/description";
 import { HintBar, useHints } from "../input/hints";
 import { formatInventorySafetyIssue, useSave } from "../providers/SaveProvider";
 import { isSfxEnabled, playSfx, setSfxEnabled, subscribeSfxPreference } from "../sfx";
@@ -36,7 +36,7 @@ export function EditorLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { isValidSave, saveFile, playtime, gil, exportSave, createBackup, ejectSave, getRecoverySave, pendingSafetyExport, resolveSafetyExport } = useSave();
-  const { text: description } = useDescription();
+  const description = useDescriptionText();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => isSfxEnabled());
   const [searchParams, setSearchParams] = useSearchParams();

@@ -32,7 +32,7 @@ export default function GilgameshPage() {
         <PillHeader>{t("gilgamesh.title", "Gilgamesh Rebattle")}</PillHeader>
         <Chip tone="green">✓ {t("gilgamesh.verified", "Verified in game")}</Chip>
         <div className="rb-page__head-actions">
-          <GameButton size="sm" description={t("shell.backupDesc", "Write a timestamped backup copy of the save")} onClick={() => void createBackup()}>
+          <GameButton size="sm" description={t("shell.backupOriginalDesc", "Write a timestamped backup copy of the original, unedited save file")} onClick={() => void createBackup()}>
             {t("shell.backup", "Backup")}
           </GameButton>
         </div>

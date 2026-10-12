@@ -139,7 +139,9 @@
       "treasureTrove": "{{item}} is a Treasure Trove trophy. The game may cross-check trophies against minigame and challenge records.",
       "unknownItem": "Inventory slot {{slot}} contains an unknown item index {{index}}.",
       "wrongType": "Inventory slot {{slot}} has {{item}} stored as type {{actual}}, expected {{expected}}.",
-      "zeroQuantity": "Inventory slot {{slot}} contains {{item}} with zero quantity."
+      "zeroQuantity": "Inventory slot {{slot}} contains {{item}} with zero quantity.",
+      "danglingEquipment": "{{character}}'s {{where}} points at {{item}}, which is no longer in the inventory. Re-equip that slot before saving.",
+      "danglingSlot": "{{field}} slot {{slot}}"
     },
     "saveAs": "Save As",
     "saveFileWritten": "Saved: {{filename}}",
@@ -159,7 +161,10 @@
     "saveNameRequired": "Save files must be named like \"ff7rebirth001.sav\".",
     "saveWriteFailed": "The save file could not be written.",
     "selectedSaveReadFailed": "The selected save file could not be read.",
-    "wrongFilename": "Works with \"ff7rebirth{xxx}.sav\" files."
+    "wrongFilename": "Works with \"ff7rebirth{xxx}.sav\" files.",
+    "saveTruncated": "This file is smaller than a FF7 Rebirth PC save, so it may be truncated or come from another game or platform. Copy the original save again and retry.",
+    "saveOversized": "This file is larger than a FF7 Rebirth PC save, so it may be damaged or come from another game or platform.",
+    "invalidHeader": "This doesn't look like a FF7 Rebirth save: the file header doesn't match. It may be damaged or from another game."
   },
   "developerPromo": {
     "builtBy": "Built by Sheru",
@@ -557,7 +562,9 @@
       "confirmUnknownApply": "Revert anyway",
       "confirmApply": "Revert progress",
       "confirmUnknownWarning": "The current Gilgamesh phase could not be detected. Reverting an unrecognised save state is unverified and may corrupt your progress. Only continue if you have a backup and accept the risk.",
-      "confirmBody": "This rewrites Gilgamesh progress in your open save. Create a backup first."
+      "confirmBody": "This rewrites Gilgamesh progress in your open save. Create a backup first.",
+      "unknownPhase": "The current Gilgamesh Island phase could not be detected confidently, so nothing was changed. Confirm the unknown-phase revert explicitly to continue.",
+      "outOfRange": "This save is too small for the Gilgamesh phase data, so nothing was changed."
     },
     "gilgameshRebattle": "Gilgamesh Island - Rebattle",
     "highConfidence": "{{count}} high confidence",
@@ -686,7 +693,21 @@
     "previewApply": "Preview apply",
     "library": "Loadout Library",
     "buildEditor": "Build Editor",
-    "applyPanel": "Apply Build"
+    "applyPanel": "Apply Build",
+    "applySuccessGear": "Applied: {{applied}} fields changed, {{created}} materia created, {{skipped}} skipped. Skipped gear: {{gear}}.",
+    "gearConflict": {
+      "title": "Gear that will be skipped",
+      "intro": "These equipment changes can't be applied to this save, so that gear stays as it is. The rest of the loadout still applies.",
+      "line": "Skipped: {{character}}'s {{field}} ({{item}}) — {{reason}}",
+      "short": "{{character}}'s {{field}}",
+      "reason": {
+        "missing": "not in this save",
+        "wrongKind": "not the right kind of gear",
+        "wrongCharacter": "belongs to a different character",
+        "inUse": "already equipped by {{owner}}",
+        "emptyWeapon": "a character can't be left without a weapon"
+      }
+    }
   },
   "presets": {
     "applied": "Applied: {{label}}",
@@ -784,7 +805,6 @@
     "chooseSections": "Step 2: Choose sections to import",
     "confirmBody": "Bytes will be copied from {{filename}} into the current save. This action marks the save as dirty.",
     "confirmTitle": "Import Section?",
-    "imported": "Imported: {{label}}",
     "invalidSource": "Not a valid FF7 Rebirth save file.",
     "selectSource": "Step 1: Select source save file",
     "sections": {
@@ -826,7 +846,9 @@
       }
     },
     "title": "Import Section from Another Save",
-    "importFailed": "Could not import {{label}}: {{message}}"
+    "importFailed": "Could not import {{label}}: {{message}}",
+    "sizeMismatch": "The source save is not the same size as the open save, so nothing was imported.",
+    "importedBytes": "Imported: {{label}} ({{changed}} bytes changed)"
   },
   "ui": {
     "on": "On",
@@ -867,7 +889,6 @@
     "search": "Search",
     "searchDesc": "Search every tool and field (Ctrl+K)",
     "backup": "Backup",
-    "backupDesc": "Write a timestamped backup copy of the save",
     "save": "Save",
     "saveDesc": "Write changes to the save file (Ctrl+S)",
     "saveAs": "Save As",
@@ -900,7 +921,9 @@
     "owned": "Owned Entries",
     "title": "Inventory Manager",
     "type": "Filter by Type",
-    "weapons": "Weapons"
+    "weapons": "Weapons",
+    "equippedGearDelete": "This gear is equipped by a character. Unequip it in game (or equip something else) before deleting it.",
+    "equippedGearDeleteBy": "{{name}} is equipped by {{characters}} and can't be deleted. Unequip it (or equip something else) first."
   },
   "home": {
     "gil": "Gil",

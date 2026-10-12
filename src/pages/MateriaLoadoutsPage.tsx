@@ -24,6 +24,7 @@ import { useSave } from "../providers/SaveProvider";
 import { useToast } from "../providers/toastContext";
 import { playSfx } from "../sfx";
 import { ApplyReviewDialog } from "./materiaLoadouts/ApplyReviewDialog";
+import { summarizeGearConflicts } from "./materiaLoadouts/gearConflicts";
 import { MateriaBar } from "./materiaLoadouts/MateriaBar";
 import { RecipeEditor } from "./materiaLoadouts/RecipeEditor";
 import {
@@ -45,7 +46,7 @@ function errorMessage(error: unknown, fallback: string): string {
 }
 
 export default function MateriaLoadoutsPage() {
-  const { t } = useTranslation();
+  const { i18n, t } = useTranslation();
   const toast = useToast();
   const { editor, notifyChange, revision } = useSave();
   const library = useLoadoutProfiles();
@@ -227,7 +228,12 @@ export default function MateriaLoadoutsPage() {
       }
       setApplyPlan(null);
       setPendingApplyProfile(null);
-      toast.success(t("materiaLoadouts.applySuccess", { applied: result.applied, created: result.created, skipped: result.skipped }));
+      const counts = { applied: result.applied, created: result.created, skipped: result.skipped };
+      if (result.gearConflicts?.length) {
+        toast.info(t("materiaLoadouts.applySuccessGear", { ...counts, gear: summarizeGearConflicts(t, i18n.language, result.gearConflicts) }));
+      } else {
+        toast.success(t("materiaLoadouts.applySuccess", counts));
+      }
       playSfx("confirm");
     } catch (error) {
       toast.error(errorMessage(error, t("materiaLoadouts.applyFailed", { defaultValue: "Unable to apply this loadout." })));
@@ -564,6 +570,7 @@ export default function MateriaLoadoutsPage() {
       {/* Apply review dialog */}
       <ApplyReviewDialog
         conflicts={applyPlan?.conflicts || []}
+        gearConflicts={applyPlan?.gearConflicts || []}
         onApply={applyResolvedPlan}
         onClose={() => setApplyPlan(null)}
         open={!!applyPlan}

@@ -13,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { hasDesktopBridge, openBrowserFile, openDesktopSaveFile, saveBackupFile, saveEditedFile } from "../adapters/fileAdapter";
 import type { FeatureSection, InventorySafetyIssue, SaveFile } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
+import { localizeCharacterNameByEnglishName } from "../i18nUtils";
 import { playSfx } from "../sfx";
 import { useToast } from "./toastContext";
 
@@ -165,7 +166,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
       // currently open save (and its unsaved edits) exactly as it was.
       const validation = editorModule.validateRebirthSave(browserFile.name, buffer);
       if (!validation.isValid) {
-        toast.error(localizeValidationMessage(validation.message, t));
+        toast.error(localizeValidationMessage(validation, t));
         return false;
       }
       if (!confirmed && !confirmDiscardUnsaved()) {
@@ -425,10 +426,24 @@ function backupFilename(filename: string): string {
   return filename.replace(/\.sav$/i, `.original-backup-${stamp}.sav`);
 }
 
-export function localizeValidationMessage(message: string | undefined, t: TFunction): string {
-  if (message === 'Works with "ff7rebirth{xxx}.sav" files.') return t("validation.wrongFilename");
-  if (message === "The save file is empty.") return t("validation.saveEmpty");
-  return message || t("validation.invalidSave");
+/** i18n key for each `validation.code` the domain can return. */
+export const VALIDATION_CODE_KEYS = {
+  empty: "validation.saveEmpty",
+  invalidFilename: "validation.wrongFilename",
+  invalidHeader: "validation.invalidHeader",
+  oversized: "validation.saveOversized",
+  truncated: "validation.saveTruncated",
+} as const;
+
+type ValidationLike = Pick<SaveFile["validation"], "code" | "message">;
+
+/**
+ * Localizes a save validation result. Maps by `code` (stable) and falls back to
+ * the raw message, then to a generic "not a valid save" text.
+ */
+export function localizeValidationMessage(validation: ValidationLike | undefined, t: TFunction): string {
+  if (validation?.code) return t(VALIDATION_CODE_KEYS[validation.code]);
+  return validation?.message || t("validation.invalidSave");
 }
 
 export function localizeKnownError(error: unknown, t: TFunction, fallbackKey: string): string {
@@ -466,9 +481,36 @@ export function formatInventorySafetyIssue(issue: InventorySafetyIssue, t: TFunc
       return t("app.inventorySafety.qbBooster", { item: issue.details?.[0] ?? fallbackItem });
     case "treasure-trove":
       return t("app.inventorySafety.treasureTrove", { item: issue.details?.[0] ?? fallbackItem });
+    case "dangling-equipment":
+      if (issue.details?.length === 3) {
+        return t("app.inventorySafety.danglingEquipment", {
+          character: localizeCharacterNameByEnglishName(t, issue.details[0]),
+          item: issue.details[2],
+          where: localizeEquipmentReference(t, issue.details[1]),
+        });
+      }
+      return issue.message;
     case "zero-quantity":
       return t("app.inventorySafety.zeroQuantity", { item: issue.details?.[0] ?? fallbackItem, slot });
     default:
       return issue.message;
   }
+}
+
+const EQUIPMENT_FIELD_KEYS: Record<string, [key: string, fallback: string]> = {
+  accessory: ["materiaLoadouts.accessory", "Accessory"],
+  armor: ["materiaLoadouts.armor", "Armor"],
+  "armor materia": ["materiaLoadouts.armorMateria", "Armor Materia"],
+  summon: ["materiaLoadouts.summon", "Summon"],
+  weapon: ["materiaLoadouts.weapon", "Weapon"],
+  "weapon materia": ["materiaLoadouts.weaponMateria", "Weapon Materia"],
+};
+
+/** Turns the domain's "weapon materia slot 3" description into localized words. */
+function localizeEquipmentReference(t: TFunction, where: string): string {
+  const match = /^(.+?)(?: slot (\d+))?$/u.exec(where);
+  const entry = match ? EQUIPMENT_FIELD_KEYS[match[1]] : undefined;
+  if (!match || !entry) return where;
+  const field = t(entry[0], { defaultValue: entry[1] });
+  return match[2] ? t("app.inventorySafety.danglingSlot", { field, slot: match[2] }) : field;
 }
