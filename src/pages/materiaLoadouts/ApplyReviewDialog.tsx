@@ -3,12 +3,13 @@ import type { TFunction } from "i18next";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DialogShell, GameButton, SelectRow, SubHeader } from "../../components/ui";
+import { DialogShell, GameButton, Icons, SectionTitle, SelectRow } from "../../components/ui";
 import type { LoadoutApplyConflict, LoadoutConflictResolution, LoadoutGearConflict, LoadoutMateriaContainer } from "../../core/model";
 import { characterName } from "../../domain/rebirth/materiaLoadouts";
 import { localizeCharacterName, localizeContainer } from "../../i18nUtils";
 import { playSfx } from "../../sfx";
 import { formatGearConflict } from "./gearConflicts";
+import "../pages-c.css";
 
 export function ApplyReviewDialog({ conflicts, gearConflicts = [], onApply, onClose, open, resolutions, setResolutions }: {
   conflicts: LoadoutApplyConflict[];
@@ -63,84 +64,97 @@ export function ApplyReviewDialog({ conflicts, gearConflicts = [], onApply, onCl
       actions={(
         <>
           <GameButton sfx="cancel" onClick={onClose}>{t("common.cancel")}</GameButton>
-          <GameButton variant="primary" sfx={null} onClick={onApply}>{t("materiaLoadouts.applyProfile")}</GameButton>
+          <GameButton variant="primary" icon={Icons.Check} sfx={null} onClick={onApply}>{t("materiaLoadouts.applyProfile")}</GameButton>
         </>
       )}
     >
-      {passiveWarnings.length > 0 && (
-        <p style={{ margin: "0 0 10px", fontSize: 12.5, color: "var(--rb-warn)" }}>
-          ⚠ {passiveWarnings.map((warning) => formatConflictMessage(t, warning)).join(" ")}
-        </p>
-      )}
-
-      {gearConflicts.length > 0 && (
-        <div className="rb-panel rb-panel--pad" style={{ borderColor: "rgba(255, 180, 84, 0.4)", marginBottom: 10 }}>
-          <SubHeader>{t("materiaLoadouts.gearConflict.title")}</SubHeader>
-          <p className="rb-muted" style={{ margin: "4px 0 6px", fontSize: 12 }}>{t("materiaLoadouts.gearConflict.intro")}</p>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "var(--rb-warn)" }}>
-            {gearConflicts.map((conflict) => (
-              <li key={`${conflict.characterId}-${conflict.field}-${conflict.instanceId}`}>{formatGearConflict(t, conflict)}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {overflowWarnings.map((conflict) => (
-        <div key={conflict.id} className="rb-panel rb-panel--pad" style={{ borderColor: "rgba(255, 180, 84, 0.4)", marginBottom: 10 }}>
-          <p style={{ margin: "0 0 8px", fontSize: 12.5 }}>{formatConflictMessage(t, conflict)}</p>
-          <SelectRow
-            label={t("materiaLoadouts.overflowHandling")}
-            value={resolutions[conflict.id] === "skip" ? "skip" : "continue"}
-            options={[
-              { value: "continue", label: t("materiaLoadouts.conflict.continue") },
-              { value: "skip", label: t("materiaLoadouts.conflict.skipOverflow") },
-            ]}
-            onChange={(value) => setOverflowResolution(conflict.id, value as "continue" | "skip")}
-          />
-        </div>
-      ))}
-
-      {blocking.length > 0 && (
-        <>
-          <SubHeader>{t("materiaLoadouts.applyToAll", { count: blocking.length, plural: blocking.length === 1 ? "" : "s" })}</SubHeader>
-          <div className="rb-tabs" role="tablist">
-            {strategyOptions.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                role="tab"
-                className="rb-tab"
-                data-nav=""
-                aria-selected={globalStrategy === option.value}
-                onClick={() => applyGlobalStrategy(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
-            {globalStrategy === "mixed" && <span className="rb-faint" style={{ fontSize: 11, alignSelf: "center" }}>{t("materiaLoadouts.mixed")}</span>}
+      <div className="rb-stack">
+        {passiveWarnings.length > 0 && (
+          <div className="rb-callout-box rb-callout-box--warning">
+            <Icons.AlertTriangle size={16} aria-hidden />
+            <span>{passiveWarnings.map((warning) => formatConflictMessage(t, warning)).join(" ")}</span>
           </div>
+        )}
 
-          <SubHeader>{t("materiaLoadouts.perSlotOverrides")}</SubHeader>
-          <div className="rb-rows">
-            {blocking.map((conflict) => {
-              const resolution = resolutions[conflict.id] || "best-match";
-              return (
-                <SelectRow
-                  key={conflict.id}
-                  label={formatConflictMessage(t, conflict)}
-                  value={resolution}
-                  options={strategyOptions}
-                  onChange={(value) => setResolutions({ ...resolutions, [conflict.id]: value })}
-                />
-              );
-            })}
+        {gearConflicts.length > 0 && (
+          <div className="rb-callout-box rb-callout-box--warning">
+            <Icons.AlertTriangle size={16} aria-hidden />
+            <div className="pc-callout-body">
+              <span className="pc-callout-title">{t("materiaLoadouts.gearConflict.title")}</span>
+              <span>{t("materiaLoadouts.gearConflict.intro")}</span>
+              <ul className="pc-bullets">
+                {gearConflicts.map((conflict) => (
+                  <li key={`${conflict.characterId}-${conflict.field}-${conflict.instanceId}`}>{formatGearConflict(t, conflict)}</li>
+                ))}
+              </ul>
+            </div>
           </div>
-        </>
-      )}
+        )}
 
-      {!conflicts.length && !gearConflicts.length && (
-        <p style={{ margin: 0, fontSize: 13, color: "var(--rb-green)" }}>✓ {t("materiaLoadouts.conflict.noConflicts")}</p>
-      )}
+        {overflowWarnings.map((conflict) => (
+          <div key={conflict.id} className="rb-stack rb-stack--sm">
+            <div className="rb-callout-box rb-callout-box--warning">
+              <Icons.AlertTriangle size={16} aria-hidden />
+              <span>{formatConflictMessage(t, conflict)}</span>
+            </div>
+            <SelectRow
+              label={t("materiaLoadouts.overflowHandling")}
+              value={resolutions[conflict.id] === "skip" ? "skip" : "continue"}
+              options={[
+                { value: "continue", label: t("materiaLoadouts.conflict.continue") },
+                { value: "skip", label: t("materiaLoadouts.conflict.skipOverflow") },
+              ]}
+              onChange={(value) => setOverflowResolution(conflict.id, value as "continue" | "skip")}
+            />
+          </div>
+        ))}
+
+        {blocking.length > 0 && (
+          <div className="rb-stack rb-stack--sm">
+            <SectionTitle aside={globalStrategy === "mixed" ? t("materiaLoadouts.mixed") : undefined}>
+              {t("materiaLoadouts.applyToAll", { count: blocking.length, plural: blocking.length === 1 ? "" : "s" })}
+            </SectionTitle>
+            <div className="rb-tabs" role="tablist">
+              {strategyOptions.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="tab"
+                  className="rb-tab"
+                  data-nav=""
+                  aria-selected={globalStrategy === option.value}
+                  onClick={() => applyGlobalStrategy(option.value)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+
+            <SectionTitle>{t("materiaLoadouts.perSlotOverrides")}</SectionTitle>
+            <div className="rb-rows">
+              {blocking.map((conflict) => {
+                const resolution = resolutions[conflict.id] || "best-match";
+                return (
+                  <SelectRow
+                    key={conflict.id}
+                    label={formatConflictMessage(t, conflict)}
+                    value={resolution}
+                    options={strategyOptions}
+                    onChange={(value) => setResolutions({ ...resolutions, [conflict.id]: value })}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {!conflicts.length && !gearConflicts.length && (
+          <p className="pc-inline-ok">
+            <Icons.CircleCheck size={16} aria-hidden />
+            {t("materiaLoadouts.conflict.noConflicts")}
+          </p>
+        )}
+      </div>
     </DialogShell>
   );
 }

@@ -1,5 +1,6 @@
 /** Materia bar: orbs with linked pairs and a searchable dark picker popup. */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import type { LoadoutMateriaContainer, MateriaSlotRecipe } from "../../core/model";
@@ -7,6 +8,7 @@ import type { EquipmentMateriaSlotInfo } from "../../domain/rebirth/equipmentMat
 import { getMateriaVisualByIndex } from "../../domain/rebirth/inventoryVisualAssets";
 import { materiaName } from "../../domain/rebirth/materiaLoadouts";
 import { playSfx } from "../../sfx";
+import "../pages-c.css";
 import { EMPTY, type MateriaOption, normalizeSlots, SLOT_COUNT } from "./shared";
 
 export function MateriaBar({ container, disabled, label, options, slotInfo, slots, onChange }: {
@@ -157,13 +159,13 @@ export function MateriaBar({ container, disabled, label, options, slotInfo, slot
   }
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "56px minmax(0, 1fr)", alignItems: "center", gap: "4px 8px" }}>
-      <span className="rb-faint" style={{ fontSize: 10.5, letterSpacing: "0.08em", textTransform: "uppercase", opacity: disabled ? 0.4 : 1 }}>
+    <div className="pc-bar">
+      <span className={`pc-bar__label${disabled ? " pc-bar__label--off" : ""}`}>
         {label}
       </span>
-      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, minWidth: 0 }}>
+      <div className="pc-bar__orbs">
         {slotGroups.map((group, gi) => (
-          <span key={gi} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+          <span key={gi} className="pc-bar__group">
             {group.kind === "pair" ? (
               <>
                 {renderOrb(group.slotA, group.slotB)}
@@ -180,9 +182,9 @@ export function MateriaBar({ container, disabled, label, options, slotInfo, slot
         ))}
       </div>
 
-      {pickerSlot !== null && (
+      {pickerSlot !== null && createPortal(
         <>
-          <div style={{ position: "fixed", inset: 0, zIndex: 1190 }} onClick={closePicker} />
+          <div className="pc-scrim" onClick={closePicker} />
           <div ref={popupRef} className="rb-darkpopup" role="dialog" aria-label={label} data-nav-scope="">
             <div className="rb-darkpopup__search">
               <input
@@ -212,30 +214,31 @@ export function MateriaBar({ container, disabled, label, options, slotInfo, slot
                     data-nav=""
                     onClick={() => selectOption(option)}
                   >
-                    {visual?.src ? (
-                      <span className="rb-orb__img-wrap" style={{ width: 22, height: 22, flexShrink: 0 }}>
-                        <img src={visual.src} alt="" />
-                      </span>
-                    ) : (
-                      <span className="rb-orb__empty" style={{ flexShrink: 0 }} />
-                    )}
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{option.label}</span>
-                      {!isEmptyOpt && option.ap !== undefined && (
-                        <span className="rb-darkpopup__caption">
-                          {option.ap >= 999999 ? t("materiaLoadouts.maxAp") : `${option.ap.toLocaleString()} AP`}
-                        </span>
+                    <span className="pc-opt">
+                      {visual?.src ? (
+                        <span className="rb-orb__img-wrap"><img src={visual.src} alt="" /></span>
+                      ) : (
+                        <span className="rb-orb__empty" />
                       )}
+                      <span className="pc-opt__text">
+                        <span className="pc-opt__name">{option.label}</span>
+                        {!isEmptyOpt && option.ap !== undefined && (
+                          <span className="rb-darkpopup__caption">
+                            {option.ap >= 999999 ? t("materiaLoadouts.maxAp") : `${option.ap.toLocaleString()} AP`}
+                          </span>
+                        )}
+                      </span>
                     </span>
                   </button>
                 );
               })}
               {filteredOptions.length === 0 && (
-                <p className="rb-muted" style={{ padding: 14, textAlign: "center", fontSize: 12.5 }}>{t("materiaLoadouts.noMateriaFound")}</p>
+                <p className="rb-note pc-popup-empty">{t("materiaLoadouts.noMateriaFound")}</p>
               )}
             </div>
           </div>
-        </>
+        </>,
+        document.body,
       )}
     </div>
   );

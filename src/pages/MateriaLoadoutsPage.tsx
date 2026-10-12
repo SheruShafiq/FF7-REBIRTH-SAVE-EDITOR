@@ -8,7 +8,7 @@ import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { downloadProfilesCsv, downloadProfilesJson, newProfileId } from "../adapters/materiaLoadoutStore";
-import { Chip, DialogShell, GameButton, PillHeader, SelectRow, SubHeader } from "../components/ui";
+import { Badge, DialogShell, EmptyState, GameButton, IconButton, Icons, ListRow, PageHeader, Panel, SectionTitle, SelectRow } from "../components/ui";
 import type {
   CharacterLoadoutRecipe,
   LoadoutApplyPlan,
@@ -40,6 +40,7 @@ import {
   slotFromOption,
 } from "./materiaLoadouts/shared";
 import { useLoadoutProfiles } from "./materiaLoadouts/useLoadoutProfiles";
+import "./pages-c.css";
 
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;
@@ -293,32 +294,39 @@ export default function MateriaLoadoutsPage() {
     playSfx("confirm");
   }
 
+  const pageTitle = t("sections.materiaLoadouts", "Materia Loadouts");
+
   if (library.status !== "ready") {
     return (
       <div className="rb-page">
-        <div className="rb-page__head">
-          <PillHeader>{t("sections.materiaLoadouts", "Materia Loadouts")}</PillHeader>
-        </div>
-        <div className="rb-panel rb-panel--pad" role={library.status === "failed" ? "alert" : "status"}>
+        <PageHeader title={pageTitle} />
+        <Panel>
           {library.status === "loading" ? (
-            <p className="rb-muted" style={{ margin: 0 }}>{t("materiaLoadouts.loading", { defaultValue: "Loading loadouts…" })}</p>
+            <p className="rb-note" role="status">{t("materiaLoadouts.loading", { defaultValue: "Loading loadouts…" })}</p>
           ) : (
-            <div style={{ display: "grid", gap: 10, justifyItems: "start" }}>
-              <p style={{ margin: 0, color: "var(--rb-red)" }}>{library.loadError}</p>
-              <p className="rb-muted" style={{ margin: 0, fontSize: 12.5 }}>
+            <div className="rb-stack rb-stack--sm" role="alert">
+              <div className="rb-callout-box rb-callout-box--danger">
+                <Icons.AlertTriangle size={16} aria-hidden />
+                <span>{library.loadError}</span>
+              </div>
+              <p className="rb-note">
                 {t("materiaLoadouts.loadFailedNote", {
                   defaultValue: "Your stored loadouts have not been changed, and nothing will be saved until they load successfully.",
                 })}
               </p>
-              <GameButton variant="primary" size="sm" onClick={library.retryLoad}>
-                {t("materiaLoadouts.retryLoad", { defaultValue: "Retry" })}
-              </GameButton>
+              <div className="rb-cluster">
+                <GameButton variant="primary" size="sm" icon={Icons.RotateCcw} onClick={library.retryLoad}>
+                  {t("materiaLoadouts.retryLoad", { defaultValue: "Retry" })}
+                </GameButton>
+              </div>
             </div>
           )}
-        </div>
+        </Panel>
       </div>
     );
   }
+
+  const selectedCharacterCount = targets.length;
 
   return (
     <div className="rb-page">
@@ -334,94 +342,91 @@ export default function MateriaLoadoutsPage() {
         }}
       />
 
-      <div className="rb-page__head">
-        <PillHeader>{t("sections.materiaLoadouts", "Materia Loadouts")}</PillHeader>
-        <Chip tone="green">✓ {t("materiaLoadouts.previewApply", "Preview apply")}</Chip>
-        <div className="rb-page__head-actions">
-          <GameButton size="sm" variant="ghost" description={t("materiaLoadouts.importProfiles")} onClick={() => importInputRef.current?.click()}>
-            ⇪ {t("materiaLoadouts.importProfiles")}
-          </GameButton>
-          <GameButton size="sm" variant="ghost" disabled={!profiles.length} description={t("materiaLoadouts.exportJson")} onClick={() => downloadProfilesJson(profiles)}>
-            ⇩ JSON
-          </GameButton>
-          <GameButton size="sm" variant="ghost" disabled={!profiles.length} description={t("materiaLoadouts.exportCsv")} onClick={() => downloadProfilesCsv(profiles)}>
-            ⇩ CSV
-          </GameButton>
-        </div>
-      </div>
+      <PageHeader
+        title={pageTitle}
+        badges={<Badge tone="warning" icon={Icons.Eye}>{t("materiaLoadouts.previewApply", "Preview apply")}</Badge>}
+        description={t("materiaLoadouts.pageDescription", {
+          defaultValue: "Save materia builds as loadouts, edit them, and re-apply them to any character. Every apply is previewed for conflicts first.",
+        })}
+        meta={t("materiaLoadouts.savedCount", { defaultValue: "{{count}} saved loadouts", count: profiles.length })}
+        actions={(
+          <>
+            <GameButton icon={Icons.Upload} description={t("materiaLoadouts.importProfiles")} onClick={() => importInputRef.current?.click()}>
+              {t("materiaLoadouts.importProfiles")}
+            </GameButton>
+            <GameButton icon={Icons.Download} disabled={!profiles.length} description={t("materiaLoadouts.exportJson")} onClick={() => downloadProfilesJson(profiles)}>
+              {t("materiaLoadouts.exportJsonShort", { defaultValue: "Export JSON" })}
+            </GameButton>
+            <GameButton icon={Icons.FileDown} disabled={!profiles.length} description={t("materiaLoadouts.exportCsv")} onClick={() => downloadProfilesCsv(profiles)}>
+              {t("materiaLoadouts.exportCsvShort", { defaultValue: "Export CSV" })}
+            </GameButton>
+          </>
+        )}
+      />
 
-      <div className="rb-split" style={{ gridTemplateColumns: "minmax(220px, 280px) minmax(0, 1fr)" }}>
+      <div className="rb-split pc-split">
         {/* Profile library */}
-        <div className="rb-split__list">
-          <SubHeader>{t("materiaLoadouts.library", "Loadout Library")}</SubHeader>
+        <Panel
+          title={t("materiaLoadouts.libraryShort", { defaultValue: "Library" })}
+          aside={profiles.length > 0 ? profiles.length : undefined}
+        >
           {profiles.length === 0 ? (
-            <p className="rb-muted" style={{ fontSize: 12.5, fontStyle: "italic" }}>{t("materiaLoadouts.noProfiles")}</p>
+            <p className="rb-note">{t("materiaLoadouts.noProfiles")}</p>
           ) : (
             <div className="rb-list">
               {profiles.map((profile) => (
-                <div key={profile.id} style={{ display: "flex", gap: 4 }}>
-                  <button
-                    type="button"
-                    className="rb-list-row"
-                    data-nav=""
-                    aria-selected={profile.id === activeProfile?.id}
-                    style={{ flex: 1, gridTemplateColumns: "minmax(0,1fr) auto" }}
+                <div key={profile.id} className="pc-profile">
+                  <ListRow
+                    name={profile.name}
+                    meta={new Date(profile.updatedAt).toLocaleDateString()}
+                    selected={profile.id === activeProfile?.id}
                     onClick={() => handleProfileSelect(profile.id)}
-                  >
-                    <span className="rb-list-row__name">{profile.name}</span>
-                    <span className="rb-list-row__meta" style={{ fontSize: 10.5 }}>
-                      {new Date(profile.updatedAt).toLocaleDateString()}
-                    </span>
-                  </button>
-                  <GameButton
-                    size="sm"
-                    variant="ghost"
+                  />
+                  <IconButton
+                    icon={Icons.Trash2}
+                    label={t("materiaLoadouts.deleteProfile")}
                     sfx="modal_open"
-                    aria-label={t("materiaLoadouts.deleteProfile")}
-                    description={t("materiaLoadouts.deleteProfile")}
                     onClick={() => setPendingDelete(profile)}
-                  >
-                    ✕
-                  </GameButton>
+                  />
                 </div>
               ))}
             </div>
           )}
-          <div style={{ marginTop: 10 }}>
-            <GameButton size="sm" sfx={null} style={{ width: "100%" }} onClick={createNewProfile}>
-              ＋ {t("materiaLoadouts.newLoadout")}
-            </GameButton>
-          </div>
-        </div>
+          <GameButton className="pc-block-btn" icon={Icons.Plus} sfx={null} onClick={createNewProfile}>
+            {t("materiaLoadouts.newLoadout")}
+          </GameButton>
+        </Panel>
 
         {/* Build editor + apply */}
-        <div style={{ minWidth: 0, display: "grid", gap: 16 }}>
-          <div className="rb-panel rb-panel--pad">
-            <SubHeader>{t("materiaLoadouts.buildEditor", "Build Editor")}</SubHeader>
+        <div className="rb-stack">
+          <Panel title={t("materiaLoadouts.buildEditor", "Build Editor")} aside={activeProfile ? profileName : undefined}>
             {!activeProfile ? (
-              <p className="rb-muted" style={{ textAlign: "center", padding: 26 }}>{t("materiaLoadouts.selectProfilePrompt")}</p>
+              <EmptyState
+                icon={Icons.Gem}
+                title={t("materiaLoadouts.emptyTitle", { defaultValue: "No loadouts yet" })}
+                action={(
+                  <GameButton variant="primary" icon={Icons.Plus} sfx={null} onClick={createNewProfile}>
+                    {t("materiaLoadouts.newLoadout")}
+                  </GameButton>
+                )}
+              >
+                {t("materiaLoadouts.emptyBody", {
+                  defaultValue: "A loadout is a saved materia build. Create one, then capture a character's current materia into it, or import profiles from a file.",
+                })}
+              </EmptyState>
             ) : (
-              <div style={{ display: "grid", gap: 14 }}>
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
-                  <label style={{ flex: "1 1 220px", display: "grid", gap: 4 }}>
-                    <span className="rb-faint" style={{ fontSize: 11 }}>{t("materiaLoadouts.profileName")}</span>
+              <>
+                <div className="pc-form-row">
+                  <label className="pc-field">
+                    <span className="pc-field__label">{t("materiaLoadouts.profileName")}</span>
                     <input
-                      className="rb-darkpopup__search-input"
+                      className="pc-input"
                       data-nav=""
                       value={profileName}
                       onChange={(event) => setNameDraft({ id: activeProfile.id, value: event.target.value })}
-                      style={{
-                        padding: "8px 12px",
-                        background: "rgba(8, 14, 28, 0.8)",
-                        border: "1px solid var(--rb-border-soft)",
-                        color: "var(--rb-text)",
-                        fontFamily: "var(--rb-font)",
-                        fontSize: 13,
-                        outline: "none",
-                      }}
                     />
                   </label>
-                  <div style={{ flex: "1 1 220px" }}>
+                  <div className="pc-field pc-field--wide">
                     <SelectRow
                       label={t("materiaLoadouts.captureFrom")}
                       value={sourceCharacterId}
@@ -433,7 +438,7 @@ export default function MateriaLoadoutsPage() {
                       onChange={setSourceCharacterId}
                     />
                   </div>
-                  <GameButton size="sm" sfx={null} description={t("materiaLoadouts.overwriteTooltip")} onClick={() => captureProfile("update")}>
+                  <GameButton icon={Icons.Download} sfx={null} description={t("materiaLoadouts.overwriteTooltip")} onClick={() => captureProfile("update")}>
                     {t("materiaLoadouts.capture")}
                   </GameButton>
                 </div>
@@ -444,56 +449,57 @@ export default function MateriaLoadoutsPage() {
                   onRecipeChange={updateActiveProfile}
                 />
 
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <GameButton
-                    variant="primary"
-                    size="sm"
-                    sfx={null}
-                    onClick={saveActiveProfileChanges}
-                  >
+                <div className="rb-cluster">
+                  <GameButton variant="primary" icon={Icons.Save} sfx={null} onClick={saveActiveProfileChanges}>
                     {t("materiaLoadouts.saveChanges")}
                   </GameButton>
-                  <GameButton size="sm" sfx={null} onClick={() => captureProfile("new")}>
-                    ＋ {t("materiaLoadouts.captureAsNew")}
+                  <GameButton icon={Icons.Plus} sfx={null} onClick={() => captureProfile("new")}>
+                    {t("materiaLoadouts.captureAsNew")}
                   </GameButton>
                 </div>
-              </div>
+              </>
             )}
-          </div>
+          </Panel>
 
           {activeProfile && (
-            <div className="rb-panel rb-panel--pad">
-              <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-                <SubHeader>{t("materiaLoadouts.applyPanel", "Apply Build")}</SubHeader>
-                <span className="rb-faint" style={{ fontSize: 11.5, flex: 1, minWidth: 200 }}>{t("materiaLoadouts.subheader")}</span>
-                <GameButton variant="primary" size="sm" sfx={null} disabled={targets.length === 0} onClick={handleApplyRequest}>
+            <Panel
+              title={t("materiaLoadouts.applyPanel", "Apply Build")}
+              actions={(
+                <GameButton variant="primary" size="sm" icon={Icons.Check} sfx={null} disabled={targets.length === 0} onClick={handleApplyRequest}>
                   {t("materiaLoadouts.applyProfile")}
                 </GameButton>
-              </div>
+              )}
+            >
+              <p className="rb-note">{t("materiaLoadouts.subheader")}</p>
 
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", margin: "12px 0" }}>
-                <GameButton
-                  size="sm"
-                  sfx={null}
-                  disabled={targets.length === characters.length}
-                  onClick={() => {
-                    playSfx("toggle_on");
-                    handleTargetChange(characters.map((character) => character.key));
-                  }}
-                >
-                  {t("common.all", "All")}
-                </GameButton>
-                <GameButton
-                  size="sm"
-                  sfx={null}
-                  disabled={targets.length === 0}
-                  onClick={() => {
-                    playSfx("toggle_off");
-                    handleTargetChange([]);
-                  }}
-                >
-                  {t("common.clear", "Clear")}
-                </GameButton>
+              <SectionTitle aside={t("materiaLoadouts.targetsSelected", { defaultValue: "{{count}} selected", count: selectedCharacterCount })}>
+                {t("materiaLoadouts.targets", { defaultValue: "Apply to" })}
+              </SectionTitle>
+              <div className="pc-targets">
+                <div className="pc-targets__tools">
+                  <GameButton
+                    size="sm"
+                    sfx={null}
+                    disabled={targets.length === characters.length}
+                    onClick={() => {
+                      playSfx("toggle_on");
+                      handleTargetChange(characters.map((character) => character.key));
+                    }}
+                  >
+                    {t("common.all", "All")}
+                  </GameButton>
+                  <GameButton
+                    size="sm"
+                    sfx={null}
+                    disabled={targets.length === 0}
+                    onClick={() => {
+                      playSfx("toggle_off");
+                      handleTargetChange([]);
+                    }}
+                  >
+                    {t("common.clear", "Clear")}
+                  </GameButton>
+                </div>
                 {characters.map((character) => {
                   const isSelected = targets.includes(character.key);
                   const portrait = CHARACTER_PORTRAITS[character.key];
@@ -523,46 +529,49 @@ export default function MateriaLoadoutsPage() {
               </div>
 
               {characterDraft && (
-                <div style={{ borderTop: "1px solid var(--rb-border-soft)", paddingTop: 12, display: "grid", gap: 12 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span className="rb-faint" style={{ fontSize: 11, letterSpacing: "0.06em", flex: 1 }}>
-                      {t("materiaLoadouts.currentBuild", { character: localizeCharacterName(t, characterDraft.characterId, characterName(characterDraft.characterId)) })}
-                    </span>
-                    <GameButton size="sm" sfx={null} onClick={commitCharacterDraft}>{t("materiaLoadouts.commitEdits")}</GameButton>
-                  </div>
-                  <div>
-                    {equipmentOptions.weapons.find((o) => o.key === characterDraft.weapon)?.label && (
-                      <span className="rb-faint" style={{ fontSize: 11, display: "block", marginBottom: 4 }}>
-                        {equipmentOptions.weapons.find((o) => o.key === characterDraft.weapon)?.label}
-                      </span>
+                <>
+                  <SectionTitle
+                    aside={(
+                      <GameButton size="sm" sfx={null} onClick={commitCharacterDraft}>{t("materiaLoadouts.commitEdits")}</GameButton>
                     )}
-                    <MateriaBar
-                      container="weapon"
-                      label={t("materiaLoadouts.weapon")}
-                      options={equipmentOptions.materia}
-                      slotInfo={characterDraft.weaponInfo}
-                      slots={characterDraft.weaponMateria}
-                      onChange={(slot, option) => updateDraftSlot("weapon", slot, option)}
-                    />
+                  >
+                    {t("materiaLoadouts.currentBuild", { character: localizeCharacterName(t, characterDraft.characterId, characterName(characterDraft.characterId)) })}
+                  </SectionTitle>
+                  <div className="pc-bars">
+                    <div>
+                      {equipmentOptions.weapons.find((o) => o.key === characterDraft.weapon)?.label && (
+                        <span className="pc-gear">
+                          {equipmentOptions.weapons.find((o) => o.key === characterDraft.weapon)?.label}
+                        </span>
+                      )}
+                      <MateriaBar
+                        container="weapon"
+                        label={t("materiaLoadouts.weapon")}
+                        options={equipmentOptions.materia}
+                        slotInfo={characterDraft.weaponInfo}
+                        slots={characterDraft.weaponMateria}
+                        onChange={(slot, option) => updateDraftSlot("weapon", slot, option)}
+                      />
+                    </div>
+                    <div>
+                      {equipmentOptions.armors.find((o) => o.key === characterDraft.armor)?.label && (
+                        <span className="pc-gear">
+                          {equipmentOptions.armors.find((o) => o.key === characterDraft.armor)?.label}
+                        </span>
+                      )}
+                      <MateriaBar
+                        container="armor"
+                        label={t("materiaLoadouts.armor")}
+                        options={equipmentOptions.materia}
+                        slotInfo={characterDraft.armorInfo}
+                        slots={characterDraft.armorMateria}
+                        onChange={(slot, option) => updateDraftSlot("armor", slot, option)}
+                      />
+                    </div>
                   </div>
-                  <div>
-                    {equipmentOptions.armors.find((o) => o.key === characterDraft.armor)?.label && (
-                      <span className="rb-faint" style={{ fontSize: 11, display: "block", marginBottom: 4 }}>
-                        {equipmentOptions.armors.find((o) => o.key === characterDraft.armor)?.label}
-                      </span>
-                    )}
-                    <MateriaBar
-                      container="armor"
-                      label={t("materiaLoadouts.armor")}
-                      options={equipmentOptions.materia}
-                      slotInfo={characterDraft.armorInfo}
-                      slots={characterDraft.armorMateria}
-                      onChange={(slot, option) => updateDraftSlot("armor", slot, option)}
-                    />
-                  </div>
-                </div>
+                </>
               )}
-            </div>
+            </Panel>
           )}
         </div>
       </div>
@@ -586,22 +595,27 @@ export default function MateriaLoadoutsPage() {
         actions={(
           <>
             <GameButton sfx="cancel" onClick={() => setPendingImport(null)}>{t("common.cancel")}</GameButton>
-            <GameButton variant="primary" sfx={null} onClick={confirmImport}>{t("common.import")}</GameButton>
+            <GameButton variant="primary" icon={Icons.Upload} sfx={null} onClick={confirmImport}>{t("common.import")}</GameButton>
           </>
         )}
       >
-        <p className="rb-muted" style={{ marginTop: 0 }}>
-          {t("materiaLoadouts.importParsed", { count: pendingImport?.length ?? 0, plural: (pendingImport?.length ?? 0) === 1 ? "" : "s" })}
-        </p>
-        <div style={{ display: "grid", gap: 4 }}>
-          {(pendingImport ?? []).slice(0, 8).map((profile) => (
-            <span key={profile.id} style={{ fontSize: 13 }}>◇ {profile.name}</span>
-          ))}
-          {(pendingImport?.length ?? 0) > 8 && (
-            <span className="rb-faint" style={{ fontSize: 12 }}>
-              {t("materiaLoadouts.moreProfiles", { count: (pendingImport?.length ?? 0) - 8 })}
-            </span>
-          )}
+        <div className="rb-stack">
+          <p className="rb-note">
+            {t("materiaLoadouts.importParsed", { count: pendingImport?.length ?? 0, plural: (pendingImport?.length ?? 0) === 1 ? "" : "s" })}
+          </p>
+          <div className="rb-stack rb-stack--sm">
+            {(pendingImport ?? []).slice(0, 8).map((profile) => (
+              <span key={profile.id} className="pc-import-item">
+                <Icons.Gem size={14} aria-hidden />
+                {profile.name}
+              </span>
+            ))}
+            {(pendingImport?.length ?? 0) > 8 && (
+              <span className="rb-note">
+                {t("materiaLoadouts.moreProfiles", { count: (pendingImport?.length ?? 0) - 8 })}
+              </span>
+            )}
+          </div>
         </div>
       </DialogShell>
 
@@ -613,11 +627,11 @@ export default function MateriaLoadoutsPage() {
         actions={(
           <>
             <GameButton sfx="cancel" onClick={() => setPendingDelete(null)}>{t("common.cancel")}</GameButton>
-            <GameButton variant="danger" sfx={null} onClick={confirmDeleteProfile}>{t("common.delete")}</GameButton>
+            <GameButton variant="danger" icon={Icons.Trash2} sfx={null} onClick={confirmDeleteProfile}>{t("common.delete")}</GameButton>
           </>
         )}
       >
-        <p className="rb-muted" style={{ margin: 0 }}>{t("materiaLoadouts.deleteBody", { name: pendingDelete?.name ?? "" })}</p>
+        <p className="rb-note">{t("materiaLoadouts.deleteBody", { name: pendingDelete?.name ?? "" })}</p>
       </DialogShell>
     </div>
   );
