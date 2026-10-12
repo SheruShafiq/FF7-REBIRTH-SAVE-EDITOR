@@ -2,7 +2,7 @@
  * Weapon inventory: 128 slots as equipment-screen rows (icon + name +
  * searchable weapon picker). Virtualized; bulk add reachable from the header.
  */
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
@@ -12,7 +12,7 @@ import { getWeaponVisualByIndex } from "../domain/rebirth/inventoryVisualAssets"
 import { useHints } from "../input/hints";
 import { BULK_PARAM } from "../layouts/EditorLayout";
 import { useSave } from "../providers/SaveProvider";
-import { playSfx } from "../sfx";
+import { playSfx, useTypingSfx } from "../sfx";
 
 const EMPTY_INDEX = 0xffffffff;
 
@@ -31,13 +31,12 @@ interface WeaponSlot {
 export default function WeaponsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { editor, notifyChange } = useSave();
+  const { editor, notifyChange, revision } = useSave();
   const [query, setQuery] = useState("");
   const [showEmpty, setShowEmpty] = useState(false);
   const [inventoryManagerOpen, setInventoryManagerOpen] = useState(false);
-  const [revision, setRevision] = useState(0);
   const [pickerSlot, setPickerSlot] = useState<number | null>(null);
-  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const playTyping = useTypingSfx();
 
   useHints([
     { action: "navigate", label: t("hints.navigate", "Navigate") },
@@ -46,8 +45,7 @@ export default function WeaponsPage() {
   ]);
 
   function handleQueryChange(value: string): void {
-    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
-    typingTimerRef.current = setTimeout(() => playSfx("typing"), 300);
+    playTyping();
     setQuery(value);
   }
 
@@ -61,6 +59,8 @@ export default function WeaponsPage() {
       .map(([k, v]) => ({ key: Number(k), label: v as string, group: groupFor(Number(k)) }));
   }, [editor]);
 
+  // Keyed on the global save revision so edits made elsewhere (Bulk Add, the
+  // Add/Delete dialog, imports) refresh the slot list and occupied count.
   const slots: WeaponSlot[] = useMemo(() => {
     void revision;
     const resource = editor.getWeaponsResourceMap();
@@ -89,7 +89,6 @@ export default function WeaponsPage() {
     playSfx(weaponIndex === EMPTY_INDEX ? "clear" : "select");
     editor.setWeaponSlot(slotIndex, weaponIndex);
     notifyChange();
-    setRevision((r) => r + 1);
   }
 
   return (

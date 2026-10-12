@@ -3,7 +3,7 @@
  * cards with portraits, quick formations, reserve order, and guest support
  * (Zack/Sephiroth verified in game 2026-06-12).
  */
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Chip, GameButton, PillHeader, SelectRow, SubHeader } from "../components/ui";
@@ -22,13 +22,12 @@ import { playSfx } from "../sfx";
 
 export default function PartyPage() {
   const { t } = useTranslation();
-  const { editor, notifyChange } = useSave();
-  const [snapshotVersion, setSnapshotVersion] = useState(0);
+  const { editor, notifyChange, revision } = useSave();
 
   const snapshot = useMemo(() => {
-    void snapshotVersion;
+    void revision; // global save revision: refresh when the save changes anywhere
     return editor.getPartyFormation();
-  }, [editor, snapshotVersion]);
+  }, [editor, revision]);
 
   const characterNames = useMemo(() => {
     const resources = editor.getGameJson().resources?.partyCharacters;
@@ -73,7 +72,6 @@ export default function PartyPage() {
 
   function applyFormation(formation: number[]): void {
     editor.applyPartyFormation(formation);
-    setSnapshotVersion((version) => version + 1);
     notifyChange();
     playSfx("select");
   }

@@ -32,3 +32,8 @@ playwright-report
 public/__dev_fixture.sav
 .claude/design-synthesis.md
 /Rebirth UI Screenshots/
+
+# Personal save captures and research output (never commit game saves)
+/saves/
+/output/
+.playwright-cli/

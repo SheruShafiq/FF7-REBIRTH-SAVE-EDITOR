@@ -32,4 +32,50 @@ describe("desktopUpdateReducer", () => {
       expect(state.progress).toBe(percent);
     }
   });
+
+  describe("busy statuses", () => {
+    const downloading = desktopUpdateReducer(
+      desktopUpdateReducer(initialUpdateState, { type: "available", installable: true }),
+      { type: "downloading", progress: { percent: 40 } },
+    );
+    const downloaded = desktopUpdateReducer(downloading, { type: "downloaded", installable: true });
+
+    it("ignores checking while downloading", () => {
+      expect(desktopUpdateReducer(downloading, { type: "checking", manual: false })).toBe(downloading);
+      expect(desktopUpdateReducer(downloading, { type: "checking", manual: true })).toBe(downloading);
+    });
+
+    it("ignores checking and not-available once downloaded, keeping the dialog open", () => {
+      expect(downloaded.status).toBe("downloaded");
+      expect(downloaded.open).toBe(true);
+      expect(desktopUpdateReducer(downloaded, { type: "checking" })).toBe(downloaded);
+      expect(desktopUpdateReducer(downloaded, { type: "not-available" })).toBe(downloaded);
+      expect(desktopUpdateReducer(downloaded, { type: "available", installable: true })).toBe(downloaded);
+    });
+
+    it("ignores a late progress tick after the download finished", () => {
+      expect(desktopUpdateReducer(downloaded, { type: "downloading", progress: { percent: 99 } })).toBe(downloaded);
+    });
+
+    it("still reports a failed download", () => {
+      const failed = desktopUpdateReducer(downloading, { type: "error", error: "boom", manual: true });
+
+      expect(failed.status).toBe("error");
+      expect(failed.error).toBe("boom");
+    });
+
+    it("lets a manual re-check reopen the restart dialog after it was dismissed", () => {
+      const dismissed = desktopUpdateReducer(downloaded, { type: "dismiss" });
+      const reopened = desktopUpdateReducer(dismissed, { type: "downloaded", installable: true, manual: true });
+
+      expect(dismissed.open).toBe(false);
+      expect(reopened.open).toBe(true);
+    });
+
+    it("allows checking again after an error", () => {
+      const failed = desktopUpdateReducer(downloading, { type: "error", error: "boom" });
+
+      expect(desktopUpdateReducer(failed, { type: "checking", manual: true }).status).toBe("checking");
+    });
+  });
 });

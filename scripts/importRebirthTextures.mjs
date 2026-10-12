@@ -7,7 +7,6 @@ const assetRoot = path.join(root, "public", "game-assets");
 const manifestPath = path.join(root, "src", "domain", "rebirth", "importedVisualAssetManifest.ts");
 const reportPath = path.join(assetRoot, "asset-import-report.json");
 const assetMapPath = path.join(assetRoot, "ASSET_MAP.md");
-const unmatchedRoot = path.join(assetRoot, "couldnt-match");
 const dryRun = process.argv.includes("--dry-run");
 
 const standardItemSources = {
@@ -434,7 +433,7 @@ async function readSourceFiles() {
     return entries.filter((entry) => entry.isFile()).map((entry) => entry.name).sort(naturalCompare);
   } catch (error) {
     if (error && error.code === "ENOENT") {
-      throw new Error("public/Common was not found. Put the exported texture files there before running the importer.");
+      throw new Error("public/Common was not found. Put the exported texture files there before running the importer.", { cause: error });
     }
 
     throw error;

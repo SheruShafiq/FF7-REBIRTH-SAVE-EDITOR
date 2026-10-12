@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -17,5 +17,12 @@ describe("DesktopUpdatePrompt update toast", () => {
     render(<UpdateToastContent ref={ref} />);
 
     expect(ref.current).toBeInstanceOf(HTMLElement);
+  });
+
+  it("announces politely rather than as an assertive alert", () => {
+    render(<UpdateToastContent />);
+
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

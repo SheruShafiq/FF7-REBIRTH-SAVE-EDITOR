@@ -1,6 +1,24 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import type { Plugin } from 'vite'
+import { buildContentSecurityPolicy } from './src/desktop/desktopSecurity.ts'
+
+// Production builds (web + packaged Electron) get the strict CSP as a <meta> tag.
+// Dev keeps the relaxed policy from index.html because React refresh injects an
+// inline script. Electron main also sends the same policy as a response header.
+function strictCspPlugin(): Plugin {
+  return {
+    name: 'strict-csp',
+    apply: 'build',
+    transformIndexHtml(html) {
+      return html.replace(
+        /(<meta\s+http-equiv="Content-Security-Policy"\s+content=")[^"]*(")/,
+        `$1${buildContentSecurityPolicy()}$2`,
+      )
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -12,31 +30,18 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (id.includes('node_modules')) {
-              if (id.includes('/react') || id.includes('/scheduler')) {
-                return 'react-vendor'
-              }
-
-              if (id.includes('/@mui/') || id.includes('/@emotion/')) {
-                return 'mui-vendor'
-              }
-
-              return 'vendor'
+            if (!id.includes('node_modules')) return undefined
+            if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {
+              return 'react-vendor'
             }
-
-            if (id.includes('/src/domain/rebirth/')) {
-              return 'rebirth-domain'
-            }
-
-            if (id.includes('/src/components/EditorControls')) {
-              return 'editor-controls'
-            }
+            return 'vendor'
           },
         },
       },
     },
     plugins: [
       react(),
+      strictCspPlugin(),
       ...(isWebBuild
         ? [
             VitePWA({
@@ -64,7 +69,7 @@ export default defineConfig(({ mode }) => {
               registerType: 'prompt',
               workbox: {
                 cleanupOutdatedCaches: true,
-                globPatterns: ['**/*.{js,css,html,ico,svg,webmanifest}'],
+                globPatterns: ['**/*.{js,css,html,ico,svg,png,webmanifest}'],
                 navigateFallback: 'index.html',
                 runtimeCaching: [
                   {
@@ -81,6 +86,22 @@ export default defineConfig(({ mode }) => {
                     },
                     urlPattern: ({ url }) => url.pathname.includes('/game-assets/'),
                   },
+                  {
+                    // Font subsets are fetched on demand by unicode-range, so cache them
+                    // as they are used instead of precaching every Japanese subset.
+                    handler: 'CacheFirst',
+                    options: {
+                      cacheName: 'rebirth-fonts',
+                      cacheableResponse: {
+                        statuses: [0, 200],
+                      },
+                      expiration: {
+                        maxAgeSeconds: 60 * 60 * 24 * 365,
+                        maxEntries: 300,
+                      },
+                    },
+                    urlPattern: ({ url }) => url.pathname.endsWith('.woff2') || url.pathname.endsWith('.woff'),
+                  },
                 ],
               },
             }),
@@ -91,6 +112,8 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
       setupFiles: './src/test/setup.ts',
+      // The fixture save is 23 MB and some scans walk all of it.
+      testTimeout: 20_000,
     },
   }
 })

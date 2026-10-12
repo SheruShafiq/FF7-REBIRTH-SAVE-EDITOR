@@ -5,16 +5,29 @@
  */
 import { closeSnackbar, enqueueSnackbar } from "notistack";
 import type { TFunction } from "i18next";
-import { forwardRef, useEffect, useReducer, useSyncExternalStore } from "react";
+import { forwardRef, type CSSProperties, useEffect, useReducer, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
 import { hasDesktopBridge } from "../adapters/fileAdapter";
 import { playSfx } from "../sfx";
-import { desktopUpdateReducer, initialUpdateState, type DesktopUpdateState } from "./desktopUpdateState";
+import { desktopUpdateReducer, initialUpdateState, isUpdateBusy, type DesktopUpdateState } from "./desktopUpdateState";
 import { DialogShell, GameButton, ProgressBar } from "./ui";
 
 const UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
 const SNACKBAR_KEY = "desktop-update";
+// Progress is announced to screen readers in coarse steps; the visible percentage still ticks live.
+const PROGRESS_ANNOUNCE_STEP = 25;
+const VISUALLY_HIDDEN: CSSProperties = {
+  border: 0,
+  clip: "rect(0 0 0 0)",
+  height: 1,
+  margin: -1,
+  overflow: "hidden",
+  padding: 0,
+  position: "absolute",
+  whiteSpace: "nowrap",
+  width: 1,
+};
 
 // Tiny external store so the persistent snackbar content re-renders live
 // (download progress) without re-enqueueing.
@@ -38,13 +51,21 @@ export const UpdateToastContent = forwardRef<HTMLDivElement>((_props, ref) => {
   const { t } = useTranslation();
   const state = useSyncExternalStore(subscribe, () => storeState);
   const message = getUpdateMessage(state, t);
+  const downloading = state.status === "downloading";
 
   return (
-    <div ref={ref} className="rb-toast rb-toast--achievement" role="alert">
+    <div ref={ref} className="rb-toast rb-toast--achievement" role="status" aria-live="polite">
       <span className="rb-toast__glyph"><span>↻</span></span>
       <span className="rb-toast__msg">
-        {message}
-        {state.status === "downloading" && (
+        <span aria-hidden={downloading || undefined}>{message}</span>
+        {downloading && (
+          <span style={VISUALLY_HIDDEN}>
+            {t("desktopUpdate.downloading", {
+              progress: Math.floor(state.progress / PROGRESS_ANNOUNCE_STEP) * PROGRESS_ANNOUNCE_STEP,
+            })}
+          </span>
+        )}
+        {downloading && (
           <span style={{ display: "block", marginTop: 6 }}>
             <ProgressBar value={state.progress} max={100} gold />
           </span>
@@ -69,6 +90,11 @@ UpdateToastContent.displayName = "UpdateToastContent";
 export function DesktopUpdatePrompt() {
   const { t } = useTranslation();
   const [state, dispatch] = useReducer(desktopUpdateReducer, initialUpdateState);
+  const statusRef = useRef(state.status);
+
+  useEffect(() => {
+    statusRef.current = state.status;
+  }, [state.status]);
 
   useEffect(() => {
     if (!hasDesktopBridge()) return undefined;
@@ -76,6 +102,8 @@ export function DesktopUpdatePrompt() {
     const unsubscribe = window.ff7Desktop!.onUpdateEvent((event) => dispatch(event));
     void window.ff7Desktop!.checkForUpdates(false);
     const updateCheckInterval = window.setInterval(() => {
+      // Don't re-check while a download is running or an update is waiting to be installed.
+      if (isUpdateBusy(statusRef.current)) return;
       void window.ff7Desktop!.checkForUpdates(false);
     }, UPDATE_CHECK_INTERVAL_MS);
 

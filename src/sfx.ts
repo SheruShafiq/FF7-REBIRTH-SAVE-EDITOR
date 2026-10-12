@@ -1,3 +1,5 @@
+import { useCallback, useEffect, useRef } from "react";
+
 import { assetPath } from "./core/assets";
 
 const SFX_FILES = {
@@ -87,4 +89,26 @@ export function playSfx(name: SfxName): void {
   } catch {
     // Silently ignore — audio unavailable in test environments
   }
+}
+
+/**
+ * Debounced "typing" sound for text fields: call the returned function on every
+ * change; the sound plays once typing pauses. The pending timer is cleared on
+ * unmount so nothing fires after the component is gone.
+ */
+export function useTypingSfx(delayMs = 300): () => void {
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+  }, []);
+
+  return useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      playSfx("typing");
+    }, delayMs);
+  }, [delayMs]);
 }

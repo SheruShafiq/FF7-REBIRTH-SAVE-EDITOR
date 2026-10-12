@@ -9,7 +9,7 @@
  *   - resource-backed ints → SelectRow with searchable popup + item icons
  *   - bitflags → On/Off ToggleRows (no more checkbox walls)
  */
-import { memo, useMemo, useState, type ReactNode } from "react";
+import { createContext, memo, useContext, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { getCurrentGameJson, readCondition } from "../../core/editorContext";
@@ -40,7 +40,23 @@ export interface SchemaEditorProps {
   rev?: number;
 }
 
+/**
+ * Save revision, delivered by context rather than props: the memoized SchemaItem
+ * tree keeps stable props across unrelated re-renders (typing in the host, hints,
+ * description bar...), and only items that actually read the save re-render when
+ * an edit bumps the revision.
+ */
+const RevisionContext = createContext(0);
+
 export function SchemaEditor({ editor, items, query, showHidden, onChange, rev = 0 }: SchemaEditorProps) {
+  return (
+    <RevisionContext.Provider value={rev}>
+      <SchemaRows editor={editor} items={items} query={query} showHidden={showHidden} onChange={onChange} />
+    </RevisionContext.Provider>
+  );
+}
+
+function SchemaRows({ editor, items, query, showHidden, onChange }: Omit<SchemaEditorProps, "rev">) {
   return (
     <div className="rb-rows">
       {items.map((item, index) => (
@@ -51,7 +67,6 @@ export function SchemaEditor({ editor, items, query, showHidden, onChange, rev =
           query={query}
           showHidden={showHidden}
           onChange={onChange}
-          rev={rev}
           depth={0}
         />
       ))}
@@ -59,12 +74,14 @@ export function SchemaEditor({ editor, items, query, showHidden, onChange, rev =
   );
 }
 
-interface SchemaItemProps extends Omit<SchemaEditorProps, "items"> {
+interface SchemaItemProps extends Omit<SchemaEditorProps, "items" | "rev"> {
   item: Item;
   depth: number;
 }
 
-const SchemaItem = memo(function SchemaItem({ editor, item, query, showHidden, onChange, depth, rev }: SchemaItemProps) {
+const SchemaItem = memo(function SchemaItem({ editor, item, query, showHidden, onChange, depth }: SchemaItemProps) {
+  // Subscribing re-evaluates prepareItem/visibility (hooks may depend on other fields) after edits.
+  useContext(RevisionContext);
   const prepared = editor.prepareItem(item);
 
   if (isHidden(prepared, showHidden) || !matchesQuery(prepared, query, editor, showHidden)) {
@@ -73,9 +90,9 @@ const SchemaItem = memo(function SchemaItem({ editor, item, query, showHidden, o
 
   switch (prepared.type) {
     case "tabs":
-      return <TabsBlock editor={editor} item={prepared as ItemTabs} query={query} showHidden={showHidden} onChange={onChange} rev={rev} depth={depth} />;
+      return <TabsBlock editor={editor} item={prepared as ItemTabs} query={query} showHidden={showHidden} onChange={onChange} depth={depth} />;
     case "section":
-      return <SectionBlock editor={editor} item={prepared as ItemSection} query={query} showHidden={showHidden} onChange={onChange} rev={rev} depth={depth} />;
+      return <SectionBlock editor={editor} item={prepared as ItemSection} query={query} showHidden={showHidden} onChange={onChange} depth={depth} />;
     case "group":
       return <GroupRow editor={editor} item={prepared as ItemGroup} query={query} showHidden={showHidden} onChange={onChange} />;
     case "bitflags":
@@ -90,7 +107,7 @@ const SchemaItem = memo(function SchemaItem({ editor, item, query, showHidden, o
 });
 
 /* --- Sections (gold headers) -------------------------------------------------- */
-function SectionBlock({ editor, item, query, showHidden, onChange, depth, rev }: SchemaItemProps & { item: ItemSection }) {
+function SectionBlock({ editor, item, query, showHidden, onChange, depth }: SchemaItemProps & { item: ItemSection }) {
   return (
     <div>
       {item.name && <SubHeader>{stripHtml(item.name)}</SubHeader>}
@@ -103,7 +120,6 @@ function SectionBlock({ editor, item, query, showHidden, onChange, depth, rev }:
             query={query}
             showHidden={showHidden}
             onChange={onChange}
-            rev={rev}
             depth={depth + 1}
           />
         ))}
@@ -121,7 +137,7 @@ interface TabEntry {
   tab: ItemTabs["items"][number];
 }
 
-function TabsBlock({ editor, item, query, showHidden, onChange, depth, rev }: SchemaItemProps & { item: ItemTabs }) {
+function TabsBlock({ editor, item, query, showHidden, onChange, depth }: SchemaItemProps & { item: ItemTabs }) {
   const { t } = useTranslation();
   const [selectedIndex, setSelectedIndex] = useState(item.defaultIndex || 0);
   const [listFilter, setListFilter] = useState("");
@@ -161,7 +177,6 @@ function TabsBlock({ editor, item, query, showHidden, onChange, depth, rev }: Sc
           query={query}
           showHidden={showHidden}
           onChange={onChange}
-          rev={rev}
           depth={depth + 1}
         />
       ))

@@ -28,7 +28,7 @@ import {
 import { challenges, itemList, materiaList, weaponList } from "./resource";
 
 const fixturePath = path.resolve(process.cwd(), "src/test/fixtures/ff7rebirth001.sav");
-const zeroQuantityRowsFixturePath = path.resolve(process.cwd(), "saves/ff7rebirth005.sav");
+const zeroQuantityRowsFixturePath = path.resolve(process.cwd(), "src/test/fixtures/ff7rebirth005-zero-qty-rows.sav");
 
 function bufferFromPath(filePath: string): ArrayBuffer {
   const buffer = readFileSync(filePath);

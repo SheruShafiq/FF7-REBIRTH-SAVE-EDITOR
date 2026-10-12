@@ -3,6 +3,8 @@ import { saveAs } from "file-saver";
 import type { DesktopSaveResult } from "../desktop/desktopBridge";
 
 export interface SaveAdapterResult {
+  /** Desktop only: where the original was copied before it was overwritten. */
+  backupPath?: string;
   canceled: boolean;
   error?: string;
   filename?: string;
@@ -69,6 +71,7 @@ export function downloadSave(filename: string, buffer: ArrayBuffer): void {
 
 function toSaveAdapterResult(result: DesktopSaveResult): SaveAdapterResult {
   return {
+    backupPath: result.backupPath,
     canceled: result.canceled,
     error: result.error,
     filename: result.filename,

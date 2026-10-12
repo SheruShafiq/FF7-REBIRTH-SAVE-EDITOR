@@ -9,6 +9,8 @@ export interface DesktopOpenSaveResult {
 }
 
 export interface DesktopSaveResult {
+  /** Path of the `.bak` copy made of the previous file contents, when one was created this save. */
+  backupPath?: string;
   canceled: boolean;
   error?: string;
   filename?: string;
