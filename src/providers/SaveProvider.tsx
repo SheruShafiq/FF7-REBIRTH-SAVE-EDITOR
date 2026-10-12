@@ -10,9 +10,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { hasDesktopBridge, openBrowserFile, openDesktopSaveFile, saveEditedFile } from "../adapters/fileAdapter";
+import { hasDesktopBridge, openBrowserFile, openDesktopSaveFile, saveBackupFile, saveEditedFile } from "../adapters/fileAdapter";
 import type { FeatureSection, InventorySafetyIssue, SaveFile } from "../core/model";
-import { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
+import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { playSfx } from "../sfx";
 import { useToast } from "./toastContext";
 
@@ -43,7 +43,40 @@ interface SaveContextValue {
   setSnapshotBytes: (bytes: ArrayBuffer | null) => void;
   resolveSafetyExport: (proceed: boolean) => void;
   ejectSave: () => void;
+  /**
+   * The in-memory edited save as bytes, for crash recovery. Never throws;
+   * returns null when no valid save is loaded.
+   */
+  getRecoverySave: () => RecoverySave | null;
 }
+
+export interface RecoverySave {
+  bytes: ArrayBuffer;
+  filename: string;
+}
+
+type EditorModule = typeof import("../domain/rebirth/RebirthSaveEditor");
+
+/**
+ * The editor (and the 300KB+ save template it pulls in) is only needed once a
+ * file is chosen, so it is loaded on demand instead of with the first route.
+ */
+let editorModulePromise: Promise<EditorModule> | undefined;
+function loadEditorModule(): Promise<EditorModule> {
+  editorModulePromise ??= import("../domain/rebirth/RebirthSaveEditor").catch((error: unknown) => {
+    editorModulePromise = undefined;
+    throw error;
+  });
+  return editorModulePromise;
+}
+
+/** Stand-in used before the first save is loaded; every call reports "no save loaded". */
+const UNLOADED_EDITOR = new Proxy({}, {
+  get(_target, property) {
+    if (property === "then" || typeof property === "symbol") return undefined;
+    return () => { throw new Error("No save file is loaded."); };
+  },
+}) as RebirthSaveEditor;
 
 const SaveContext = createContext<SaveContextValue | null>(null);
 
@@ -57,8 +90,15 @@ export function SaveProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const toast = useToast();
   const navigate = useNavigate();
-  const editor = useMemo(() => new RebirthSaveEditor(), []);
+  const editorRef = useRef<RebirthSaveEditor | null>(null);
+  const [loadedEditor, setLoadedEditor] = useState<RebirthSaveEditor | null>(null);
+  const editor = loadedEditor ?? UNLOADED_EDITOR;
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const loadingRef = useRef(false);
+  /** Untouched bytes of the file as it was opened, used by "Backup". */
+  const originalRef = useRef<{ bytes: ArrayBuffer; filename: string } | null>(null);
+  /** Desktop only: the bridge may now point "Save" at a file we rejected, so force Save As. */
+  const forceSaveAsRef = useRef(false);
   const [saveFile, setSaveFile] = useState<SaveFile | undefined>();
   const [sections, setSections] = useState<FeatureSection[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -68,58 +108,151 @@ export function SaveProvider({ children }: { children: ReactNode }) {
   const desktopRuntime = hasDesktopBridge();
 
   const isValidSave = Boolean(saveFile?.validation.isValid);
-  const gil = isValidSave ? Number(editor.read("gil") || 0) : 0;
-  const playtimeSeconds = isValidSave ? saveFile!.dataView.getUint32(0x3c30, true) : 0;
+  const gil = isValidSave ? readGil(editor) : 0;
+  const playtimeSeconds = isValidSave ? readPlaytimeSeconds(saveFile!.dataView) : 0;
   const playtime = formatDuration(playtimeSeconds);
 
   const notifyChange = useCallback(() => {
     setRevision((value) => value + 1);
-    setSaveFile(editor.getSaveFile());
-  }, [editor]);
+    try {
+      const current = editorRef.current?.getSaveFile();
+      if (current) setSaveFile(current);
+    } catch {
+      // Nothing loaded (e.g. ejected while an async operation finished).
+    }
+  }, []);
 
-  const loadFile = useCallback(async (file: File | undefined): Promise<void> => {
-    if (!file) return;
+  const hasUnsavedEdits = useCallback((): boolean => {
+    try {
+      return editorRef.current?.getSaveFile().dirty === true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const confirmDiscardUnsaved = useCallback((): boolean => {
+    if (!hasUnsavedEdits()) return true;
+    try {
+      return window.confirm(t("app.discardUnsavedConfirm", {
+        defaultValue: "You have unsaved changes to the current save. Discard them and continue?",
+      }));
+    } catch {
+      return true;
+    }
+  }, [hasUnsavedEdits, t]);
+
+  const getRecoverySave = useCallback((): RecoverySave | null => {
+    try {
+      const current = editorRef.current;
+      if (!current) return null;
+      return { bytes: current.export({ markClean: false }), filename: current.getSaveFile().filename };
+    } catch {
+      return null;
+    }
+  }, []);
+
+  /** Returns true when the file replaced the current save. */
+  const loadFileInternal = useCallback(async (file: File | undefined, confirmed: boolean): Promise<boolean> => {
+    if (!file || loadingRef.current) return false;
+    loadingRef.current = true;
     setIsLoading(true);
     try {
       const browserFile = await openBrowserFile(file);
-      const loaded = await editor.load(browserFile);
-      setSaveFile(loaded);
-      if (!loaded.validation.isValid) {
-        toast.error(localizeValidationMessage(loaded.validation.message, t));
-        setSections([]);
-        return;
+      const buffer = await browserFile.arrayBuffer();
+      const editorModule = await loadEditorModule();
+
+      // Validate before touching the editor: a bad file must leave the
+      // currently open save (and its unsaved edits) exactly as it was.
+      const validation = editorModule.validateRebirthSave(browserFile.name, buffer);
+      if (!validation.isValid) {
+        toast.error(localizeValidationMessage(validation.message, t));
+        return false;
       }
-      setSections(editor.getFeatureSections());
-      setSnapshotBytes(null);
+      if (!confirmed && !confirmDiscardUnsaved()) {
+        playSfx("cancel");
+        return false;
+      }
+
+      const target = editorRef.current ?? new editorModule.RebirthSaveEditor();
+      const previous = editorRef.current ? getRecoverySave() : null;
+      const wasDirty = hasUnsavedEdits();
+      try {
+        const loaded = target.loadArrayBuffer(browserFile.name, buffer);
+        if (!loaded.validation.isValid) {
+          throw new Error(loaded.validation.message || "Not a valid save file.");
+        }
+        const nextSections = target.getFeatureSections();
+        editorRef.current = target;
+        // The editor keeps an untouched copy of the opened bytes; share it (read-only)
+        // for "Backup" and the diff baseline instead of cloning a ~23 MB buffer again.
+        originalRef.current = { bytes: loaded.originalBytes, filename: browserFile.name };
+        forceSaveAsRef.current = false;
+        setLoadedEditor(target);
+        setSaveFile(loaded);
+        setSections(nextSections);
+        setSnapshotBytes(loaded.originalBytes);
+      } catch (swapError) {
+        // The editor already dropped the previous save; put it back.
+        if (previous) {
+          try {
+            target.loadArrayBuffer(previous.filename, previous.bytes);
+            if (wasDirty) target.importSection(previous.bytes, []);
+          } catch {
+            // Nothing more we can do; the error below is still reported.
+          }
+        }
+        throw swapError;
+      }
+
       playSfx("file_load");
-      toast.success(t("app.saveLoaded", { defaultValue: "Save loaded: {{filename}}", filename: loaded.filename }));
+      toast.success(t("app.saveLoaded", { defaultValue: "Save loaded: {{filename}}", filename: browserFile.name }));
       navigate("/home");
+      return true;
     } catch (loadError) {
       toast.error(localizeKnownError(loadError, t, "validation.invalidSave"));
+      return false;
     } finally {
+      loadingRef.current = false;
       setIsLoading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
-  }, [editor, navigate, t, toast]);
+  }, [confirmDiscardUnsaved, getRecoverySave, hasUnsavedEdits, navigate, t, toast]);
+
+  const loadFile = useCallback(async (file: File | undefined): Promise<void> => {
+    await loadFileInternal(file, false);
+  }, [loadFileInternal]);
 
   const openFile = useCallback(async (): Promise<void> => {
     if (desktopRuntime) {
+      // Ask before the native dialog: picking a file makes the desktop bridge
+      // target it for "Save", so a late "no" would be too late.
+      if (!confirmDiscardUnsaved()) return;
       try {
-        await loadFile(await openDesktopSaveFile());
+        const file = await openDesktopSaveFile();
+        const hadSave = originalRef.current !== null;
+        const replaced = await loadFileInternal(file, true);
+        if (file && !replaced && hadSave) forceSaveAsRef.current = true;
       } catch (openError) {
         toast.error(localizeKnownError(openError, t, "validation.openFailed"));
       }
       return;
     }
     fileInputRef.current?.click();
-  }, [desktopRuntime, loadFile, t, toast]);
+  }, [confirmDiscardUnsaved, desktopRuntime, loadFileInternal, t, toast]);
 
   const exportSave = useCallback(async (forceSaveAs = false, skipSafety = false): Promise<void> => {
-    const current = editor.getSaveFile();
-    if (!current) return;
     try {
+      const active = editorRef.current;
+      let current: SaveFile;
+      try {
+        if (!active) throw new Error("No save file is loaded.");
+        current = active.getSaveFile();
+      } catch {
+        toast.info(t("app.nothingToSave", { defaultValue: "Open a save file before saving." }));
+        return;
+      }
       if (!skipSafety) {
-        const safety = editor.validateInventorySafety();
+        const safety = active.validateInventorySafety();
         if (safety.errors.length > 0) {
           toast.error(safety.errors.map((issue) => formatInventorySafetyIssue(issue, t)).join(" "));
           return;
@@ -130,27 +263,35 @@ export function SaveProvider({ children }: { children: ReactNode }) {
           return;
         }
       }
-      const result = await saveEditedFile(current.filename, editor.export({ markClean: false }), forceSaveAs);
+      const result = await saveEditedFile(current.filename, active.export({ markClean: false }), forceSaveAs || forceSaveAsRef.current);
       if (result.error) {
         toast.error(localizeKnownMessage(result.error, t, "validation.saveWriteFailed"));
         return;
       }
       if (!result.canceled && result.saved) {
+        forceSaveAsRef.current = false;
         playSfx("file_save");
         toast.success(t("app.saveFileWritten", { filename: result.filename ?? current.filename }));
-        setSaveFile(editor.markClean(result.filename));
+        if (result.backupPath) {
+          toast.info(t("app.previousSaveBackedUp", { defaultValue: "The previous file was backed up to {{path}}", path: result.backupPath }));
+        }
+        setSaveFile(active.markClean(result.filename));
       }
     } catch (saveError) {
       toast.error(localizeKnownError(saveError, t, "validation.saveWriteFailed"));
     }
-  }, [editor, t, toast]);
+  }, [t, toast]);
 
+  /** Writes the file exactly as it was opened (not the edited bytes). */
   const createBackup = useCallback(async (): Promise<void> => {
-    const current = editor.getSaveFile();
-    if (!current) return;
     try {
-      const filename = backupFilename(current.filename);
-      const result = await saveEditedFile(filename, editor.export({ markClean: false }), true);
+      const original = originalRef.current;
+      if (!original) {
+        toast.info(t("app.nothingToSave", { defaultValue: "Open a save file before saving." }));
+        return;
+      }
+      const filename = backupFilename(original.filename);
+      const result = await saveBackupFile(filename, original.bytes.slice(0));
       if (result.error) {
         toast.error(localizeKnownMessage(result.error, t, "validation.saveWriteFailed"));
         return;
@@ -161,7 +302,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     } catch (backupError) {
       toast.error(localizeKnownError(backupError, t, "validation.saveWriteFailed"));
     }
-  }, [editor, t, toast]);
+  }, [t, toast]);
 
   const resolveSafetyExport = useCallback((proceed: boolean): void => {
     const pending = pendingSafetyExport;
@@ -174,12 +315,31 @@ export function SaveProvider({ children }: { children: ReactNode }) {
   }, [exportSave, pendingSafetyExport]);
 
   const ejectSave = useCallback((): void => {
+    if (!confirmDiscardUnsaved()) return;
     playSfx("eject");
+    // Reset the editor too, otherwise desktop File > Save would still export the ejected save.
+    editorRef.current?.reset();
+    originalRef.current = null;
+    forceSaveAsRef.current = false;
     setSaveFile(undefined);
     setSections([]);
     setSnapshotBytes(null);
+    setPendingSafetyExport(null);
     navigate("/");
-  }, [navigate]);
+  }, [confirmDiscardUnsaved, navigate]);
+
+  // Fetch the editor chunk right after first paint (never blocks the initial
+  // render or bundle) so choosing a file does not wait on the network.
+  useEffect(() => {
+    const prefetch = () => { void loadEditorModule().catch(() => undefined); };
+    const idle = (window as { requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
+    if (idle) {
+      const handle = idle.call(window, prefetch, { timeout: 2000 });
+      return () => (window as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(handle);
+    }
+    const timer = window.setTimeout(prefetch, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Desktop menu integration (File > Open / Save)
   useEffect(() => {
@@ -217,10 +377,11 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     setSnapshotBytes,
     resolveSafetyExport,
     ejectSave,
+    getRecoverySave,
   }), [
     editor, saveFile, sections, isValidSave, isLoading, desktopRuntime, gil, playtime,
     snapshotBytes, pendingSafetyExport, revision, notifyChange, openFile, loadFile, exportSave,
-    createBackup, resolveSafetyExport, ejectSave,
+    createBackup, resolveSafetyExport, ejectSave, getRecoverySave,
   ]);
 
   return (
@@ -239,6 +400,19 @@ export function SaveProvider({ children }: { children: ReactNode }) {
 
 /* --- helpers (moved from App.tsx) ------------------------------------------- */
 
+/** Header stats must never crash the whole app (this component sits above every error boundary). */
+function readGil(editor: RebirthSaveEditor): number {
+  try {
+    return Number(editor.read("gil") || 0);
+  } catch {
+    return 0;
+  }
+}
+
+function readPlaytimeSeconds(dataView: DataView): number {
+  return dataView.byteLength >= 0x3c30 + 4 ? dataView.getUint32(0x3c30, true) : 0;
+}
+
 function formatDuration(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -248,7 +422,7 @@ function formatDuration(totalSeconds: number): string {
 
 function backupFilename(filename: string): string {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-");
-  return filename.replace(/\.sav$/i, `.backup-${stamp}.sav`);
+  return filename.replace(/\.sav$/i, `.original-backup-${stamp}.sav`);
 }
 
 export function localizeValidationMessage(message: string | undefined, t: TFunction): string {

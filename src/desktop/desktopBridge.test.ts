@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isDesktopUpdateEvent, isValidDesktopSaveFilename } from "./desktopBridge";
+import { isDesktopUpdateEvent, isValidDesktopBackupFilename, isValidDesktopSaveFilename } from "./desktopBridge";
 
 describe("desktopBridge", () => {
   it("validates Rebirth save filenames for native dialogs", () => {
@@ -15,5 +15,14 @@ describe("desktopBridge", () => {
     expect(isDesktopUpdateEvent({ type: "downloaded" })).toBe(true);
     expect(isDesktopUpdateEvent({ type: "surprise" })).toBe(false);
     expect(isDesktopUpdateEvent(null)).toBe(false);
+  });
+});
+
+describe("desktop backup filenames", () => {
+  it("accepts backup names but never a live slot name", () => {
+    expect(isValidDesktopBackupFilename("ff7rebirth001.original-backup-20261012-101500.sav")).toBe(true);
+    expect(isValidDesktopBackupFilename("ff7rebirth001.backup.bak")).toBe(true);
+    expect(isValidDesktopBackupFilename("ff7rebirth001.sav")).toBe(false);
+    expect(isValidDesktopBackupFilename("other.backup.sav")).toBe(false);
   });
 });

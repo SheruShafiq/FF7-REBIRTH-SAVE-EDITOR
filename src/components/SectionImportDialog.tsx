@@ -32,24 +32,38 @@ export function SectionImportDialog({ open, onClose }: SectionImportDialogProps)
   async function handleSourceFile(file: File): Promise<void> {
     setSourceError("");
     setSourceBytes(null);
-    const buf = await file.arrayBuffer();
-    const validation = validateRebirthSave(file.name, buf);
-    if (!validation.isValid) {
-      setSourceError(localizeSourceValidationMessage(t, validation.message));
-      return;
+    try {
+      const buf = await file.arrayBuffer();
+      const validation = validateRebirthSave(file.name, buf);
+      if (!validation.isValid) {
+        setSourceError(localizeSourceValidationMessage(t, validation.message));
+        return;
+      }
+      playSfx("file_load");
+      setSourceBytes(buf);
+      setSourceFilename(file.name);
+    } catch (error) {
+      setSourceError(error instanceof Error && error.message ? error.message : t("sectionImport.invalidSource"));
     }
-    playSfx("file_load");
-    setSourceBytes(buf);
-    setSourceFilename(file.name);
   }
 
   function confirmImport(): void {
     if (!confirmSection || !sourceBytes) return;
     playSfx("confirm");
-    editor.importSection(sourceBytes, confirmSection.byteRanges);
-    notifyChange();
-    toast.success(t("sectionImport.imported", { label: localizeTransferableSectionLabel(t, confirmSection) }));
-    setConfirmSection(null);
+    try {
+      editor.importSection(sourceBytes, confirmSection.byteRanges);
+      toast.success(t("sectionImport.imported", { label: localizeTransferableSectionLabel(t, confirmSection) }));
+    } catch (error) {
+      toast.error(t("sectionImport.importFailed", {
+        defaultValue: "Could not import {{label}}: {{message}}",
+        label: localizeTransferableSectionLabel(t, confirmSection),
+        message: error instanceof Error ? error.message : String(error),
+      }));
+    } finally {
+      // Bytes may have changed even if the import threw part-way through.
+      notifyChange();
+      setConfirmSection(null);
+    }
   }
 
   return (

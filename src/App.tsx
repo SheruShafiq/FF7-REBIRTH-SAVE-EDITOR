@@ -6,12 +6,13 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, HashRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { hasDesktopBridge } from "./adapters/fileAdapter";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { RowsSkeleton } from "./components/ui";
 import { DescriptionProvider } from "./input/description";
 import { HintsProvider } from "./input/hints";
 import { InputProvider } from "./input/InputProvider";
 import { EditorLayout } from "./layouts/EditorLayout";
-import { SaveProvider } from "./providers/SaveProvider";
+import { SaveProvider, useSave } from "./providers/SaveProvider";
 import { ToastProvider } from "./providers/ToastProvider";
 
 import LoadPage from "./pages/LoadPage";
@@ -57,6 +58,12 @@ function PageFallback() {
   );
 }
 
+/** Outermost safety net (shell and lazy-chunk failures); must sit inside SaveProvider to offer a save download. */
+function AppErrorBoundary({ children }: { children: ReactNode }) {
+  const { getRecoverySave } = useSave();
+  return <ErrorBoundary getRecoverySave={getRecoverySave}>{children}</ErrorBoundary>;
+}
+
 function App() {
   return (
     <InputProvider>
@@ -65,32 +72,34 @@ function App() {
           <HintsProvider>
             <Router>
               <SaveProvider>
-                <Suspense fallback={<PageFallback />}>
-                  <Routes>
-                    <Route path="/" element={<LoadPage />} />
-                    <Route element={<EditorLayout />}>
-                      <Route path="/home" element={<HomePage />} />
-                      {SCHEMA_ROUTES.map((route) => (
-                        <Route
-                          key={route.path}
-                          path={route.path}
-                          element={<SchemaSectionPage sectionId={route.sectionId} />}
-                        />
-                      ))}
-                      <Route path="/party" element={<PartyPage />} />
-                      <Route path="/materia/loadouts" element={<MateriaLoadoutsPage />} />
-                      <Route path="/weapons" element={<WeaponsPage />} />
-                      <Route path="/enemy-intel" element={<EnemyIntelPage />} />
-                      <Route path="/challenges" element={<ChallengesPage />} />
-                      <Route path="/completion" element={<CompletionPage />} />
-                      <Route path="/operations" element={<OperationsPage />} />
-                      <Route path="/experimental" element={<ExperimentalPage />} />
-                      <Route path="/gilgamesh" element={<GilgameshPage />} />
-                      <Route path="/section/:sectionId" element={<SchemaSectionPage />} />
-                      <Route path="*" element={<Navigate to="/home" replace />} />
-                    </Route>
-                  </Routes>
-                </Suspense>
+                <AppErrorBoundary>
+                  <Suspense fallback={<PageFallback />}>
+                    <Routes>
+                      <Route path="/" element={<LoadPage />} />
+                      <Route element={<EditorLayout />}>
+                        <Route path="/home" element={<HomePage />} />
+                        {SCHEMA_ROUTES.map((route) => (
+                          <Route
+                            key={route.path}
+                            path={route.path}
+                            element={<SchemaSectionPage sectionId={route.sectionId} />}
+                          />
+                        ))}
+                        <Route path="/party" element={<PartyPage />} />
+                        <Route path="/materia/loadouts" element={<MateriaLoadoutsPage />} />
+                        <Route path="/weapons" element={<WeaponsPage />} />
+                        <Route path="/enemy-intel" element={<EnemyIntelPage />} />
+                        <Route path="/challenges" element={<ChallengesPage />} />
+                        <Route path="/completion" element={<CompletionPage />} />
+                        <Route path="/operations" element={<OperationsPage />} />
+                        <Route path="/experimental" element={<ExperimentalPage />} />
+                        <Route path="/gilgamesh" element={<GilgameshPage />} />
+                        <Route path="/section/:sectionId" element={<SchemaSectionPage />} />
+                        <Route path="*" element={<Navigate to="/home" replace />} />
+                      </Route>
+                    </Routes>
+                  </Suspense>
+                </AppErrorBoundary>
               </SaveProvider>
             </Router>
           </HintsProvider>

@@ -1,4 +1,6 @@
 export const DESKTOP_SAVE_FILE_PATTERN = /^ff7rebirth([0-9]+)\.sav$/i;
+/** Backup copies keep the slot prefix but never look like a live slot file. */
+export const DESKTOP_BACKUP_FILE_PATTERN = /^ff7rebirth[0-9]+\.[A-Za-z0-9._-]+\.(sav|bak)$/i;
 
 export interface DesktopOpenSaveResult {
   bytes?: ArrayBuffer;
@@ -64,11 +66,17 @@ export interface DesktopBridge {
   openSaveFile: () => Promise<DesktopOpenSaveResult>;
   saveSaveFile: (bytes: ArrayBuffer, suggestedName: string) => Promise<DesktopSaveResult>;
   saveSaveFileAs: (bytes: ArrayBuffer, suggestedName: string) => Promise<DesktopSaveResult>;
+  /** Writes a backup copy via a save dialog without changing the file that Save writes to. */
+  saveBackupFile: (bytes: ArrayBuffer, suggestedName: string) => Promise<DesktopSaveResult>;
   saveMateriaLoadoutProfiles: (contents: string) => Promise<void>;
 }
 
 export function isValidDesktopSaveFilename(filename: string): boolean {
   return DESKTOP_SAVE_FILE_PATTERN.test(filename);
+}
+
+export function isValidDesktopBackupFilename(filename: string): boolean {
+  return DESKTOP_BACKUP_FILE_PATTERN.test(filename);
 }
 
 export function isDesktopUpdateEvent(value: unknown): value is DesktopUpdateEvent {

@@ -44,6 +44,7 @@ const bridge: DesktopBridge = {
   saveMateriaLoadoutProfiles: (contents: string) => ipcRenderer.invoke("desktop:save-materia-loadout-profiles", contents),
   saveSaveFile: (bytes: ArrayBuffer, suggestedName: string) => ipcRenderer.invoke("desktop:save-save-file", bytes, suggestedName),
   saveSaveFileAs: (bytes: ArrayBuffer, suggestedName: string) => ipcRenderer.invoke("desktop:save-save-file-as", bytes, suggestedName),
+  saveBackupFile: (bytes: ArrayBuffer, suggestedName: string) => ipcRenderer.invoke("desktop:save-backup-file", bytes, suggestedName),
 };
 
 contextBridge.exposeInMainWorld("ff7Desktop", bridge);

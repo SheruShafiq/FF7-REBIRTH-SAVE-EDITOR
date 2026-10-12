@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { assetPath } from "../core/assets";
 import { APP_ROUTES } from "../app/routes";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { LifestreamBg } from "../components/LifestreamBg";
 import { DialogShell, GameButton } from "../components/ui";
@@ -34,7 +35,7 @@ export function EditorLayout() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { isValidSave, saveFile, playtime, gil, exportSave, createBackup, ejectSave, pendingSafetyExport, resolveSafetyExport } = useSave();
+  const { isValidSave, saveFile, playtime, gil, exportSave, createBackup, ejectSave, getRecoverySave, pendingSafetyExport, resolveSafetyExport } = useSave();
   const { text: description } = useDescription();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => isSfxEnabled());
@@ -178,7 +179,7 @@ export function EditorLayout() {
           >
             {soundEnabled ? t("shell.soundOn", "Sound On") : t("shell.soundOff", "Muted")}
           </GameButton>
-          <GameButton size="sm" variant="ghost" description={t("shell.backupDesc", "Write a timestamped backup copy of the save")} onClick={() => void createBackup()}>
+          <GameButton size="sm" variant="ghost" description={t("shell.backupOriginalDesc", "Write a timestamped backup copy of the original, unedited save file")} onClick={() => void createBackup()}>
             {t("shell.backup", "Backup")}
           </GameButton>
           <GameButton size="sm" variant="primary" description={t("shell.saveDesc", "Write changes to the save file (Ctrl+S)")} onClick={() => void exportSave(false)}>
@@ -195,7 +196,9 @@ export function EditorLayout() {
       </header>
 
       <main className="rb-content">
-        <Outlet />
+        <ErrorBoundary getRecoverySave={getRecoverySave} resetKeys={[location.pathname]}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
 
       <footer className="rb-statusbar">
