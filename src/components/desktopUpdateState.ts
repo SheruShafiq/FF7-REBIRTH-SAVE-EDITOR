@@ -18,12 +18,31 @@ export const initialUpdateState: DesktopUpdateState = {
   status: "idle",
 };
 
+/** True while a download is running or an update is ready to install; re-checks must not disturb either. */
+export function isUpdateBusy(status: DesktopUpdateState["status"]): boolean {
+  return status === "downloading" || status === "downloaded";
+}
+
 export function desktopUpdateReducer(state: DesktopUpdateState, event: DesktopUpdateEvent | { type: "dismiss" }): DesktopUpdateState {
   if (event.type === "dismiss") {
     // Return the same reference when already closed so a redundant dismiss
     // (e.g. notistack calling onClose on a programmatic close) can't churn state
     // identity and re-trigger the show/hide effect in a loop.
     return state.open ? { ...state, open: false } : state;
+  }
+
+  // A re-check (periodic or from the menu) must never reset a download in
+  // progress or close the "ready to restart" dialog. Only an explicit
+  // downloading/downloaded/error event may move the state off a busy status.
+  if (isUpdateBusy(state.status)) {
+    if (event.type === "checking" || event.type === "available" || event.type === "not-available") {
+      return state;
+    }
+
+    // A late progress tick after the download finished must not demote it.
+    if (state.status === "downloaded" && event.type === "downloading") {
+      return state;
+    }
   }
 
   if (event.type === "checking") {

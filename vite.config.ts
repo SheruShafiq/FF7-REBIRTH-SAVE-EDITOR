@@ -1,6 +1,24 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import type { Plugin } from 'vite'
+import { buildContentSecurityPolicy } from './src/desktop/desktopSecurity.ts'
+
+// Production builds (web + packaged Electron) get the strict CSP as a <meta> tag.
+// Dev keeps the relaxed policy from index.html because React refresh injects an
+// inline script. Electron main also sends the same policy as a response header.
+function strictCspPlugin(): Plugin {
+  return {
+    name: 'strict-csp',
+    apply: 'build',
+    transformIndexHtml(html) {
+      return html.replace(
+        /(<meta\s+http-equiv="Content-Security-Policy"\s+content=")[^"]*(")/,
+        `$1${buildContentSecurityPolicy()}$2`,
+      )
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -23,6 +41,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
+      strictCspPlugin(),
       ...(isWebBuild
         ? [
             VitePWA({
