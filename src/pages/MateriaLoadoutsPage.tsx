@@ -66,7 +66,7 @@ export default function MateriaLoadoutsPage() {
   useHints([
     { action: "navigate", label: t("hints.navigate", "Navigate") },
     { action: "confirm", label: t("hints.confirm", "Confirm") },
-    { action: "back", label: t("hints.back", "Back") },
+    { action: "back", label: t("hints.overview", "Overview") },
   ]);
 
   // The name field edits a draft that belongs to one profile; everything else

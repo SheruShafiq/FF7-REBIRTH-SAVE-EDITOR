@@ -51,7 +51,7 @@ export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectio
     { action: "navigate", label: t("hints.navigate", "Navigate") },
     { action: "adjust", label: t("hints.adjust", "Change value") },
     { action: "confirm", label: t("hints.confirm", "Confirm") },
-    { action: "back", label: t("hints.back", "Back") },
+    { action: "back", label: t("hints.overview", "Overview") },
   ]);
 
   // Prefer the route's label so e.g. the "party" section reads "Characters & Gear".

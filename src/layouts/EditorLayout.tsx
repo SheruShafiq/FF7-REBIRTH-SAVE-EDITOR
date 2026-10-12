@@ -49,7 +49,11 @@ export function EditorLayout() {
   const diffOpen = searchParams.get(DIFF_PARAM) === "1";
   const isHome = location.pathname === "/home";
   const activeRoute = APP_ROUTES.find((route) => route.path === location.pathname);
-  const activeGroup = activeRoute && !isHome ? NAV_GROUPS.find((group) => group.id === activeRoute.group) : undefined;
+  const routeGroup = activeRoute && !isHome ? NAV_GROUPS.find((group) => group.id === activeRoute.group) : undefined;
+  // Skip the group crumb when it would just repeat the page name ("Operations › Operations").
+  const activeGroup = routeGroup && activeRoute && t(routeGroup.labelKey, routeGroup.fallback) !== t(activeRoute.labelKey, activeRoute.fallback)
+    ? routeGroup
+    : undefined;
   const anyDialogOpen = paletteOpen || navOpen || !!bulkCategory || importOpen || diffOpen || !!pendingSafetyExport;
 
   const closeParam = useCallback((key: string) => {

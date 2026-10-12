@@ -44,7 +44,7 @@ export default function WeaponsPage() {
   useHints([
     { action: "navigate", label: t("hints.navigate", "Navigate") },
     { action: "confirm", label: t("hints.pickWeapon", "Pick weapon") },
-    { action: "back", label: t("hints.back", "Back") },
+    { action: "back", label: t("hints.overview", "Overview") },
   ]);
 
   function handleQueryChange(value: string): void {

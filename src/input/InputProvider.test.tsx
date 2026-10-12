@@ -53,6 +53,35 @@ describe("InputProvider key handling", () => {
     dispose();
   });
 
+  it("treats Esc in an empty search field as Back, but only leaves a field that has text", () => {
+    const onBack = vi.fn();
+    window.addEventListener("game-back", onBack);
+    const view = render(
+      <DescriptionProvider>
+        <InputProvider>
+          <div data-nav-scope="">
+            <input aria-label="search" data-nav="" defaultValue="" />
+            <input aria-label="filled" data-nav="" defaultValue="cloud" />
+          </div>
+        </InputProvider>
+      </DescriptionProvider>,
+    );
+
+    const filled = screen.getByRole("textbox", { name: "filled" });
+    filled.focus();
+    fireEvent.keyDown(filled, { key: "Escape" });
+    expect(onBack).not.toHaveBeenCalled();
+    expect(document.activeElement).not.toBe(filled);
+
+    const empty = screen.getByRole("textbox", { name: "search" });
+    empty.focus();
+    fireEvent.keyDown(empty, { key: "Escape" });
+    expect(onBack).toHaveBeenCalledTimes(1);
+
+    window.removeEventListener("game-back", onBack);
+    view.unmount();
+  });
+
   it("emits game-back for Esc outside text entry", () => {
     const onBack = vi.fn();
     const dispose = renderRow(onBack, vi.fn());

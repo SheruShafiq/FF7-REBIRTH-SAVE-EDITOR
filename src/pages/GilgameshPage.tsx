@@ -20,7 +20,7 @@ export default function GilgameshPage() {
   useHints([
     { action: "navigate", label: t("hints.navigate", "Navigate") },
     { action: "confirm", label: t("hints.confirm", "Confirm") },
-    { action: "back", label: t("hints.menu", "Main Menu") },
+    { action: "back", label: t("hints.overview", "Overview") },
   ]);
 
   return (
