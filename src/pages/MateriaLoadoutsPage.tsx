@@ -417,16 +417,16 @@ export default function MateriaLoadoutsPage() {
             ) : (
               <>
                 <div className="pc-form-row">
-                  <label className="pc-field">
-                    <span className="pc-field__label">{t("materiaLoadouts.profileName")}</span>
+                  <label className="rb-field pc-field">
+                    <span className="rb-field__label">{t("materiaLoadouts.profileName")}</span>
                     <input
-                      className="pc-input"
+                      className="rb-input"
                       data-nav=""
                       value={profileName}
                       onChange={(event) => setNameDraft({ id: activeProfile.id, value: event.target.value })}
                     />
                   </label>
-                  <div className="pc-field pc-field--wide">
+                  <div className="rb-field pc-field pc-field--wide">
                     <SelectRow
                       label={t("materiaLoadouts.captureFrom")}
                       value={sourceCharacterId}

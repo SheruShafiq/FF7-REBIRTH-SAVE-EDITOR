@@ -50,6 +50,10 @@ Use tokens, never literal values:
 - Lists: `ListRow` inside `rb-list`, `VirtualList` for long lists.
 - Tabs: `rb-tabs` / `rb-tab` with `aria-selected`.
 - Icons: `Icons.*` (lucide), never emoji or text glyphs like ◇ ✓ ↗ ✕.
+- Forms: `rb-field` + `rb-field__label` + `rb-input`.
+- Popups and pickers that use `position: fixed` must render through
+  `createPortal(…, document.body)`: panels use `backdrop-filter`, which
+  creates a containing block and would clip or misplace them.
 
 ## Don'ts
 - No inline `style={{…}}` for spacing, color or type. Add a class instead

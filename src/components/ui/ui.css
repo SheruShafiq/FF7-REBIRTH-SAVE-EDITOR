@@ -82,6 +82,28 @@
 .rb-callout-box--danger > svg { color: var(--danger); }
 .rb-callout-box--info { border-color: rgba(116, 199, 255, 0.35); background: var(--info-soft); color: #cfeaff; }
 .rb-callout-box--info > svg { color: var(--info); }
+.rb-callout-box--success { border-color: rgba(95, 217, 156, 0.35); background: var(--success-soft); color: #c8f3dc; }
+.rb-callout-box--success > svg { color: var(--success); }
+
+/* Text inputs (forms in panels and dialogs) */
+.rb-field { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.rb-field__label { font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+.rb-input {
+  height: var(--control-h);
+  width: 100%;
+  min-width: 0;
+  padding: 0 var(--sp-3);
+  font-family: var(--font);
+  font-size: var(--fs-base);
+  color: var(--text-1);
+  background: var(--surface-sunken);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  outline: none;
+  transition: border-color var(--speed), box-shadow var(--speed);
+}
+.rb-input:hover { border-color: var(--line-3); }
+.rb-input:focus { border-color: rgba(120, 180, 255, 0.7); box-shadow: 0 0 0 3px rgba(59, 139, 255, 0.18); }
 
 /* --- Page scaffolding ------------------------------------------------------ */
 .rb-page {
@@ -183,7 +205,7 @@
 .rb-panel__aside { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text-3); }
 .rb-panel__actions { display: flex; gap: var(--sp-2); margin-left: auto; flex-wrap: wrap; }
 .rb-panel__body { padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
-.rb-panel--flush > .rb-panel__body { padding: 0; }
+.rb-panel--flush > .rb-panel__body { padding: 0; gap: 0; }
 .rb-panel--featured { border-color: rgba(220, 188, 106, 0.32); }
 .rb-panel--featured::before,
 .rb-panel--warning::before,
@@ -1130,8 +1152,8 @@
   box-shadow: var(--shadow-1);
   border-radius: var(--radius-lg);
 }
-.rb-detail__head { display: flex; flex-direction: column; gap: 8px; }
-.rb-detail__desc { margin: 0; font-size: 13px; line-height: 1.45; color: var(--rb-text-dim); max-width: 60ch; }
+.rb-detail__head { display: flex; flex-direction: column; gap: var(--sp-2); }
+.rb-detail__desc { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-2); max-width: 60ch; }
 .rb-detail__art {
   display: flex; align-items: center; justify-content: center; min-height: 240px;
   background: radial-gradient(ellipse at 50% 60%, rgba(60,120,210,.12), transparent 62%);
@@ -1141,7 +1163,7 @@
   width: auto; height: auto; object-fit: contain;
   filter: drop-shadow(0 14px 26px rgba(0,0,0,.6));
 }
-.rb-detail__fields { display: flex; flex-direction: column; gap: 5px; }
+.rb-detail__fields { display: flex; flex-direction: column; gap: 2px; }
 /* Materia: render the orb large in a circular halo (icons are small PNGs) */
 .rb-detail__art--orb {
   min-height: 200px;
