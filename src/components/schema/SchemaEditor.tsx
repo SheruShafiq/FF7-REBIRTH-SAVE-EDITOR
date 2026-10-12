@@ -26,7 +26,8 @@ import type {
 import { getResourceVisual, type ResourceVisual } from "../../domain/rebirth/inventoryVisualAssets";
 import type { RebirthSaveEditor } from "../../domain/rebirth/RebirthSaveEditor";
 import { playSfx } from "../../sfx";
-import { ListRow, NumberRow, PillHeader, RowShell, SearchField, SelectPopup, SubHeader, ToggleRow, VirtualList } from "../ui";
+import { ListRow, NumberRow, Panel, RowShell, SearchField, SectionTitle, SelectPopup, ToggleRow, VirtualList } from "../ui";
+import "../../pages/pages-a.css";
 
 const SELECTOR_LIST_THRESHOLD = 11;
 
@@ -58,7 +59,7 @@ export function SchemaEditor({ editor, items, query, showHidden, onChange, rev =
 
 function SchemaRows({ editor, items, query, showHidden, onChange }: Omit<SchemaEditorProps, "rev">) {
   return (
-    <div className="rb-rows">
+    <div className="rb-stack">
       {items.map((item, index) => (
         <SchemaItem
           key={itemKey(item, index)}
@@ -100,7 +101,7 @@ const SchemaItem = memo(function SchemaItem({ editor, item, query, showHidden, o
     case "variable":
       return <VariableRow editor={editor} item={prepared as ItemInt} onChange={onChange} />;
     case "message":
-      return <p className="rb-muted" style={{ margin: "4px 2px", fontSize: 12.5 }}>{prepared.message}</p>;
+      return <p className="rb-note schema-message">{prepared.message}</p>;
     default:
       return null;
   }
@@ -110,7 +111,7 @@ const SchemaItem = memo(function SchemaItem({ editor, item, query, showHidden, o
 function SectionBlock({ editor, item, query, showHidden, onChange, depth }: SchemaItemProps & { item: ItemSection }) {
   return (
     <div>
-      {item.name && <SubHeader>{stripHtml(item.name)}</SubHeader>}
+      {item.name && <SectionTitle>{stripHtml(item.name)}</SectionTitle>}
       <div className="rb-rows">
         {item.items.map((child, index) => (
           <SchemaItem
@@ -182,9 +183,10 @@ function TabsBlock({ editor, item, query, showHidden, onChange, depth }: SchemaI
       ))
     : null;
 
-  // Inline (pill-tabs) branch keeps the lightweight stacked layout.
+  // Inline (tab-bar) branch: top-level tab groups get one Panel surface, nested
+  // tab groups stay flat inside it (panels are never nested).
   const inlineContent = selected && (
-    <div className="rb-rows" style={{ minWidth: 0 }}>
+    <div className="rb-rows schema-tab-content">
       {selected.visual && selected.visual.kind !== "materia" && (
         <EntryPreview label={selected.label} visual={selected.visual} />
       )}
@@ -193,24 +195,35 @@ function TabsBlock({ editor, item, query, showHidden, onChange, depth }: SchemaI
   );
 
   if (!useSelectorList) {
-    return (
-      <div>
-        <div className="rb-tabs" role="tablist">
-          {visibleTabs.map((entry) => (
-            <button
-              key={entry.index}
-              type="button"
-              role="tab"
-              className="rb-tab"
-              data-nav=""
-              aria-selected={entry.index === selected?.index}
-              disabled={entry.disabled}
-              onClick={() => { playSfx("tab"); setSelectedIndex(entry.index); }}
-            >
-              {entry.label}
-            </button>
-          ))}
+    const tabBar = (
+      <div className="rb-tabs" role="tablist">
+        {visibleTabs.map((entry) => (
+          <button
+            key={entry.index}
+            type="button"
+            role="tab"
+            className="rb-tab"
+            data-nav=""
+            aria-selected={entry.index === selected?.index}
+            disabled={entry.disabled}
+            onClick={() => { playSfx("tab"); setSelectedIndex(entry.index); }}
+          >
+            {entry.label}
+          </button>
+        ))}
+      </div>
+    );
+    if (depth === 0) {
+      return (
+        <div className="rb-stack">
+          {tabBar}
+          <Panel>{inlineContent}</Panel>
         </div>
+      );
+    }
+    return (
+      <div className="rb-stack rb-stack--sm">
+        {tabBar}
         {inlineContent}
       </div>
     );
@@ -227,14 +240,14 @@ function TabsBlock({ editor, item, query, showHidden, onChange, depth }: SchemaI
           value={listFilter}
           onValueChange={setListFilter}
           placeholder={t("editor.filterEntries", "Filter entries…")}
-          style={{ marginBottom: 8 }}
+          className="schema-list-filter"
         />
         <VirtualList
           items={filtered}
           itemHeight={44}
           height={Math.min(filtered.length * 44 + 4, 560)}
           renderItem={(entry) => (
-            <div style={{ padding: "0 0 2px" }}>
+            <div className="schema-list-item">
               <ListRow
                 icon={entry.visual?.src}
                 name={entry.label}
@@ -244,7 +257,7 @@ function TabsBlock({ editor, item, query, showHidden, onChange, depth }: SchemaI
             </div>
           )}
         />
-        <div className="rb-faint" style={{ fontSize: 11, marginTop: 6, textAlign: "right" }}>
+        <div className="rb-faint rb-text-xs schema-list-count">
           {t("editor.entryCount", { defaultValue: "{{count}} entries", count: filtered.length })}
         </div>
       </div>
@@ -266,18 +279,15 @@ function DetailPanel({ label, visual, description, children }: {
   children: ReactNode;
 }) {
   return (
-    <div className="rb-detail">
-      <div className="rb-detail__head">
-        <PillHeader>{label}</PillHeader>
-      </div>
-      {description && <p className="rb-detail__desc">{description}</p>}
+    <Panel title={label} className="schema-detail">
+      {description && <p className="rb-note">{description}</p>}
       {visual && (
         <div className={`rb-detail__art${visual.kind === "materia" ? " rb-detail__art--orb" : ""}`}>
           <img src={visual.src} alt={label} loading="lazy" />
         </div>
       )}
-      <div className="rb-panel rb-panel--pad rb-detail__fields">{children}</div>
-    </div>
+      <div className="rb-rows">{children}</div>
+    </Panel>
   );
 }
 
@@ -292,20 +302,15 @@ function detailDescriptionOf(entry?: TabEntry): string | undefined {
 function EntryPreview({ label, visual }: { label: string; visual: ResourceVisual }) {
   const large = visual.kind === "character" || visual.kind === "outfit" || visual.kind === "card";
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "2px 0 6px" }}>
+    <div className="schema-entry">
       <img
+        className={`schema-entry__img${large ? " schema-entry__img--large" : ""}`}
         src={visual.src}
         alt={label}
-        style={{
-          width: large ? 96 : 56,
-          height: large ? 96 : 56,
-          objectFit: "contain",
-          filter: "drop-shadow(0 4px 10px rgba(0,0,0,0.5))",
-        }}
       />
-      <div>
-        <div style={{ fontSize: 15, fontWeight: 700 }}>{label}</div>
-        {visual.label && <div className="rb-muted" style={{ fontSize: 12 }}>{visual.label}</div>}
+      <div className="schema-entry__text">
+        <div className="schema-entry__name">{label}</div>
+        {visual.label && <div className="rb-muted rb-text-sm">{visual.label}</div>}
       </div>
     </div>
   );
@@ -320,7 +325,7 @@ function GroupRow({ editor, item, showHidden, onChange }: Omit<SchemaItemProps, 
 
   return (
     <RowShell label={item.name ? stripHtml(item.name) : ""} description={item.hint}>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+      <span className="rb-group">
         {visibleItems.map((child, index) => (
           <GroupPart key={`${child.offset}-${index}`} editor={editor} item={child} separator={index < visibleItems.length - 1 ? separator : ""} onChange={onChange} />
         ))}
@@ -337,8 +342,8 @@ function GroupPart({ editor, item, separator, onChange }: { editor: RebirthSaveE
   return (
     <>
       <input
-        className="rb-row__input"
-        style={{ width: `${Math.max(String(display).length + 1, 3)}ch` }}
+        className="rb-group__input"
+        style={{ width: `${Math.max(String(display).length + 2, 4)}ch` }}
         type="text"
         inputMode="numeric"
         disabled={prepared.disabled}
@@ -354,7 +359,7 @@ function GroupPart({ editor, item, separator, onChange }: { editor: RebirthSaveE
         }}
         onKeyDown={(event) => { if (event.key === "Enter") (event.target as HTMLInputElement).blur(); }}
       />
-      {separator && <span className="rb-faint">{separator}</span>}
+      {separator && <span className="rb-group__sep" aria-hidden>{separator}</span>}
     </>
   );
 }
@@ -373,7 +378,7 @@ function BitflagRows({ editor, item, query, showHidden, onChange }: Omit<SchemaI
 
   return (
     <div>
-      {prepared.name && <SubHeader>{stripHtml(prepared.name)}</SubHeader>}
+      {prepared.name && <SectionTitle>{stripHtml(prepared.name)}</SectionTitle>}
       <div className="rb-rows rb-rows--flags">
         {flags.map((flag) => (
           <ToggleRow
@@ -482,7 +487,7 @@ function ResourceSelectRow({ editor, prepared, label, value, resourceKey, resour
 
   return (
     <>
-      <div data-resource-row={rowId} style={{ display: "contents" }}>
+      <div data-resource-row={rowId} className="rb-contents">
         <RowShell
           label={label}
           description={prepared.hint}
@@ -491,9 +496,9 @@ function ResourceSelectRow({ editor, prepared, label, value, resourceKey, resour
           onAdjust={cycle}
           onActivate={() => { playSfx("modal_open"); setOpen(true); }}
         >
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-            {selectedVisual && <img src={selectedVisual.src} alt="" style={{ width: 22, height: 22, objectFit: "contain", flexShrink: 0 }} />}
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <span className="schema-select-value">
+            {selectedVisual && <img className="schema-select-value__icon" src={selectedVisual.src} alt="" />}
+            <span className="schema-select-value__text">
               {selected?.value ?? String(value)}
             </span>
           </span>

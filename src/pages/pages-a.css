@@ -1,0 +1,171 @@
+/* ==========================================================================
+   Page-specific classes for the schema pages (General, Characters, Materia,
+   Inventory, Transmuter, Mini-Games, Events), Weapons and Party.
+   Tokens only; shared primitives live in components/ui.
+   ========================================================================== */
+
+/* --- SchemaEditor ------------------------------------------------------------ */
+.schema-message { margin: var(--sp-1) var(--sp-1); }
+.schema-tab-content { gap: 2px; }
+.schema-tab-content > .rb-tabs { margin: var(--sp-1) 0 var(--sp-2); }
+
+.schema-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-1) var(--sp-1) var(--sp-3);
+}
+.schema-entry__img {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+}
+.schema-entry__img--large { width: 88px; height: 88px; }
+.schema-entry__text { min-width: 0; }
+.schema-entry__name { font-size: var(--fs-lg); font-weight: 700; line-height: var(--lh-tight); }
+
+/* List + detail */
+.schema-list-filter { margin-bottom: var(--sp-2); }
+.schema-list-item { padding-bottom: 2px; }
+.schema-list-count { margin-top: var(--sp-2); text-align: right; }
+.schema-detail .rb-detail__art { min-height: 200px; }
+
+/* Resource select value (icon + name) */
+.schema-select-value { display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.schema-select-value__icon { width: 22px; height: 22px; flex-shrink: 0; object-fit: contain; }
+.schema-select-value__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Multi-part values (playtime 0 : 3 : 22, HP 1026 / 1026): one compact,
+   right-aligned group of small boxed inputs inside the row's value cell. */
+.rb-row__value > span.rb-group,
+.rb-row__value > span.rb-group:only-child {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-1);
+  overflow: visible;
+  text-align: right;
+}
+.rb-group__input {
+  flex: 0 0 auto;
+  height: 28px;
+  min-width: 0;
+  padding: 0 var(--sp-1);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--value);
+  background: var(--surface-sunken);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: border-color var(--speed), box-shadow var(--speed);
+}
+.rb-group__input:hover { border-color: var(--line-3); }
+.rb-group__input:focus {
+  color: #fff;
+  border-color: rgba(120, 180, 255, 0.7);
+  box-shadow: 0 0 0 2px rgba(59, 139, 255, 0.2);
+}
+.rb-group__input:disabled { color: var(--text-3); }
+.rb-group__sep { flex: 0 0 auto; font-weight: 700; color: var(--text-3); }
+
+/* --- Page toolbar toggle ------------------------------------------------------ */
+.rb-toolbar__toggle > svg { flex-shrink: 0; }
+
+/* --- Weapons ------------------------------------------------------------------- */
+.weapon-list { padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2); box-sizing: border-box; }
+.weapon-slot {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) var(--control-h);
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-1) 2px 0;
+  height: 100%;
+  box-sizing: border-box;
+}
+.weapon-slot__no {
+  text-align: right;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.weapon-slot .rb-list-row { grid-template-columns: 32px minmax(0, 1fr); }
+.weapon-slot__name--empty { color: var(--text-3); font-weight: 400; }
+.weapon-slot__delete:hover,
+.weapon-slot__delete:focus-visible,
+.weapon-slot__delete[data-nav]:focus { color: var(--danger); background: var(--danger-soft); border-color: rgba(255, 111, 111, 0.4); }
+@media (max-width: 640px) {
+  .weapon-slot { grid-template-columns: 26px minmax(0, 1fr) var(--control-h); }
+}
+
+/* --- Party --------------------------------------------------------------------- */
+.party-slots {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 1100px) { .party-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .party-slots { grid-template-columns: minmax(0, 1fr); } }
+.party-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  min-width: 0;
+  background: var(--surface-sunken);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius);
+}
+.party-slot--leader { border-color: rgba(220, 188, 106, 0.4); background: var(--gold-soft); }
+.party-slot__top { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+.party-slot__portrait {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--line-3);
+  box-shadow: 0 0 14px rgba(40, 110, 220, 0.35);
+}
+.party-slot--leader .party-slot__portrait { border-color: var(--gold); box-shadow: 0 0 16px rgba(220, 188, 106, 0.4); }
+.party-slot__portrait--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+  background: var(--surface-2);
+  box-shadow: none;
+  border-style: dashed;
+}
+.party-slot__info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.party-slot__role {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.party-slot__name { font-size: var(--fs-lg); font-weight: 700; line-height: var(--lh-tight); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.party-slot .rb-badge { align-self: flex-start; }
+.party-reserve { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.party-reserve__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 34px;
+  padding: 0 var(--sp-3) 0 var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text-1);
+  background: var(--surface-sunken);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-pill);
+}
+.party-reserve__order { min-width: 18px; text-align: center; font-size: var(--fs-xs); color: var(--text-3); }
+.party-reserve__item img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }

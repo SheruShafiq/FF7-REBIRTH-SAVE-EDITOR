@@ -1,6 +1,6 @@
 /**
  * Generic page for template-backed sections (General, Characters, Materia,
- * Inventory, Queen's Blood, …). Pill header + search + raw-fields toggle +
+ * Inventory, Queen's Blood, …). PageHeader + search toolbar + raw-fields toggle +
  * SchemaEditor rows; sections with bulk-add support surface it as a real
  * button instead of a buried drawer.
  */
@@ -11,13 +11,15 @@ import { useNavigate, useParams } from "react-router-dom";
 import { InventoryManagerDialog } from "../components/InventoryManagerDialog";
 import { routeForSection } from "../app/routes";
 import { SchemaEditor } from "../components/schema/SchemaEditor";
-import { GameButton, PillHeader, SearchField } from "../components/ui";
+import { EmptyState, GameButton, Icons, PageHeader, SearchField, Toolbar } from "../components/ui";
 import type { BulkAddCategory } from "../core/model";
+import { useDescriptionHandlers } from "../input/description";
 import { useHints } from "../input/hints";
 import { BULK_PARAM } from "../layouts/EditorLayout";
 import { localizeSectionLabel } from "../i18nUtils";
 import { useSave } from "../providers/SaveProvider";
 import { playSfx, useTypingSfx } from "../sfx";
+import "./pages-a.css";
 
 const BULK_CATEGORY_BY_SECTION: Partial<Record<string, BulkAddCategory>> = {
   weapons: "weapons",
@@ -58,13 +60,14 @@ export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectio
     : section ? localizeSectionLabel(t, section.id, section.label) : sectionId;
   const description = route ? t(route.descriptionKey, route.descriptionFallback) : undefined;
 
+  const showHiddenHandlers = useDescriptionHandlers(t("editor.showHiddenDesc", "Reveal unmapped/raw fields. Edit these with care."));
   const counts = useMemo(() => (section ? countLeaves(section.items) : { fields: 0, flags: 0 }), [section]);
 
   if (!section) {
     return (
       <div className="rb-page">
-        <PillHeader>{label}</PillHeader>
-        <p className="rb-muted">{t("editor.sectionMissing", "This section is not available in the loaded save.")}</p>
+        <PageHeader title={label} description={description} />
+        <EmptyState icon={Icons.Info} title={t("editor.sectionMissing", "This section is not available in the loaded save.")} />
       </div>
     );
   }
@@ -74,71 +77,73 @@ export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectio
     setQuery(value);
   }
 
+  const meta = [
+    counts.fields > 0 ? t("editor.fieldsCount", { count: counts.fields }) : "",
+    counts.flags > 0 ? t("editor.flagsCount", { count: counts.flags }) : "",
+  ].filter(Boolean).join("  ·  ");
+
+  const actions = (bulkCategory || hasInventoryManager || sectionId === "materia") && (
+    <>
+      {bulkCategory && (
+        <GameButton
+          variant="primary"
+          icon={Icons.Package}
+          description={t("bulk.openDesc", "Add many entries to this category at once")}
+          onClick={() => navigate(`?${BULK_PARAM}=${bulkCategory}`, { replace: false })}
+        >
+          {t("bulk.open", "Bulk Add")}
+        </GameButton>
+      )}
+      {hasInventoryManager && (
+        <GameButton
+          icon={Icons.Plus}
+          description={t("inventoryTools.openDesc", "Add one selected entry, delete an owned entry, or filter by type.")}
+          sfx={null}
+          onClick={() => {
+            playSfx("modal_open");
+            setInventoryManagerOpen(true);
+          }}
+        >
+          {t("inventoryTools.open", "Add / Delete")}
+        </GameButton>
+      )}
+      {sectionId === "materia" && (
+        <GameButton
+          icon={Icons.Gem}
+          description={t("tools.materiaLoadouts.description", "Capture, edit, preview, and apply materia builds.")}
+          onClick={() => { playSfx("nav"); navigate("/materia/loadouts"); }}
+        >
+          {t("sections.materiaLoadouts", "Materia Loadouts")}
+        </GameButton>
+      )}
+    </>
+  );
+
+  const showHiddenDesc = t("editor.showHiddenDesc", "Reveal unmapped/raw fields. Edit these with care.");
+
   return (
     <div className="rb-page" data-section={sectionId}>
-      <div className="rb-page__head">
-        <PillHeader>{label}</PillHeader>
-        <span className="rb-faint" style={{ fontSize: 11.5, marginLeft: "auto" }}>
-          {counts.fields > 0 && t("editor.fieldsCount", { count: counts.fields })}
-          {counts.fields > 0 && counts.flags > 0 && "  ·  "}
-          {counts.flags > 0 && t("editor.flagsCount", { count: counts.flags })}
-        </span>
-        <div className="rb-page__head-actions">
-          {bulkCategory && (
-            <GameButton
-              size="sm"
-              variant="primary"
-              description={t("bulk.openDesc", "Add many entries to this category at once")}
-              onClick={() => navigate(`?${BULK_PARAM}=${bulkCategory}`, { replace: false })}
-            >
-              ◇ {t("bulk.open", "Bulk Add")}
-            </GameButton>
-          )}
-          {hasInventoryManager && (
-            <GameButton
-              size="sm"
-              description={t("inventoryTools.openDesc", "Add one selected entry, delete an owned entry, or filter by type.")}
-              sfx={null}
-              onClick={() => {
-                playSfx("modal_open");
-                setInventoryManagerOpen(true);
-              }}
-            >
-              + {t("inventoryTools.open", "Add / Delete")}
-            </GameButton>
-          )}
-          {sectionId === "materia" && (
-            <GameButton size="sm" description={t("tools.materiaLoadouts.description", "Capture, edit, preview, and apply materia builds.")} onClick={() => { playSfx("nav"); navigate("/materia/loadouts"); }}>
-              {t("sections.materiaLoadouts", "Materia Loadouts")}
-            </GameButton>
-          )}
-        </div>
-      </div>
+      <PageHeader title={label} description={description} meta={meta || undefined} actions={actions || undefined} />
 
-      {description && (
-        <p className="rb-muted" style={{ margin: "0 0 12px", fontSize: 12.5 }}>{description}</p>
-      )}
-
-      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 14 }}>
+      <Toolbar>
         <SearchField
           value={query}
           onValueChange={handleQueryChange}
           placeholder={t("editor.searchPlaceholder")}
-          style={{ flex: "1 1 240px", maxWidth: 420 }}
         />
         <button
           type="button"
-          className={`rb-toggle-pill${showHidden ? " rb-toggle-pill--on" : ""}`}
+          className="rb-toolbar__toggle"
           data-nav=""
           aria-pressed={showHidden}
-          title={t("editor.showHiddenDesc", "Reveal unmapped/raw fields. Edit these with care.")}
-          onMouseEnter={() => undefined}
+          title={showHiddenDesc}
+          {...showHiddenHandlers}
           onClick={() => { playSfx(showHidden ? "toggle_off" : "toggle_on"); setShowHidden((v) => !v); }}
         >
-          <span className="rb-toggle-pill__dot" aria-hidden />
+          {showHidden ? <Icons.Eye size={15} aria-hidden /> : <Icons.EyeOff size={15} aria-hidden />}
           {t("editor.showHiddenFields")}
         </button>
-      </div>
+      </Toolbar>
 
       <SchemaEditor
         editor={editor}
