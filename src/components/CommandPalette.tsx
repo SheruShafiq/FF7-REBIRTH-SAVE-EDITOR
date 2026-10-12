@@ -4,7 +4,7 @@
  * dialogs via query params so results are shareable URLs.
  */
 import type { TFunction } from "i18next";
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
@@ -16,7 +16,7 @@ import { BULK_PARAM, DIFF_PARAM, IMPORT_PARAM } from "../layouts/EditorLayout";
 import { useHints } from "../input/hints";
 import { localizeSectionLabel } from "../i18nUtils";
 import { useSave } from "../providers/SaveProvider";
-import { playSfx } from "../sfx";
+import { playSfx, useTypingSfx } from "../sfx";
 import { Chip } from "./ui";
 
 interface CommandPaletteProps {
@@ -41,9 +41,10 @@ type CommandResult =
 export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { editor, sections, createBackup } = useSave();
+  const { editor, sections, createBackup, revision } = useSave();
   const [query, setQuery] = useState("");
-  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const playTyping = useTypingSfx();
   const deferredQuery = useDeferredValue(query);
 
   useHints([
@@ -108,6 +109,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   ], [createBackup, navigate, t]);
 
   const results = useMemo<CommandResult[]>(() => {
+    if (!open) return [];
     const q = deferredQuery.trim().toLowerCase();
 
     if (q.length < 2) {
@@ -139,19 +141,35 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       .map((entry): CommandResult => ({ kind: "field", entry }));
 
     return [...routeResults, ...actionResults, ...fieldResults].slice(0, 100);
-  }, [actions, deferredQuery, index, t]);
+  }, [actions, deferredQuery, index, open, t]);
+
+  // Field values are read straight from the save buffer (up to 80 per query), so
+  // compute them once per result set / save revision instead of on every render.
+  const fieldValues = useMemo(
+    () => results.map((result) => (result.kind === "field" ? readEntryValue(editor, result.entry, t) : "")),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `revision` signals in-place edits to the editor buffer.
+    [results, editor, revision, t],
+  );
+
+  const handleClose = useCallback((): void => {
+    playSfx("sidebar_close");
+    onClose();
+  }, [onClose]);
+
+  // Esc / pad-B: subscribe once per open (with cleanup) instead of from a ref callback.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    const onBack = (event: Event) => { event.preventDefault(); event.stopPropagation(); handleClose(); };
+    dialog.addEventListener("game-back", onBack);
+    return () => dialog.removeEventListener("game-back", onBack);
+  }, [open, handleClose]);
 
   if (!open) return null;
 
   function handleQueryChange(value: string): void {
-    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
-    typingTimerRef.current = setTimeout(() => playSfx("typing"), 300);
+    playTyping();
     setQuery(value);
-  }
-
-  function handleClose(): void {
-    playSfx("sidebar_close");
-    onClose();
   }
 
   function runResult(result: CommandResult): void {
@@ -175,12 +193,8 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         aria-modal="true"
         data-nav-scope=""
         style={{ "--rb-dialog-w": "640px", maxHeight: "76vh" } as React.CSSProperties}
-        ref={(el) => {
-          if (el) {
-            const onBack = (event: Event) => { event.preventDefault(); event.stopPropagation(); handleClose(); };
-            el.addEventListener("game-back", onBack);
-          }
-        }}
+        aria-label={t("palette.title", "Command Palette")}
+        ref={dialogRef}
       >
         <div className="rb-dialog__head" style={{ gap: 10, justifyContent: "space-between", alignItems: "center" }}>
           <div className="rb-pill">{t("palette.title", "Command Palette")}</div>
@@ -192,6 +206,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
             <input
               autoFocus
               data-nav=""
+              aria-label={t("palette.searchLabel", "Search pages, actions, and fields")}
               placeholder={t("palette.placeholder", "Try Zack, bulk add materia, Gilgamesh, reset Queen's Blood, Gil…")}
               value={query}
               onChange={(event) => handleQueryChange(event.target.value)}
@@ -239,7 +254,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                 );
               }
 
-              const value = readEntryValue(editor, result.entry, t);
+              const value = fieldValues[resultIndex];
               return (
                 <button key={`field-${result.entry.sectionId}-${result.entry.path}-${resultIndex}`} type="button" className="rb-list-row" data-nav="" style={{ gridTemplateColumns: "30px minmax(0,1fr) auto" }} onClick={() => runResult(result)}>
                   <span className="rb-list-row__icon--placeholder">◇</span>

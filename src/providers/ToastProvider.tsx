@@ -27,7 +27,11 @@ const RebirthToast = forwardRef<HTMLDivElement, RebirthToastProps>((props, ref) 
   const variant = props.rebirthVariant ?? "info";
   const action: SnackbarAction = props.action;
   return (
-    <SnackbarContent ref={ref} role="alert">
+    <SnackbarContent
+      ref={ref}
+      role={variant === "error" ? "alert" : "status"}
+      aria-live={variant === "error" ? "assertive" : "polite"}
+    >
       <div className={`rb-toast rb-toast--${variant}`}>
         <span className="rb-toast__glyph"><span>{GLYPHS[variant]}</span></span>
         <span className="rb-toast__msg">{props.message}</span>

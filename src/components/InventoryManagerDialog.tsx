@@ -42,7 +42,7 @@ const ALL_TYPES = -1;
 export function InventoryManagerDialog({ defaultKind = "generic", defaultItemType, open, onClose }: InventoryManagerDialogProps) {
   const { t } = useTranslation();
   const toast = useToast();
-  const { editor, notifyChange } = useSave();
+  const { editor, notifyChange, revision } = useSave();
   const [kind, setKind] = useState<ManagedKind>(defaultKind);
   const [itemType, setItemType] = useState<number>(defaultItemType ?? ALL_TYPES);
   const [materiaType, setMateriaType] = useState<number>(ALL_TYPES);
@@ -51,7 +51,6 @@ export function InventoryManagerDialog({ defaultKind = "generic", defaultItemTyp
   const [quantity, setQuantity] = useState(1);
   const [materiaLevelMode, setMateriaLevelMode] = useState<"max" | "specific">("max");
   const [materiaLevel, setMateriaLevel] = useState(1);
-  const [revision, setRevision] = useState(0);
   const [pendingDelete, setPendingDelete] = useState<ExistingEntry | null>(null);
 
   const catalog = useMemo(() => {
@@ -93,7 +92,6 @@ export function InventoryManagerDialog({ defaultKind = "generic", defaultItemTyp
   }, [existingEntries, itemType, kind, materiaType, query]);
 
   function commitMutation(message: string): void {
-    setRevision((value) => value + 1);
     notifyChange();
     toast.success(message);
   }

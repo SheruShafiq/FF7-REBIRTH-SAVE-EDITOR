@@ -43,6 +43,11 @@ export function dispatchGameAction(action: GameAction): void {
   handleAction(action);
 }
 
+/** Exported for tests: true when `el` is a control that owns typing/caret keys. */
+export function isTextEntryElement(el: EventTarget | Element | null): boolean {
+  return isTextEntry(el as Element | null);
+}
+
 /** Topmost navigation scope: last mounted [data-nav-scope] wins (dialogs portal later in DOM). */
 function activeScope(): HTMLElement {
   const scopes = document.querySelectorAll<HTMLElement>("[data-nav-scope]");
@@ -135,45 +140,45 @@ function dispatchAdjust(el: HTMLElement, delta: number): void {
   el.dispatchEvent(new CustomEvent("game-adjust", { bubbles: false, detail: { delta } }));
 }
 
-function handleAction(action: GameAction): void {
+/** Runs a semantic action. Returns true when it did something (so key events may be swallowed). */
+function handleAction(action: GameAction): boolean {
   const scope = activeScope();
   const focused = focusedNavElement(scope);
 
   switch (action) {
     case "up":
     case "down":
-      spatialMove(action);
-      break;
+      return spatialMove(action);
     case "left":
     case "right": {
       if (focused?.hasAttribute("data-nav-adjust")) {
         dispatchAdjust(focused, action === "right" ? 1 : -1);
-        return;
+        return true;
       }
-      spatialMove(action);
-      break;
+      return spatialMove(action);
     }
     case "confirm": {
       if (focused) {
         focused.dispatchEvent(new CustomEvent("game-confirm", { bubbles: false }));
         focused.click();
+        return true;
       }
-      break;
+      return false;
     }
     case "back": {
       const event = new CustomEvent("game-back", { bubbles: true, cancelable: true });
       (focused ?? scope).dispatchEvent(event);
-      break;
+      return true;
     }
     case "tabPrev":
     case "tabNext": {
       const event = new CustomEvent(action === "tabNext" ? "game-tab-next" : "game-tab-prev", { bubbles: true, cancelable: true });
       (focused ?? scope).dispatchEvent(event);
-      break;
+      return true;
     }
     case "menu":
       window.dispatchEvent(new CustomEvent("game-menu"));
-      break;
+      return true;
   }
 }
 
@@ -233,18 +238,23 @@ export function InputProvider({ children }: { children: ReactNode }) {
 
     function onKeyDown(event: KeyboardEvent): void {
       markDevice("keyboard");
+      // Leave browser/OS shortcuts alone (Alt+Left = back, Ctrl+arrows, Cmd+..., etc.).
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       const action = KEY_ACTIONS[event.key];
       if (!action) return;
-      // Let inputs keep their caret behavior for horizontal arrows.
-      if (isTextEntry(document.activeElement) && (action === "left" || action === "right" || action === "up" || action === "down")) {
+      // A handler (e.g. a field that already consumed Esc) may have claimed the key.
+      if (event.defaultPrevented) return;
+      // Check the event target as well as activeElement: a field may blur itself
+      // while handling the key, leaving <body> focused by the time we run.
+      const typing = isTextEntry(event.target as Element | null) || isTextEntry(document.activeElement);
+      if (typing) {
+        // Let inputs keep caret/scroll behavior for arrows and Page keys.
+        if (action !== "back") return;
+        (document.activeElement as HTMLElement | null)?.blur?.();
+        (event.target as HTMLElement | null)?.blur?.();
         return;
       }
-      if (action === "back" && isTextEntry(document.activeElement)) {
-        (document.activeElement as HTMLElement).blur();
-        return;
-      }
-      event.preventDefault();
-      handleAction(action);
+      if (handleAction(action)) event.preventDefault();
     }
 
     function onPointer(): void {

@@ -13,7 +13,7 @@ import { PromoCard } from "../components/PromoCard";
 import { Chip } from "../components/ui";
 import { assetPath } from "../core/assets";
 import { readPartyFormation, PARTY_FORMATION_EMPTY_ID } from "../domain/rebirth/partyFormation";
-import { useDescription } from "../input/description";
+import { useSetDescription } from "../input/description";
 import { useSave } from "../providers/SaveProvider";
 import { playSfx } from "../sfx";
 
@@ -33,7 +33,7 @@ export default function HomePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { saveFile } = useSave();
-  const { set, clear } = useDescription();
+  const { set, clear } = useSetDescription();
 
   const party = useMemo(() => {
     try {

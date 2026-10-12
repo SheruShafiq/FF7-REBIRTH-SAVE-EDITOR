@@ -3,7 +3,7 @@
  * The row itself is the focusable navigation unit (data-nav); left/right
  * arrows or `game-adjust` events change the value in place.
  */
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
@@ -22,11 +22,27 @@ interface RowShellProps {
   canIncrease?: boolean;
   onAdjust?: (delta: number) => void;
   onActivate?: () => void;
+  /** ARIA role of the focusable row. Defaults to "button"; toggles use "switch". */
+  role?: "button" | "switch" | "group";
+  /** aria-checked for role="switch". */
+  checked?: boolean;
+  /** Set when activating the row opens a popup (e.g. a select list). */
+  hasPopup?: "listbox";
+  /** Id applied to the label text element (lets inner controls reference it). */
+  labelId?: string;
 }
 
-export function RowShell({ label, description, tag, valueClass, children, adjustable, disabled, canDecrease = true, canIncrease = true, onAdjust, onActivate }: RowShellProps) {
+export function RowShell({ label, description, tag, valueClass, children, adjustable, disabled, canDecrease = true, canIncrease = true, onAdjust, onActivate, role = "button", checked, hasPopup, labelId }: RowShellProps) {
   const ref = useRef<HTMLDivElement>(null);
   const descHandlers = useDescriptionHandlers(description);
+  const generatedId = useId();
+  const labelElementId = labelId ?? generatedId;
+  const roleProps = {
+    role,
+    "aria-labelledby": labelElementId,
+    ...(role === "switch" ? { "aria-checked": !!checked } : {}),
+    ...(hasPopup ? { "aria-haspopup": hasPopup } : {}),
+  };
 
   useEffect(() => {
     const el = ref.current;
@@ -41,9 +57,9 @@ export function RowShell({ label, description, tag, valueClass, children, adjust
 
   if (disabled) {
     return (
-      <div className="rb-row rb-row--disabled" aria-disabled="true">
+      <div className="rb-row rb-row--disabled" aria-disabled="true" {...roleProps}>
         <div className="rb-row__label">
-          <span className="rb-row__label-text">{label}</span>
+          <span id={labelElementId} className="rb-row__label-text">{label}</span>
           {tag && <span className="rb-row__tag">{tag}</span>}
         </div>
         <div className={`rb-row__value${valueClass ? ` ${valueClass}` : ""}`}>{children}</div>
@@ -57,10 +73,11 @@ export function RowShell({ label, description, tag, valueClass, children, adjust
       className="rb-row"
       tabIndex={0}
       data-nav=""
+      {...roleProps}
       {...(adjustable ? { "data-nav-adjust": "" } : {})}
       onClick={onActivate}
       onKeyDown={(event: KeyboardEvent) => {
-        if (event.key === "Enter" && onActivate && event.target === ref.current) {
+        if ((event.key === "Enter" || event.key === " ") && onActivate && event.target === ref.current) {
           event.preventDefault();
           onActivate();
         }
@@ -68,7 +85,7 @@ export function RowShell({ label, description, tag, valueClass, children, adjust
       {...descHandlers}
     >
       <div className="rb-row__label">
-        <span className="rb-row__label-text">{label}</span>
+        <span id={labelElementId} className="rb-row__label-text">{label}</span>
         {tag && <span className="rb-row__tag">{tag}</span>}
       </div>
       <div className={`rb-row__value${valueClass ? ` ${valueClass}` : ""}`}>
@@ -119,6 +136,7 @@ interface NumberRowProps {
 export function NumberRow({ label, value, min = 0, max = Number.MAX_SAFE_INTEGER, step = 1, description, tag, disabled, format, onCommit }: NumberRowProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const labelId = useId();
 
   function clamp(next: number): number {
     return Math.min(max, Math.max(min, next));
@@ -152,6 +170,8 @@ export function NumberRow({ label, value, min = 0, max = Number.MAX_SAFE_INTEGER
       description={description}
       tag={tag}
       adjustable
+      role="group"
+      labelId={labelId}
       disabled={disabled}
       canDecrease={value > min}
       canIncrease={value < max}
@@ -161,6 +181,7 @@ export function NumberRow({ label, value, min = 0, max = Number.MAX_SAFE_INTEGER
       <input
         ref={inputRef}
         className="rb-row__input"
+        aria-labelledby={labelId}
         type="text"
         inputMode="numeric"
         disabled={disabled}
@@ -170,7 +191,14 @@ export function NumberRow({ label, value, min = 0, max = Number.MAX_SAFE_INTEGER
         onBlur={commitDraft}
         onKeyDown={(event) => {
           if (event.key === "Enter") { commitDraft(); (event.target as HTMLInputElement).blur(); }
-          if (event.key === "Escape") { setDraft(null); (event.target as HTMLInputElement).blur(); }
+          if (event.key === "Escape") {
+            // Esc only cancels the edit; it must not bubble to the global game-back handler
+            // (which would leave the page / close the containing dialog).
+            event.preventDefault();
+            event.stopPropagation();
+            setDraft(null);
+            (event.target as HTMLInputElement).blur();
+          }
         }}
         onClick={(event) => event.stopPropagation()}
       />
@@ -205,6 +233,8 @@ export function ToggleRow({ label, checked, description, tag, disabled, onLabel,
       description={description}
       tag={tag}
       disabled={disabled}
+      role="switch"
+      checked={checked}
       valueClass={checked ? "rb-row__value--on" : "rb-row__value--off"}
       adjustable
       canDecrease={checked}
@@ -212,7 +242,7 @@ export function ToggleRow({ label, checked, description, tag, disabled, onLabel,
       onAdjust={(delta) => toggle(delta > 0)}
       onActivate={() => toggle(!checked)}
     >
-      <span className="switchLabel" role="switch" aria-checked={checked}>
+      <span className="switchLabel">
         {checked ? onLabel ?? t("ui.on", "On") : offLabel ?? t("ui.off", "Off")}
       </span>
     </RowShell>
@@ -255,6 +285,7 @@ export function SelectRow<T>({ label, value, options, description, tag, onChange
         description={description}
         tag={tag}
         adjustable
+        hasPopup="listbox"
         onAdjust={cycle}
         onActivate={() => { playSfx("modal_open"); setAnchor(wrapperRef.current?.querySelector(".rb-row__value") ?? null); }}
       >
@@ -292,6 +323,10 @@ const SEARCHABLE_THRESHOLD = 12;
 
 export function SelectPopup<T>({ anchor, options, selectedIndex, groupOf, onSelect, onClose }: SelectPopupProps<T>) {
   const popupRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
   const [filter, setFilter] = useState("");
   const searchable = options.length > SEARCHABLE_THRESHOLD;
 
@@ -326,11 +361,11 @@ export function SelectPopup<T>({ anchor, options, selectedIndex, groupOf, onSele
       (popup.querySelector<HTMLElement>("[aria-selected='true']") ?? popup.querySelector<HTMLElement>("[data-nav]"))?.focus();
     }
 
-    const onBack = (event: Event) => { event.preventDefault(); event.stopPropagation(); onClose(); };
+    const onBack = (event: Event) => { event.preventDefault(); event.stopPropagation(); onCloseRef.current(); };
     popup.addEventListener("game-back", onBack);
     return () => popup.removeEventListener("game-back", onBack);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [anchor, onClose]);
+  }, [anchor]);
 
   return createPortal(
     <>

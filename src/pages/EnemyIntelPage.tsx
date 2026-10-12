@@ -34,8 +34,7 @@ const combatFlags: Array<{ key: EnemyIntelFlagKey; labelKey: string }> = [
 export default function EnemyIntelPage() {
   const { t } = useTranslation();
   const toast = useToast();
-  const { editor, notifyChange } = useSave();
-  const [revision, setRevision] = useState(0);
+  const { editor, notifyChange, revision } = useSave();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<EnemyIntelFilter>("all");
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -75,7 +74,6 @@ export default function EnemyIntelPage() {
     ?? null;
 
   function commitChange(): void {
-    setRevision((value) => value + 1);
     notifyChange();
   }
 

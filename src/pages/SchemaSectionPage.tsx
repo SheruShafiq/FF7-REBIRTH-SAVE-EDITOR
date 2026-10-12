@@ -4,7 +4,7 @@
  * SchemaEditor rows; sections with bulk-add support surface it as a real
  * button instead of a buried drawer.
  */
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -17,7 +17,7 @@ import { useHints } from "../input/hints";
 import { BULK_PARAM } from "../layouts/EditorLayout";
 import { localizeSectionLabel } from "../i18nUtils";
 import { useSave } from "../providers/SaveProvider";
-import { playSfx } from "../sfx";
+import { playSfx, useTypingSfx } from "../sfx";
 
 const BULK_CATEGORY_BY_SECTION: Partial<Record<string, BulkAddCategory>> = {
   weapons: "weapons",
@@ -36,7 +36,7 @@ export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectio
   const [showHidden, setShowHidden] = useState(false);
   const [inventoryManagerOpen, setInventoryManagerOpen] = useState(false);
   const deferredQuery = useDeferredValue(query);
-  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const playTyping = useTypingSfx();
 
   const section = sections.find((entry) => entry.id === sectionId);
   const route = routeForSection(sectionId);
@@ -70,8 +70,7 @@ export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectio
   }
 
   function handleQueryChange(value: string): void {
-    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
-    typingTimerRef.current = setTimeout(() => playSfx("typing"), 300);
+    playTyping();
     setQuery(value);
   }
 
