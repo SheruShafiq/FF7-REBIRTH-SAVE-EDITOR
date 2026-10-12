@@ -1,13 +1,14 @@
-<!-- convex-ai-start -->
+# FF7 Rebirth Save Editor
 
-This project uses [Convex](https://convex.dev) as its backend.
+React 19 + Vite web app, also packaged as a Windows Electron app (`electron/`).
+There is no backend; all save editing happens client-side.
 
-When working on Convex code, **always read
-`convex/_generated/ai/guidelines.md` first** for important guidelines on
-how to correctly use Convex APIs and patterns. The file contains rules that
-override what you may have learned about Convex from training data.
+- `src/core/` – byte-level read/write primitives and the template-driven editor context.
+- `src/domain/rebirth/` – Rebirth-specific editor, save layout, presets and data tables.
+- `src/pages/`, `src/components/` – UI. `src/locales/{en,ja}.json` – translations (keep both in sync).
+- `scripts/` – build/asset scripts used by `package.json`. `tools/research/` – one-off save
+  reverse-engineering scripts (not part of the app).
 
-Convex agent skills for common tasks can be installed by running
-`npx convex ai-files install`.
+Checks: `npm run lint`, `npx tsc -b`, `npm test`, `npm run build:web`.
 
-<!-- convex-ai-end -->
+See AGENTS.md for the save-editing rules (verify writes in game before promoting them).

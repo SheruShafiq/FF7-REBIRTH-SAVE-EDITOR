@@ -5,7 +5,7 @@ export default defineConfig({
   webServer: {
     command: "npm run build:electron && npm run dev:web -- --host 127.0.0.1",
     url: "http://127.0.0.1:5173",
-    reuseExistingServer: true,
+    reuseExistingServer: !process.env.CI,
   },
   use: {
     baseURL: "http://127.0.0.1:5173",

@@ -168,7 +168,7 @@ async function validateGithubToken(token) {
     };
   } catch (error) {
     if (error.name === "AbortError") {
-      throw new Error("GitHub API check timed out.");
+      throw new Error("GitHub API check timed out.", { cause: error });
     }
     throw error;
   } finally {

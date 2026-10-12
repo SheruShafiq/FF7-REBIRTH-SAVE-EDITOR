@@ -12,25 +12,11 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (id.includes('node_modules')) {
-              if (id.includes('/react') || id.includes('/scheduler')) {
-                return 'react-vendor'
-              }
-
-              if (id.includes('/@mui/') || id.includes('/@emotion/')) {
-                return 'mui-vendor'
-              }
-
-              return 'vendor'
+            if (!id.includes('node_modules')) return undefined
+            if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {
+              return 'react-vendor'
             }
-
-            if (id.includes('/src/domain/rebirth/')) {
-              return 'rebirth-domain'
-            }
-
-            if (id.includes('/src/components/EditorControls')) {
-              return 'editor-controls'
-            }
+            return 'vendor'
           },
         },
       },
@@ -64,7 +50,7 @@ export default defineConfig(({ mode }) => {
               registerType: 'prompt',
               workbox: {
                 cleanupOutdatedCaches: true,
-                globPatterns: ['**/*.{js,css,html,ico,svg,webmanifest}'],
+                globPatterns: ['**/*.{js,css,html,ico,svg,png,webmanifest}'],
                 navigateFallback: 'index.html',
                 runtimeCaching: [
                   {
@@ -81,6 +67,22 @@ export default defineConfig(({ mode }) => {
                     },
                     urlPattern: ({ url }) => url.pathname.includes('/game-assets/'),
                   },
+                  {
+                    // Font subsets are fetched on demand by unicode-range, so cache them
+                    // as they are used instead of precaching every Japanese subset.
+                    handler: 'CacheFirst',
+                    options: {
+                      cacheName: 'rebirth-fonts',
+                      cacheableResponse: {
+                        statuses: [0, 200],
+                      },
+                      expiration: {
+                        maxAgeSeconds: 60 * 60 * 24 * 365,
+                        maxEntries: 300,
+                      },
+                    },
+                    urlPattern: ({ url }) => url.pathname.endsWith('.woff2') || url.pathname.endsWith('.woff'),
+                  },
                 ],
               },
             }),
@@ -91,6 +93,8 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
       setupFiles: './src/test/setup.ts',
+      // The fixture save is 23 MB and some scans walk all of it.
+      testTimeout: 20_000,
     },
   }
 })
