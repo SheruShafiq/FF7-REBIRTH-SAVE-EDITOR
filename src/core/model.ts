@@ -6,6 +6,8 @@ export interface SaveFile {
   dataView: DataView;
   dirty: boolean;
   validation: {
+    /** Machine-readable reason when invalid (see SAVE_VALIDATION_MESSAGES). */
+    code?: "empty" | "invalidFilename" | "invalidHeader" | "oversized" | "truncated";
     isValid: boolean;
     message?: string;
   };
@@ -75,7 +77,7 @@ export interface InventorySafetyIssue {
   message: string;
   severity: "error" | "warning";
   slot?: number;
-  type: "capacity" | "invalid-entry" | "qb-booster" | "treasure-trove" | "zero-quantity";
+  type: "capacity" | "dangling-equipment" | "invalid-entry" | "qb-booster" | "treasure-trove" | "zero-quantity";
 }
 
 export interface InventorySafetyReport {
@@ -140,8 +142,29 @@ export interface LoadoutApplyConflict {
   type: "materia-in-use" | "missing-materia" | "overflow-capacity" | "unverified-capacity";
 }
 
+export type LoadoutGearField = "accessory" | "armor" | "summon" | "weapon";
+
+/**
+ * A weapon/armor/accessory/summon assignment that apply will skip:
+ * - missing: the instance id is not in this save's inventory
+ * - wrong-kind: the id exists but is not that kind of gear (e.g. a non-summon materia)
+ * - wrong-character: the weapon belongs to another character
+ * - in-use: another character already has (or is about to get) that unique instance
+ * - empty-weapon: the recipe would leave the character without a weapon
+ */
+export interface LoadoutGearConflict {
+  characterId: number;
+  currentOwner?: number;
+  field: LoadoutGearField;
+  instanceId: number;
+  message: string;
+  reason: "empty-weapon" | "in-use" | "missing" | "wrong-character" | "wrong-kind";
+}
+
 export interface LoadoutApplyPlan {
   conflicts: LoadoutApplyConflict[];
+  /** Gear assignments that apply will skip; empty or absent when all gear is valid. */
+  gearConflicts?: LoadoutGearConflict[];
   profileId: string;
   targets: number[];
   warnings: LoadoutApplyConflict[];
@@ -150,6 +173,8 @@ export interface LoadoutApplyPlan {
 export interface LoadoutApplyResult {
   applied: number;
   created: number;
+  /** Gear assignments that were skipped (also counted in `skipped`). */
+  gearConflicts?: LoadoutGearConflict[];
   skipped: number;
   warnings: string[];
 }

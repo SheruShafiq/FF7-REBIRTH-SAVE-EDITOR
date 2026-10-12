@@ -108,13 +108,86 @@ export function injectBinary(
 ): number {
   const dataTypeLength = dataTypeToLength(dataType);
   const dataTypeValue = dataTypeToValue(dataType);
-  const base = dataTypeValue >>> (dataTypeLength * 8 - bitLength);
-  const mask = (dataTypeValue ^ (base << bitStart)) >>> 0;
+  // Unshifted mask covering exactly `bitLength` bits.
+  const fieldMask = dataTypeValue >>> (dataTypeLength * 8 - bitLength);
+  const keepMask = (dataTypeValue ^ (fieldMask << bitStart)) >>> 0;
 
-  return (valueToInject << bitStart) | (number & mask);
+  // Mask the injected value to the field width so it can never spill into
+  // sibling bits, and normalise to an unsigned 32-bit pattern.
+  return (((valueToInject & fieldMask) << bitStart) | (number & keepMask)) >>> 0;
+}
+
+/**
+ * Throws a RangeError unless `[offset, offset + length)` lies inside the view.
+ * Saves are validated on load, so an out-of-range access is a programming
+ * error; failing loudly before any byte is touched keeps writes all-or-nothing.
+ */
+export function assertInBounds(view: DataView, offset: number, length = 1): void {
+  if (!Number.isInteger(offset) || offset < 0 || offset + length > view.byteLength) {
+    throw new RangeError(
+      `Save offset ${formatOffset(offset)} (+${length} byte${length === 1 ? "" : "s"}) is outside the loaded save (${view.byteLength} bytes).`,
+    );
+  }
+}
+
+function assertBitIndex(bit: number): void {
+  if (!Number.isInteger(bit) || bit < 0 || bit > 7) {
+    throw new RangeError(`Bit index ${bit} must be an integer between 0 and 7.`);
+  }
+}
+
+function formatOffset(offset: number): string {
+  return Number.isInteger(offset) && offset >= 0 ? `0x${offset.toString(16)}` : String(offset);
+}
+
+/** Inclusive integer range representable by an integer data type. */
+export function dataTypeRange(dataType: Exclude<DataType, "boolean" | "float32" | "int64" | "uint64" | "string">): [number, number] {
+  switch (dataType) {
+    case "bit":
+      return [0, 1];
+    case "lower4":
+    case "upper4":
+      return [0, 0xf];
+    case "int8":
+      return [-0x80, 0x7f];
+    case "uint8":
+      return [0, 0xff];
+    case "int16":
+      return [-0x8000, 0x7fff];
+    case "uint16":
+      return [0, 0xffff];
+    case "int24":
+      return [-0x800000, 0x7fffff];
+    case "uint24":
+      return [0, 0xffffff];
+    case "int32":
+      return [-0x80000000, 0x7fffffff];
+    case "uint32":
+      return [0, 0xffffffff];
+  }
+}
+
+function clampInteger(value: number, min: number, max: number): number {
+  if (Number.isNaN(value)) {
+    return Math.max(min, Math.min(max, 0));
+  }
+
+  return Math.max(min, Math.min(max, Math.trunc(value)));
+}
+
+/** Encodes a non-negative decimal integer as packed BCD (12 -> 0x12). */
+export function encodeBinaryCodedDecimal(value: number): number {
+  return parseInt(String(Math.max(0, Math.trunc(value))), 16);
+}
+
+/** Decodes packed BCD (0x12 -> 12). */
+export function decodeBinaryCodedDecimal(value: number): number {
+  return parseInt((value >>> 0).toString(16), 10);
 }
 
 export function getBitflag(offset: number, bit: number, options: { reversed?: boolean } = {}, dataView?: DataView): boolean {
+  assertBitIndex(bit);
+
   const byte = getInt(offset, "uint8", {}, dataView);
   const checked = (byte & (1 << bit)) !== 0;
 
@@ -129,6 +202,10 @@ export function setBitflag(
   dataView?: DataView,
 ): void {
   const view = getActiveDataView(dataView);
+
+  assertInBounds(view, offset, 1);
+  assertBitIndex(bit);
+
   const current = view.getUint8(offset);
   const nextValue = options.reversed ? !value : value;
   const next = nextValue ? current | (1 << bit) : current & ~(1 << bit);
@@ -145,9 +222,7 @@ export function getInt(
 ): number {
   const view = getActiveDataView(dataView);
 
-  if (offset < 0 || offset + dataTypeToLength(dataType) > view.byteLength) {
-    return 0;
-  }
+  assertInBounds(view, offset, dataTypeToLength(dataType));
 
   let value = 0;
 
@@ -191,12 +266,14 @@ export function getInt(
       break;
   }
 
+  // Decode order: bit slice -> BCD -> operations. setInt applies the exact
+  // inverse (operations -> BCD -> bit slice) so values round-trip.
   if (options.binary) {
     value = extractBinary(value, options.binary.bitStart, options.binary.bitLength);
   }
 
   if (options.binaryCodedDecimal) {
-    value = parseInt(value.toString(16), 10);
+    value = decodeBinaryCodedDecimal(value);
   }
 
   if (options.operations) {
@@ -217,8 +294,12 @@ export function setInt(
 
   const view = getActiveDataView();
 
-  if (offset < 0 || offset + dataTypeToLength(dataType) > view.byteLength) {
-    return;
+  // Validate before any byte is touched so a failing write never leaves a
+  // partially modified buffer behind.
+  assertInBounds(view, offset, dataTypeToLength(dataType));
+
+  if (dataType === "bit") {
+    assertBitIndex(options.bit ?? 0);
   }
 
   let parsedValue = typeof value === "string" ? parseFloat(value) || 0 : value;
@@ -242,19 +323,47 @@ export function setInt(
     parsedValue = getPartialValue(oldValue, parsedValue, options.operations!);
   }
 
-  if (options.binary) {
-    const existing = getInt(offset, dataType, { bigEndian: options.bigEndian }, view);
-    parsedValue = injectBinary(existing, parsedValue, dataType, options.binary.bitStart, options.binary.bitLength);
+  if (dataType === "bit") {
+    setBitflag(offset, options.bit ?? 0, Boolean(parsedValue), {}, view);
+    return;
   }
 
+  if (dataType === "float32") {
+    view.setFloat32(offset, Number.isNaN(parsedValue) ? 0 : parsedValue, !options.bigEndian);
+    dirtyCallback?.();
+    return;
+  }
+
+  // `raw` means parsedValue is already the exact bit pattern to store.
+  let raw = false;
+
   if (options.binaryCodedDecimal) {
-    parsedValue = parseInt(String(parsedValue).padStart(dataTypeToLength(dataType) * 2, "0"), 16);
+    const digits = options.binary
+      ? Math.floor(options.binary.bitLength / 4)
+      : dataType === "lower4" || dataType === "upper4" ? 1 : dataTypeToLength(dataType) * 2;
+
+    parsedValue = encodeBinaryCodedDecimal(clampInteger(parsedValue, 0, 10 ** digits - 1));
+    raw = true;
+  }
+
+  if (options.binary) {
+    const { bitLength, bitStart } = options.binary;
+
+    if (!options.binaryCodedDecimal) {
+      parsedValue = clampInteger(parsedValue, 0, 2 ** bitLength - 1);
+    }
+
+    const existing = getInt(offset, dataType, { bigEndian: options.bigEndian }, view);
+    parsedValue = injectBinary(existing, parsedValue, dataType, bitStart, bitLength);
+    raw = true;
+  }
+
+  if (!raw) {
+    const [min, max] = dataTypeRange(dataType);
+    parsedValue = clampInteger(parsedValue, min, max);
   }
 
   switch (dataType) {
-    case "bit":
-      setBitflag(offset, options.bit ?? 0, Boolean(parsedValue), {}, view);
-      return;
     case "lower4": {
       const current = view.getUint8(offset);
       view.setUint8(offset, (current & 0xf0) | (parsedValue & 0x0f));
@@ -288,9 +397,6 @@ export function setInt(
       break;
     case "uint32":
       view.setUint32(offset, parsedValue, !options.bigEndian);
-      break;
-    case "float32":
-      view.setFloat32(offset, parsedValue, !options.bigEndian);
       break;
   }
 

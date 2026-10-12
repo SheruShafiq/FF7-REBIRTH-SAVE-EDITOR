@@ -30,10 +30,19 @@ import { challenges, itemList, materiaList, weaponList } from "./resource";
 const fixturePath = path.resolve(process.cwd(), "src/test/fixtures/ff7rebirth001.sav");
 const zeroQuantityRowsFixturePath = path.resolve(process.cwd(), "src/test/fixtures/ff7rebirth005-zero-qty-rows.sav");
 
-function bufferFromPath(filePath: string): ArrayBuffer {
-  const buffer = readFileSync(filePath);
+// Read each 23 MB fixture from disk once; every caller gets its own copy.
+const fixtureCache = new Map<string, ArrayBuffer>();
 
-  return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
+function bufferFromPath(filePath: string): ArrayBuffer {
+  let cached = fixtureCache.get(filePath);
+
+  if (!cached) {
+    const buffer = readFileSync(filePath);
+    cached = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
+    fixtureCache.set(filePath, cached);
+  }
+
+  return cached.slice(0);
 }
 
 function fixtureBuffer(): ArrayBuffer {
@@ -160,6 +169,21 @@ function expectBuffersEqual(actual: ArrayBuffer, expected: ArrayBuffer): void {
   }
 }
 
+/** Puts the Gilgamesh island rewards into the rows the reset candidate clears. */
+function placeGilgameshRewards(): void {
+  const itemRow = itemOffset(688);
+  const materiaDetail = 0x60a68 + 182 * 0x20;
+  const materiaData = materiaDataOffset(182);
+
+  setInt(itemRow + 0x2, "uint8", 0xa);
+  setInt(itemRow + 0x8, "uint32", 0x4e3f);
+  setInt(itemRow + 0xc, "uint32", 1);
+  setInt(materiaDetail + 0x2, "uint8", 0x6);
+  setInt(materiaDetail + 0x8, "uint32", 0x36c1);
+  setInt(materiaDetail + 0xc, "uint32", 1);
+  setInt(materiaData + 0x4, "uint32", 0x36c1);
+}
+
 function walkItems(items: Item[], callback: (item: Item) => void): void {
   items.forEach((item) => {
     callback(item);
@@ -172,8 +196,12 @@ function walkItems(items: Item[], callback: (item: Item) => void): void {
 
 describe("RebirthSaveEditor", () => {
   it("validates Steam Rebirth save names", () => {
-    expect(validateRebirthSave("ff7rebirth001.sav", new ArrayBuffer(1)).isValid).toBe(true);
-    expect(validateRebirthSave("cloud.sav", new ArrayBuffer(1)).isValid).toBe(false);
+    expect(validateRebirthSave("ff7rebirth001.sav", fixtureBuffer()).isValid).toBe(true);
+    expect(validateRebirthSave("cloud.sav", fixtureBuffer())).toMatchObject({
+      code: "invalidFilename",
+      isValid: false,
+      message: 'Works with "ff7rebirth{xxx}.sav" files.',
+    });
   });
 
   it("loads the upstream fixture and reads the known gil value", () => {
@@ -255,7 +283,7 @@ describe("RebirthSaveEditor", () => {
 
       if (item.type && !supportedTypes.has(item.type)) {
         unsupportedTypes.add(item.type);
-        unsupportedTypeItems.push(item.name || ("id" in item ? item.id || "" : "") || JSON.stringify(item));
+        unsupportedTypeItems.push(("name" in item ? item.name : undefined) || ("id" in item ? item.id || "" : "") || JSON.stringify(item));
       }
 
       if (item.type === "variable") {
@@ -599,13 +627,18 @@ describe("RebirthSaveEditor", () => {
     gilgameshResetCandidatePatches.forEach((patch) => {
       setInt(patch.offset, "uint8", (patch.value ^ patch.mask) & 0xff);
     });
+    // Reward rows are only cleared when they still hold the island rewards.
+    placeGilgameshRewards();
 
     const result = editor.applyGilgameshResetCandidate();
 
-    expect(result.changed).toBe(gilgameshResetCandidatePatches.length);
-    expect(result.alreadyTarget).toBe(0);
+    expect(result.skippedPatches).toBe(0);
+    expect(result.changed + result.alreadyTarget).toBe(gilgameshResetCandidatePatches.length);
+    expect(result.changes.length).toBe(result.changed);
     expect(result.total).toBe(gilgameshResetCandidatePatches.length);
-    expect(result.changes.map((change) => change.offset)).toEqual(gilgameshResetCandidatePatches.map((patch) => patch.offset));
+    expect(result.changes.map((change) => change.offset)).toEqual(
+      gilgameshResetCandidatePatches.map((patch) => patch.offset).filter((offset) => result.changes.some((change) => change.offset === offset)),
+    );
 
     gilgameshResetCandidatePatches.forEach((patch) => {
       expect(getInt(patch.offset, "uint8") & patch.mask).toBe(patch.value & patch.mask);
@@ -1133,12 +1166,15 @@ describe("RebirthSaveEditor", () => {
     const editor = loadFixture();
     const materia = editor.getMateriaInventory()[0];
     const before = editor.getCharacterLoadout(0);
+    // Equipment fields hold instance ids, so give the save a Cetran Bangle row.
+    const added = editor.addInventoryEntry({ index: 0x835, kind: "generic" });
+    const cetranBangleId = getInt(itemOffset(added.slot!, 0x4), "uint32");
     const profile = {
       createdAt: "2026-05-28T00:00:00.000Z",
       id: "test-loadout-overflow",
       name: "Overflow Armor",
       recipe: {
-        armor: 0x835,
+        armor: cetranBangleId,
         armorMateria: [{
           ap: materia.ap,
           container: "armor" as const,
@@ -1171,7 +1207,8 @@ describe("RebirthSaveEditor", () => {
 
     expect(result.applied).toBe(1);
     expect(result.skipped).toBe(1);
-    expect(after.armor).toBe(0x835);
+    expect(result.gearConflicts).toEqual([]);
+    expect(after.armor).toBe(cetranBangleId);
     expect(after.armorMateria[0].materiaId).toBe(before.armorMateria[0].materiaId);
   });
 

@@ -5,6 +5,7 @@
  */
 
 import { getBitflag, getInt } from "../../core/byteOps";
+import type { ItemBitflags } from "../../core/types";
 import type { RebirthSaveEditor } from "./RebirthSaveEditor";
 import {
   EXCAVATION_CHIP_DROPS,
@@ -45,35 +46,32 @@ export interface Preset {
   category?: PresetCategory;
   /** Returns the exact flag/counter changes this preset would make right now. */
   preview?: (editor: RebirthSaveEditor) => PresetPreview;
+  /** Applies the preset atomically: if any write fails, the save is restored. */
   apply: (editor: RebirthSaveEditor) => void;
 }
 
 // ─── Internal helpers ─────────────────────────────────────────────────────────
 
-/** Write all flags in an array using the editor's public writeBitflag. */
+/** Write all flags in an array through the editor's public writeBitflag (keeps hooks and dirty tracking). */
 function setAllFlags(
   editor: RebirthSaveEditor,
   flags: { offset: number; bit: number }[],
   checked: boolean,
 ): void {
-  // We write raw using the underlying byteOps-aware approach via writeInt proxy.
-  // Use the editor's internal write by constructing minimal ItemBitflags objects.
-  const groups = new Map<string, { offset: number; bit: number }[]>();
+  // Group flags by byte so each write sees a minimal ItemBitflags for its byte.
+  const groups = new Map<number, { offset: number; bit: number }[]>();
   for (const flag of flags) {
-    const key = `${flag.offset}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key)!.push(flag);
+    if (!groups.has(flag.offset)) groups.set(flag.offset, []);
+    groups.get(flag.offset)!.push(flag);
   }
 
-  for (const [, flagGroup] of groups) {
-    const fakeItem = {
-      type: "bitflags" as const,
+  for (const flagGroup of groups.values()) {
+    const item: ItemBitflags = {
+      type: "bitflags",
       flags: flagGroup.map((f) => ({ offset: f.offset, bit: f.bit, label: "" })),
     };
-    for (const flag of flagGroup) {
-      const fakeFlag = { offset: flag.offset, bit: flag.bit, label: "" };
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (editor as any).writeBitflag(fakeItem, fakeFlag, checked);
+    for (const flag of item.flags) {
+      editor.writeBitflag(item, flag, checked);
     }
   }
 }
@@ -198,7 +196,7 @@ function applyExcavationReset(editor: RebirthSaveEditor, sites: ExcavationSite[]
 
 // ─── Preset catalogue ────────────────────────────────────────────────────────
 
-export const presets: Preset[] = [
+const presetDefinitions: Preset[] = [
   // ── Chocobo Stops ──────────────────────────────────────────────────────────
   {
     id: "chocobo-stops-all-discovered",
@@ -263,10 +261,8 @@ export const presets: Preset[] = [
         const bitIndex = 6 + i;
         const offset = 0x45067 + Math.floor(bitIndex / 8);
         const bit = bitIndex % 8;
-        const fakeItem = { type: "bitflags" as const, flags: [{ offset, bit, label: "" }] };
-        const fakeFlag = { offset, bit, label: "" };
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (editor as any).writeBitflag(fakeItem, fakeFlag, true);
+        const item: ItemBitflags = { type: "bitflags", flags: [{ offset, bit, label: "" }] };
+        editor.writeBitflag(item, item.flags[0], true);
       }
     },
   },
@@ -362,3 +358,13 @@ export const presets: Preset[] = [
       apply: (editor) => applyExcavationReset(editor, sites),
     })),
 ];
+
+/**
+ * Every preset applies inside an editor transaction: presets write many flags
+ * (and may delete inventory rows), so a failure part-way restores the save
+ * instead of leaving it half-applied.
+ */
+export const presets: Preset[] = presetDefinitions.map((preset) => ({
+  ...preset,
+  apply: (editor: RebirthSaveEditor) => editor.transaction(() => preset.apply(editor)),
+}));
