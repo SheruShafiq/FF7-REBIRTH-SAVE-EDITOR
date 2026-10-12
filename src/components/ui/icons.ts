@@ -51,6 +51,17 @@ export {
   VolumeX,
   Wrench,
   X,
+  BookOpen,
+  Castle,
+  Contact,
+  Gamepad2,
+  Hammer,
+  Medal,
+  Repeat,
+  ScrollText,
+  Sword,
+  Target,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 

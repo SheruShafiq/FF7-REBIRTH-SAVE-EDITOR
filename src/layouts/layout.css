@@ -207,11 +207,11 @@
   border-color: rgba(150, 200, 255, 0.35);
 }
 .rb-nav__item--active::before { opacity: 1; }
-/* Section icons are game textures on black; screen-blend drops the black. */
-.rb-nav__icon { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; opacity: 0.85; mix-blend-mode: screen; }
-.rb-nav__icon--svg { color: var(--value); }
-.rb-nav__item--active .rb-nav__icon,
-.rb-nav__item:hover .rb-nav__icon { opacity: 1; }
+.rb-nav__icon { flex-shrink: 0; color: var(--text-3); transition: color var(--speed); }
+.rb-nav__item:hover .rb-nav__icon,
+.rb-nav__item:focus .rb-nav__icon { color: var(--value); }
+.rb-nav__item--active .rb-nav__icon { color: #fff; }
+.rb-nav__group--featured .rb-nav__icon { color: var(--gold); }
 .rb-nav__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rb-nav__flag {
   display: inline-flex;
@@ -535,14 +535,17 @@
 .rb-tool-card--featured { border-color: rgba(220, 188, 106, 0.3); }
 .rb-tool-card__icon {
   grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 40px;
   height: 40px;
-  padding: 7px;
-  object-fit: contain;
+  color: var(--value);
   border-radius: var(--radius);
-  background: #000;
-  border: 1px solid var(--line-1);
+  background: var(--accent-soft);
+  border: 1px solid rgba(120, 180, 255, 0.25);
 }
+.rb-tool-card--featured .rb-tool-card__icon { color: var(--gold); background: var(--gold-soft); border-color: rgba(220, 188, 106, 0.3); }
 .rb-tool-card__title { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-md); font-weight: 700; min-width: 0; }
 .rb-tool-card__title span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rb-tool-card__desc {

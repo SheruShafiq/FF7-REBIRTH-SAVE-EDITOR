@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { APP_ROUTES, NAV_GROUPS, type AppRouteDef } from "../app/routes";
+import { RouteGlyph } from "../app/routeIcons";
 import { PromoCard } from "../components/PromoCard";
 import { Badge, GameButton, Icons, SectionTitle, Stat } from "../components/ui";
 import { assetPath } from "../core/assets";
@@ -42,7 +43,7 @@ function ToolCard({ route, featured }: { route: AppRouteDef; featured?: boolean 
       onClick={() => { playSfx("select"); navigate(route.path); }}
       {...descHandlers}
     >
-      {route.icon && <img className="rb-tool-card__icon" src={route.icon} alt="" aria-hidden />}
+      <span className="rb-tool-card__icon" aria-hidden><RouteGlyph path={route.path} size={20} strokeWidth={1.9} /></span>
       <span className="rb-tool-card__title">
         <span>{t(route.labelKey, route.fallback)}</span>
         {route.badge === "experimental" && <Badge tone="labs">{t("nav.badge.experimental", "Experimental")}</Badge>}
