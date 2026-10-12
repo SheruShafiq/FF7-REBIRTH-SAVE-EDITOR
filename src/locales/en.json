@@ -1,6 +1,7 @@
 {
   "common": {
     "add": "Add",
+    "all": "All",
     "apply": "Apply",
     "cancel": "Cancel",
     "characterWithId": "Character {{id}}",
@@ -53,6 +54,7 @@
     "materia": "Materia",
     "materiaLoadouts": "Materia Loadouts",
     "miniGames": "Mini-Games",
+    "operations": "Operations",
     "party": "Party",
     "queensBlood": "Queen's Blood",
     "weapons": "Weapons",
@@ -115,7 +117,12 @@
     "searchPlaceholder": "Search",
     "showHiddenFields": "Show Hidden Fields",
     "unsavedChanges": "Unsaved changes",
-    "value": "Value"
+    "value": "Value",
+    "filterEntries": "Filter entries…",
+    "entryCount": "{{count}} entries",
+    "testedField": "Verified field",
+    "sectionMissing": "This section is not available in the loaded save.",
+    "showHiddenDesc": "Reveal unmapped/raw fields. Edit these with care."
   },
   "app": {
     "ejectSave": "Eject save",
@@ -140,7 +147,10 @@
     "sectionImport": "Section import",
     "toggleNavigation": "Toggle navigation",
     "saveLoaded": "Save loaded: {{filename}}",
-    "backupWritten": "Backup written: {{filename}}"
+    "backupWritten": "Backup written: {{filename}}",
+    "discardUnsavedConfirm": "You have unsaved changes to the current save. Discard them and continue?",
+    "nothingToSave": "Open a save file before saving.",
+    "previousSaveBackedUp": "The previous file was backed up to {{path}}"
   },
   "validation": {
     "invalidSave": "Not a valid save file.",
@@ -174,13 +184,28 @@
   },
   "activeParty": {
     "activeSlots": "Active Slots",
+    "backupHint": "Keep a backup before saving unusual guest formations.",
     "guestNotice": "{{names}} would not normally be available here. Guest parties (including Zack/Sephiroth, custom leaders, and short parties) were verified in game on 2026-06-12 - still, keep a backup of saves you care about.",
+    "guestPair": "Guest pair",
+    "guestPairDesc": "Zack + Sephiroth guests with your current leader",
     "leader": "Leader: {{name}}",
+    "leaderDesc": "The leader loads first and is controlled in the field.",
+    "leaderSlot": "Leader",
     "noReserveData": "No reserve data",
     "partyCache": "Party cache",
     "presetActive": "Preset {{number}} active",
+    "quickFormations": "Quick Formations",
     "reserveOrder": "Reserve Order",
-    "slotMap": "Slot map"
+    "slotDesc": "Any playable character, including Zack and Sephiroth guests.",
+    "slotMap": "Slot map",
+    "solo": "Solo leader",
+    "soloDesc": "Leader only — verified to load and fight",
+    "specialCharacters": "Special Characters",
+    "storySafe": "Story-safe",
+    "storySafeDesc": "Cloud / Barret / Tifa — the default story trio",
+    "twoMember": "Two-member",
+    "twoMemberDesc": "Keep the first two slots, clear the third",
+    "verifiedWriter": "Verified party writer"
   },
   "weapons": {
     "addWeapon": "Add Weapon",
@@ -194,6 +219,7 @@
     "removeFromInventory": "Remove from inventory",
     "removeWeapon": "Remove Weapon",
     "removeWeaponFromSlot": "Remove weapon from slot",
+    "showEmptyDesc": "Show unoccupied inventory slots so you can fill them.",
     "showEmptySlots": "Show empty slots",
     "slots": "Slots",
     "title": "Weapons",
@@ -227,6 +253,7 @@
   "bulkInventory": {
     "addAll": "Add All",
     "allowDuplicates": "Allow duplicates",
+    "allowDuplicatesDesc": "Add extra copies of entries you already own.",
     "categories": {
       "accessories": "Accessories",
       "armor": "Armor",
@@ -292,7 +319,8 @@
     "title": "Completion Dashboard",
     "totalEntries": "{{entries}} / {{total}} entries",
     "worldIntel": "World Intel",
-    "mappingNote": "This dashboard reads the editor's mapped flags and records. The in-game Play Log can report 100% while Enemy Intel, challenges, quests, or Chadley prerequisites use additional state that is not mapped here yet."
+    "mappingNote": "This dashboard reads the editor's mapped flags and records. The in-game Play Log can report 100% while Enemy Intel, challenges, quests, or Chadley prerequisites use additional state that is not mapped here yet.",
+    "readSummary": "Read summary — nothing changes until you open an editor"
   },
   "enemyIntel": {
     "assessed": "Assessed",
@@ -315,6 +343,7 @@
     "clearFiltered": "Clear Filtered",
     "combatNotes": "Combat notes",
     "currentState": "Intel state",
+    "defeatedDesc": "Number of times this enemy was defeated.",
     "defeatedShort": "{{count}} defeated",
     "enemyNumber": "Enemy #{{number}}",
     "entries": "Entries",
@@ -522,7 +551,13 @@
       },
       "previewLine": "Will patch {{bytes}} byte(s) and adjust {{counters}} counter(s).",
       "title": "Gilgamesh Island - Phase Revert",
-      "untouchedNote": "Party, inventory (incl. protorelics & rewards), materia, and enemy intel records are never modified."
+      "untouchedNote": "Party, inventory (incl. protorelics & rewards), materia, and enemy intel records are never modified.",
+      "applyFailed": "Gilgamesh revert failed: {{message}}",
+      "confirmTitle": "Revert Gilgamesh progress?",
+      "confirmUnknownApply": "Revert anyway",
+      "confirmApply": "Revert progress",
+      "confirmUnknownWarning": "The current Gilgamesh phase could not be detected. Reverting an unrecognised save state is unverified and may corrupt your progress. Only continue if you have a backup and accept the risk.",
+      "confirmBody": "This rewrites Gilgamesh progress in your open save. Create a backup first."
     },
     "gilgameshRebattle": "Gilgamesh Island - Rebattle",
     "highConfidence": "{{count}} high confidence",
@@ -641,11 +676,22 @@
     "unableToImport": "Unable to import materia loadout profiles.",
     "updated": "Updated {{name}}.",
     "weapon": "Weapon",
-    "weaponMateria": "Weapon Materia"
+    "weaponMateria": "Weapon Materia",
+    "captureFailed": "Unable to read that character's loadout.",
+    "previewFailed": "Unable to preview this loadout.",
+    "applyFailed": "Unable to apply this loadout.",
+    "loading": "Loading loadouts…",
+    "loadFailedNote": "Your stored loadouts have not been changed, and nothing will be saved until they load successfully.",
+    "retryLoad": "Retry",
+    "previewApply": "Preview apply",
+    "library": "Loadout Library",
+    "buildEditor": "Build Editor",
+    "applyPanel": "Apply Build"
   },
   "presets": {
     "applied": "Applied: {{label}}",
     "applyAnyway": "Apply Anyway",
+    "applyFailed": "Could not apply {{label}}: {{message}}",
     "applyGuardedTitle": "Apply Guarded Preset?",
     "applyResetTitle": "Apply Reset Operation?",
     "dynamic": {
@@ -729,6 +775,7 @@
     "snapshot": "Snapshot",
     "snapshotSize": "Snapshot: {{size}} KB",
     "takeSnapshot": "Take Snapshot (current state)",
+    "takeSnapshotDesc": "Remember the current state to compare against later",
     "title": "Save Diff",
     "totalChanges": "{{count}} total changes"
   },
@@ -778,7 +825,8 @@
         "label": "World Intel - Nibel"
       }
     },
-    "title": "Import Section from Another Save"
+    "title": "Import Section from Another Save",
+    "importFailed": "Could not import {{label}}: {{message}}"
   },
   "ui": {
     "on": "On",
@@ -795,7 +843,9 @@
     "run": "Run",
     "pickWeapon": "Pick weapon",
     "selectEnemy": "Select enemy",
-    "openEditor": "Open editor"
+    "openEditor": "Open editor",
+    "menu": "Main Menu",
+    "sections": "Sections"
   },
   "nav": {
     "home": "Main Menu",
@@ -828,7 +878,8 @@
     "soundOff": "Muted",
     "soundOffDesc": "Mute UI sound effects",
     "soundOn": "Sound On",
-    "soundOnDesc": "Enable UI sound effects"
+    "soundOnDesc": "Enable UI sound effects",
+    "backupOriginalDesc": "Write a timestamped backup copy of the original, unedited save file"
   },
   "inventoryTools": {
     "addFailed": "Could not add that entry.",
@@ -889,7 +940,8 @@
     "bulkWeapons": "Bulk Add Weapons",
     "bulkTransmuter": "Bulk Add Transmuter Chips",
     "importSave": "Import from Another Save",
-    "saveDiff": "Save Diff / Snapshot"
+    "saveDiff": "Save Diff / Snapshot",
+    "searchLabel": "Search pages, actions, and fields"
   },
   "bulk": {
     "open": "Bulk Add",
@@ -907,5 +959,16 @@
     "openLabs": "Diagnostics & Labs",
     "labsDesc": "Diagnostics and hidden-progress candidates",
     "intro": "Replay the Gilgamesh summon gauntlet. Revert to the verified phase that lets you redo the gauntlet or refight Gilgamesh himself. Always keep a backup before applying."
+  },
+  "tools": {
+    "activeParty": {
+      "description": "Change who loads into the party — leaders, guests, Zack and Sephiroth included."
+    },
+    "itemTransmuter": {
+      "description": "Transmuter chips and crafting unlock inventory."
+    },
+    "materiaLoadouts": {
+      "description": "Capture, edit, preview, and apply materia builds."
+    }
   }
 }
