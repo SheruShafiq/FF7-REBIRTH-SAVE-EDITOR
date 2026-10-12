@@ -7,37 +7,21 @@
     "characterWithId": "キャラクター {{id}}",
     "clear": "クリア",
     "close": "閉じる",
-    "confirm": "確認",
     "delete": "削除",
     "download": "ダウンロード",
-    "edit": "編集",
     "empty": "空",
-    "error": "エラー",
-    "export": "エクスポート",
-    "filter": "フィルター",
     "import": "インポート",
-    "info": "情報",
     "later": "あとで",
-    "load": "読み込み",
-    "loading": "読み込み中...",
-    "noData": "データがありません",
     "off": "オフ",
     "on": "オン",
-    "open": "開く",
-    "remove": "削除",
-    "reset": "リセット",
     "restart": "再起動",
     "risk": {
       "blocked": "ブロック",
       "guarded": "要確認",
       "safe": "安全"
     },
-    "save": "保存",
-    "search": "検索",
     "slot": "スロット {{number}}",
-    "success": "成功",
-    "unknown": "不明",
-    "warning": "警告"
+    "unknown": "不明"
   },
   "sections": {
     "activeParty": "アクティブパーティ",
@@ -61,72 +45,29 @@
     "worldExplorer": "ワールド探索",
     "worldIntel": "ワールドレポート"
   },
-  "navigation": {
-    "activeParty": "アクティブパーティ",
-    "builtBy": "Sheru 制作",
-    "challenges": "チャレンジ",
-    "characters": "キャラクター",
-    "completionDashboard": "達成状況ダッシュボード",
-    "enemyIntel": "エネミーレポート",
-    "equipment": "装備",
-    "events": "イベント",
-    "experimentalProgress": "実験機能",
-    "general": "全般",
-    "inventory": "インベントリ",
-    "itemTransmuter": "アイテムクラフト",
-    "materia": "マテリア",
-    "materiaLoadouts": "マテリアロードアウト",
-    "miniGames": "ミニゲーム",
-    "navigationMenu": "ナビゲーション",
-    "party": "パーティ",
-    "queensBlood": "クイーンズ・ブラッド",
-    "weapons": "武器",
-    "worldExplorer": "ワールド探索",
-    "worldIntel": "ワールドレポート"
-  },
   "file": {
-    "dragDropFile": "セーブを取り出す",
-    "export": "エクスポート",
-    "fileError": "ファイル処理エラー",
-    "fileSaved": "ファイルを保存しました",
-    "fileUploaded": "ファイルを読み込みました",
-    "filterByWeaponName": "武器名でフィルター...",
-    "globalSearch": "全体検索",
-    "import": "インポート",
-    "importFromAnother": "別セーブからインポート",
-    "openFile": "ファイルを開く",
-    "presets": "プリセット / クイック適用",
-    "saveAsFile": "名前を付けて保存",
-    "saveDiff": "セーブ差分 / スナップショット",
-    "saveFile": "ファイルを保存",
     "selectFile": "セーブファイルを選択",
     "dropHint": ".sav ファイルをドロップ",
     "loading": "読み込み中…",
-    "selectFileDesc": "ff7rebirth セーブファイルを選択"
+    "selectFileDesc": "ff7rebirth セーブファイルを選択",
+    "dropTitle": "ここにセーブをドロップ"
   },
   "editor": {
-    "applyChanges": "変更を適用",
-    "confirmDiscard": "未保存の変更を破棄しますか?",
-    "editingFile": "編集中",
-    "entry": "項目",
-    "fieldsCount": "{{count}} フィールド",
-    "flagsCount": "{{count}} フラグ",
-    "parsed": "解析済み",
-    "revertChanges": "変更を戻す",
+    "fieldsCount_one": "{{count}} フィールド",
+    "fieldsCount_other": "{{count}} フィールド",
+    "flagsCount_one": "{{count}} フラグ",
+    "flagsCount_other": "{{count}} フラグ",
     "section": "セクション",
     "searchPlaceholder": "検索",
     "showHiddenFields": "非表示フィールドを表示",
-    "unsavedChanges": "未保存の変更",
-    "value": "値",
     "filterEntries": "項目を絞り込み…",
-    "entryCount": "{{count}} 項目",
+    "entryCount_one": "{{count}} 項目",
+    "entryCount_other": "{{count}} 項目",
     "testedField": "検証済みフィールド",
     "sectionMissing": "このセクションは、読み込み済みのセーブでは利用できません。",
     "showHiddenDesc": "未マッピングの生フィールドを表示します。編集には注意してください。"
   },
   "app": {
-    "ejectSave": "セーブを取り出す",
-    "globalSearch": "全体検索",
     "inventoryRiskDialog": {
       "body": "このセーブには、ゲーム側で照合される可能性のあるインベントリ項目があります。保存前に内容を確認してください。",
       "saveAnyway": "それでも保存",
@@ -143,11 +84,8 @@
       "danglingEquipment": "{{character}} の{{where}}が、インベントリに存在しなくなった {{item}} を指しています。保存する前にその枠を装備し直してください。",
       "danglingSlot": "{{field}}スロット {{slot}}"
     },
-    "saveAs": "名前を付けて保存",
     "saveFileWritten": "保存しました: {{filename}}",
     "saveNameHint": "Steam セーブは ff7rebirth001.sav、ff7rebirth002.sav のような名前です",
-    "sectionImport": "セクションインポート",
-    "toggleNavigation": "ナビゲーションを切り替え",
     "saveLoaded": "セーブを読み込みました: {{filename}}",
     "backupWritten": "バックアップを書き出しました: {{filename}}",
     "discardUnsavedConfirm": "現在のセーブに未保存の変更があります。破棄して続行しますか?",
@@ -174,19 +112,6 @@
     "paypalLabel": "PayPal QR",
     "pitch": "このようなアプリ制作の相談は X または LinkedIn までどうぞ。"
   },
-  "party": {
-    "activePartyMembers": "アクティブパーティメンバー",
-    "currentHp": "現在 HP",
-    "currentMp": "現在 MP",
-    "exp": "EXP",
-    "gil": "ギル",
-    "hp": "HP",
-    "level": "レベル",
-    "maxHp": "最大 HP",
-    "maxMp": "最大 MP",
-    "mp": "MP",
-    "status": "ステータス"
-  },
   "activeParty": {
     "activeSlots": "アクティブ枠",
     "backupHint": "特殊なゲスト編成を保存する前に、バックアップを作成してください。",
@@ -197,12 +122,10 @@
     "leaderDesc": "リーダーが最初に読み込まれ、フィールドで操作するキャラクターになります。",
     "leaderSlot": "リーダー",
     "noReserveData": "控えデータがありません",
-    "partyCache": "パーティキャッシュ",
     "presetActive": "プリセット {{number}} 使用中",
     "quickFormations": "クイック編成",
     "reserveOrder": "控え順",
     "slotDesc": "ザックスやセフィロスのゲストを含む、すべての操作可能キャラクター。",
-    "slotMap": "スロットマップ",
     "solo": "リーダーのみ",
     "soloDesc": "リーダーのみ - 読み込みと戦闘を確認済み",
     "specialCharacters": "特別キャラクター",
@@ -213,47 +136,24 @@
     "verifiedWriter": "検証済みのパーティ書き込み"
   },
   "weapons": {
-    "addWeapon": "武器を追加",
     "emptyPlaceholder": "空 - 追加する武器を選択",
     "filter": "武器名でフィルター...",
-    "inventorySlot": "インベントリスロット {{number}}",
-    "level": "レベル",
     "noMatches": "条件に一致する武器スロットがありません。",
     "occupiedSlots": "{{occupied}} / {{total}} スロット使用中",
-    "rarity": "レアリティ",
     "removeFromInventory": "インベントリから削除",
-    "removeWeapon": "武器を削除",
     "removeWeaponFromSlot": "スロットから武器を削除",
     "showEmptyDesc": "未使用のインベントリスロットを表示して、埋められるようにします。",
     "showEmptySlots": "空スロットを表示",
-    "slots": "スロット",
-    "title": "武器",
-    "usage": "各行はインベントリスロットです。ドロップダウンで武器を割り当てるか、x で削除できます。",
-    "weaponName": "武器名"
+    "shownSlots": "{{count}} 件表示中",
+    "slotsTitle": "武器スロット",
+    "usage": "各行はインベントリスロットです。ドロップダウンで武器を割り当てるか、x で削除できます。"
   },
   "materia": {
-    "ap": "AP",
-    "captureLoadout": "取り込み",
-    "createLoadout": "ロードアウトを作成",
-    "deleteLoadout": "ロードアウトを削除",
-    "equippedBy": "装備者",
-    "level": "レベル",
     "loadouts": "ロードアウト",
-    "materiaName": "マテリア名",
-    "newLoadout": "新規ロードアウト",
-    "renameLoadout": "ロードアウト名を変更",
-    "saveLoadout": "ロードアウトを保存",
     "title": "マテリア"
   },
   "inventory": {
-    "addItem": "アイテムを追加",
-    "captureProfile": "取り込み",
-    "equipmentOptions": "装備オプション",
-    "items": "アイテム",
-    "quantity": "数量",
-    "removeItem": "アイテムを削除",
-    "slot": "スロット",
-    "title": "インベントリ"
+    "quantity": "数量"
   },
   "bulkInventory": {
     "addAll": "すべて追加",
@@ -276,29 +176,25 @@
       "weapons": "武器"
     },
     "category": "カテゴリ",
-    "close": "一括インベントリを閉じる",
     "copies": "コピー数",
     "intro": "選択したカテゴリのすべての安全な項目を追加します。重複コピーを加えることもできます。特定のアイテム・マテリア・武器を1つだけ追加したい場合は、各インベントリページの追加 / 削除を使ってください。",
     "level": "レベル",
     "materiaLevel": "マテリアレベル",
     "maxLevelAp": "最大レベル/AP",
-    "open": "一括インベントリツールを開く",
+    "options": "オプション",
     "queensBloodInfo": "クイーンズ・ブラッドカードは NPC の撃破状況と紐づいています。一括追加では実カードのみを作成し、ブースターパックを除外し、NPC 撃破記録を同期します。",
     "result": "{{label}}: {{added}} 件追加、{{updated}} 件更新、{{skippedExisting}} 件は所持済み、{{skippedNoSpace}} 件は空き不足でスキップ。",
     "specificLevel": "指定レベル",
     "title": "一括インベントリ",
-    "tools": "一括インベントリツール",
     "treasureBlocked": "トレジャートローブの一括追加はブロックされています。",
     "treasureDisabledReason": "トレジャートローブのトロフィーはミニゲームやチャレンジ進行と照合されるため、依存関係が判明するまで一括作成はブロックされています。"
   },
   "dashboard": {
     "chocoboStops": "チョコボストップ",
-    "completionStatus": "達成状況",
     "enemyIntel": "エネミーレポート",
     "enemiesAssessed": "みやぶった敵",
     "entriesUnlocked": "解放済み項目",
     "gameCounter": "ゲーム内カウンター: 撃破プレイヤー {{count}}",
-    "gameProgress": "ゲーム進行",
     "labels": {
       "cosmoCanyon": "コスモキャニオン",
       "corel": "コレル",
@@ -314,18 +210,12 @@
     "piano": "ピアノ",
     "piecesPlayed": "演奏済み楽曲",
     "playersDefeatedFlags": "撃破済みプレイヤー (フラグ)",
-    "playersFlagged": "{{flagged}} / {{total}} 人フラグ済み",
-    "played": "{{played}} / {{total}} 演奏済み",
-    "playtime": "プレイ時間",
-    "progress": "進捗",
     "queenBlood": "クイーンズ・ブラッド",
     "rewardsClaimed": "報酬受け取り済み",
-    "statistics": "統計",
-    "title": "達成状況ダッシュボード",
-    "totalEntries": "{{entries}} / {{total}} 項目",
     "worldIntel": "ワールドレポート",
     "mappingNote": "このダッシュボードは、エディターでマッピング済みのフラグと記録を読み取っています。ゲーム内のプレイログが100%と表示されていても、エネミーレポート、チャレンジ、クエスト、チャドリーの前提条件は、ここではまだマッピングされていない別の状態を使用している場合があります。",
-    "readSummary": "読み取り専用のサマリーです。エディターを開くまで何も変更されません"
+    "readSummary": "読み取り専用のサマリーです。エディターを開くまで何も変更されません",
+    "readOnly": "読み取り専用"
   },
   "desktopUpdate": {
     "available": "デスクトップ版アップデートがあります。",
@@ -343,22 +233,10 @@
     "unknownError": "アップデートを確認できませんでした。"
   },
   "globalSearch": {
-    "close": "検索を閉じる",
-    "empty": "すべてのセーブセクションから検索できます - フィールド、フラグ、アイテム...",
-    "goToSection": "セクションへ移動",
-    "minChars": "検索には 2 文字以上入力してください。",
-    "noMatches": "一致するフィールドが見つかりません。",
-    "off": "オフ",
-    "on": "オン",
-    "placeholder": "フィールド、フラグ、アイテムを検索...",
-    "results": "{{count}} 件",
-    "resultsCapped": "200 件以上 (先頭 200 件を表示)",
-    "title": "全体検索"
+    "noMatches": "一致するフィールドが見つかりません。"
   },
   "challenge": {
     "complete": "完了",
-    "completed": "完了",
-    "difficulty": "難易度",
     "filters": {
       "all": "すべて",
       "complete": "完了",
@@ -372,36 +250,12 @@
     "mappingNote": "チャレンジの達成状況は、マッピング済みの代表フラグとマッピング済みの記録行から表示しています。ゲーム内のプレイログでは完了なのにこのページに不足が表示される場合は、別のチャレンジまたは報酬の依存関係が未確認の状態として残っている可能性があります。",
     "noMatches": "現在の検索条件とフィルターに一致するチャレンジの記録がありません。",
     "noTime": "タイムなし",
-    "notCompleted": "未完了",
     "playLogComplete": "プレイログ上は完了",
     "rawFields": "生フィールド",
     "reachedBattle": "バトル",
     "record": "記録",
     "recordCompletions": "記録上の達成数",
-    "reward": "報酬",
-    "staleFlags": "記録のみ",
-    "title": "チャレンジ"
-  },
-  "settings": {
-    "darkMode": "ダークモード",
-    "display": "表示",
-    "general": "全般",
-    "language": "言語",
-    "lightMode": "ライトモード",
-    "theme": "テーマ",
-    "title": "設定"
-  },
-  "messages": {
-    "confirmDelete": "本当に削除しますか?",
-    "fileProcessed": "ファイルを処理しました",
-    "loadingFile": "ファイルを読み込み中...",
-    "operationFailed": "操作に失敗しました。もう一度お試しください。",
-    "operationSuccessful": "操作が完了しました",
-    "pleaseWait": "お待ちください...",
-    "processingFile": "ファイルを処理中...",
-    "savingFile": "ファイルを保存中...",
-    "selectFilePrompt": "編集するファイルを選択してください",
-    "welcome": "ようこそ、{{userName}}"
+    "staleFlags": "記録のみ"
   },
   "character": {
     "aerith": "エアリス",
@@ -415,12 +269,10 @@
     "zack": "ザックス"
   },
   "experimentalProgress": {
-    "alreadyAtTarget": "{{count}} バイトはすでに目標値でした。",
-    "apply": "適用",
     "candidateGroup": "候補グループ",
-    "candidate": "候補",
     "candidateScanDeferred": "候補スキャン保留中",
-    "candidates": "{{count}} 候補",
+    "candidates_one": "{{count}} 候補",
+    "candidates_other": "{{count}} 候補",
     "categories": {
       "questStory": "クエスト / ストーリー候補",
       "rawProgressValues": "生の進行値",
@@ -428,7 +280,6 @@
       "unknownProgressBits": "不明な進行ビット"
     },
     "clear": "クリア",
-    "confidence": "信頼度",
     "confidenceLevel": {
       "high": "高",
       "low": "低",
@@ -445,7 +296,6 @@
     "exportGauntletJson": "ガントレット JSON をエクスポート",
     "exportPartyJson": "パーティ JSON をエクスポート",
     "gauntlet": "ガントレット",
-    "gilgameshDescription": "島のクエスト、遭遇トリガー、シーン内アクター状態、ワールドオブジェクトをリセットします。インベントリ報酬、マテリア、港/場所発見、源氏フラグは変更しません。",
     "gilgameshPhases": {
       "alreadyAtTarget": "セーブはすでにこのフェーズです。",
       "applied": "適用しました: {{bytes}} バイトをパッチ、{{counters}} 個のカウンターを調整。ファイルを保存してゲームでロードしてください。",
@@ -506,24 +356,14 @@
       "unknownPhase": "現在のギルガメッシュアイランドのフェーズを確実に検出できなかったため、何も変更していません。続行するには、フェーズ不明での巻き戻しを明示的に確認してください。",
       "outOfRange": "このセーブはギルガメッシュのフェーズデータに対して小さすぎるため、何も変更していません。"
     },
-    "gilgameshRebattle": "ギルガメッシュアイランド - 再戦",
     "highConfidence": "高信頼 {{count}}",
     "hiddenProgressCandidates": "非表示の進行候補",
-    "lastApplied": "最後の適用: {{changed}}/{{total}} バイト変更。{{already}} バイトは目標値のままでした。",
-    "loadingCandidateTable": "候補テーブルを読み込み中...",
-    "locked": "ロック中",
     "lockedUntilVerified": "検証されるまでロック",
     "nearbyKnownFields": "近くの既知フィールド",
     "noCandidates": "この範囲に候補はありません。",
     "noNearbySchemaLabel": "近くにスキーマラベルはありません",
     "nonzero": "{{count}} 非ゼロ",
-    "offset": "オフセット",
     "party": "パーティ",
-    "questStory": "クエスト / ストーリー候補",
-    "rawProgressValues": "生の進行値",
-    "redoFullGauntlet": "フルガントレットをやり直す",
-    "regionalEvents": "地域イベントフラグ",
-    "retryGilgamesh": "ギルガメッシュに再挑戦",
     "scanDeferredDescription": "候補スキャンは、実験タブをギルガメッシュリセットツールなしで素早く開けるように保留されています。",
     "scanProgressCandidates": "進行候補をスキャン",
     "set": "セット",
@@ -531,11 +371,7 @@
     "showFewer": "表示を減らす",
     "showingCandidates": "{{total}} 件中 {{visible}} 件を表示",
     "showMore": "さらに {{count}} 件表示",
-    "stateGauntletDescription": "島到着時点に設定します - 3 つのプロトレリック戦とギルガメッシュ戦をすべてやり直します。",
-    "stateRetryDescription": "ギルガメッシュ戦直前の状態に設定します (3 つのプロトレリック戦を完了後)。",
     "title": "実験的な進行",
-    "unknownProgressBits": "不明な進行ビット",
-    "value": "値",
     "warning": "クエスト/ストーリーの意味は、周囲のセーブマップが十分に強い場合を除き断定していません。"
   },
   "materiaLoadouts": {
@@ -647,7 +483,20 @@
         "inUse": "すでに {{owner}} が装備しています",
         "emptyWeapon": "武器なしの状態にはできません"
       }
-    }
+    },
+    "savedCount_one": "保存済みロードアウト {{count}} 件",
+    "savedCount_other": "保存済みロードアウト {{count}} 件",
+    "pageDescription": "マテリアのビルドをロードアウトとして保存・編集し、任意のキャラクターに再適用できます。適用前には必ず競合をプレビューします。",
+    "exportJsonShort": "JSON をエクスポート",
+    "exportCsvShort": "CSV をエクスポート",
+    "libraryShort": "ライブラリ",
+    "emptyTitle": "ロードアウトはまだありません",
+    "emptyBody": "ロードアウトは保存済みのマテリアビルドです。新規作成してキャラクターの現在のマテリアを取り込むか、ファイルからプロファイルをインポートしてください。",
+    "targetsSelected": "{{count}} 件選択中",
+    "targets": "適用先",
+    "sectionInclude": "ロードアウトに含める",
+    "sectionMateria": "マテリアスロット",
+    "sectionGear": "アクセサリと召喚"
   },
   "presets": {
     "applied": "適用しました: {{label}}",
@@ -721,24 +570,28 @@
     "resetNotice": "リセット操作はコンテンツを再挑戦できるように進行状況を解除します。ゲーム内で検証されるまでは実験的な機能です - 先にセーブのバックアップを書き出してください。",
     "resetOperations": "リセット操作 (実験的)",
     "resetOperationsDescription": "恒久的なオーバーワールドコンテンツを再挑戦できるように進行フラグを解除します。ゲーム内では未検証です - 適用前にセーブをバックアップしてください。",
-    "safePresets": "安全プリセット",
-    "title": "プリセット & クイック適用"
+    "safePresets": "安全プリセット"
   },
   "saveDiff": {
     "changeCount": "{{count}} 件の変更",
-    "close": "差分を閉じる",
+    "changesLabel": "変更されたフィールド",
     "current": "現在",
     "field": "フィールド",
     "loadSnapshot": "ファイルからスナップショットを読み込み...",
     "noChanges": "スナップショットと現在状態の差分はありません。",
     "noSnapshot": "スナップショットを取得または読み込んだあと、差分を開き直して比較してください。",
-    "sectionCount": "{{count}} セクションが変更されました",
+    "sectionsLabel": "変更されたセクション",
     "snapshot": "スナップショット",
-    "snapshotSize": "スナップショット: {{size}} KB",
+    "snapshotLabel": "スナップショット",
     "takeSnapshot": "スナップショット取得 (現在状態)",
     "takeSnapshotDesc": "現在の状態を記憶して、後で比較できるようにします",
     "title": "セーブ差分",
-    "totalChanges": "合計 {{count}} 件の変更"
+    "typeAdded": "追加",
+    "typeCleared": "クリア",
+    "typeDecreased": "減少",
+    "typeIncreased": "増加",
+    "typeRemoved": "削除",
+    "typeSet": "設定"
   },
   "sectionImport": {
     "browse": "参照...",
@@ -806,8 +659,8 @@
     "pickWeapon": "武器を選択",
     "selectEnemy": "エネミーを選択",
     "openEditor": "エディターを開く",
-    "menu": "メインメニュー",
-    "sections": "セクション"
+    "sections": "セクション",
+    "overview": "概要"
   },
   "nav": {
     "home": "メインメニュー",
@@ -820,14 +673,17 @@
       "operations": "オペレーション",
       "labs": "ラボ",
       "featured": "注目"
+    },
+    "overview": "概要",
+    "badge": {
+      "experimental": "実験的",
+      "guarded": "適用前にプレビュー"
     }
   },
   "shell": {
-    "toggleNav": "ナビゲーション切替",
     "unsaved": "未保存の変更",
     "clean": "保存済み",
     "search": "検索",
-    "searchDesc": "すべてのツールと項目を検索 (Ctrl+K)",
     "backup": "バックアップ",
     "save": "保存",
     "saveDesc": "セーブファイルに変更を書き込む (Ctrl+S)",
@@ -836,27 +692,25 @@
     "eject": "取り出す",
     "ejectDesc": "このセーブを閉じて読み込み画面に戻る",
     "navigation": "ナビゲーション",
-    "soundOff": "ミュート中",
     "soundOffDesc": "UI効果音をミュートする",
-    "soundOn": "サウンドあり",
     "soundOnDesc": "UI効果音を有効にする",
-    "backupOriginalDesc": "未編集の元のセーブファイルのバックアップを、タイムスタンプ付きで書き出す"
+    "backupOriginalDesc": "未編集の元のセーブファイルのバックアップを、タイムスタンプ付きで書き出す",
+    "openMenu": "メニューを開く",
+    "brand": "Rebirth",
+    "brandSub": "セーブエディター",
+    "searchPlaceholder": "ツールとフィールドを検索",
+    "saved": "保存済み",
+    "playtime": "プレイ時間",
+    "gil": "ギル"
   },
   "home": {
     "gil": "ギル",
     "activeParty": "アクティブパーティ",
     "leader": "リーダー",
-    "quickActions": "クイックアクション",
-    "bulkMateria": "マテリア一括追加",
     "bulkMateriaDesc": "マテリアをまとめて追加",
-    "bulkItems": "アイテム一括追加",
     "bulkItemsDesc": "アイテムをまとめて追加",
-    "import": "セーブからインポート",
-    "importDesc": "別のセーブから選択したセクションをコピー",
-    "diff": "セーブ差分",
-    "diffDesc": "現在の編集をスナップショットと比較",
-    "resets": "リセット操作",
-    "resetsDesc": "クイーンズ・ブラッドとワールドレポートのリセット操作"
+    "loadedSave": "読み込み済みセーブ",
+    "editParty": "パーティを編集"
   },
   "operations": {
     "previewRequired": "適用前にプレビュー",
@@ -866,13 +720,16 @@
     "openImport": "インポートを開く",
     "diffTitle": "セーブ差分 / スナップショット",
     "diffDesc": "保持する内容を決める前に、現在のセーブをスナップショットと比較します。",
-    "openDiff": "セーブ差分を開く"
+    "openDiff": "セーブ差分を開く",
+    "backupTitle": "バックアップ",
+    "createBackup": "バックアップ作成"
   },
   "palette": {
     "title": "コマンドパレット",
     "placeholder": "例: ザックス、マテリア一括追加、ギルガメッシュ、ギル…",
     "suggested": "おすすめ",
-    "resultCount": "{{count}} 件",
+    "resultCount_one": "{{count}} 件",
+    "resultCount_other": "{{count}} 件",
     "guarded": "要注意",
     "createBackup": "バックアップ作成",
     "bulkItems": "アイテム一括追加",
@@ -881,7 +738,14 @@
     "bulkTransmuter": "チップ一括追加",
     "importSave": "別のセーブからインポート",
     "saveDiff": "セーブ差分 / スナップショット",
-    "searchLabel": "ページ、操作、フィールドを検索"
+    "searchLabel": "ページ、操作、フィールドを検索",
+    "groupPages": "ページ",
+    "groupActions": "操作",
+    "groupFields": "フィールド",
+    "emptyHint": "ページ名、フィールド、または「一括追加」などの操作を入力してみてください。",
+    "hintNavigate": "移動",
+    "hintOpen": "開く",
+    "hintClose": "閉じる"
   },
   "bulk": {
     "open": "一括追加",
@@ -898,7 +762,8 @@
     "open": "ギルガメッシュ再戦を開く",
     "openLabs": "診断とラボ",
     "labsDesc": "診断と隠し進行度の候補",
-    "intro": "ギルガメッシュ召喚ガントレットを再挑戦します。確認済みのフェーズに戻して、ガントレットのやり直しやギルガメッシュ本体との再戦が可能です。適用前に必ずバックアップを取ってください。"
+    "intro": "ギルガメッシュ召喚ガントレットを再挑戦します。確認済みのフェーズに戻して、ガントレットのやり直しやギルガメッシュ本体との再戦が可能です。適用前に必ずバックアップを取ってください。",
+    "revertTo": "戻す先"
   },
   "enemyIntel": {
     "assessFiltered": "絞り込み結果をみやぶる",
@@ -922,7 +787,6 @@
     "combatNotes": "戦闘メモ",
     "currentState": "レポートの状態",
     "defeatedDesc": "この敵を撃破した回数。",
-    "defeatedShort": "{{count}} 体撃破",
     "enemyNumber": "エネミー #{{number}}",
     "entries": "項目",
     "fields": {
@@ -943,10 +807,7 @@
     "missing": "未登録",
     "needsAssess": "要みやぶり",
     "noMatches": "現在の検索条件とフィルターに一致する敵の記録がありません。",
-    "noSelection": "レポートを編集する敵の記録を選択してください。",
     "noVisibleRecords": "更新できる表示中の敵の記録がありません。",
-    "rawFields": "エネミーレポートの生フィールド",
-    "registry": "エネミーレポート一覧",
     "stateMeaning": {
       "assessed": "エネミーレポートに表示され、みやぶり済みになっています。",
       "entry": "エネミーレポートに表示されますが、みやぶり済みではありません。",
@@ -981,17 +842,54 @@
     "type": "種類で絞り込み",
     "weapons": "武器",
     "equippedGearDelete": "この装備はキャラクターが装備中です。削除する前に、ゲーム内で外すか別の装備に変更してください。",
-    "equippedGearDeleteBy": "{{name}} は {{characters}} が装備中のため削除できません。先に装備を外すか、別の装備に変更してください。"
+    "equippedGearDeleteBy": "{{name}} は {{characters}} が装備中のため削除できません。先に装備を外すか、別の装備に変更してください。",
+    "add": "項目を追加"
   },
   "tools": {
     "activeParty": {
       "description": "パーティに入るメンバーを変更します。リーダー、ゲスト、ザックスやセフィロスも設定できます。"
     },
+    "challenges": {
+      "description": "シミュレーターのチャレンジ記録、完了フラグ、マッピング済みチャレンジデータとの不一致チェックを行います。"
+    },
+    "characters": {
+      "description": "キャラクターごとのレベル、ステータス、装備、アビリティフラグを編集します。現在の衣装の選択は「全般」にあります。"
+    },
+    "completionDashboard": {
+      "description": "マッピング済みのワールドレポート、クイーンズ・ブラッド、ピアノ、チャレンジ、エネミーレポートのフラグを一目で確認できます。ゲーム内のプレイログとは差が出る場合があります。"
+    },
+    "enemyIntel": {
+      "description": "マッピング済みのエネミーレポートを解放し、みやぶり済みにして、戦闘メモのフラグを編集します。プレイログは追加の記録を使用する場合があります。"
+    },
+    "events": {
+      "description": "ストーリーとワールドの生フラグを編集します。ワールドレポートのフラグだけでは、チャドリーの開発、クエスト、報酬、シミュレーター記録は完了しません。"
+    },
+    "experimentalProgress": {
+      "description": "ギルガメッシュ再戦、診断、実験的な候補を扱います。"
+    },
+    "general": {
+      "description": "ギル、プレイ時間、Extra Settings / プレイログメニュー、キャラクターの衣装、チャプター、広範なセーブフラグを編集します。"
+    },
+    "inventory": {
+      "description": "所持アイテム、衣装アイテム、数量を編集します。一括追加と、1項目ずつの追加 / 削除に対応します。"
+    },
     "itemTransmuter": {
       "description": "トランスミューターチップとクラフトでインベントリを解放します。"
     },
+    "materia": {
+      "description": "マテリアのインベントリ、AP、レベル、召喚レベル、所持状況を編集します。"
+    },
     "materiaLoadouts": {
       "description": "マテリアのビルドを取り込み、編集、プレビュー、適用します。"
+    },
+    "miniGames": {
+      "description": "ミニゲームの進行状況、ピアノ、報酬フラグを編集します。"
+    },
+    "operations": {
+      "description": "プリセット、要確認のリセット、セーブのインポート、差分、バックアップを扱います。適用前にプレビューできます。"
+    },
+    "weapons": {
+      "description": "武器のインベントリスロット、所持状況、武器レベルを編集します。"
     }
   }
 }
