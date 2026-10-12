@@ -1,6 +1,7 @@
 import { useEffect, useRef, type InputHTMLAttributes, type ReactNode } from "react";
 
 import { playSfx } from "../../sfx";
+import { Search, X } from "./icons";
 
 /* --- SearchField ------------------------------------------------------------ */
 interface SearchFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChange"> {
@@ -18,7 +19,7 @@ export function SearchField({ value, onValueChange, autoFocusField, style, class
 
   return (
     <div className={`rb-search${className ? ` ${className}` : ""}`} style={style} onClick={() => inputRef.current?.focus()}>
-      <span className="rb-search__icon">◇</span>
+      <Search className="rb-search__icon" size={15} strokeWidth={2.2} aria-hidden />
       <input
         ref={inputRef}
         data-nav=""
@@ -31,10 +32,10 @@ export function SearchField({ value, onValueChange, autoFocusField, style, class
           type="button"
           tabIndex={-1}
           aria-label="clear"
-          style={{ background: "none", border: "none", color: "var(--rb-text-faint)", cursor: "pointer", fontSize: 12 }}
+          className="rb-search__clear"
           onClick={() => { playSfx("clear"); onValueChange(""); inputRef.current?.focus(); }}
         >
-          ✕
+          <X size={14} strokeWidth={2.4} aria-hidden />
         </button>
       )}
     </div>

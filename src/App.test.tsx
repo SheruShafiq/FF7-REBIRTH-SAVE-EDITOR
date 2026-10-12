@@ -22,7 +22,7 @@ describe("App", () => {
     expect(screen.getByRole("link", { name: /open paypal qr code/i })).toHaveAttribute("href", "/qrcode.png");
   });
 
-  it("loads a save into the main menu and reaches party, experimental, and operations pages", async () => {
+  it("loads a save into the overview and reaches party, experimental, and operations pages", async () => {
     const user = userEvent.setup();
     const fixturePath = path.resolve(process.cwd(), "src/test/fixtures/ff7rebirth001.sav");
     const file = new File([readFileSync(fixturePath)], "ff7rebirth001.sav", {
@@ -34,18 +34,19 @@ describe("App", () => {
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     await user.upload(input, file);
 
-    // Landing page after load is the main-menu style home with the feature menu.
+    // Landing page after load is the Overview, with the side menu alongside.
     // The editor chunk is loaded on demand, and its first import is slow under vitest's transform.
     expect((await screen.findAllByText("Party & Builds", {}, { timeout: 10_000 })).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: /active party/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: /active party/i }).length).toBeGreaterThan(0);
     // The load screen itself is gone once a save is open.
     expect(screen.queryByRole("button", { name: /select save file/i })).not.toBeInTheDocument();
 
+    // Sections are opened from the persistent side menu (links).
     const openFromMenu = async (name: RegExp) => {
-      await user.click(screen.getAllByRole("button", { name })[0]);
+      await user.click(screen.getAllByRole("link", { name })[0]);
     };
     const backToMenu = async () => {
-      await user.click(await screen.findByRole("button", { name: /main menu/i }));
+      await user.click(await screen.findByRole("link", { name: /overview/i }));
       await screen.findAllByText("Party & Builds");
     };
 

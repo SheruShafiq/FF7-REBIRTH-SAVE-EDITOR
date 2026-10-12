@@ -1,74 +1,135 @@
 /* ==========================================================================
-   FF7 Rebirth design tokens — derived from in-game menu screenshots.
+   FF7 Rebirth design tokens.
+
+   One scale for everything: colors, spacing, type, radii and control sizes.
+   Components must use these tokens instead of literal values so every page
+   reads as the same product. Old `--rb-*` names used by bespoke surfaces are
+   kept as aliases at the bottom.
    ========================================================================== */
 :root {
-  /* Surfaces */
-  --rb-bg-0: #04070f;
+  /* --- Surfaces --------------------------------------------------------- */
+  --bg: #050a13;
+  --surface-1: rgba(10, 19, 36, 0.78);      /* panels, cards */
+  --surface-2: rgba(16, 29, 54, 0.82);      /* raised: rows on hover, inputs */
+  --surface-3: rgba(24, 42, 76, 0.9);       /* popovers, active segments */
+  --surface-solid: #0b1528;                 /* dialogs, menus (no blur needed) */
+  --surface-sunken: rgba(4, 9, 18, 0.6);    /* tracks, wells */
+  --scrim: rgba(3, 7, 14, 0.72);
+
+  /* --- Lines ------------------------------------------------------------ */
+  --line-1: rgba(150, 188, 240, 0.12);
+  --line-2: rgba(150, 188, 240, 0.22);
+  --line-3: rgba(190, 216, 255, 0.42);
+
+  /* --- Text ------------------------------------------------------------- */
+  --text-1: #eaf2ff;
+  --text-2: #a9badb;
+  --text-3: #7184a8;
+  --text-on-accent: #ffffff;
+
+  /* --- Accents ---------------------------------------------------------- */
+  --accent: #3b8bff;                         /* Rebirth menu selection blue */
+  --accent-strong: #5aa2ff;
+  --accent-soft: rgba(59, 139, 255, 0.16);
+  --accent-grad: linear-gradient(180deg, #2a6fe0 0%, #3b8bff 52%, #2563d6 100%);
+  --accent-glow: 0 0 0 1px rgba(170, 212, 255, 0.55), 0 0 18px rgba(59, 139, 255, 0.35);
+  --value: #8bdcff;                          /* editable values */
+  --gold: #dcbc6a;                           /* section titles, featured */
+  --gold-soft: rgba(220, 188, 106, 0.14);
+  --success: #5fd99c;
+  --success-soft: rgba(95, 217, 156, 0.14);
+  --warning: #f3b35a;
+  --warning-soft: rgba(243, 179, 90, 0.14);
+  --danger: #ff6f6f;
+  --danger-soft: rgba(255, 111, 111, 0.14);
+  --info: #74c7ff;
+  --info-soft: rgba(116, 199, 255, 0.14);
+  --labs: #c9a2ff;
+  --labs-soft: rgba(201, 162, 255, 0.14);
+  --focus-ring: 0 0 0 2px rgba(120, 180, 255, 0.85);
+
+  /* --- Spacing (4px grid) ------------------------------------------------ */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 40px;
+
+  /* --- Type ------------------------------------------------------------- */
+  --font: "M PLUS 1p", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
+  --fs-xs: 11.5px;
+  --fs-sm: 12.5px;
+  --fs-base: 14px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 21px;
+  --fs-2xl: 26px;
+  --lh: 1.45;
+  --lh-tight: 1.2;
+  --tracking-caps: 0.12em;
+
+  /* --- Shape & sizing ---------------------------------------------------- */
+  --radius-sm: 3px;
+  --radius: 5px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+  --control-h: 36px;
+  --control-h-sm: 30px;
+  --row-h: 44px;
+  --nav-w: 252px;
+  --topbar-h: 56px;
+  --statusbar-h: 40px;
+  --content-max: 1240px;
+  --value-col: minmax(180px, 34%);
+
+  /* --- Motion ----------------------------------------------------------- */
+  --speed: 120ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.5);
+
+  /* --- Legacy aliases (bespoke surfaces still reference these) ----------- */
+  --rb-bg-0: var(--bg);
   --rb-bg-1: #0a1222;
-  --rb-panel: linear-gradient(180deg, rgba(14, 26, 50, 0.88), rgba(6, 12, 26, 0.92));
-  --rb-panel-solid: rgba(9, 17, 34, 0.93);
-  --rb-stat-panel: linear-gradient(180deg, rgba(10, 22, 52, 0.92), rgba(5, 11, 28, 0.95));
-
-  /* Scene treatment — LOW tint so the game render reads through */
-  --rb-scene-tint: linear-gradient(160deg, rgba(6,12,26,0.42), rgba(8,18,42,0.30) 48%, rgba(3,6,14,0.55));
-  --rb-scene-vignette: radial-gradient(120% 90% at 50% 38%, transparent 52%, rgba(2,5,12,0.55) 100%);
-  --rb-scene-blue:
-    radial-gradient(circle at 72% 16%, rgba(64,140,255,0.10), transparent 40%),
-    radial-gradient(circle at 10% 84%, rgba(20,80,190,0.12), transparent 44%);
-
-  /* Option rows (Options-screen pattern) — near-solid muted slate bars */
-  --rb-row-label: linear-gradient(180deg, rgba(86, 106, 140, 0.94), rgba(70, 89, 121, 0.94));
-  --rb-row-value: linear-gradient(180deg, rgba(104, 124, 158, 0.82), rgba(88, 108, 142, 0.82));
-  --rb-row-hover: linear-gradient(180deg, rgba(118, 140, 176, 0.9), rgba(100, 122, 156, 0.9));
-  --rb-row-selected: linear-gradient(180deg, #1d59c8 0%, #2f7ce9 50%, #1b5ed0 100%);
-  --rb-row-value-selected: linear-gradient(180deg, #1a52bd 0%, #2a72df 50%, #1956c6 100%);
-  --rb-row-selected-glow: 0 0 0 1px rgba(170, 215, 255, 0.9), 0 0 16px rgba(64, 150, 255, 0.5), inset 0 0 20px rgba(120, 190, 255, 0.25);
-  --rb-row-seam: rgba(215, 232, 255, 0.16);
-
-  /* Lines */
-  --rb-border: rgba(155, 190, 240, 0.42);
-  --rb-border-soft: rgba(155, 190, 240, 0.17);
-  --rb-border-strong: rgba(208, 230, 255, 0.75);
-
-  /* Text */
-  --rb-text: #eef5ff;
-  --rb-text-dim: #a9bcda;
-  --rb-text-faint: #7488ab;
-
-  /* Accents */
-  --rb-gold: #dcb95e;
+  --rb-panel: var(--surface-1);
+  --rb-panel-solid: var(--surface-solid);
+  --rb-stat-panel: var(--surface-1);
+  --rb-row-selected: var(--accent-grad);
+  --rb-row-selected-glow: var(--accent-glow);
+  --rb-border: var(--line-2);
+  --rb-border-soft: var(--line-1);
+  --rb-border-strong: var(--line-3);
+  --rb-text: var(--text-1);
+  --rb-text-dim: var(--text-2);
+  --rb-text-faint: var(--text-3);
+  --rb-gold: var(--gold);
   --rb-gold-dim: #a98e49;
-  --rb-cyan: #72d6ff;
-  --rb-blue: #2e7ce8;
-  --rb-red: #ff6363;
-  --rb-green: #6fe3a5;
-  --rb-warn: #ffb454;
-  --rb-glow-blue: 0 0 10px rgba(120,190,255,0.35);
-
-  /* Pills (black capsule headers) — near-pure-black gloss + taper wing */
-  --rb-pill-bg: linear-gradient(180deg, #0c0f15 0%, #05070b 55%, #02040a 100%);
-  --rb-pill-border: rgba(196, 220, 255, 0.55);
-  --rb-pill-h: 44px;
-  --rb-pill-wing: 132px;
-
-  /* Typography scale — larger & airier, rows kept at 15.5 */
-  --rb-fs-base: 16px;
-  --rb-fs-row: 15.5px;
-  --rb-fs-value: 15.5px;
-  --rb-fs-pill: 19px;
-  --rb-fs-sub: 14.5px;
-  --rb-fs-hint: 12.5px;
-  --rb-fs-meta: 14px;
-  --rb-lh: 1.35;
-
-  /* Component sizing knobs */
+  --rb-cyan: var(--value);
+  --rb-blue: var(--accent);
+  --rb-red: var(--danger);
+  --rb-green: var(--success);
+  --rb-warn: var(--warning);
+  --rb-glow-blue: 0 0 10px rgba(120, 190, 255, 0.35);
+  --rb-pill-bg: linear-gradient(180deg, #0c111b 0%, #060912 100%);
+  --rb-pill-border: var(--line-3);
+  --rb-pill-h: 40px;
+  --rb-pill-wing: 120px;
+  --rb-fs-base: var(--fs-base);
+  --rb-fs-row: var(--fs-md);
+  --rb-fs-value: var(--fs-md);
+  --rb-fs-pill: var(--fs-lg);
+  --rb-fs-sub: var(--fs-base);
+  --rb-fs-hint: var(--fs-sm);
+  --rb-fs-meta: var(--fs-sm);
+  --rb-lh: var(--lh);
   --rb-orb-size: 22px;
   --rb-list-icon: 28px;
-  --rb-detail-art-max: 240px;
-
-  /* Misc */
-  --rb-radius: 2px;
-  --rb-font: "M PLUS 1p", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
-  --rb-row-h: 44px;
-  --rb-speed: 110ms;
+  --rb-detail-art-max: 220px;
+  --rb-radius: var(--radius);
+  --rb-font: var(--font);
+  --rb-row-h: var(--row-h);
+  --rb-speed: var(--speed);
 }

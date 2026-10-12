@@ -1,10 +1,9 @@
 /**
- * Persistent editor shell, modeled on the in-game menus: no web chrome, no
- * sidebar. The Main Menu page IS the navigation; every page returns to it
- * with Esc / pad-B, and PgUp/PgDn (bumpers) cycle between sections. A slim
- * translucent strip at the top carries the breadcrumb and save actions; the
- * bottom bar shows the focused control's description, button hints, and
- * playtime/gil, exactly like the game.
+ * Persistent editor shell, modeled on the in-game menus: a docked section
+ * menu on the left (a drawer on narrow screens), a slim top bar with the save
+ * actions, and a bottom bar with the focused control's description, button
+ * hints, and playtime/gil. Esc / pad-B returns to the Overview, and
+ * PgUp/PgDn (bumpers) cycle between sections.
  */
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,12 +13,14 @@ import { APP_ROUTES } from "../app/routes";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { LifestreamBg } from "../components/LifestreamBg";
-import { DialogShell, GameButton } from "../components/ui";
+import { DialogShell, GameButton, IconButton, Icons, Kbd } from "../components/ui";
 import type { BulkAddCategory } from "../core/model";
 import { useDescriptionText } from "../input/description";
 import { HintBar, useHints } from "../input/hints";
 import { formatInventorySafetyIssue, useSave } from "../providers/SaveProvider";
 import { isSfxEnabled, playSfx, setSfxEnabled, subscribeSfxPreference } from "../sfx";
+import { NAV_GROUPS } from "../app/routes";
+import { SideNav } from "./SideNav";
 
 const CommandPalette = lazy(async () => import("../components/CommandPalette").then((m) => ({ default: m.CommandPalette })));
 const BulkInventoryDialog = lazy(async () => import("../components/BulkInventoryDialog").then((m) => ({ default: m.BulkInventoryDialog })));
@@ -39,6 +40,8 @@ export function EditorLayout() {
   const description = useDescriptionText();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => isSfxEnabled());
+  const [navOpen, setNavOpen] = useState(false);
+  const closeNav = useCallback(() => setNavOpen(false), []);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const bulkCategory = searchParams.get(BULK_PARAM) as BulkAddCategory | null;
@@ -46,7 +49,8 @@ export function EditorLayout() {
   const diffOpen = searchParams.get(DIFF_PARAM) === "1";
   const isHome = location.pathname === "/home";
   const activeRoute = APP_ROUTES.find((route) => route.path === location.pathname);
-  const anyDialogOpen = paletteOpen || !!bulkCategory || importOpen || diffOpen || !!pendingSafetyExport;
+  const activeGroup = activeRoute && !isHome ? NAV_GROUPS.find((group) => group.id === activeRoute.group) : undefined;
+  const anyDialogOpen = paletteOpen || navOpen || !!bulkCategory || importOpen || diffOpen || !!pendingSafetyExport;
 
   const closeParam = useCallback((key: string) => {
     setSearchParams((params) => {
@@ -65,7 +69,7 @@ export function EditorLayout() {
   ] : [
     { action: "navigate", label: t("hints.navigate", "Navigate") },
     { action: "confirm", label: t("hints.confirm", "Confirm") },
-    { action: "back", label: t("hints.menu", "Main Menu") },
+    { action: "back", label: t("hints.overview", "Overview") },
     { action: "tabs", label: t("hints.sections", "Sections") },
     { action: "save", label: t("hints.save", "Save") },
   ]);
@@ -128,74 +132,81 @@ export function EditorLayout() {
     return <Navigate to="/" replace />;
   }
 
+  function toggleSound(): void {
+    if (soundEnabled) {
+      playSfx("toggle_off");
+      setSfxEnabled(false);
+    } else {
+      setSfxEnabled(true);
+      playSfx("toggle_on");
+    }
+  }
+
   return (
-    <div className="rb-app">
+    <div className="rb-app rb-shell">
       <LifestreamBg />
-      <div className="rb-backdrop-lines" />
 
-      <header className="rb-topstrip">
-        <div className="rb-topstrip__left">
-          {!isHome && (
-            <button
-              type="button"
-              className="rb-back"
-              data-nav=""
-              onClick={() => { playSfx("cancel"); navigate("/home"); }}
-            >
-              <span className="rb-back__diamond" aria-hidden />
-              {t("nav.home", "Main Menu")}
-            </button>
-          )}
-          {!isHome && activeRoute && (
-            <span className="rb-topstrip__crumb">{t(activeRoute.labelKey, activeRoute.fallback)}</span>
-          )}
-                    <img className="rb-load__logo_editor" src={assetPath("game-assets/rebirth-logo.png")} alt="Final Fantasy VII Rebirth" />
-
-        </div>
-        <div className="rb-topstrip__right">
-          <span className="rb-topstrip__file">
-            {saveFile!.filename}
-            {saveFile!.dirty && <span className="rb-dirty-dot" title={t("shell.unsaved", "Unsaved changes")} />}
+      <header className="rb-topbar">
+        <IconButton
+          className="rb-topbar__menu"
+          icon={Icons.Menu}
+          label={t("shell.openMenu", "Open menu")}
+          sfx="sidebar_open"
+          onClick={() => setNavOpen(true)}
+        />
+        <button type="button" className="rb-topbar__brand" data-nav="" onClick={() => { playSfx("select"); navigate("/home"); }} aria-label={t("nav.overview", "Overview")}>
+          <img src={assetPath("icons/app-icon.png")} alt="" />
+          <span className="rb-topbar__brandtext">
+            <span>{t("shell.brand", "Rebirth")}</span>
+            <small>{t("shell.brandSub", "Save Editor")}</small>
           </span>
-          <GameButton size="sm" variant="ghost" description={t("shell.searchDesc", "Search every tool and field (Ctrl+K)")} sfx={null} onClick={() => { playSfx("sidebar_open"); setPaletteOpen(true); }}>
-            ◇ {t("shell.search", "Search")}
-          </GameButton>
-          <GameButton
-            size="sm"
-            variant="ghost"
-            description={soundEnabled
-              ? t("shell.soundOffDesc", "Mute UI sound effects")
-              : t("shell.soundOnDesc", "Enable UI sound effects")}
-            sfx={null}
-            onClick={() => {
-              if (soundEnabled) {
-                playSfx("toggle_off");
-                setSfxEnabled(false);
-              } else {
-                setSfxEnabled(true);
-                playSfx("toggle_on");
-              }
-            }}
-          >
-            {soundEnabled ? t("shell.soundOn", "Sound On") : t("shell.soundOff", "Muted")}
-          </GameButton>
-          <GameButton size="sm" variant="ghost" description={t("shell.backupOriginalDesc", "Write a timestamped backup copy of the original, unedited save file")} onClick={() => void createBackup()}>
-            {t("shell.backup", "Backup")}
-          </GameButton>
-          <GameButton size="sm" variant="primary" description={t("shell.saveDesc", "Write changes to the save file (Ctrl+S)")} onClick={() => void exportSave(false)}>
+        </button>
+        <div className="rb-topbar__crumbs" aria-live="polite">
+          {activeGroup && <span className="rb-topbar__group">{t(activeGroup.labelKey, activeGroup.fallback)}</span>}
+          {activeGroup && <Icons.ChevronRight size={14} className="rb-topbar__sep" aria-hidden />}
+          <span className="rb-topbar__page">{isHome ? t("nav.overview", "Overview") : activeRoute ? t(activeRoute.labelKey, activeRoute.fallback) : ""}</span>
+        </div>
+
+        <button
+          type="button"
+          className="rb-topbar__search"
+          data-nav=""
+          onClick={() => { playSfx("sidebar_open"); setPaletteOpen(true); }}
+          aria-label={t("shell.search", "Search")}
+        >
+          <Icons.Search size={15} aria-hidden />
+          <span className="rb-topbar__search-text">{t("shell.searchPlaceholder", "Search tools and fields")}</span>
+          <Kbd>Ctrl K</Kbd>
+        </button>
+
+        <div className="rb-topbar__file" title={saveFile!.filename}>
+          <span className="rb-topbar__filename">{saveFile!.filename}</span>
+          {saveFile!.dirty
+            ? <span className="rb-badge rb-badge--warning">{t("shell.unsaved", "Unsaved changes")}</span>
+            : <span className="rb-badge rb-badge--success">{t("shell.saved", "Saved")}</span>}
+        </div>
+
+        <div className="rb-topbar__actions">
+          <IconButton icon={Icons.Archive} label={t("shell.backup", "Backup")} description={t("shell.backupOriginalDesc", "Write a timestamped backup copy of the original, unedited save file")} onClick={() => void createBackup()} />
+          <IconButton icon={Icons.SaveAll} label={t("shell.saveAs", "Save As")} description={t("shell.saveAsDesc", "Write the edited save to a new file")} onClick={() => void exportSave(true)} />
+          <GameButton size="sm" variant="primary" icon={Icons.Save} className="rb-topbar__save" description={t("shell.saveDesc", "Write changes to the save file (Ctrl+S)")} onClick={() => void exportSave(false)}>
             {t("shell.save", "Save")}
           </GameButton>
-          <GameButton size="sm" variant="ghost" description={t("shell.saveAsDesc", "Write the edited save to a new file")} onClick={() => void exportSave(true)}>
-            {t("shell.saveAs", "Save As")}
-          </GameButton>
-          <GameButton size="sm" variant="ghost" description={t("shell.ejectDesc", "Close this save and return to the load screen")} sfx={null} onClick={ejectSave}>
-            {t("shell.eject", "Eject")}
-          </GameButton>
-          <LanguageSwitcher />
+          <span className="rb-topbar__divider" aria-hidden />
+          <IconButton
+            icon={soundEnabled ? Icons.Volume2 : Icons.VolumeX}
+            label={soundEnabled ? t("shell.soundOffDesc", "Mute UI sound effects") : t("shell.soundOnDesc", "Enable UI sound effects")}
+            sfx={null}
+            onClick={toggleSound}
+          />
+          <LanguageSwitcher compact />
+          <IconButton icon={Icons.LogOut} label={t("shell.eject", "Eject")} description={t("shell.ejectDesc", "Close this save and return to the load screen")} sfx={null} onClick={ejectSave} />
         </div>
       </header>
 
-      <main className="rb-content">
+      <SideNav open={navOpen} onClose={closeNav} />
+
+      <main className="rb-main" id="main">
         <ErrorBoundary getRecoverySave={getRecoverySave} resetKeys={[location.pathname]}>
           <Outlet />
         </ErrorBoundary>
@@ -205,8 +216,8 @@ export function EditorLayout() {
         <span className="rb-statusbar__desc">{description}</span>
         <HintBar />
         <span className="rb-statusbar__meta">
-          <span><span className="rb-meta-ico">⏱</span>{playtime}</span>
-          <span><span className="rb-meta-ico">◎</span>{gil.toLocaleString()}</span>
+          <span className="rb-statusbar__stat" title={t("shell.playtime", "Playtime")}><Icons.Clock size={13} aria-hidden />{playtime}</span>
+          <span className="rb-statusbar__stat" title={t("shell.gil", "Gil")}><Icons.Coins size={13} aria-hidden />{gil.toLocaleString()}</span>
         </span>
       </footer>
 
@@ -232,14 +243,15 @@ export function EditorLayout() {
           </>
         )}
       >
-        <p className="rb-muted" style={{ marginTop: 0 }}>{t("app.inventoryRiskDialog.body")}</p>
-        <div className="rb-rows">
+        <p className="rb-note">{t("app.inventoryRiskDialog.body")}</p>
+        <ul className="rb-issue-list">
           {(pendingSafetyExport?.warnings ?? []).map((warning, index) => (
-            <div className="rb-subhead" key={`${warning.type}-${warning.slot ?? "global"}-${index}`}>
-              {formatInventorySafetyIssue(warning, t)}
-            </div>
+            <li key={`${warning.type}-${warning.slot ?? "global"}-${index}`}>
+              <Icons.AlertTriangle size={15} aria-hidden />
+              <span>{formatInventorySafetyIssue(warning, t)}</span>
+            </li>
           ))}
-        </div>
+        </ul>
       </DialogShell>
     </div>
   );

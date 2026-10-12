@@ -10,7 +10,7 @@ import { Navigate } from "react-router-dom";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { LifestreamBg } from "../components/LifestreamBg";
 import { PromoCard } from "../components/PromoCard";
-import { GameButton } from "../components/ui";
+import { GameButton, Icons } from "../components/ui";
 import { assetPath } from "../core/assets";
 import { useHints } from "../input/hints";
 import { useSave } from "../providers/SaveProvider";
@@ -31,7 +31,7 @@ export default function LoadPage() {
 
   return (
     <div
-      className="rb-app"
+      className="rb-app rb-load-screen"
       onDragOver={(event) => { event.preventDefault(); setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}
       onDrop={(event) => {
@@ -41,32 +41,32 @@ export default function LoadPage() {
       }}
     >
       <LifestreamBg />
-      <div className="rb-backdrop-lines" />
-      <header className="rb-topbar" style={{ borderBottom: "none", background: "transparent", justifyContent: "flex-end" }}>
+      <header className="rb-load-screen__top">
         <LanguageSwitcher />
       </header>
 
-      <div className="rb-load">
+      <main className="rb-load">
         <div className="rb-load__stack">
           <img className="rb-load__logo" src={assetPath("game-assets/rebirth-logo.png")} alt="Final Fantasy VII Rebirth" />
 
           <div className={`rb-load__dropzone${dragOver ? " rb-load__dropzone--over" : ""}`}>
+            <Icons.Upload className="rb-load__drop-icon" size={30} strokeWidth={1.8} aria-hidden />
+            <span className="rb-load__title">{t("file.dropTitle", "Drop your save here")}</span>
+            <span className="rb-load__hint">{t("app.saveNameHint")}</span>
             <GameButton
               variant="primary"
+              icon={Icons.FolderOpen}
               disabled={isLoading}
               description={t("file.selectFileDesc", "Pick a ff7rebirth save file from disk")}
               onClick={() => void openFile()}
             >
-              ◇ {isLoading ? t("file.loading", "Loading…") : t("file.selectFile")}
+              {isLoading ? t("file.loading", "Loading…") : t("file.selectFile")}
             </GameButton>
-            <span className="rb-muted" style={{ fontSize: 12.5, textAlign: "center" }}>
-              {t("app.saveNameHint")}
-            </span>
           </div>
 
           <PromoCard />
         </div>
-      </div>
+      </main>
     </div>
   );
 }
