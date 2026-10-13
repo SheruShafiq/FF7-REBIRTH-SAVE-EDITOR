@@ -1,12 +1,21 @@
 name: Desktop Release
 
+# Two ways to release:
+# - push a tag "vX.Y.Z" that matches package.json, or
+# - run this workflow manually on main ("Run workflow"): it tags the checked-out
+#   commit as v<package.json version> itself, then builds and publishes.
 on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
 
 jobs:
   windows:
@@ -22,14 +31,27 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Check tag matches package.json version
+      - name: Resolve release tag
+        id: tag
         shell: bash
         run: |
-          version="v$(node -p "require('./package.json').version")"
-          if [ "$version" != "${GITHUB_REF_NAME}" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${version}"
-            exit 1
+          tag="v$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            if [ "$tag" != "${GITHUB_REF_NAME}" ]; then
+              echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${tag}"
+              exit 1
+            fi
+          else
+            if [ "${GITHUB_REF_NAME}" != "main" ]; then
+              echo "::error::Manual releases must run on main (got ${GITHUB_REF_NAME})"
+              exit 1
+            fi
+            if git ls-remote --exit-code --tags origin "refs/tags/${tag}" > /dev/null; then
+              echo "::error::Tag ${tag} already exists. Bump the version in package.json first."
+              exit 1
+            fi
           fi
+          echo "name=${tag}" >> "$GITHUB_OUTPUT"
 
       - name: Install
         run: npm ci
@@ -42,6 +64,20 @@ jobs:
 
       - name: Typecheck
         run: npx tsc -b
+
+      # Manual runs create the tag only after every check passed, so a failed
+      # build never leaves a stray tag behind. (A tag pushed with GITHUB_TOKEN
+      # does not start this workflow again.)
+      - name: Create tag (manual release)
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$(cat "docs/releases/${TAG}.title" 2>/dev/null || echo "$TAG")"
+          git push origin "refs/tags/${TAG}"
 
       - name: Build and publish installer
         run: npm run dist:win -- --publish always
@@ -56,15 +92,16 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.name }}
         run: |
-          notes="docs/releases/${GITHUB_REF_NAME}.md"
+          notes="docs/releases/${TAG}.md"
           title="$(node -p "require('./package.json').version")"
-          if [ -f "docs/releases/${GITHUB_REF_NAME}.title" ]; then
-            title="$(cat "docs/releases/${GITHUB_REF_NAME}.title")"
+          if [ -f "docs/releases/${TAG}.title" ]; then
+            title="$(cat "docs/releases/${TAG}.title")"
           fi
           if [ -f "$notes" ]; then
-            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$title" --notes-file "$notes" --draft=false --latest
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$title" --notes-file "$notes" --draft=false --latest
           else
             echo "::warning::No $notes found; publishing without notes"
-            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$title" --draft=false --latest
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$title" --draft=false --latest
           fi
