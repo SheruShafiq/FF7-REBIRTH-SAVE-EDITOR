@@ -206,7 +206,9 @@
 }
 .rb-pill--center { margin: 0 auto; font-size: var(--fs-lg); }
 
-/* --- Panel ------------------------------------------------------------------ */
+/* --- Panel ------------------------------------------------------------------
+   Navy glass box with bright corner ticks; the title sits in a black capsule
+   on a hairline that fades out, like the game's menu boxes. */
 .rb-panel {
   position: relative;
   display: flex;
@@ -218,25 +220,52 @@
   box-shadow: var(--panel-edge);
   backdrop-filter: blur(6px);
 }
+.rb-panel::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  --tick: rgba(214, 234, 255, 0.85);
+  background:
+    linear-gradient(var(--tick), var(--tick)) top left / 18px 2px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) top left / 2px 18px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) bottom right / 18px 2px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) bottom right / 2px 18px no-repeat;
+  filter: drop-shadow(0 0 4px rgba(150, 200, 255, 0.6));
+}
 .rb-panel__head {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--sp-3);
   flex-wrap: wrap;
   padding: var(--sp-3) var(--sp-4);
-  border-bottom: 1px solid rgba(160, 196, 245, 0.14);
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.08) 70%, transparent);
-  min-height: 46px;
+  min-height: 52px;
+}
+.rb-panel__head::after {
+  content: "";
+  position: absolute;
+  left: var(--sp-4);
+  right: var(--sp-4);
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(200, 225, 255, 0.4), rgba(200, 225, 255, 0.12) 50%, transparent);
 }
 .rb-panel__title {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 10px;
   margin: 0;
+  padding: 5px 18px 5px 14px;
   font-size: var(--fs-md);
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.05em;
   color: var(--text-1);
+  background: linear-gradient(180deg, #0d121c 0%, #04070d 100%);
+  border: 1px solid rgba(214, 234, 255, 0.5);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 14px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 .rb-panel__title::before {
   content: "";
@@ -245,13 +274,20 @@
   height: 7px;
   transform: rotate(45deg);
   background: var(--gold);
-  box-shadow: 0 0 6px rgba(220, 188, 106, 0.7);
+  box-shadow: 0 0 6px rgba(220, 188, 106, 0.8);
 }
-.rb-panel__aside { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text-3); }
+.rb-panel__aside { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .rb-panel__actions { display: flex; gap: var(--sp-2); margin-left: auto; flex-wrap: wrap; }
 .rb-panel__body { padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
-.rb-panel--flush > .rb-panel__body { padding: 0; gap: 0; }
-.rb-panel--featured { border-color: rgba(220, 188, 106, 0.32); }
+.rb-panel--flush > .rb-panel__body { padding: var(--sp-2) 0 0; gap: 0; }
+.rb-panel--featured,
+.rb-panel--warning,
+.rb-panel--danger,
+.rb-panel--labs { border-color: var(--tone-line); }
+.rb-panel--featured { --tone: var(--gold); --tone-line: rgba(220, 188, 106, 0.38); }
+.rb-panel--warning { --tone: var(--warning); --tone-line: rgba(243, 179, 90, 0.36); }
+.rb-panel--danger { --tone: var(--danger); --tone-line: rgba(255, 111, 111, 0.36); }
+.rb-panel--labs { --tone: var(--labs); --tone-line: rgba(201, 162, 255, 0.34); }
 .rb-panel--featured::before,
 .rb-panel--warning::before,
 .rb-panel--danger::before,
@@ -260,15 +296,17 @@
   position: absolute;
   inset: -1px -1px auto -1px;
   height: 2px;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background: var(--gold);
+  background: linear-gradient(90deg, var(--tone), transparent 80%);
+  box-shadow: 0 0 12px var(--tone);
 }
-.rb-panel--warning { border-color: rgba(243, 179, 90, 0.3); }
-.rb-panel--warning::before { background: var(--warning); }
-.rb-panel--danger { border-color: rgba(255, 111, 111, 0.3); }
-.rb-panel--danger::before { background: var(--danger); }
-.rb-panel--labs { border-color: rgba(201, 162, 255, 0.28); }
-.rb-panel--labs::before { background: var(--labs); }
+.rb-panel--featured .rb-panel__title,
+.rb-panel--warning .rb-panel__title,
+.rb-panel--danger .rb-panel__title,
+.rb-panel--labs .rb-panel__title { border-color: var(--tone-line); }
+.rb-panel--featured .rb-panel__title::before,
+.rb-panel--warning .rb-panel__title::before,
+.rb-panel--danger .rb-panel__title::before,
+.rb-panel--labs .rb-panel__title::before { background: var(--tone); box-shadow: 0 0 6px var(--tone); }
 .rb-panel--pad { padding: var(--sp-4); }
 
 /* --- Section title (gold caps between groups of rows) ------------------------ */
@@ -295,30 +333,33 @@
 .rb-subhead:first-child { margin-top: 0; }
 .rb-section-title__aside { order: 2; font-weight: 600; letter-spacing: 0.04em; text-transform: none; color: var(--text-3); }
 
-/* --- Badges ------------------------------------------------------------------ */
+/* --- Badges: slanted tags, like the game's status labels --------------------- */
 .rb-badge,
 .rb-chip {
+  --tag: var(--text-2);
+  --tag-bg: rgba(150, 188, 240, 0.12);
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 22px;
-  padding: 0 9px;
-  border-radius: var(--radius-pill);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  padding: 0 12px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   line-height: 1;
   white-space: nowrap;
-  color: var(--text-2);
-  background: rgba(150, 188, 240, 0.08);
-  border: 1px solid var(--line-2);
+  color: var(--tag);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tag) 22%, transparent), var(--tag-bg));
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--tag) 45%, transparent);
 }
-.rb-badge--info { color: var(--info); background: var(--info-soft); border-color: rgba(116, 199, 255, 0.32); }
-.rb-badge--success { color: var(--success); background: var(--success-soft); border-color: rgba(95, 217, 156, 0.32); }
-.rb-badge--warning { color: var(--warning); background: var(--warning-soft); border-color: rgba(243, 179, 90, 0.34); }
-.rb-badge--danger { color: var(--danger); background: var(--danger-soft); border-color: rgba(255, 111, 111, 0.34); }
-.rb-badge--gold { color: var(--gold); background: var(--gold-soft); border-color: rgba(220, 188, 106, 0.34); }
-.rb-badge--labs { color: var(--labs); background: var(--labs-soft); border-color: rgba(201, 162, 255, 0.32); }
+.rb-badge--info { --tag: var(--info); --tag-bg: var(--info-soft); }
+.rb-badge--success { --tag: var(--success); --tag-bg: var(--success-soft); }
+.rb-badge--warning { --tag: var(--warning); --tag-bg: var(--warning-soft); }
+.rb-badge--danger { --tag: var(--danger); --tag-bg: var(--danger-soft); }
+.rb-badge--gold { --tag: var(--gold); --tag-bg: var(--gold-soft); }
+.rb-badge--labs { --tag: var(--labs); --tag-bg: var(--labs-soft); }
 
 .rb-kbd {
   display: inline-flex;
@@ -338,69 +379,115 @@
   letter-spacing: 0.02em;
 }
 
-/* --- Buttons ----------------------------------------------------------------- */
+/* --- Buttons: capsules with an inner bevel; the cursor turns them blue and a
+   light sheen sweeps across, like the game's confirm prompts. ---------------- */
 .rb-btn {
+  --btn-bg: linear-gradient(180deg, rgba(30, 48, 82, 0.92) 0%, rgba(10, 18, 36, 0.94) 55%, rgba(6, 12, 26, 0.96) 100%);
+  --btn-line: rgba(200, 224, 255, 0.42);
+  --btn-text: var(--text-1);
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--sp-2);
   height: var(--control-h);
-  padding: 0 var(--sp-4);
+  padding: 0 var(--sp-5);
+  overflow: hidden;
   font-family: var(--font);
   font-size: var(--fs-base);
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
   white-space: nowrap;
-  color: var(--text-1);
-  background: linear-gradient(180deg, rgba(20, 36, 66, 0.85), rgba(8, 16, 32, 0.88));
-  border: 1px solid rgba(190, 216, 255, 0.34);
-  border-radius: var(--radius);
+  color: var(--btn-text);
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-line);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.5), 0 3px 10px rgba(0, 0, 0, 0.35);
   cursor: pointer;
   text-decoration: none;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-  transition: background var(--speed), border-color var(--speed), box-shadow var(--speed), color var(--speed), transform 60ms;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  transition: background var(--speed), border-color var(--speed), box-shadow var(--speed), color var(--speed), transform 80ms;
 }
-.rb-btn > svg { flex-shrink: 0; opacity: 0.9; }
+.rb-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: skewX(-18deg);
+  opacity: 0;
+  pointer-events: none;
+}
+.rb-btn > svg { flex-shrink: 0; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
 .rb-btn:hover,
 .rb-btn:focus-visible,
 .rb-btn[data-nav]:focus {
-  background: var(--accent-grad);
-  border-color: rgba(210, 232, 255, 0.85);
-  box-shadow: var(--accent-glow);
-  color: #fff;
+  --btn-bg: linear-gradient(180deg, #3d8dff 0%, #2a6fe0 55%, #1f58c4 100%);
+  --btn-line: rgba(225, 240, 255, 0.95);
+  --btn-text: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 1px rgba(120, 180, 255, 0.35), 0 0 22px rgba(60, 140, 255, 0.55);
 }
-.rb-btn:active { transform: translateY(1px); }
-.rb-btn:disabled { opacity: 0.42; cursor: default; pointer-events: none; }
+.rb-btn:hover::after,
+.rb-btn:focus-visible::after,
+.rb-btn[data-nav]:focus::after { animation: rb-sheen 650ms var(--ease) 1; }
+@keyframes rb-sheen {
+  0% { left: -60%; opacity: 0; }
+  20% { opacity: 1; }
+  100% { left: 120%; opacity: 0; }
+}
+.rb-btn:active { transform: translateY(1px) scale(0.99); }
+.rb-btn:disabled { opacity: 0.4; cursor: default; pointer-events: none; filter: saturate(0.4); }
 
 .rb-btn--primary {
-  background: var(--accent-grad);
-  border-color: rgba(170, 212, 255, 0.55);
-  color: var(--text-on-accent);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --btn-bg: linear-gradient(180deg, #3d8dff 0%, #2a6fe0 55%, #1f58c4 100%);
+  --btn-line: rgba(200, 228, 255, 0.85);
+  --btn-text: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 16px rgba(60, 140, 255, 0.4);
 }
 .rb-btn--primary:hover,
 .rb-btn--primary:focus-visible,
 .rb-btn--primary[data-nav]:focus {
-  background: var(--accent-grad);
-  border-color: rgba(210, 232, 255, 0.9);
-  box-shadow: var(--accent-glow);
+  --btn-bg: linear-gradient(180deg, #5aa3ff 0%, #3b84f0 55%, #2a6ad8 100%);
+  --btn-line: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 2px rgba(150, 200, 255, 0.45), 0 0 26px rgba(80, 160, 255, 0.7);
 }
-.rb-btn--ghost { background: transparent; border-color: transparent; color: var(--text-2); }
-.rb-btn--ghost:hover,
-.rb-btn--ghost:focus-visible,
-.rb-btn--ghost[data-nav]:focus { background: rgba(150, 188, 240, 0.08); border-color: var(--line-1); color: var(--text-1); box-shadow: none; }
-.rb-btn--warn { color: #ffd9a6; background: var(--warning-soft); border-color: rgba(243, 179, 90, 0.45); }
+.rb-btn--ghost {
+  --btn-bg: transparent;
+  --btn-line: transparent;
+  --btn-text: var(--text-2);
+  box-shadow: none;
+}
+.rb-btn--warn {
+  --btn-bg: linear-gradient(180deg, rgba(120, 76, 22, 0.95) 0%, rgba(72, 42, 10, 0.95) 100%);
+  --btn-line: rgba(255, 200, 130, 0.6);
+  --btn-text: #ffe2b8;
+}
 .rb-btn--warn:hover,
 .rb-btn--warn:focus-visible,
-.rb-btn--warn[data-nav]:focus { background: rgba(243, 179, 90, 0.26); border-color: var(--warning); box-shadow: 0 0 14px rgba(243, 179, 90, 0.3); }
-.rb-btn--danger { color: #ffc4c4; background: var(--danger-soft); border-color: rgba(255, 111, 111, 0.45); }
+.rb-btn--warn[data-nav]:focus {
+  --btn-bg: linear-gradient(180deg, #e19a3c 0%, #b8711e 100%);
+  --btn-line: #ffe2b8;
+  --btn-text: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 22px rgba(243, 179, 90, 0.55);
+}
+.rb-btn--danger {
+  --btn-bg: linear-gradient(180deg, rgba(120, 28, 34, 0.95) 0%, rgba(70, 12, 18, 0.95) 100%);
+  --btn-line: rgba(255, 150, 150, 0.6);
+  --btn-text: #ffd0d0;
+}
 .rb-btn--danger:hover,
 .rb-btn--danger:focus-visible,
-.rb-btn--danger[data-nav]:focus { background: rgba(255, 111, 111, 0.26); border-color: var(--danger); box-shadow: 0 0 14px rgba(255, 111, 111, 0.3); }
-.rb-btn--sm { height: var(--control-h-sm); padding: 0 var(--sp-3); font-size: var(--fs-sm); gap: 6px; }
+.rb-btn--danger[data-nav]:focus {
+  --btn-bg: linear-gradient(180deg, #e0484f 0%, #b02a32 100%);
+  --btn-line: #ffd0d0;
+  --btn-text: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 22px rgba(255, 90, 90, 0.55);
+}
+.rb-btn--sm { height: var(--control-h-sm); padding: 0 var(--sp-4); font-size: var(--fs-sm); gap: 6px; }
 
-/* Square icon-only buttons (top bar, row actions) */
+/* Round icon-only buttons (top bar, row actions) */
 .rb-iconbtn {
   display: inline-flex;
   align-items: center;
@@ -412,66 +499,83 @@
   color: var(--text-2);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: 50%;
   cursor: pointer;
-  transition: background var(--speed), color var(--speed), border-color var(--speed);
+  transition: background var(--speed), color var(--speed), border-color var(--speed), box-shadow var(--speed);
 }
 .rb-iconbtn:hover,
 .rb-iconbtn:focus-visible,
-.rb-iconbtn[data-nav]:focus { color: var(--text-1); background: rgba(150, 188, 240, 0.1); border-color: var(--line-2); }
+.rb-iconbtn[data-nav]:focus {
+  color: #fff;
+  background: radial-gradient(circle at 50% 35%, rgba(80, 150, 255, 0.55), rgba(30, 80, 180, 0.35));
+  border-color: rgba(200, 228, 255, 0.7);
+  box-shadow: 0 0 14px rgba(60, 140, 255, 0.5);
+}
 .rb-iconbtn--active { color: var(--value); }
 .rb-iconbtn:disabled { opacity: 0.4; cursor: default; }
 
-/* --- Option rows ------------------------------------------------------------- */
-.rb-rows { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+/* --- Option rows: the game's Options screen. A slate label bar and a darker
+   value cell; the cursor lights the row blue with bright hairlines above and
+   below, and the value steppers become glowing triangles. ---------------------- */
+.rb-rows { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 
 .rb-row {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--value-col);
-  align-items: center;
+  align-items: stretch;
   min-height: var(--row-h);
   border-radius: var(--radius);
-  background: linear-gradient(90deg, rgba(110, 142, 196, 0.16), rgba(110, 142, 196, 0.06));
-  border: 1px solid rgba(190, 216, 255, 0.06);
+  background: linear-gradient(90deg, rgba(96, 124, 172, 0.3) 0%, rgba(78, 102, 146, 0.2) 100%);
+  border: 1px solid rgba(200, 224, 255, 0.08);
   cursor: pointer;
   transition: background var(--speed), border-color var(--speed), box-shadow var(--speed);
 }
 .rb-row::before {
   content: "";
   position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--accent-strong);
-  box-shadow: 0 0 10px rgba(90, 162, 255, 0.8);
+  left: 7px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  transform: rotate(45deg) scale(0.4);
+  background: #e6f6ff;
+  box-shadow: 0 0 8px rgba(160, 220, 255, 1);
   opacity: 0;
-  transition: opacity var(--speed);
+  transition: opacity var(--speed), transform var(--speed) var(--ease);
 }
 .rb-row:not(.rb-row--disabled):hover,
 .rb-row:not(.rb-row--disabled):focus {
   background: var(--cursor-bar);
-  border-color: rgba(170, 212, 255, 0.45);
-  box-shadow: var(--cursor-glow);
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(225, 240, 255, 0.85),
+    inset 0 -1px 0 rgba(225, 240, 255, 0.55),
+    0 0 18px rgba(60, 140, 255, 0.35);
 }
-.rb-row:not(.rb-row--disabled):hover .rb-row__label,
-.rb-row:not(.rb-row--disabled):focus .rb-row__label { text-shadow: 0 0 10px rgba(170, 220, 255, 0.6); }
-.rb-row:not(.rb-row--disabled):hover .rb-row__value,
-.rb-row:not(.rb-row--disabled):focus .rb-row__value { color: #fff; text-shadow: 0 0 10px rgba(170, 225, 255, 0.85); }
 .rb-row:not(.rb-row--disabled):hover::before,
-.rb-row:not(.rb-row--disabled):focus::before { opacity: 1; }
+.rb-row:not(.rb-row--disabled):focus::before { opacity: 1; transform: rotate(45deg) scale(1); }
+.rb-row:not(.rb-row--disabled):hover .rb-row__label,
+.rb-row:not(.rb-row--disabled):focus .rb-row__label { text-shadow: 0 0 10px rgba(170, 220, 255, 0.7), 0 1px 2px rgba(0, 0, 0, 0.6); }
+.rb-row:not(.rb-row--disabled):hover .rb-row__value,
+.rb-row:not(.rb-row--disabled):focus .rb-row__value {
+  color: #fff;
+  background: rgba(4, 16, 46, 0.35);
+  text-shadow: 0 0 10px rgba(170, 225, 255, 0.9);
+}
 
 .rb-row__label {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: 6px var(--sp-4);
+  padding: 6px var(--sp-4) 6px calc(var(--sp-4) + 6px);
   min-width: 0;
   font-size: var(--fs-md);
   font-weight: 500;
+  letter-spacing: 0.02em;
   color: var(--text-1);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
 }
 .rb-row__label-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rb-row__tag {
@@ -483,45 +587,62 @@
   letter-spacing: 0.04em;
 }
 
+/* Value cell: darker inset on the right, separated by a hairline */
 .rb-row__value {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: var(--sp-2);
   min-width: 0;
-  height: 100%;
-  padding: 6px var(--sp-3) 6px var(--sp-2);
+  padding: 6px var(--sp-3) 6px var(--sp-3);
   font-size: var(--fs-md);
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--value);
   font-variant-numeric: tabular-nums;
+  background: rgba(2, 6, 16, 0.42);
+  border-left: 1px solid rgba(200, 224, 255, 0.1);
+  text-shadow: 0 0 8px rgba(120, 200, 255, 0.35);
+  transition: background var(--speed), color var(--speed);
 }
 .rb-row__value > span,
 .rb-row__value > .switchLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 .rb-row__value > span:only-child { flex: 1; }
 
-/* Steppers: always present (reserve space so values never jump) */
+/* Steppers: triangles that light up with the cursor (space is reserved so
+   values never jump). */
 .rb-row__arrow {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 24px;
+  width: 22px;
   height: 24px;
   padding: 0;
-  color: var(--text-3);
   background: transparent;
   border: none;
-  border-radius: var(--radius-sm);
   cursor: pointer;
-  opacity: 0.45;
-  transition: opacity var(--speed), color var(--speed), background var(--speed);
+  opacity: 0.35;
+  transition: opacity var(--speed), transform 80ms;
 }
+.rb-row__arrow > svg { display: none; }
+.rb-row__arrow::before {
+  content: "";
+  width: 8px;
+  height: 11px;
+  background: var(--value);
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+  filter: drop-shadow(0 0 4px rgba(120, 200, 255, 0.9));
+}
+.rb-row__arrow--right::before { clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .rb-row__arrow--left { order: -1; }
 .rb-row:hover .rb-row__arrow,
-.rb-row:focus .rb-row__arrow { opacity: 1; color: var(--value); }
-.rb-row__arrow:hover { background: rgba(139, 220, 255, 0.14); color: #fff; }
-.rb-row__arrow:disabled { opacity: 0.12 !important; cursor: default; }
+.rb-row:focus .rb-row__arrow { opacity: 1; }
+.rb-row:hover .rb-row__arrow::before,
+.rb-row:focus .rb-row__arrow::before { background: #fff; }
+.rb-row__arrow:hover { transform: scale(1.2); }
+.rb-row__arrow:active { transform: scale(0.9); }
+.rb-row__arrow:disabled { opacity: 0.1 !important; cursor: default; transform: none; }
 
 .rb-row__input {
   flex: 1;
@@ -531,6 +652,7 @@
   font: inherit;
   color: inherit;
   text-align: right;
+  text-shadow: inherit;
   background: transparent;
   border: none;
   outline: none;
@@ -541,44 +663,51 @@
 .rb-row__input::-webkit-outer-spin-button,
 .rb-row__input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-/* Toggle value: "On/Off" label + switch */
+/* Toggle value: "On/Off" + a rail switch with a diamond knob */
 .rb-row__value--switch { gap: var(--sp-3); }
-.rb-row__value--off { color: var(--text-3); }
+.rb-row__value--off { color: var(--text-3); text-shadow: none; }
 .rb-row__value--on { color: var(--value); }
 .rb-switch {
   position: relative;
   flex: 0 0 auto;
-  width: 38px;
-  height: 20px;
-  border-radius: 999px;
-  background: var(--surface-sunken);
-  border: 1px solid var(--line-2);
-  transition: background var(--speed), border-color var(--speed);
+  width: 42px;
+  height: 18px;
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.7), rgba(16, 26, 46, 0.7));
+  border: 1px solid rgba(200, 224, 255, 0.28);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+  transition: background var(--speed), border-color var(--speed), box-shadow var(--speed);
 }
 .rb-switch__knob {
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--text-3);
-  transition: transform var(--speed) var(--ease), background var(--speed), box-shadow var(--speed);
+  top: 50%;
+  left: 5px;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  transform: rotate(45deg);
+  background: #6f84a8;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  transition: left 160ms var(--ease), background var(--speed), box-shadow var(--speed);
 }
-.rb-switch--on { background: rgba(59, 139, 255, 0.55); border-color: rgba(170, 212, 255, 0.7); }
-.rb-switch--on .rb-switch__knob { transform: translateX(18px); background: #fff; box-shadow: 0 0 8px rgba(139, 220, 255, 0.9); }
+.rb-switch--on {
+  background: linear-gradient(90deg, rgba(40, 110, 230, 0.9), rgba(100, 180, 255, 0.9));
+  border-color: rgba(210, 232, 255, 0.85);
+  box-shadow: 0 0 12px rgba(80, 160, 255, 0.6);
+}
+.rb-switch--on .rb-switch__knob { left: 25px; background: #fff; border-color: #fff; box-shadow: 0 0 8px rgba(200, 235, 255, 1); }
 
-.rb-row__value--select { color: var(--text-1); font-weight: 600; }
+.rb-row__value--select { color: var(--text-1); font-weight: 700; }
 .rb-row__caret { flex: 0 0 auto; color: var(--text-3); }
 .rb-row:hover .rb-row__caret,
-.rb-row:focus .rb-row__caret { color: var(--value); }
+.rb-row:focus .rb-row__caret { color: #fff; }
 
-.rb-row--disabled { cursor: default; opacity: 0.5; }
-.rb-row--disabled .rb-row__value { color: var(--text-3); }
+.rb-row--disabled { cursor: default; opacity: 0.55; }
+.rb-row--disabled .rb-row__value { color: var(--text-3); text-shadow: none; }
 
 @media (max-width: 640px) {
   :root { --value-col: minmax(132px, 46%); }
-  .rb-row__label { padding: 6px var(--sp-3); font-size: var(--fs-base); }
+  .rb-row__label { padding: 6px var(--sp-3) 6px calc(var(--sp-3) + 6px); font-size: var(--fs-base); }
 }
 
 /* --- List rows (selectable item lists) ---------------------------------------- */
@@ -644,44 +773,60 @@
 .rb-list-row--pick .rb-list-row__icon,
 .rb-list-row--pick .rb-list-row__icon--placeholder { justify-self: end; }
 
-/* --- Tabs (segmented) ---------------------------------------------------------- */
+/* --- Tabs: the game's top tab strip. Text tabs on a hairline; the selected one
+   lights up with a glowing bar and a soft beam behind it. ----------------------- */
 .rb-tabs {
+  position: relative;
   display: flex;
-  gap: 2px;
+  gap: var(--sp-1);
   flex-wrap: wrap;
-  padding: 3px;
   width: fit-content;
   max-width: 100%;
-  background: var(--surface-sunken);
-  border: 1px solid var(--line-1);
-  border-radius: calc(var(--radius) + 3px);
+  padding: 0 var(--sp-1);
+  background: linear-gradient(180deg, rgba(4, 8, 18, 0.55), rgba(4, 8, 18, 0.25));
+  border-bottom: 1px solid rgba(200, 225, 255, 0.22);
 }
 .rb-tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: 38px;
   padding: 0 var(--sp-4);
   font-family: var(--font);
   font-size: var(--fs-sm);
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.06em;
   white-space: nowrap;
   color: var(--text-2);
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
+  border: none;
   cursor: pointer;
-  transition: color var(--speed), background var(--speed), border-color var(--speed);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  transition: color var(--speed), background var(--speed);
+}
+.rb-tab::after {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: -1px;
+  height: 2px;
+  background: #cfe6ff;
+  box-shadow: 0 0 10px rgba(120, 190, 255, 0.95), 0 0 2px #fff;
+  transform: scaleX(0);
+  transition: transform 160ms var(--ease);
 }
 .rb-tab:hover,
-.rb-tab:focus { color: var(--text-1); background: rgba(150, 188, 240, 0.08); }
+.rb-tab:focus { color: var(--text-1); background: linear-gradient(0deg, rgba(60, 140, 255, 0.14), transparent 80%); }
+.rb-tab:hover::after,
+.rb-tab:focus::after { transform: scaleX(0.5); opacity: 0.6; }
 .rb-tab[aria-selected="true"] {
-  color: var(--text-on-accent);
-  background: var(--accent-grad);
-  border-color: rgba(170, 212, 255, 0.5);
-  box-shadow: 0 2px 10px rgba(59, 139, 255, 0.3);
+  color: #fff;
+  background: linear-gradient(0deg, rgba(60, 140, 255, 0.32), rgba(60, 140, 255, 0.04) 85%);
+  text-shadow: 0 0 10px rgba(150, 210, 255, 0.85), 0 1px 2px rgba(0, 0, 0, 0.6);
 }
+.rb-tab[aria-selected="true"]::after { transform: scaleX(1); opacity: 1; }
 .rb-tab:disabled { opacity: 0.4; cursor: default; }
 @media (max-width: 640px) {
   /* Long tab rows scroll sideways on phones instead of wrapping into a block */
@@ -691,56 +836,79 @@
 }
 .rb-tab__count { font-size: 10.5px; opacity: 0.75; font-variant-numeric: tabular-nums; }
 
-/* Pill toggle (filters like "Show hidden") */
+/* Toggle pill (filters like "Show hidden") — capsule with a diamond lamp */
 .rb-toggle-pill,
 .rb-toolbar__toggle {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
   height: var(--control-h);
-  padding: 0 var(--sp-3);
+  padding: 0 var(--sp-4);
   flex: 0 0 auto;
   font-family: var(--font);
   font-size: var(--fs-sm);
   font-weight: 700;
+  letter-spacing: 0.04em;
   white-space: nowrap;
   color: var(--text-2);
-  background: var(--surface-2);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(20, 36, 66, 0.85), rgba(6, 12, 26, 0.92));
+  border: 1px solid rgba(200, 224, 255, 0.3);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   cursor: pointer;
-  transition: color var(--speed), border-color var(--speed), background var(--speed);
+  transition: color var(--speed), border-color var(--speed), background var(--speed), box-shadow var(--speed);
 }
 .rb-toggle-pill__dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
   border: 1px solid var(--line-3);
   transition: background var(--speed), box-shadow var(--speed);
 }
 .rb-toggle-pill:hover, .rb-toggle-pill:focus,
-.rb-toolbar__toggle:hover, .rb-toolbar__toggle:focus { color: var(--text-1); border-color: var(--line-3); }
+.rb-toolbar__toggle:hover, .rb-toolbar__toggle:focus { color: var(--text-1); border-color: rgba(200, 228, 255, 0.7); box-shadow: 0 0 12px rgba(60, 140, 255, 0.35); }
 .rb-toggle-pill--on,
-.rb-toolbar__toggle[aria-pressed="true"] { color: var(--text-1); border-color: rgba(120, 180, 255, 0.6); background: var(--accent-soft); }
-.rb-toggle-pill--on .rb-toggle-pill__dot { background: var(--value); border-color: #dff4ff; box-shadow: 0 0 6px rgba(139, 220, 255, 0.9); }
+.rb-toolbar__toggle[aria-pressed="true"] {
+  color: #fff;
+  border-color: rgba(170, 212, 255, 0.8);
+  background: linear-gradient(180deg, rgba(50, 120, 230, 0.55), rgba(20, 60, 140, 0.6));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 14px rgba(60, 140, 255, 0.4);
+}
+.rb-toggle-pill--on .rb-toggle-pill__dot { background: #e6f6ff; border-color: #fff; box-shadow: 0 0 8px rgba(139, 220, 255, 0.95); }
 .rb-toolbar__toggle .rb-toolbar__state { font-size: var(--fs-xs); opacity: 0.85; }
 
-/* --- Search + toolbar ---------------------------------------------------------- */
+/* --- Search + toolbar: sunken field with a glowing underline on focus -------- */
 .rb-search {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   height: var(--control-h);
   padding: 0 var(--sp-3);
   min-width: 0;
-  background: var(--surface-sunken);
-  border: 1px solid var(--line-2);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.5), rgba(6, 12, 26, 0.6));
+  border: 1px solid rgba(200, 224, 255, 0.22);
   border-radius: var(--radius);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
   cursor: text;
   transition: border-color var(--speed), box-shadow var(--speed);
 }
-.rb-search:focus-within { border-color: rgba(120, 180, 255, 0.7); box-shadow: 0 0 0 3px rgba(59, 139, 255, 0.18); }
+.rb-search::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #9fd2ff, transparent);
+  box-shadow: 0 0 10px rgba(120, 190, 255, 0.9);
+  opacity: 0;
+  transition: opacity var(--speed);
+}
+.rb-search:focus-within { border-color: rgba(150, 200, 255, 0.6); }
+.rb-search:focus-within::after { opacity: 1; }
 .rb-search__icon { flex-shrink: 0; color: var(--text-3); }
+.rb-search:focus-within .rb-search__icon { color: var(--value); }
 .rb-search input {
   flex: 1;
   min-width: 0;
@@ -750,6 +918,7 @@
   color: var(--text-1);
   font-family: var(--font);
   font-size: var(--fs-base);
+  letter-spacing: 0.02em;
 }
 .rb-search input::placeholder { color: var(--text-3); }
 .rb-search__clear {
@@ -767,38 +936,69 @@
 .rb-toolbar .rb-search { flex: 1 1 260px; max-width: 420px; }
 .rb-toolbar__end { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-left: auto; }
 
-/* --- Progress + stats ------------------------------------------------------------ */
+/* --- Progress: segmented gauge with a glowing head (ATB-style) ---------------- */
 .rb-progress {
   position: relative;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--surface-sunken);
+  height: 8px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(200, 224, 255, 0.2);
+  border-radius: 1px;
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px var(--line-1);
 }
 .rb-progress__fill {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #2a6fe0, #7cc8ff);
-  box-shadow: 0 0 8px rgba(124, 200, 255, 0.6);
-  transition: width 300ms var(--ease);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 7px, rgba(0, 0, 0, 0.45) 7px 8px),
+    linear-gradient(90deg, #1f5fd0, #5fb4ff 80%, #d6efff);
+  box-shadow: 0 0 10px rgba(110, 190, 255, 0.75);
+  transition: width 400ms var(--ease);
 }
-.rb-progress__fill--gold { background: linear-gradient(90deg, #b18c3a, #f0d58a); box-shadow: 0 0 8px rgba(240, 213, 138, 0.5); }
+.rb-progress__fill--gold {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 7px, rgba(0, 0, 0, 0.45) 7px 8px),
+    linear-gradient(90deg, #8f6a22, #e5c56c 80%, #fff1c4);
+  box-shadow: 0 0 10px rgba(240, 213, 138, 0.6);
+}
 
+/* --- Stat: status-screen readout ---------------------------------------------- */
 .rb-stat {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 2px);
   min-width: 0;
-  background: var(--surface-sunken);
-  border: 1px solid var(--line-1);
+  overflow: hidden;
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.05) 0%, transparent 40%),
+    linear-gradient(180deg, rgba(10, 20, 40, 0.85), rgba(3, 7, 16, 0.9));
+  border: 1px solid rgba(200, 224, 255, 0.18);
   border-radius: var(--radius);
 }
-.rb-stat__label { font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
-.rb-stat__value { font-size: var(--fs-xl); font-weight: 700; line-height: 1.1; color: var(--text-1); font-variant-numeric: tabular-nums; }
-.rb-stat__total { font-size: var(--fs-sm); font-weight: 600; color: var(--text-3); }
+.rb-stat::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, #8fd0ff, #2a6fe0);
+  box-shadow: 0 0 10px rgba(110, 190, 255, 0.8);
+}
+.rb-stat--gold::before { background: linear-gradient(180deg, #ffe7a3, #b18c3a); box-shadow: 0 0 10px rgba(240, 213, 138, 0.7); }
+.rb-stat--success::before { background: linear-gradient(180deg, #b6f5d4, #2f9e68); box-shadow: 0 0 10px rgba(95, 217, 156, 0.7); }
+.rb-stat--warning::before { background: linear-gradient(180deg, #ffd9a6, #c47c22); box-shadow: 0 0 10px rgba(243, 179, 90, 0.7); }
+.rb-stat__label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-3); }
+.rb-stat__value {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 14px rgba(120, 190, 255, 0.45);
+}
+.rb-stat__total { font-size: var(--fs-sm); font-weight: 600; color: var(--text-3); text-shadow: none; }
 
 /* Labeled progress line: "Grasslands ........ 12 / 30" + bar */
 .rb-meter { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; }
