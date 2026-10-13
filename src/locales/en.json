@@ -7,37 +7,21 @@
     "characterWithId": "Character {{id}}",
     "clear": "Clear",
     "close": "Close",
-    "confirm": "Confirm",
     "delete": "Delete",
     "download": "Download",
-    "edit": "Edit",
     "empty": "Empty",
-    "error": "Error",
-    "export": "Export",
-    "filter": "Filter",
     "import": "Import",
-    "info": "Info",
     "later": "Later",
-    "load": "Load",
-    "loading": "Loading...",
-    "noData": "No data available",
     "off": "Off",
     "on": "On",
-    "open": "Open",
-    "remove": "Remove",
-    "reset": "Reset",
     "restart": "Restart",
     "risk": {
       "blocked": "Blocked",
       "guarded": "Guarded",
       "safe": "Safe"
     },
-    "save": "Save",
-    "search": "Search",
     "slot": "Slot {{number}}",
-    "success": "Success",
-    "unknown": "Unknown",
-    "warning": "Warning"
+    "unknown": "Unknown"
   },
   "sections": {
     "activeParty": "Active Party",
@@ -61,72 +45,29 @@
     "worldExplorer": "World Explorer",
     "worldIntel": "World Intel Flags"
   },
-  "navigation": {
-    "activeParty": "Active Party",
-    "builtBy": "Built by Sheru",
-    "challenges": "Challenges",
-    "characters": "Characters",
-    "completionDashboard": "Completion Dashboard",
-    "enemyIntel": "Enemy Intel",
-    "equipment": "Equipment",
-    "events": "Events",
-    "experimentalProgress": "Experimental Progress",
-    "general": "General",
-    "inventory": "Inventory",
-    "itemTransmuter": "Item Transmuter",
-    "materia": "Materia",
-    "materiaLoadouts": "Materia Loadouts",
-    "miniGames": "Mini-Games",
-    "navigationMenu": "Navigation",
-    "party": "Party",
-    "queensBlood": "Queen's Blood",
-    "weapons": "Weapons",
-    "worldExplorer": "World Explorer",
-    "worldIntel": "World Intel"
-  },
   "file": {
-    "dragDropFile": "Eject save file",
-    "export": "Export",
-    "fileError": "Error processing file",
-    "fileSaved": "File saved successfully",
-    "fileUploaded": "File uploaded successfully",
-    "filterByWeaponName": "Filter by weapon name...",
-    "globalSearch": "Global Search",
-    "import": "Import",
-    "importFromAnother": "Import from Another Save",
-    "openFile": "Open File",
-    "presets": "Presets / Quick Apply",
-    "saveAsFile": "Save As",
-    "saveDiff": "Save Diff / Snapshot",
-    "saveFile": "Save File",
     "selectFile": "Select Save File",
     "dropHint": "Drop a .sav file anywhere",
     "loading": "Loading…",
-    "selectFileDesc": "Pick a ff7rebirth save file from disk"
+    "selectFileDesc": "Pick a ff7rebirth save file from disk",
+    "dropTitle": "Drop your save here"
   },
   "editor": {
-    "applyChanges": "Apply changes",
-    "confirmDiscard": "Discard unsaved changes?",
-    "editingFile": "Editing",
-    "entry": "Entry",
-    "fieldsCount": "{{count}} fields",
-    "flagsCount": "{{count}} flags",
-    "parsed": "Parsed",
-    "revertChanges": "Revert changes",
+    "fieldsCount_one": "{{count}} field",
+    "fieldsCount_other": "{{count}} fields",
+    "flagsCount_one": "{{count}} flag",
+    "flagsCount_other": "{{count}} flags",
     "section": "Section",
     "searchPlaceholder": "Search",
     "showHiddenFields": "Show Hidden Fields",
-    "unsavedChanges": "Unsaved changes",
-    "value": "Value",
     "filterEntries": "Filter entries…",
-    "entryCount": "{{count}} entries",
+    "entryCount_one": "{{count}} entry",
+    "entryCount_other": "{{count}} entries",
     "testedField": "Verified field",
     "sectionMissing": "This section is not available in the loaded save.",
     "showHiddenDesc": "Reveal unmapped/raw fields. Edit these with care."
   },
   "app": {
-    "ejectSave": "Eject save",
-    "globalSearch": "Global search",
     "inventoryRiskDialog": {
       "body": "This save has inventory entries that may be cross-checked by the game. Review them before saving.",
       "saveAnyway": "Save Anyway",
@@ -143,11 +84,8 @@
       "danglingEquipment": "{{character}}'s {{where}} points at {{item}}, which is no longer in the inventory. Re-equip that slot before saving.",
       "danglingSlot": "{{field}} slot {{slot}}"
     },
-    "saveAs": "Save As",
     "saveFileWritten": "Saved: {{filename}}",
     "saveNameHint": "Steam saves named ff7rebirth001.sav, ff7rebirth002.sav, and so on",
-    "sectionImport": "Section import",
-    "toggleNavigation": "Toggle navigation",
     "saveLoaded": "Save loaded: {{filename}}",
     "backupWritten": "Backup written: {{filename}}",
     "discardUnsavedConfirm": "You have unsaved changes to the current save. Discard them and continue?",
@@ -174,19 +112,6 @@
     "paypalLabel": "PayPal QR",
     "pitch": "Want an app built like this one? Contact me on X or LinkedIn."
   },
-  "party": {
-    "activePartyMembers": "Active Party Members",
-    "currentHp": "Current HP",
-    "currentMp": "Current MP",
-    "exp": "EXP",
-    "gil": "Gil",
-    "hp": "HP",
-    "level": "Level",
-    "maxHp": "Max HP",
-    "maxMp": "Max MP",
-    "mp": "MP",
-    "status": "Status"
-  },
   "activeParty": {
     "activeSlots": "Active Slots",
     "backupHint": "Keep a backup before saving unusual guest formations.",
@@ -197,12 +122,10 @@
     "leaderDesc": "The leader loads first and is controlled in the field.",
     "leaderSlot": "Leader",
     "noReserveData": "No reserve data",
-    "partyCache": "Party cache",
     "presetActive": "Preset {{number}} active",
     "quickFormations": "Quick Formations",
     "reserveOrder": "Reserve Order",
     "slotDesc": "Any playable character, including Zack and Sephiroth guests.",
-    "slotMap": "Slot map",
     "solo": "Solo leader",
     "soloDesc": "Leader only — verified to load and fight",
     "specialCharacters": "Special Characters",
@@ -213,47 +136,24 @@
     "verifiedWriter": "Verified party writer"
   },
   "weapons": {
-    "addWeapon": "Add Weapon",
     "emptyPlaceholder": "Empty - pick a weapon to add",
     "filter": "Filter by weapon name...",
-    "inventorySlot": "Inventory slot {{number}}",
-    "level": "Level",
     "noMatches": "No weapon slots match your filter.",
     "occupiedSlots": "{{occupied}} / {{total}} slots occupied",
-    "rarity": "Rarity",
     "removeFromInventory": "Remove from inventory",
-    "removeWeapon": "Remove Weapon",
     "removeWeaponFromSlot": "Remove weapon from slot",
     "showEmptyDesc": "Show unoccupied inventory slots so you can fill them.",
     "showEmptySlots": "Show empty slots",
-    "slots": "Slots",
-    "title": "Weapons",
-    "usage": "Each row is an inventory slot. Use the dropdown to assign a weapon to that slot, or x to remove it.",
-    "weaponName": "Weapon Name"
+    "shownSlots": "{{count}} shown",
+    "slotsTitle": "Weapon slots",
+    "usage": "Each row is an inventory slot. Use the dropdown to assign a weapon to that slot, or x to remove it."
   },
   "materia": {
-    "ap": "AP",
-    "captureLoadout": "Capture",
-    "createLoadout": "Create Loadout",
-    "deleteLoadout": "Delete Loadout",
-    "equippedBy": "Equipped by",
-    "level": "Level",
     "loadouts": "Loadouts",
-    "materiaName": "Materia Name",
-    "newLoadout": "New Loadout",
-    "renameLoadout": "Rename Loadout",
-    "saveLoadout": "Save Loadout",
     "title": "Materia"
   },
   "inventory": {
-    "addItem": "Add Item",
-    "captureProfile": "Capture",
-    "equipmentOptions": "Equipment Options",
-    "items": "Items",
-    "quantity": "Quantity",
-    "removeItem": "Remove Item",
-    "slot": "Slot",
-    "title": "Inventory"
+    "quantity": "Quantity"
   },
   "bulkInventory": {
     "addAll": "Add All",
@@ -276,29 +176,25 @@
       "weapons": "Weapons"
     },
     "category": "Category",
-    "close": "Close bulk inventory",
     "copies": "Copies",
     "intro": "Adds every safe entry in the selected category, optionally with duplicate copies. Use Add / Delete on the inventory pages when you only want one specific item, materia, or weapon.",
     "level": "Level",
     "materiaLevel": "Materia level",
     "maxLevelAp": "Max level/AP",
-    "open": "Open bulk inventory tools",
+    "options": "Options",
     "queensBloodInfo": "Queen's Blood cards are tied to defeating NPC opponents. Bulk add now creates only real cards, skips booster packs, and syncs NPC defeat records.",
     "result": "{{label}}: {{added}} added, {{updated}} updated, {{skippedExisting}} already owned, {{skippedNoSpace}} skipped for space.",
     "specificLevel": "Specific level",
     "title": "Bulk Inventory",
-    "tools": "Bulk Inventory Tools",
     "treasureBlocked": "Treasure Trove bulk add is blocked.",
     "treasureDisabledReason": "Treasure Trove trophies are cross-checked by minigame and challenge progression, so bulk creation is blocked until trophy dependencies are mapped."
   },
   "dashboard": {
     "chocoboStops": "Chocobo Stops",
-    "completionStatus": "Completion Status",
     "enemyIntel": "Enemy Intel",
     "enemiesAssessed": "Assessed Flags",
     "entriesUnlocked": "Entries Unlocked",
     "gameCounter": "Game counter: {{count}} defeated players",
-    "gameProgress": "Game Progress",
     "labels": {
       "cosmoCanyon": "Cosmo Canyon",
       "corel": "Corel",
@@ -314,18 +210,12 @@
     "piano": "Piano",
     "piecesPlayed": "Pieces Played",
     "playersDefeatedFlags": "Players Defeated (flags)",
-    "playersFlagged": "{{flagged}} / {{total}} players flagged",
-    "played": "{{played}} / {{total}} played",
-    "playtime": "Playtime",
-    "progress": "Progress",
     "queenBlood": "Queen's Blood",
     "rewardsClaimed": "Rewards Claimed",
-    "statistics": "Statistics",
-    "title": "Completion Dashboard",
-    "totalEntries": "{{entries}} / {{total}} entries",
     "worldIntel": "World Intel",
     "mappingNote": "This dashboard reads the editor's mapped flags and records. The in-game Play Log can report 100% while Enemy Intel, challenges, quests, or Chadley prerequisites use additional state that is not mapped here yet.",
-    "readSummary": "Read summary — nothing changes until you open an editor"
+    "readSummary": "Read summary — nothing changes until you open an editor",
+    "readOnly": "Read-only"
   },
   "enemyIntel": {
     "assessed": "Assessed",
@@ -349,7 +239,6 @@
     "combatNotes": "Combat notes",
     "currentState": "Intel state",
     "defeatedDesc": "Number of times this enemy was defeated.",
-    "defeatedShort": "{{count}} defeated",
     "enemyNumber": "Enemy #{{number}}",
     "entries": "Entries",
     "fields": {
@@ -370,10 +259,7 @@
     "missing": "Missing",
     "needsAssess": "Needs assess",
     "noMatches": "No enemy records match the current search and filter.",
-    "noSelection": "Select an enemy record to edit its intel.",
     "noVisibleRecords": "No visible enemy records to update.",
-    "rawFields": "Raw Enemy Intel Fields",
-    "registry": "Enemy Intel Registry",
     "stateMeaning": {
       "assessed": "Appears in Enemy Intel and is marked assessed.",
       "entry": "Appears in Enemy Intel but is not assessed.",
@@ -403,22 +289,10 @@
     "unknownError": "Unable to check for updates."
   },
   "globalSearch": {
-    "close": "Close search",
-    "empty": "Search across all save sections - fields, flags, items...",
-    "goToSection": "Go to section",
-    "minChars": "Type at least 2 characters to search.",
-    "noMatches": "No matching fields found.",
-    "off": "Off",
-    "on": "On",
-    "placeholder": "Search fields, flags, items...",
-    "results": "{{count}} results",
-    "resultsCapped": "200+ results (showing first 200)",
-    "title": "Global Search"
+    "noMatches": "No matching fields found."
   },
   "challenge": {
     "complete": "Complete",
-    "completed": "Completed",
-    "difficulty": "Difficulty",
     "filters": {
       "all": "All",
       "complete": "Complete",
@@ -432,36 +306,12 @@
     "mappingNote": "Challenge completion is shown from mapped headline flags plus mapped record rows. If your in-game Play Log says complete but this page shows gaps, the missing state is likely a separate challenge or reward dependency that still needs capture evidence.",
     "noMatches": "No challenge records match the current search and filter.",
     "noTime": "No time",
-    "notCompleted": "Not Completed",
     "playLogComplete": "Play Log Complete",
     "rawFields": "Raw Fields",
     "reachedBattle": "Battle",
     "record": "Record",
     "recordCompletions": "Record Completions",
-    "reward": "Reward",
-    "staleFlags": "Record Only",
-    "title": "Challenges"
-  },
-  "settings": {
-    "darkMode": "Dark Mode",
-    "display": "Display",
-    "general": "General",
-    "language": "Language",
-    "lightMode": "Light Mode",
-    "theme": "Theme",
-    "title": "Settings"
-  },
-  "messages": {
-    "confirmDelete": "Are you sure you want to delete this?",
-    "fileProcessed": "File processed successfully",
-    "loadingFile": "Loading file...",
-    "operationFailed": "Operation failed. Please try again.",
-    "operationSuccessful": "Operation completed successfully",
-    "pleaseWait": "Please wait...",
-    "processingFile": "Processing file...",
-    "savingFile": "Saving file...",
-    "selectFilePrompt": "Please select a file to edit",
-    "welcome": "Welcome, {{userName}}"
+    "staleFlags": "Record Only"
   },
   "character": {
     "aerith": "Aerith",
@@ -475,12 +325,10 @@
     "zack": "Zack"
   },
   "experimentalProgress": {
-    "alreadyAtTarget": "{{count}} were already at target.",
-    "apply": "Apply",
     "candidateGroup": "Candidate group",
-    "candidate": "Candidate",
     "candidateScanDeferred": "Candidate scan deferred",
-    "candidates": "{{count}} candidates",
+    "candidates_one": "{{count}} candidate",
+    "candidates_other": "{{count}} candidates",
     "categories": {
       "questStory": "Quest / Story Candidates",
       "rawProgressValues": "Raw Progress Values",
@@ -488,7 +336,6 @@
       "unknownProgressBits": "Unknown Progress Bits"
     },
     "clear": "Clear",
-    "confidence": "Confidence",
     "confidenceLevel": {
       "high": "High",
       "low": "Low",
@@ -505,7 +352,6 @@
     "exportGauntletJson": "Export Gauntlet JSON",
     "exportPartyJson": "Export Party JSON",
     "gauntlet": "Gauntlet",
-    "gilgameshDescription": "Resets island quest, encounter triggers, scene actor state, and world objects. Leaves inventory rewards, materia, port/place discoveries, and Genji flags alone.",
     "gilgameshPhases": {
       "alreadyAtTarget": "The save is already in this phase.",
       "applied": "Applied: {{bytes}} bytes patched, {{counters}} counters adjusted. Save the file and load it in game.",
@@ -566,24 +412,14 @@
       "unknownPhase": "The current Gilgamesh Island phase could not be detected confidently, so nothing was changed. Confirm the unknown-phase revert explicitly to continue.",
       "outOfRange": "This save is too small for the Gilgamesh phase data, so nothing was changed."
     },
-    "gilgameshRebattle": "Gilgamesh Island - Rebattle",
     "highConfidence": "{{count}} high confidence",
     "hiddenProgressCandidates": "Hidden Progress Candidates",
-    "lastApplied": "Last applied: changed {{changed}}/{{total}} bytes; {{already}} were already at target.",
-    "loadingCandidateTable": "Loading candidate table...",
-    "locked": "Locked",
     "lockedUntilVerified": "Locked until verified",
     "nearbyKnownFields": "Nearby Known Fields",
     "noCandidates": "No candidates in this range.",
     "noNearbySchemaLabel": "No nearby schema label",
     "nonzero": "{{count}} nonzero",
-    "offset": "Offset",
     "party": "Party",
-    "questStory": "Quest / Story Candidates",
-    "rawProgressValues": "Raw Progress Values",
-    "redoFullGauntlet": "Redo Full Gauntlet",
-    "regionalEvents": "Regional Event Flags",
-    "retryGilgamesh": "Retry Gilgamesh",
     "scanDeferredDescription": "Candidate scanning is deferred so the Experimental tab can open without blocking Gilgamesh reset tools.",
     "scanProgressCandidates": "Scan Progress Candidates",
     "set": "Set",
@@ -591,11 +427,7 @@
     "showFewer": "Show fewer",
     "showingCandidates": "Showing {{visible}} of {{total}} candidates",
     "showMore": "Show {{count}} more candidates",
-    "stateGauntletDescription": "Sets state to island arrival - redo all 3 protorelic battles and the Gilgamesh fight.",
-    "stateRetryDescription": "Sets state to just before the Gilgamesh boss fight (after completing all 3 protorelic battles).",
     "title": "Experimental Progress",
-    "unknownProgressBits": "Unknown Progress Bits",
-    "value": "Value",
     "warning": "Unknown quest/story meanings are not asserted unless the surrounding save map is strong enough."
   },
   "materiaLoadouts": {
@@ -707,7 +539,20 @@
         "inUse": "already equipped by {{owner}}",
         "emptyWeapon": "a character can't be left without a weapon"
       }
-    }
+    },
+    "pageDescription": "Save materia builds as loadouts, edit them, and re-apply them to any character. Every apply is previewed for conflicts first.",
+    "exportJsonShort": "Export JSON",
+    "exportCsvShort": "Export CSV",
+    "libraryShort": "Library",
+    "emptyTitle": "No loadouts yet",
+    "emptyBody": "A loadout is a saved materia build. Create one, then capture a character's current materia into it, or import profiles from a file.",
+    "targetsSelected": "{{count}} selected",
+    "targets": "Apply to",
+    "sectionInclude": "Include in loadout",
+    "sectionMateria": "Materia slots",
+    "sectionGear": "Accessory & summon",
+    "savedCount_one": "{{count}} saved loadout",
+    "savedCount_other": "{{count}} saved loadouts"
   },
   "presets": {
     "applied": "Applied: {{label}}",
@@ -781,24 +626,28 @@
     "resetNotice": "Reset operations clear progress so content can be replayed. They are experimental until verified in game - export a backup of your save first.",
     "resetOperations": "Reset Operations (Experimental)",
     "resetOperationsDescription": "Clears progress flags so permanent overworld content can be replayed. Not yet verified in game - back up your save before applying.",
-    "safePresets": "Safe Presets",
-    "title": "Presets & Quick Apply"
+    "safePresets": "Safe Presets"
   },
   "saveDiff": {
     "changeCount": "{{count}} change{{plural}}",
-    "close": "Close diff",
+    "changesLabel": "Fields changed",
     "current": "Current",
     "field": "Field",
     "loadSnapshot": "Load Snapshot from File...",
     "noChanges": "No changes detected between snapshot and current state.",
     "noSnapshot": "Take or load a snapshot, then re-open the diff to compare changes.",
-    "sectionCount": "{{count}} section{{plural}} changed",
+    "sectionsLabel": "Sections changed",
     "snapshot": "Snapshot",
-    "snapshotSize": "Snapshot: {{size}} KB",
+    "snapshotLabel": "Snapshot",
     "takeSnapshot": "Take Snapshot (current state)",
     "takeSnapshotDesc": "Remember the current state to compare against later",
     "title": "Save Diff",
-    "totalChanges": "{{count}} total changes"
+    "typeAdded": "Added",
+    "typeCleared": "Cleared",
+    "typeDecreased": "Decreased",
+    "typeIncreased": "Increased",
+    "typeRemoved": "Removed",
+    "typeSet": "Set"
   },
   "sectionImport": {
     "browse": "Browse...",
@@ -866,8 +715,8 @@
     "pickWeapon": "Pick weapon",
     "selectEnemy": "Select enemy",
     "openEditor": "Open editor",
-    "menu": "Main Menu",
-    "sections": "Sections"
+    "sections": "Sections",
+    "overview": "Overview"
   },
   "nav": {
     "home": "Main Menu",
@@ -880,14 +729,17 @@
       "operations": "Operations",
       "labs": "Labs",
       "featured": "Featured"
+    },
+    "overview": "Overview",
+    "badge": {
+      "experimental": "Experimental",
+      "guarded": "Preview before apply"
     }
   },
   "shell": {
-    "toggleNav": "Toggle navigation",
     "unsaved": "Unsaved changes",
     "clean": "Clean",
     "search": "Search",
-    "searchDesc": "Search every tool and field (Ctrl+K)",
     "backup": "Backup",
     "save": "Save",
     "saveDesc": "Write changes to the save file (Ctrl+S)",
@@ -896,11 +748,16 @@
     "eject": "Eject",
     "ejectDesc": "Close this save and return to the load screen",
     "navigation": "Navigation",
-    "soundOff": "Muted",
     "soundOffDesc": "Mute UI sound effects",
-    "soundOn": "Sound On",
     "soundOnDesc": "Enable UI sound effects",
-    "backupOriginalDesc": "Write a timestamped backup copy of the original, unedited save file"
+    "backupOriginalDesc": "Write a timestamped backup copy of the original, unedited save file",
+    "openMenu": "Open menu",
+    "brand": "Rebirth",
+    "brandSub": "Save Editor",
+    "searchPlaceholder": "Search tools and fields",
+    "saved": "Saved",
+    "playtime": "Playtime",
+    "gil": "Gil"
   },
   "inventoryTools": {
     "addFailed": "Could not add that entry.",
@@ -923,23 +780,17 @@
     "type": "Filter by Type",
     "weapons": "Weapons",
     "equippedGearDelete": "This gear is equipped by a character. Unequip it in game (or equip something else) before deleting it.",
-    "equippedGearDeleteBy": "{{name}} is equipped by {{characters}} and can't be deleted. Unequip it (or equip something else) first."
+    "equippedGearDeleteBy": "{{name}} is equipped by {{characters}} and can't be deleted. Unequip it (or equip something else) first.",
+    "add": "Add Entry"
   },
   "home": {
     "gil": "Gil",
     "activeParty": "Active Party",
     "leader": "Leader",
-    "quickActions": "Quick Actions",
-    "bulkMateria": "Bulk Add Materia",
     "bulkMateriaDesc": "Add many materia at once",
-    "bulkItems": "Bulk Add Items",
     "bulkItemsDesc": "Add many items at once",
-    "import": "Import from Save",
-    "importDesc": "Copy selected sections from another save",
-    "diff": "Save Diff",
-    "diffDesc": "Compare the current edits against a snapshot",
-    "resets": "Reset Operations",
-    "resetsDesc": "Queen's Blood and World Intel reset operations"
+    "loadedSave": "Loaded save",
+    "editParty": "Edit party"
   },
   "operations": {
     "previewRequired": "Preview before apply",
@@ -949,13 +800,16 @@
     "openImport": "Open Import",
     "diffTitle": "Save Diff / Snapshot",
     "diffDesc": "Compare the current save against a snapshot before deciding what to keep.",
-    "openDiff": "Open Save Diff"
+    "openDiff": "Open Save Diff",
+    "backupTitle": "Backup",
+    "createBackup": "Create Backup"
   },
   "palette": {
     "title": "Command Palette",
     "placeholder": "Try Zack, bulk add materia, Gilgamesh, reset Queen's Blood, Gil…",
     "suggested": "Suggested",
-    "resultCount": "{{count}} results",
+    "resultCount_one": "{{count}} result",
+    "resultCount_other": "{{count}} results",
     "guarded": "Guarded",
     "createBackup": "Create Backup",
     "bulkItems": "Bulk Add Items",
@@ -964,7 +818,14 @@
     "bulkTransmuter": "Bulk Add Transmuter Chips",
     "importSave": "Import from Another Save",
     "saveDiff": "Save Diff / Snapshot",
-    "searchLabel": "Search pages, actions, and fields"
+    "searchLabel": "Search pages, actions, and fields",
+    "groupPages": "Pages",
+    "groupActions": "Actions",
+    "groupFields": "Fields",
+    "emptyHint": "Try a page name, a field, or an action such as “bulk add”.",
+    "hintNavigate": "navigate",
+    "hintOpen": "open",
+    "hintClose": "close"
   },
   "bulk": {
     "open": "Bulk Add",
@@ -981,17 +842,54 @@
     "open": "Open Gilgamesh Rebattle",
     "openLabs": "Diagnostics & Labs",
     "labsDesc": "Diagnostics and hidden-progress candidates",
-    "intro": "Replay the Gilgamesh summon gauntlet. Revert to the verified phase that lets you redo the gauntlet or refight Gilgamesh himself. Always keep a backup before applying."
+    "intro": "Replay the Gilgamesh summon gauntlet. Revert to the verified phase that lets you redo the gauntlet or refight Gilgamesh himself. Always keep a backup before applying.",
+    "revertTo": "Revert to"
   },
   "tools": {
     "activeParty": {
       "description": "Change who loads into the party — leaders, guests, Zack and Sephiroth included."
     },
+    "challenges": {
+      "description": "Combat simulator challenge records, completion flags, and mismatch checks against mapped challenge data."
+    },
+    "characters": {
+      "description": "Per-character levels, stats, equipment, and ability flags. Current outfit selectors are in General."
+    },
+    "completionDashboard": {
+      "description": "Mapped World Intel, Queen's Blood, piano, challenges, and Enemy Intel flags at a glance. Play Log parity can differ."
+    },
+    "enemyIntel": {
+      "description": "Unlock mapped enemy records, mark enemies assessed, and edit combat-note flags. Play Log can use additional records."
+    },
+    "events": {
+      "description": "Raw story and world flags. World Intel flags do not complete Chadley development, quests, rewards, or simulator records by themselves."
+    },
+    "experimentalProgress": {
+      "description": "Gilgamesh rebattle, diagnostics, and experimental candidates."
+    },
+    "general": {
+      "description": "Gil, playtime, Extra Settings / Play Log menu, character outfits, chapters, and broad save flags."
+    },
+    "inventory": {
+      "description": "Owned items, outfit items, and quantities, with bulk add plus single-entry add/delete."
+    },
     "itemTransmuter": {
       "description": "Transmuter chips and crafting unlock inventory."
     },
+    "materia": {
+      "description": "Materia inventory, AP, levels, summon levels, and ownership."
+    },
     "materiaLoadouts": {
       "description": "Capture, edit, preview, and apply materia builds."
+    },
+    "miniGames": {
+      "description": "Mini-game progress, piano, and reward flags."
+    },
+    "operations": {
+      "description": "Presets, guarded resets, save import, diff, and backups — preview before apply."
+    },
+    "weapons": {
+      "description": "Weapon inventory slots, ownership, and weapon levels."
     }
   }
 }

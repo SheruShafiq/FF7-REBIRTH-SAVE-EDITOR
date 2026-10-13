@@ -6,7 +6,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Chip, GameButton, PillHeader, SelectRow, SubHeader } from "../components/ui";
+import { Badge, EmptyState, GameButton, Icons, PageHeader, Panel, SelectRow } from "../components/ui";
 import {
   PARTY_CHAR_STATUS_ABSENT,
   PARTY_CHAR_STATUS_LOCKED,
@@ -19,6 +19,7 @@ import { useHints } from "../input/hints";
 import { localizeCharacterName } from "../i18nUtils";
 import { useSave } from "../providers/SaveProvider";
 import { playSfx } from "../sfx";
+import "./pages-a.css";
 
 export default function PartyPage() {
   const { t } = useTranslation();
@@ -100,114 +101,110 @@ export default function PartyPage() {
 
   return (
     <div className="rb-page">
-      <div className="rb-page__head">
-        <PillHeader>{t("sections.activeParty", "Active Party")}</PillHeader>
-        <Chip tone="green">✓ {t("activeParty.verifiedWriter", "Verified party writer")}</Chip>
-        <Chip tone="cyan">{t("activeParty.presetActive", { number: snapshot.presetIndex + 1 })}</Chip>
-        <Chip tone="gold">{t("activeParty.leader", { name: characterLabel(active[0]) })}</Chip>
-      </div>
+      <PageHeader
+        title={t("sections.activeParty", "Active Party")}
+        badges={(
+          <>
+            <Badge tone="success" icon={Icons.CircleCheck}>{t("activeParty.verifiedWriter", "Verified party writer")}</Badge>
+            <Badge tone="info">{t("activeParty.presetActive", { number: snapshot.presetIndex + 1 })}</Badge>
+            <Badge tone="gold" icon={Icons.Crown}>{t("activeParty.leader", { name: characterLabel(active[0]) })}</Badge>
+          </>
+        )}
+      />
 
       {experimentalMembers.length > 0 && (
-        <p className="rb-muted" style={{ margin: "0 0 12px", fontSize: 12.5 }}>
-          ⚗ {t("activeParty.guestNotice", { names: experimentalMembers.map(characterLabel).join(", ") })}
-        </p>
+        <div className="rb-callout-box rb-callout-box--warning" role="note">
+          <Icons.FlaskConical size={16} aria-hidden />
+          <span>{t("activeParty.guestNotice", { names: experimentalMembers.map(characterLabel).join(", ") })}</span>
+        </div>
       )}
 
-      <SubHeader>{t("activeParty.activeSlots")}</SubHeader>
-      <div className="rb-grid" style={{ marginBottom: 16 }}>
-        {Array.from({ length: PARTY_FORMATION_ACTIVE_SLOTS }, (_, slot) => {
-          const character = active[slot] ?? PARTY_FORMATION_EMPTY_ID;
-          const visual = character === PARTY_FORMATION_EMPTY_ID ? undefined : getCharacterVisualByIndex(character);
-          const slotLabel = slot === 0 ? t("activeParty.leaderSlot", "Leader") : t("common.slot", { number: slot + 1 });
+      <Panel title={t("activeParty.activeSlots")} aside={`${active.filter((c) => c !== PARTY_FORMATION_EMPTY_ID).length} / ${PARTY_FORMATION_ACTIVE_SLOTS}`}>
+        <div className="party-slots">
+          {Array.from({ length: PARTY_FORMATION_ACTIVE_SLOTS }, (_, slot) => {
+            const character = active[slot] ?? PARTY_FORMATION_EMPTY_ID;
+            const visual = character === PARTY_FORMATION_EMPTY_ID ? undefined : getCharacterVisualByIndex(character);
+            const slotLabel = slot === 0 ? t("activeParty.leaderSlot", "Leader") : t("common.slot", { number: slot + 1 });
 
-          return (
-            <div key={slot} data-testid={`active-party-slot-${slot}`} className="rb-panel rb-panel--pad" style={{ display: "grid", gap: 10 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <div style={{ position: "relative", flexShrink: 0 }}>
+            return (
+              <div
+                key={slot}
+                data-testid={`active-party-slot-${slot}`}
+                className={`party-slot${slot === 0 ? " party-slot--leader" : ""}`}
+              >
+                <div className="party-slot__top">
                   {visual?.src ? (
-                    <img
-                      src={visual.src}
-                      alt={characterLabel(character)}
-                      style={{
-                        width: 72,
-                        height: 72,
-                        borderRadius: "50%",
-                        objectFit: "cover",
-                        border: slot === 0 ? "2px solid var(--rb-gold)" : "2px solid rgba(140,185,240,0.5)",
-                        boxShadow: slot === 0 ? "0 0 18px rgba(216,181,84,0.45)" : "0 0 14px rgba(40,110,220,0.4)",
-                      }}
-                    />
+                    <img className="party-slot__portrait" src={visual.src} alt={characterLabel(character)} />
                   ) : (
-                    <span
-                      className="rb-list-row__icon--placeholder"
-                      style={{ width: 72, height: 72, fontSize: 22 }}
-                    >
-                      ◇
+                    <span className="party-slot__portrait party-slot__portrait--empty" aria-hidden>
+                      <Icons.Users size={24} />
                     </span>
                   )}
-                  {slot === 0 && <span className="rb-party-card__leader" style={{ top: -4, left: -6 }}>{t("home.leader", "Leader")}</span>}
+                  <div className="party-slot__info">
+                    <span className="party-slot__role">{t("common.slot", { number: slot + 1 })}</span>
+                    <span className="party-slot__name">{characterLabel(character)}</span>
+                    {slot === 0 && <Badge tone="gold" icon={Icons.Crown}>{t("home.leader", "Leader")}</Badge>}
+                  </div>
                 </div>
-                <div style={{ minWidth: 0 }}>
-                  <div className="rb-faint" style={{ fontSize: 10.5, letterSpacing: "0.1em", textTransform: "uppercase" }}>{slotLabel}</div>
-                  <div style={{ fontSize: 15, fontWeight: 700 }}>{characterLabel(character)}</div>
-                </div>
+
+                <SelectRow
+                  label={slotLabel}
+                  value={character}
+                  options={characterOptions.filter((option) => !(slot === 0 && option.value === PARTY_FORMATION_EMPTY_ID))}
+                  description={slot === 0
+                    ? t("activeParty.leaderDesc", "The leader loads first and is controlled in the field.")
+                    : t("activeParty.slotDesc", "Any playable character, including Zack and Sephiroth guests.")}
+                  onChange={(next) => handleSlotChange(slot, next)}
+                />
               </div>
-
-              <SelectRow
-                label={slotLabel}
-                value={character}
-                options={characterOptions.filter((option) => !(slot === 0 && option.value === PARTY_FORMATION_EMPTY_ID))}
-                description={slot === 0
-                  ? t("activeParty.leaderDesc", "The leader loads first and is controlled in the field.")
-                  : t("activeParty.slotDesc", "Any playable character, including Zack and Sephiroth guests.")}
-                onChange={(next) => handleSlotChange(slot, next)}
-              />
-            </div>
-          );
-        })}
-      </div>
-
-      <SubHeader>{t("activeParty.quickFormations", "Quick Formations")}</SubHeader>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-        <GameButton size="sm" description={t("activeParty.twoMemberDesc", "Keep the first two slots, clear the third")} onClick={() => applyFormation([active[0] ?? 0, active[1] ?? 1, PARTY_FORMATION_EMPTY_ID])}>
-          {t("activeParty.twoMember", "Two-member")}
-        </GameButton>
-        <GameButton size="sm" description={t("activeParty.soloDesc", "Leader only — verified to load and fight")} onClick={() => applyFormation([active[0] ?? 0, PARTY_FORMATION_EMPTY_ID, PARTY_FORMATION_EMPTY_ID])}>
-          {t("activeParty.solo", "Solo leader")}
-        </GameButton>
-        <GameButton size="sm" description={t("activeParty.storySafeDesc", "Cloud / Barret / Tifa — the default story trio")} onClick={() => applyFormation([0, 1, 2])}>
-          {t("activeParty.storySafe", "Story-safe")}
-        </GameButton>
-        <GameButton size="sm" variant="warn" description={t("activeParty.guestPairDesc", "Zack + Sephiroth guests with your current leader")} onClick={() => applyFormation([7, 8, active[0] === 7 || active[0] === 8 ? 0 : active[0]])}>
-          {t("activeParty.guestPair", "Guest pair")}
-        </GameButton>
-      </div>
-
-      <SubHeader>{t("activeParty.reserveOrder")}</SubHeader>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 16 }}>
-        {reserve.length > 0 ? (
-          reserve.map((character) => {
-            const visual = getCharacterVisualByIndex(character);
-            return (
-              <span key={character} className="rb-chip" style={{ height: 30, gap: 8 }}>
-                {visual?.src && <img src={visual.src} alt="" style={{ width: 22, height: 22, borderRadius: "50%", objectFit: "cover" }} />}
-                {characterLabel(character)}
-              </span>
             );
-          })
-        ) : (
-          <span className="rb-faint" style={{ fontSize: 12 }}>{t("activeParty.noReserveData")}</span>
-        )}
-      </div>
+          })}
+        </div>
+      </Panel>
 
-      <SubHeader>{t("activeParty.specialCharacters", "Special Characters")}</SubHeader>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <Chip tone="green">✓ Zack</Chip>
-        <Chip tone="green">✓ Sephiroth</Chip>
-        <span className="rb-muted" style={{ fontSize: 12 }}>
-          {t("activeParty.backupHint", "Keep a backup before saving unusual guest formations.")}
-        </span>
-      </div>
+      <Panel title={t("activeParty.quickFormations", "Quick Formations")}>
+        <div className="rb-cluster">
+          <GameButton icon={Icons.Users} description={t("activeParty.twoMemberDesc", "Keep the first two slots, clear the third")} onClick={() => applyFormation([active[0] ?? 0, active[1] ?? 1, PARTY_FORMATION_EMPTY_ID])}>
+            {t("activeParty.twoMember", "Two-member")}
+          </GameButton>
+          <GameButton icon={Icons.Crown} description={t("activeParty.soloDesc", "Leader only — verified to load and fight")} onClick={() => applyFormation([active[0] ?? 0, PARTY_FORMATION_EMPTY_ID, PARTY_FORMATION_EMPTY_ID])}>
+            {t("activeParty.solo", "Solo leader")}
+          </GameButton>
+          <GameButton icon={Icons.Swords} description={t("activeParty.storySafeDesc", "Cloud / Barret / Tifa — the default story trio")} onClick={() => applyFormation([0, 1, 2])}>
+            {t("activeParty.storySafe", "Story-safe")}
+          </GameButton>
+          <GameButton variant="warn" icon={Icons.FlaskConical} description={t("activeParty.guestPairDesc", "Zack + Sephiroth guests with your current leader")} onClick={() => applyFormation([7, 8, active[0] === 7 || active[0] === 8 ? 0 : active[0]])}>
+            {t("activeParty.guestPair", "Guest pair")}
+          </GameButton>
+        </div>
+      </Panel>
+
+      <Panel title={t("activeParty.reserveOrder")} aside={reserve.length > 0 ? String(reserve.length) : undefined}>
+        {reserve.length > 0 ? (
+          <div className="party-reserve">
+            {reserve.map((character, index) => {
+              const visual = getCharacterVisualByIndex(character);
+              return (
+                <span key={character} className="party-reserve__item">
+                  <span className="party-reserve__order">{index + 1}</span>
+                  {visual?.src && <img src={visual.src} alt="" />}
+                  {characterLabel(character)}
+                </span>
+              );
+            })}
+          </div>
+        ) : (
+          <EmptyState icon={Icons.Users} title={t("activeParty.noReserveData")} />
+        )}
+      </Panel>
+
+      <Panel title={t("activeParty.specialCharacters", "Special Characters")}>
+        <div className="rb-cluster">
+          <Badge tone="success" icon={Icons.Check}>Zack</Badge>
+          <Badge tone="success" icon={Icons.Check}>Sephiroth</Badge>
+        </div>
+        <p className="rb-note">{t("activeParty.backupHint", "Keep a backup before saving unusual guest formations.")}</p>
+      </Panel>
     </div>
   );
 }

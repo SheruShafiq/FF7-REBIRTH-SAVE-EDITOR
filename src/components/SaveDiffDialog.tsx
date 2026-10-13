@@ -11,7 +11,8 @@ import type { SectionDiff } from "../core/model";
 import { useSave } from "../providers/SaveProvider";
 import { localizeSectionLabel, localizeValue } from "../i18nUtils";
 import { playSfx } from "../sfx";
-import { Chip, DialogShell, GameButton, SubHeader, VirtualList } from "./ui";
+import "./dialogs.css";
+import { Badge, DialogShell, EmptyState, GameButton, Icons, SectionTitle, Stat, VirtualList, type BadgeTone } from "./ui";
 
 interface SaveDiffDialogProps {
   open: boolean;
@@ -60,55 +61,61 @@ export function SaveDiffDialog({ open, onClose }: SaveDiffDialogProps) {
         }}
       />
 
-      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 16 }}>
-        <GameButton size="sm" variant="primary" description={t("saveDiff.takeSnapshotDesc", "Remember the current state to compare against later")} onClick={() => { setSnapshotBytes(editor.snapshot()); }}>
-          ◇ {t("saveDiff.takeSnapshot")}
+      <div className="rb-diff__tools">
+        <GameButton
+          size="sm"
+          variant={snapshotBytes ? "default" : "primary"}
+          icon={Icons.Archive}
+          description={t("saveDiff.takeSnapshotDesc", "Remember the current state to compare against later")}
+          onClick={() => { setSnapshotBytes(editor.snapshot()); }}
+        >
+          {t("saveDiff.takeSnapshot")}
         </GameButton>
         {!hasDesktopBridge() && (
-          <GameButton size="sm" sfx={null} onClick={() => fileInputRef.current?.click()}>
-            ⇪ {t("saveDiff.loadSnapshot")}
+          <GameButton size="sm" icon={Icons.Upload} sfx={null} onClick={() => fileInputRef.current?.click()}>
+            {t("saveDiff.loadSnapshot")}
           </GameButton>
-        )}
-        {snapshotBytes && (
-          <Chip tone="cyan">{t("saveDiff.snapshotSize", { size: (snapshotBytes.byteLength / 1024).toFixed(0) })}</Chip>
         )}
       </div>
 
       {!snapshotBytes && (
-        <p className="rb-muted" style={{ textAlign: "center", padding: 28 }}>{t("saveDiff.noSnapshot")}</p>
+        <EmptyState icon={Icons.History} title={t("saveDiff.noSnapshot")} />
+      )}
+
+      {snapshotBytes && diff && (
+        <div className="rb-grid rb-grid--stats">
+          <Stat label={t("saveDiff.sectionsLabel", "Sections changed")} value={diff.length} tone="gold" />
+          <Stat label={t("saveDiff.changesLabel", "Fields changed")} value={totalChanges} tone={totalChanges > 0 ? "warning" : "success"} />
+          <Stat label={t("saveDiff.snapshotLabel", "Snapshot")} value={`${(snapshotBytes.byteLength / 1024).toFixed(0)} KB`} />
+        </div>
       )}
 
       {snapshotBytes && diff && diff.length === 0 && (
-        <p className="rb-muted" style={{ textAlign: "center", padding: 28 }}>{t("saveDiff.noChanges")}</p>
+        <EmptyState icon={Icons.CircleCheck} title={t("saveDiff.noChanges")} />
       )}
 
       {snapshotBytes && diff && diff.length > 0 && (
-        <>
-          <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 12 }}>
-            <span style={{ fontWeight: 700, fontSize: 14 }}>
-              {t("saveDiff.sectionCount", { count: diff.length, plural: diff.length === 1 ? "" : "s" })}
-            </span>
-            <Chip tone="warn">{t("saveDiff.totalChanges", { count: totalChanges })}</Chip>
+        virtualize ? (
+          <VirtualList
+            className="rb-diff__list"
+            items={rows}
+            itemHeight={DIFF_ROW_HEIGHT}
+            height="46vh"
+            overscan={12}
+            renderItem={(row) => <DiffRowView row={row} compact />}
+          />
+        ) : (
+          <div className="rb-diff__list">
+            {rows.map((row, i) => <DiffRowView key={i} row={row} />)}
           </div>
-          {virtualize ? (
-            <VirtualList
-              items={rows}
-              itemHeight={DIFF_ROW_HEIGHT}
-              height="52vh"
-              overscan={12}
-              renderItem={(row) => <DiffRowView row={row} compact />}
-            />
-          ) : (
-            rows.map((row, i) => <DiffRowView key={i} row={row} />)
-          )}
-        </>
+        )
       )}
     </DialogShell>
   );
 }
 
 const VIRTUALIZE_THRESHOLD = 150;
-const DIFF_ROW_HEIGHT = 30;
+const DIFF_ROW_HEIGHT = 34;
 
 type DiffRow =
   | { kind: "section"; diff: SectionDiff }
@@ -125,51 +132,57 @@ function flattenDiff(diff: SectionDiff[]): DiffRow[] {
   return rows;
 }
 
-const GRID = "minmax(0, 1fr) auto auto";
+/** Unset u32 slot marker used by inventory-style tables. */
+const EMPTY_SLOT = 0xffffffff;
+
+function changeKind(oldValue: boolean | number, newValue: boolean | number): { key: string; fallback: string; tone: BadgeTone } {
+  if (typeof newValue === "boolean") {
+    return newValue
+      ? { key: "saveDiff.typeSet", fallback: "Set", tone: "success" }
+      : { key: "saveDiff.typeCleared", fallback: "Cleared", tone: "warning" };
+  }
+  if (oldValue === EMPTY_SLOT) return { key: "saveDiff.typeAdded", fallback: "Added", tone: "success" };
+  if (newValue === EMPTY_SLOT) return { key: "saveDiff.typeRemoved", fallback: "Removed", tone: "danger" };
+  return newValue >= Number(oldValue)
+    ? { key: "saveDiff.typeIncreased", fallback: "Increased", tone: "success" }
+    : { key: "saveDiff.typeDecreased", fallback: "Decreased", tone: "warning" };
+}
 
 function DiffRowView({ row, compact }: { row: DiffRow; compact?: boolean }) {
   const { t } = useTranslation();
-  const frame = { borderLeft: "3px solid var(--rb-cyan)", paddingLeft: 12 } as const;
-  const rowHeight = compact ? { height: DIFF_ROW_HEIGHT, boxSizing: "border-box" as const, overflow: "hidden" } : null;
+  const rowClass = `rb-diff__row${compact ? " rb-diff__row--compact" : ""}`;
 
   if (row.kind === "section") {
     const { diff } = row;
     return (
-      <div style={{ ...frame, display: "flex", gap: 8, alignItems: "center", marginTop: compact ? 0 : 16, marginBottom: 6, ...rowHeight }}>
-        <SubHeader>{localizeSectionLabel(t, diff.sectionId || "", diff.sectionLabel)}</SubHeader>
-        <Chip>{t("saveDiff.changeCount", { count: diff.changes.length, plural: diff.changes.length === 1 ? "" : "s" })}</Chip>
+      <div className={`rb-diff__section${compact ? " rb-diff__section--compact" : ""}`}>
+        <SectionTitle>{localizeSectionLabel(t, diff.sectionId || "", diff.sectionLabel)}</SectionTitle>
+        <Badge>{t("saveDiff.changeCount", { count: diff.changes.length, plural: diff.changes.length === 1 ? "" : "s" })}</Badge>
       </div>
     );
   }
 
   if (row.kind === "columns") {
     return (
-      <div style={{ ...frame, display: "grid", gridTemplateColumns: GRID, gap: 12, fontSize: 10.5, color: "var(--rb-text-faint)", textTransform: "uppercase", letterSpacing: "0.08em", padding: "0 8px 0 12px", alignItems: "center", ...rowHeight }}>
+      <div className={`${rowClass} rb-diff__row--head`}>
         <span>{t("saveDiff.field")}</span>
-        <span>{t("saveDiff.snapshot")}</span>
-        <span>{t("saveDiff.current")}</span>
+        <span className="rb-diff__before">{t("saveDiff.snapshot")}</span>
+        <span />
+        <span className="rb-diff__after">{t("saveDiff.current")}</span>
+        <span />
       </div>
     );
   }
 
   const { change } = row;
+  const kind = changeKind(change.oldValue, change.newValue);
   return (
-    <div
-      style={{
-        ...frame,
-        display: "grid",
-        gridTemplateColumns: GRID,
-        gap: 12,
-        alignItems: "baseline",
-        fontSize: 12.5,
-        padding: "4px 8px 4px 12px",
-        background: row.striped ? "rgba(8, 15, 30, 0.5)" : "transparent",
-        ...rowHeight,
-      }}
-    >
-      <span style={compact ? { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } : { wordBreak: "break-word" }} title={compact ? change.label : undefined}>{change.label}</span>
-      <span style={{ color: "var(--rb-red)", whiteSpace: "nowrap" }}>{localizeValue(t, change.oldValue)}</span>
-      <span style={{ color: "var(--rb-green)", whiteSpace: "nowrap" }}>{localizeValue(t, change.newValue)}</span>
+    <div className={`${rowClass}${row.striped ? " rb-diff__row--striped" : ""}`}>
+      <span className="rb-diff__field" title={compact ? change.label : undefined}>{change.label}</span>
+      <span className="rb-diff__before">{localizeValue(t, change.oldValue)}</span>
+      <Icons.ChevronRight className="rb-diff__arrow" size={14} aria-hidden />
+      <span className="rb-diff__after">{localizeValue(t, change.newValue)}</span>
+      <span className="rb-diff__type"><Badge tone={kind.tone}>{t(kind.key, kind.fallback)}</Badge></span>
     </div>
   );
 }

@@ -34,14 +34,16 @@ describe("DialogShell", () => {
     opener.focus();
 
     const { rerender } = render(<Harness />);
-    const first = screen.getByRole("button", { name: "First" });
+    // The header close button is the first tab stop; initial focus lands on the body.
+    const close = screen.getByRole("button", { name: "Close" });
+    const body = screen.getByRole("button", { name: "First" });
     const last = screen.getByRole("button", { name: "Last" });
-    expect(document.activeElement).toBe(first);
+    expect(document.activeElement).toBe(body);
 
     last.focus();
     fireEvent.keyDown(last, { key: "Tab" });
-    expect(document.activeElement).toBe(first);
-    fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(last);
 
     rerender(<Harness open={false} />);

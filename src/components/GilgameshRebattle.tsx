@@ -6,13 +6,14 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Chip, DialogShell, GameButton, SubHeader } from "./ui";
+import { Badge, DialogShell, GameButton, Icons, Panel, SectionTitle } from "./ui";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { GILGAMESH_PHASES, GILGAMESH_VERIFIED_TARGETS } from "../domain/rebirth/gilgameshPhases";
 import { localizeDomainError } from "../domainErrors";
 import { useSave } from "../providers/SaveProvider";
 import { useToast } from "../providers/toastContext";
 import { playSfx } from "../sfx";
+import "../pages/pages-c.css";
 
 const gilgameshActions = [
   { targetIndex: GILGAMESH_VERIFIED_TARGETS[0], key: "redoGauntlet" },
@@ -58,78 +59,97 @@ export function GilgameshRebattle() {
     }
   }
 
+  const detectedLabel = !phaseUnknown
+    ? t("experimentalProgress.gilgameshPhases.detected", {
+      label: t(`experimentalProgress.gilgameshPhases.items.${GILGAMESH_PHASES[detectedIndex].id}.label`, {
+        defaultValue: GILGAMESH_PHASES[detectedIndex].label,
+      }),
+    })
+    : t("experimentalProgress.gilgameshPhases.detectedUnknown");
+
   return (
-    <div className="rb-panel rb-panel--pad" style={{ borderColor: "rgba(255, 180, 84, 0.4)", borderLeft: "3px solid var(--rb-warn)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <SubHeader>{t("experimentalProgress.gilgameshPhases.title")}</SubHeader>
-        <Chip tone={!phaseUnknown ? "cyan" : undefined}>
-          {!phaseUnknown
-            ? t("experimentalProgress.gilgameshPhases.detected", {
-              label: t(`experimentalProgress.gilgameshPhases.items.${GILGAMESH_PHASES[detectedIndex].id}.label`, {
-                defaultValue: GILGAMESH_PHASES[detectedIndex].label,
-              }),
-            })
-            : t("experimentalProgress.gilgameshPhases.detectedUnknown")}
-        </Chip>
-      </div>
-      <p className="rb-muted" style={{ margin: "6px 0 10px", fontSize: 12.5 }}>
-        {t("experimentalProgress.gilgameshPhases.description")}
-      </p>
+    <Panel
+      tone="featured"
+      title={t("experimentalProgress.gilgameshPhases.title")}
+      aside={(
+        <Badge tone={phaseUnknown ? "warning" : "info"} icon={phaseUnknown ? Icons.AlertTriangle : Icons.CircleCheck}>
+          {detectedLabel}
+        </Badge>
+      )}
+    >
+      <div className="pc-phase">
+        <p className="rb-note">{t("experimentalProgress.gilgameshPhases.description")}</p>
 
-      <div className="rb-tabs" role="tablist">
-        {gilgameshActions.map((action) => (
-          <button
-            key={action.key}
-            type="button"
-            role="tab"
-            className="rb-tab"
-            data-nav=""
-            aria-selected={targetPhase === action.targetIndex}
-            onClick={() => { playSfx("tab"); setTargetPhase(action.targetIndex); }}
+        <SectionTitle>{t("gilgamesh.revertTo", { defaultValue: "Revert to" })}</SectionTitle>
+        <div className="rb-tabs" role="tablist">
+          {gilgameshActions.map((action) => (
+            <button
+              key={action.key}
+              type="button"
+              role="tab"
+              className="rb-tab"
+              data-nav=""
+              aria-selected={targetPhase === action.targetIndex}
+              onClick={() => { playSfx("tab"); setTargetPhase(action.targetIndex); }}
+            >
+              {t(`experimentalProgress.gilgameshPhases.options.${action.key}.label`)}
+            </button>
+          ))}
+        </div>
+        <p className="rb-note pc-phase__opt">
+          {t(`experimentalProgress.gilgameshPhases.options.${targetKey}.description`)}
+        </p>
+
+        {phasePreview && (
+          <div className="rb-callout-box rb-callout-box--info">
+            <Icons.Info size={16} aria-hidden />
+            <span>
+              {phasePreview.alreadyAtTarget
+                ? t("experimentalProgress.gilgameshPhases.alreadyAtTarget")
+                : t("experimentalProgress.gilgameshPhases.previewLine", {
+                  bytes: phasePreview.byteChanges,
+                  counters: phasePreview.counterAdjustments.length,
+                })}
+            </span>
+          </div>
+        )}
+        {phaseUnknown && (
+          <div className="rb-callout-box rb-callout-box--warning" role="alert">
+            <Icons.AlertTriangle size={16} aria-hidden />
+            <div className="pc-callout-body">
+              <span>{t("experimentalProgress.gilgameshPhases.unknownPhase")}</span>
+              {phasePreview?.countersSkipped && <span>{t("experimentalProgress.gilgameshPhases.countersSkipped")}</span>}
+            </div>
+          </div>
+        )}
+        {!phaseUnknown && phasePreview?.countersSkipped && (
+          <div className="rb-callout-box rb-callout-box--warning">
+            <Icons.AlertTriangle size={16} aria-hidden />
+            <span>{t("experimentalProgress.gilgameshPhases.countersSkipped")}</span>
+          </div>
+        )}
+
+        <div className="rb-cluster">
+          <GameButton
+            variant="primary"
+            icon={Icons.RotateCcw}
+            sfx={null}
+            disabled={!phasePreview || phasePreview.alreadyAtTarget}
+            description={t("experimentalProgress.gilgameshPhases.untouchedNote")}
+            onClick={() => { playSfx("modal_open"); setConfirming(true); }}
           >
-            {t(`experimentalProgress.gilgameshPhases.options.${action.key}.label`)}
-          </button>
-        ))}
+            {t("experimentalProgress.gilgameshPhases.apply")}
+          </GameButton>
+        </div>
+        <p className="rb-note">{t("experimentalProgress.gilgameshPhases.untouchedNote")}</p>
+
+        {phaseResult && (
+          <p className="pc-inline-ok" role="status">
+            <Icons.Check size={16} aria-hidden />
+            {t("experimentalProgress.gilgameshPhases.applied", { bytes: phaseResult.bytesChanged, counters: phaseResult.countersAdjusted })}
+          </p>
+        )}
       </div>
-      <p className="rb-muted" style={{ margin: "2px 0 6px", fontSize: 12 }}>
-        {t(`experimentalProgress.gilgameshPhases.options.${targetKey}.description`)}
-      </p>
-
-      {phasePreview && (
-        <p style={{ margin: "0 0 4px", fontSize: 12, color: "var(--rb-cyan)" }}>
-          {phasePreview.alreadyAtTarget
-            ? t("experimentalProgress.gilgameshPhases.alreadyAtTarget")
-            : t("experimentalProgress.gilgameshPhases.previewLine", {
-              bytes: phasePreview.byteChanges,
-              counters: phasePreview.counterAdjustments.length,
-            })}
-        </p>
-      )}
-      {phasePreview?.countersSkipped && (
-        <p style={{ margin: "0 0 6px", fontSize: 12, color: "var(--rb-warn)" }}>
-          ⚠ {t("experimentalProgress.gilgameshPhases.countersSkipped")}
-        </p>
-      )}
-
-      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}>
-        <GameButton
-          variant="warn"
-          size="sm"
-          sfx={null}
-          disabled={!phasePreview || phasePreview.alreadyAtTarget}
-          description={t("experimentalProgress.gilgameshPhases.untouchedNote")}
-          onClick={() => { playSfx("modal_open"); setConfirming(true); }}
-        >
-          {t("experimentalProgress.gilgameshPhases.apply")}
-        </GameButton>
-        <span className="rb-faint" style={{ fontSize: 11.5 }}>{t("experimentalProgress.gilgameshPhases.untouchedNote")}</span>
-      </div>
-
-      {phaseResult && (
-        <p style={{ margin: "8px 0 0", fontSize: 12, color: "var(--rb-green)" }}>
-          ✓ {t("experimentalProgress.gilgameshPhases.applied", { bytes: phaseResult.bytesChanged, counters: phaseResult.countersAdjusted })}
-        </p>
-      )}
 
       <DialogShell
         open={confirming}
@@ -147,30 +167,35 @@ export function GilgameshRebattle() {
           </>
         )}
       >
-        <p style={{ margin: "0 0 6px", fontWeight: 700 }}>
-          {t(`experimentalProgress.gilgameshPhases.options.${targetKey}.label`)}
-        </p>
-        {phasePreview && (
-          <p className="rb-muted" style={{ margin: "0 0 10px", fontSize: 12.5 }}>
-            {t("experimentalProgress.gilgameshPhases.previewLine", {
-              bytes: phasePreview.byteChanges,
-              counters: phasePreview.counterAdjustments.length,
+        <div className="rb-stack">
+          <p className="pc-callout-title">
+            {t(`experimentalProgress.gilgameshPhases.options.${targetKey}.label`)}
+          </p>
+          {phasePreview && (
+            <p className="rb-note">
+              {t("experimentalProgress.gilgameshPhases.previewLine", {
+                bytes: phasePreview.byteChanges,
+                counters: phasePreview.counterAdjustments.length,
+              })}
+            </p>
+          )}
+          {phaseUnknown && (
+            <div className="rb-callout-box rb-callout-box--danger" role="alert">
+              <Icons.AlertTriangle size={16} aria-hidden />
+              <span>
+                {t("experimentalProgress.gilgameshPhases.confirmUnknownWarning", {
+                  defaultValue: "The current Gilgamesh phase could not be detected. Reverting an unrecognised save state is unverified and may corrupt your progress. Only continue if you have a backup and accept the risk.",
+                })}
+              </span>
+            </div>
+          )}
+          <p className="rb-note rb-note--warning">
+            {t("experimentalProgress.gilgameshPhases.confirmBody", {
+              defaultValue: "This rewrites Gilgamesh progress in your open save. Create a backup first.",
             })}
           </p>
-        )}
-        {phaseUnknown && (
-          <p style={{ margin: "0 0 10px", fontSize: 12.5, fontWeight: 700, color: "var(--rb-red)" }}>
-            ⚠ {t("experimentalProgress.gilgameshPhases.confirmUnknownWarning", {
-              defaultValue: "The current Gilgamesh phase could not be detected. Reverting an unrecognised save state is unverified and may corrupt your progress. Only continue if you have a backup and accept the risk.",
-            })}
-          </p>
-        )}
-        <p style={{ margin: 0, fontSize: 12.5, color: "var(--rb-warn)" }}>
-          {t("experimentalProgress.gilgameshPhases.confirmBody", {
-            defaultValue: "This rewrites Gilgamesh progress in your open save. Create a backup first.",
-          })}
-        </p>
+        </div>
       </DialogShell>
-    </div>
+    </Panel>
   );
 }

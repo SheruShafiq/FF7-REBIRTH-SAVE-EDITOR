@@ -1,7 +1,7 @@
 /** Recipe editor: include toggles, weapon/armor materia bars, accessory and summon pickers. */
 import { useTranslation } from "react-i18next";
 
-import { SelectRow, ToggleRow } from "../../components/ui";
+import { SectionTitle, SelectRow, ToggleRow } from "../../components/ui";
 import type { CharacterLoadoutRecipe, LoadoutFieldSelection, LoadoutMateriaContainer, MateriaLoadoutProfile } from "../../core/model";
 import { normalizeInclude } from "../../domain/rebirth/materiaLoadouts";
 import { MateriaBar } from "./MateriaBar";
@@ -33,50 +33,61 @@ export function RecipeEditor({ equipmentOptions, onRecipeChange, profile }: {
   }
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
-      <div className="rb-rows" style={{ maxWidth: 460 }}>
-        <ToggleRow
-          label={t("materiaLoadouts.weaponMateria")}
-          checked={Boolean(recipe.include.weaponMateria)}
-          onChange={(checked) => setIncludeFlag("weaponMateria", checked)}
-        />
-        <ToggleRow
-          label={t("materiaLoadouts.armorMateria")}
-          checked={Boolean(recipe.include.armorMateria)}
-          onChange={(checked) => setIncludeFlag("armorMateria", checked)}
-        />
+    <div className="rb-stack">
+      <div className="rb-stack rb-stack--sm">
+        <SectionTitle>{t("materiaLoadouts.sectionInclude", { defaultValue: "Include in loadout" })}</SectionTitle>
+        <div className="rb-rows pc-narrow">
+          <ToggleRow
+            label={t("materiaLoadouts.weaponMateria")}
+            checked={Boolean(recipe.include.weaponMateria)}
+            onChange={(checked) => setIncludeFlag("weaponMateria", checked)}
+          />
+          <ToggleRow
+            label={t("materiaLoadouts.armorMateria")}
+            checked={Boolean(recipe.include.armorMateria)}
+            onChange={(checked) => setIncludeFlag("armorMateria", checked)}
+          />
+        </div>
       </div>
 
-      <MateriaBar
-        container="weapon"
-        disabled={!recipe.include.weaponMateria}
-        label={t("materiaLoadouts.weapon")}
-        options={equipmentOptions.materia}
-        slots={recipe.weaponMateria}
-        onChange={(slot, option) => setMateria("weapon", slot, option)}
-      />
-      <MateriaBar
-        container="armor"
-        disabled={!recipe.include.armorMateria}
-        label={t("materiaLoadouts.armor")}
-        options={equipmentOptions.materia}
-        slots={recipe.armorMateria}
-        onChange={(slot, option) => setMateria("armor", slot, option)}
-      />
+      <div className="rb-stack rb-stack--sm">
+        <SectionTitle>{t("materiaLoadouts.sectionMateria", { defaultValue: "Materia slots" })}</SectionTitle>
+        <div className="pc-bars">
+          <MateriaBar
+            container="weapon"
+            disabled={!recipe.include.weaponMateria}
+            label={t("materiaLoadouts.weapon")}
+            options={equipmentOptions.materia}
+            slots={recipe.weaponMateria}
+            onChange={(slot, option) => setMateria("weapon", slot, option)}
+          />
+          <MateriaBar
+            container="armor"
+            disabled={!recipe.include.armorMateria}
+            label={t("materiaLoadouts.armor")}
+            options={equipmentOptions.materia}
+            slots={recipe.armorMateria}
+            onChange={(slot, option) => setMateria("armor", slot, option)}
+          />
+        </div>
+      </div>
 
-      <div style={{ display: "grid", gap: 6, gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))" }}>
-        <SelectRow
-          label={t("materiaLoadouts.accessory")}
-          value={recipe.accessory ?? EMPTY}
-          options={equipmentOptions.accessories.map((option) => ({ value: option.key, label: option.label }))}
-          onChange={(value) => setEquipment("accessory", value)}
-        />
-        <SelectRow
-          label={t("materiaLoadouts.summon")}
-          value={recipe.summon ?? EMPTY}
-          options={equipmentOptions.summons.map((option) => ({ value: option.key, label: option.label }))}
-          onChange={(value) => setEquipment("summon", value)}
-        />
+      <div className="rb-stack rb-stack--sm">
+        <SectionTitle>{t("materiaLoadouts.sectionGear", { defaultValue: "Accessory & summon" })}</SectionTitle>
+        <div className="rb-grid">
+          <SelectRow
+            label={t("materiaLoadouts.accessory")}
+            value={recipe.accessory ?? EMPTY}
+            options={equipmentOptions.accessories.map((option) => ({ value: option.key, label: option.label }))}
+            onChange={(value) => setEquipment("accessory", value)}
+          />
+          <SelectRow
+            label={t("materiaLoadouts.summon")}
+            value={recipe.summon ?? EMPTY}
+            options={equipmentOptions.summons.map((option) => ({ value: option.key, label: option.label }))}
+            onChange={(value) => setEquipment("summon", value)}
+          />
+        </div>
       </div>
     </div>
   );

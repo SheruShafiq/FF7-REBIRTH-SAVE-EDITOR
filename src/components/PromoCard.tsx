@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import { assetPath } from "../core/assets";
 import { useDescriptionHandlers } from "../input/description";
-import { Chip } from "./ui";
+import { Badge, Icons } from "./ui";
 
 const githubUrl = "https://github.com/SheruShafiq";
 const xUrl = "https://x.com/home";
@@ -15,15 +15,15 @@ export function PromoCard() {
   return (
     <div className="rb-promo">
       <div className="rb-promo__body">
-        <Chip tone="gold">{t("developerPromo.builtBy")}</Chip>
+        <span className="rb-cluster"><Badge tone="gold">{t("developerPromo.builtBy")}</Badge></span>
         <span className="rb-promo__title">{t("developerPromo.message")}</span>
         <span className="rb-promo__pitch">{t("developerPromo.pitch")}</span>
         <div className="rb-promo__links">
-          <a className="rb-btn rb-btn--ghost rb-btn--sm" data-nav="" href={githubUrl} target="_blank" rel="noreferrer">
-            GitHub ↗
+          <a className="rb-btn rb-btn--sm" data-nav="" href={githubUrl} target="_blank" rel="noreferrer">
+            GitHub <Icons.ExternalLink size={13} aria-hidden />
           </a>
-          <a className="rb-btn rb-btn--ghost rb-btn--sm" data-nav="" href={xUrl} target="_blank" rel="noreferrer">
-            X / Twitter ↗
+          <a className="rb-btn rb-btn--sm" data-nav="" href={xUrl} target="_blank" rel="noreferrer">
+            X / Twitter <Icons.ExternalLink size={13} aria-hidden />
           </a>
         </div>
       </div>

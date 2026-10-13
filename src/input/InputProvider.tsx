@@ -250,8 +250,13 @@ export function InputProvider({ children }: { children: ReactNode }) {
       if (typing) {
         // Let inputs keep caret/scroll behavior for arrows and Page keys.
         if (action !== "back") return;
-        (document.activeElement as HTMLElement | null)?.blur?.();
-        (event.target as HTMLElement | null)?.blur?.();
+        const field = (event.target as HTMLInputElement | null) ?? (document.activeElement as HTMLInputElement | null);
+        const hasText = typeof field?.value === "string" && field.value.length > 0;
+        field?.blur?.();
+        // Esc in a field with text just leaves the field; in an empty field it
+        // also acts as Back, so a dialog with a search box closes in one press.
+        if (hasText) return;
+        if (handleAction(action)) event.preventDefault();
         return;
       }
       if (handleAction(action)) event.preventDefault();

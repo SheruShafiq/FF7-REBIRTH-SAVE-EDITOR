@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { SelectPopup } from "./ui";
+import { Icons, SelectPopup } from "./ui";
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from "../i18n";
 import { playSfx } from "../sfx";
 
-export function LanguageSwitcher() {
+/** `compact` renders an icon + language code for the top bar. */
+export function LanguageSwitcher({ compact }: { compact?: boolean }) {
   const { i18n } = useTranslation();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const currentLanguage: SupportedLanguage = i18n.language === "ja" ? "ja" : "en";
@@ -25,13 +26,14 @@ export function LanguageSwitcher() {
     <>
       <button
         type="button"
-        className="rb-btn rb-btn--ghost rb-btn--sm"
+        className={compact ? "rb-langbtn" : "rb-btn rb-btn--ghost rb-btn--sm"}
         data-nav=""
-        aria-label="Language"
+        aria-label={`Language: ${SUPPORTED_LANGUAGES[currentLanguage].name}`}
+        title={SUPPORTED_LANGUAGES[currentLanguage].nativeName}
         onClick={(event) => { playSfx("modal_open"); setAnchor(event.currentTarget); }}
       >
-        <span aria-hidden>🌐</span>
-        {SUPPORTED_LANGUAGES[currentLanguage].nativeName}
+        <Icons.Languages size={16} strokeWidth={2.1} aria-hidden />
+        {compact ? currentLanguage.toUpperCase() : SUPPORTED_LANGUAGES[currentLanguage].nativeName}
       </button>
       {anchor && (
         <SelectPopup

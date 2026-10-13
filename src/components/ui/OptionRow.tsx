@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 
 import { useDescriptionHandlers } from "../../input/description";
 import { playSfx } from "../../sfx";
+import { ChevronDown, ChevronLeft, ChevronRight } from "./icons";
 
 interface RowShellProps {
   label: ReactNode;
@@ -17,6 +18,8 @@ interface RowShellProps {
   valueClass?: string;
   children: ReactNode;
   adjustable?: boolean;
+  /** Left/right keys adjust the value without showing stepper arrows (toggles). */
+  adjustKeys?: boolean;
   disabled?: boolean;
   canDecrease?: boolean;
   canIncrease?: boolean;
@@ -32,7 +35,7 @@ interface RowShellProps {
   labelId?: string;
 }
 
-export function RowShell({ label, description, tag, valueClass, children, adjustable, disabled, canDecrease = true, canIncrease = true, onAdjust, onActivate, role = "button", checked, hasPopup, labelId }: RowShellProps) {
+export function RowShell({ label, description, tag, valueClass, children, adjustable, adjustKeys, disabled, canDecrease = true, canIncrease = true, onAdjust, onActivate, role = "button", checked, hasPopup, labelId }: RowShellProps) {
   const ref = useRef<HTMLDivElement>(null);
   const descHandlers = useDescriptionHandlers(description);
   const generatedId = useId();
@@ -74,7 +77,7 @@ export function RowShell({ label, description, tag, valueClass, children, adjust
       tabIndex={0}
       data-nav=""
       {...roleProps}
-      {...(adjustable ? { "data-nav-adjust": "" } : {})}
+      {...(adjustable || adjustKeys ? { "data-nav-adjust": "" } : {})}
       onClick={onActivate}
       onKeyDown={(event: KeyboardEvent) => {
         if ((event.key === "Enter" || event.key === " ") && onActivate && event.target === ref.current) {
@@ -98,7 +101,7 @@ export function RowShell({ label, description, tag, valueClass, children, adjust
             aria-label="decrease"
             onClick={(event) => { event.stopPropagation(); onAdjust?.(-1); }}
           >
-            ‹
+            <ChevronLeft size={16} strokeWidth={2.4} aria-hidden />
           </button>
         )}
         {children}
@@ -111,7 +114,7 @@ export function RowShell({ label, description, tag, valueClass, children, adjust
             aria-label="increase"
             onClick={(event) => { event.stopPropagation(); onAdjust?.(1); }}
           >
-            ›
+            <ChevronRight size={16} strokeWidth={2.4} aria-hidden />
           </button>
         )}
       </div>
@@ -235,15 +238,16 @@ export function ToggleRow({ label, checked, description, tag, disabled, onLabel,
       disabled={disabled}
       role="switch"
       checked={checked}
-      valueClass={checked ? "rb-row__value--on" : "rb-row__value--off"}
-      adjustable
-      canDecrease={checked}
-      canIncrease={!checked}
+      valueClass={`rb-row__value--switch ${checked ? "rb-row__value--on" : "rb-row__value--off"}`}
       onAdjust={(delta) => toggle(delta > 0)}
+      adjustKeys
       onActivate={() => toggle(!checked)}
     >
       <span className="switchLabel">
         {checked ? onLabel ?? t("ui.on", "On") : offLabel ?? t("ui.off", "Off")}
+      </span>
+      <span className={`rb-switch${checked ? " rb-switch--on" : ""}`} aria-hidden>
+        <span className="rb-switch__knob" />
       </span>
     </RowShell>
   );
@@ -279,17 +283,19 @@ export function SelectRow<T>({ label, value, options, description, tag, onChange
   }
 
   return (
-    <div ref={wrapperRef} style={{ display: "contents" }}>
+    <div ref={wrapperRef} className="rb-contents">
       <RowShell
         label={label}
         description={description}
         tag={tag}
-        adjustable
+        adjustKeys
+        valueClass="rb-row__value--select"
         hasPopup="listbox"
         onAdjust={cycle}
         onActivate={() => { playSfx("modal_open"); setAnchor(wrapperRef.current?.querySelector(".rb-row__value") ?? null); }}
       >
         <span>{current?.label ?? String(value)}</span>
+        <ChevronDown className="rb-row__caret" size={15} strokeWidth={2.4} aria-hidden />
       </RowShell>
       {anchor && (
         <SelectPopup
@@ -369,7 +375,7 @@ export function SelectPopup<T>({ anchor, options, selectedIndex, groupOf, onSele
 
   return createPortal(
     <>
-      <div style={{ position: "fixed", inset: 0, zIndex: 1190 }} onClick={onClose} />
+      <div className="rb-popup-backdrop" onClick={onClose} />
       <div ref={popupRef} className="rb-popup" role="listbox" data-nav-scope="">
         {searchable && (
           <div className="rb-popup__search">
@@ -397,8 +403,8 @@ export function SelectPopup<T>({ anchor, options, selectedIndex, groupOf, onSele
                 data-nav=""
                 onClick={() => onSelect(option)}
               >
-                {option.icon && <img src={option.icon} alt="" style={{ width: 22, height: 22, objectFit: "contain", flexShrink: 0 }} loading="lazy" />}
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{option.label}</span>
+                {option.icon && <img className="rb-popup__icon" src={option.icon} alt="" loading="lazy" />}
+                <span className="rb-popup__label">{option.label}</span>
               </button>
             </div>
           );

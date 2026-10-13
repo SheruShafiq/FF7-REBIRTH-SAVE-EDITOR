@@ -13,7 +13,8 @@ import { localizeValidationMessage, useSave } from "../providers/SaveProvider";
 import { useToast } from "../providers/toastContext";
 import { localizeRisk } from "../i18nUtils";
 import { playSfx } from "../sfx";
-import { Chip, DialogShell, GameButton, SubHeader } from "./ui";
+import "./dialogs.css";
+import { Badge, DialogShell, GameButton, Icons, SectionTitle } from "./ui";
 
 interface SectionImportDialogProps {
   open: boolean;
@@ -79,10 +80,10 @@ export function SectionImportDialog({ open, onClose }: SectionImportDialogProps)
         onClose={onClose}
         actions={<GameButton sfx={null} onClick={onClose}>{t("common.close")}</GameButton>}
       >
-        <SubHeader>{t("sectionImport.selectSource")}</SubHeader>
-        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", margin: "8px 0 14px" }}>
-          <GameButton size="sm" variant="primary" sfx={null} onClick={() => fileInputRef.current?.click()}>
-            ⇪ {t("sectionImport.browse")}
+        <SectionTitle>{t("sectionImport.selectSource")}</SectionTitle>
+        <div className="rb-import-source">
+          <GameButton size="sm" variant="primary" icon={Icons.Upload} sfx={null} onClick={() => fileInputRef.current?.click()}>
+            {t("sectionImport.browse")}
           </GameButton>
           <input
             ref={fileInputRef}
@@ -95,34 +96,29 @@ export function SectionImportDialog({ open, onClose }: SectionImportDialogProps)
               if (fileInputRef.current) fileInputRef.current.value = "";
             }}
           />
-          {sourceBytes && <Chip tone="green">✓ {sourceFilename}</Chip>}
-          {sourceError && <span style={{ color: "var(--rb-red)", fontSize: 12.5 }}>{sourceError}</span>}
+          {sourceBytes && <Badge tone="success" icon={Icons.Check}>{sourceFilename}</Badge>}
         </div>
+        {sourceError && (
+          <div className="rb-callout-box rb-callout-box--danger" role="alert">
+            <Icons.AlertTriangle size={16} aria-hidden />
+            <span>{sourceError}</span>
+          </div>
+        )}
 
-        <SubHeader>{t("sectionImport.chooseSections")}</SubHeader>
-        <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+        <SectionTitle>{t("sectionImport.chooseSections")}</SectionTitle>
+        <div className="rb-import-list">
           {transferableSections.map((section) => (
-            <div
-              key={section.id}
-              style={{
-                display: "flex",
-                gap: 14,
-                alignItems: "center",
-                flexWrap: "wrap",
-                padding: "8px 10px",
-                background: "rgba(8, 15, 30, 0.5)",
-                border: "1px solid var(--rb-border-soft)",
-              }}
-            >
-              <div style={{ flex: "1 1 300px", minWidth: 0 }}>
-                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                  <span style={{ fontWeight: 700, fontSize: 13.5 }}>{localizeTransferableSectionLabel(t, section)}</span>
-                  <Chip tone={section.risk === "safe" ? "green" : "warn"}>{localizeRisk(t, section.risk)}</Chip>
+            <div key={section.id} className="rb-import-row">
+              <div className="rb-import-row__main">
+                <div className="rb-import-row__head">
+                  <span className="rb-import-row__name">{localizeTransferableSectionLabel(t, section)}</span>
+                  <Badge tone={section.risk === "safe" ? "success" : "warning"}>{localizeRisk(t, section.risk)}</Badge>
                 </div>
-                <span className="rb-muted" style={{ fontSize: 12 }}>{localizeTransferableSectionDescription(t, section)}</span>
+                <span className="rb-import-row__desc">{localizeTransferableSectionDescription(t, section)}</span>
               </div>
               <GameButton
                 size="sm"
+                icon={Icons.Download}
                 sfx="modal_open"
                 disabled={!sourceBytes}
                 description={localizeTransferableSectionDescription(t, section)}
@@ -142,17 +138,18 @@ export function SectionImportDialog({ open, onClose }: SectionImportDialogProps)
         actions={(
           <>
             <GameButton sfx="cancel" onClick={() => setConfirmSection(null)}>{t("common.cancel")}</GameButton>
-            <GameButton variant="warn" sfx={null} onClick={confirmImport}>{t("common.import")}</GameButton>
+            <GameButton variant="primary" icon={Icons.Download} sfx={null} onClick={confirmImport}>{t("common.import")}</GameButton>
           </>
         )}
       >
         {confirmSection && (
           <>
-            <p style={{ margin: "0 0 4px", fontWeight: 700 }}>{localizeTransferableSectionLabel(t, confirmSection)}</p>
-            <p className="rb-muted" style={{ margin: "0 0 10px", fontSize: 12.5 }}>{localizeTransferableSectionDescription(t, confirmSection)}</p>
-            <p style={{ margin: 0, fontSize: 12.5, color: "var(--rb-cyan)" }}>
-              {t("sectionImport.confirmBody", { filename: sourceFilename })}
-            </p>
+            <p className="rb-import-confirm__name">{localizeTransferableSectionLabel(t, confirmSection)}</p>
+            <p className="rb-note">{localizeTransferableSectionDescription(t, confirmSection)}</p>
+            <div className="rb-callout-box rb-callout-box--warning">
+              <Icons.AlertTriangle size={16} aria-hidden />
+              <span>{t("sectionImport.confirmBody", { filename: sourceFilename })}</span>
+            </div>
           </>
         )}
       </DialogShell>

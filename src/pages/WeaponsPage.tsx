@@ -7,12 +7,14 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { InventoryManagerDialog } from "../components/InventoryManagerDialog";
-import { GameButton, PillHeader, SearchField, SelectPopup, ToggleRow, VirtualList } from "../components/ui";
+import { EmptyState, GameButton, IconButton, Icons, PageHeader, Panel, SearchField, SelectPopup, Toolbar, VirtualList } from "../components/ui";
 import { getWeaponVisualByIndex } from "../domain/rebirth/inventoryVisualAssets";
+import { useDescriptionHandlers } from "../input/description";
 import { useHints } from "../input/hints";
 import { BULK_PARAM } from "../layouts/EditorLayout";
 import { useSave } from "../providers/SaveProvider";
 import { playSfx, useTypingSfx } from "../sfx";
+import "./pages-a.css";
 
 const EMPTY_INDEX = 0xffffffff;
 
@@ -37,11 +39,12 @@ export default function WeaponsPage() {
   const [inventoryManagerOpen, setInventoryManagerOpen] = useState(false);
   const [pickerSlot, setPickerSlot] = useState<number | null>(null);
   const playTyping = useTypingSfx();
+  const showEmptyHandlers = useDescriptionHandlers(t("weapons.showEmptyDesc", "Show unoccupied inventory slots so you can fill them."));
 
   useHints([
     { action: "navigate", label: t("hints.navigate", "Navigate") },
     { action: "confirm", label: t("hints.pickWeapon", "Pick weapon") },
-    { action: "back", label: t("hints.back", "Back") },
+    { action: "back", label: t("hints.overview", "Overview") },
   ]);
 
   function handleQueryChange(value: string): void {
@@ -91,103 +94,109 @@ export default function WeaponsPage() {
     notifyChange();
   }
 
+  const showEmptyDesc = t("weapons.showEmptyDesc", "Show unoccupied inventory slots so you can fill them.");
+
   return (
     <div className="rb-page">
-      <div className="rb-page__head">
-        <PillHeader>{t("sections.weapons", "Weapons")}</PillHeader>
-        <span className="rb-faint" style={{ fontSize: 12 }}>
-          {t("weapons.occupiedSlots", { occupied: occupiedCount, total: 128 })}
-        </span>
-        <div className="rb-page__head-actions">
-          <GameButton
-            size="sm"
-            variant="primary"
-            description={t("bulk.openWeaponsDesc", "Fill empty slots with many weapons at once")}
-            onClick={() => navigate(`?${BULK_PARAM}=weapons`)}
-          >
-            ◇ {t("bulk.open", "Bulk Add")}
-          </GameButton>
-          <GameButton
-            size="sm"
-            description={t("inventoryTools.openDesc", "Add one selected entry, delete an owned entry, or filter by type.")}
-            sfx={null}
-            onClick={() => {
-              playSfx("modal_open");
-              setInventoryManagerOpen(true);
-            }}
-          >
-            + {t("inventoryTools.open", "Add / Delete")}
-          </GameButton>
-        </div>
-      </div>
+      <PageHeader
+        title={t("sections.weapons", "Weapons")}
+        description={t("weapons.usage")}
+        meta={t("weapons.occupiedSlots", { occupied: occupiedCount, total: 128 })}
+        actions={(
+          <>
+            <GameButton
+              variant="primary"
+              icon={Icons.Package}
+              description={t("bulk.openWeaponsDesc", "Fill empty slots with many weapons at once")}
+              onClick={() => navigate(`?${BULK_PARAM}=weapons`)}
+            >
+              {t("bulk.open", "Bulk Add")}
+            </GameButton>
+            <GameButton
+              icon={Icons.Plus}
+              description={t("inventoryTools.openDesc", "Add one selected entry, delete an owned entry, or filter by type.")}
+              sfx={null}
+              onClick={() => {
+                playSfx("modal_open");
+                setInventoryManagerOpen(true);
+              }}
+            >
+              {t("inventoryTools.open", "Add / Delete")}
+            </GameButton>
+          </>
+        )}
+      />
 
-      <p className="rb-muted" style={{ margin: "0 0 12px", fontSize: 12.5 }}>{t("weapons.usage")}</p>
-
-      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 14 }}>
+      <Toolbar>
         <SearchField
           value={query}
           onValueChange={handleQueryChange}
           placeholder={t("weapons.filter")}
-          style={{ flex: "1 1 240px", maxWidth: 380 }}
         />
-        <div style={{ width: 280 }}>
-          <ToggleRow
-            label={t("weapons.showEmptySlots")}
-            checked={showEmpty}
-            description={t("weapons.showEmptyDesc", "Show unoccupied inventory slots so you can fill them.")}
-            onChange={setShowEmpty}
-          />
-        </div>
-      </div>
+        <button
+          type="button"
+          className="rb-toolbar__toggle"
+          data-nav=""
+          aria-pressed={showEmpty}
+          title={showEmptyDesc}
+          {...showEmptyHandlers}
+          onClick={() => { playSfx(showEmpty ? "toggle_off" : "toggle_on"); setShowEmpty((v) => !v); }}
+        >
+          {showEmpty ? <Icons.Eye size={15} aria-hidden /> : <Icons.EyeOff size={15} aria-hidden />}
+          {t("weapons.showEmptySlots")}
+        </button>
+      </Toolbar>
 
-      {visibleSlots.length === 0 ? (
-        <p className="rb-muted" style={{ textAlign: "center", padding: 24 }}>{t("weapons.noMatches")}</p>
-      ) : (
-        <VirtualList
-          items={visibleSlots}
-          itemHeight={42}
-          height="calc(100vh - 320px)"
-          renderItem={(slot) => {
-            const isEmpty = slot.weaponIndex === EMPTY_INDEX;
-            const visual = isEmpty ? undefined : getWeaponVisualByIndex(slot.weaponIndex);
-            return (
-              <div style={{ padding: "0 2px 3px 0", display: "flex", gap: 6, alignItems: "stretch" }} data-weapon-slot={slot.slotIndex}>
-                <span className="rb-faint" style={{ width: 30, textAlign: "right", fontSize: 11, alignSelf: "center", flexShrink: 0 }}>
-                  {slot.slotIndex + 1}
-                </span>
-                <button
-                  type="button"
-                  className="rb-list-row"
-                  data-nav=""
-                  style={{ flex: 1 }}
-                  onClick={() => { playSfx("modal_open"); setPickerSlot(slot.slotIndex); }}
-                >
-                  {visual?.src ? (
-                    <img className="rb-list-row__icon" src={visual.src} alt="" loading="lazy" />
-                  ) : (
-                    <span className="rb-list-row__icon--placeholder">◇</span>
-                  )}
-                  <span className="rb-list-row__name" style={isEmpty ? { color: "var(--rb-text-faint)" } : undefined}>
-                    {isEmpty ? t("weapons.emptyPlaceholder") : slot.weaponName}
-                  </span>
-                </button>
-                {!isEmpty && (
-                  <GameButton
-                    size="sm"
-                    variant="ghost"
-                    sfx={null}
-                    aria-label={t("weapons.removeWeaponFromSlot")}
-                    description={t("weapons.removeFromInventory")}
-                    onClick={() => setSlot(slot.slotIndex, EMPTY_INDEX)}
+      <Panel
+        flush
+        title={t("weapons.slotsTitle", "Weapon slots")}
+        aside={t("weapons.shownSlots", { defaultValue: "{{count}} shown", count: visibleSlots.length })}
+      >
+        {visibleSlots.length === 0 ? (
+          <EmptyState icon={Icons.Swords} title={t("weapons.noMatches")} />
+        ) : (
+          <VirtualList
+            items={visibleSlots}
+            itemHeight={44}
+            height={`min(${visibleSlots.length * 44 + 16}px, clamp(320px, calc(100dvh - 380px), 760px))`}
+            className="weapon-list"
+            renderItem={(slot) => {
+              const isEmpty = slot.weaponIndex === EMPTY_INDEX;
+              const visual = isEmpty ? undefined : getWeaponVisualByIndex(slot.weaponIndex);
+              return (
+                <div className="weapon-slot" data-weapon-slot={slot.slotIndex}>
+                  <span className="weapon-slot__no">{slot.slotIndex + 1}</span>
+                  <button
+                    type="button"
+                    className="rb-list-row"
+                    data-nav=""
+                    onClick={() => { playSfx("modal_open"); setPickerSlot(slot.slotIndex); }}
                   >
-                    ✕
-                  </GameButton>
-                )}
-              </div>
-            );
-          }}
-        />
-      )}
+                    {visual?.src ? (
+                      <img className="rb-list-row__icon" src={visual.src} alt="" loading="lazy" />
+                    ) : (
+                      <span className="rb-list-row__icon--placeholder"><Icons.Swords size={13} aria-hidden /></span>
+                    )}
+                    <span className={`rb-list-row__name${isEmpty ? " weapon-slot__name--empty" : ""}`}>
+                      {isEmpty ? t("weapons.emptyPlaceholder") : slot.weaponName}
+                    </span>
+                  </button>
+                  {!isEmpty && (
+                    <IconButton
+                      icon={Icons.Trash2}
+                      label={t("weapons.removeWeaponFromSlot")}
+                      description={t("weapons.removeFromInventory")}
+                      className="weapon-slot__delete"
+                      sfx={null}
+                      onClick={() => setSlot(slot.slotIndex, EMPTY_INDEX)}
+                    />
+                  )}
+                </div>
+              );
+            }}
+          />
+        )}
+      </Panel>
 
       {pickerSlot !== null && (
         <SelectPopup

@@ -4,11 +4,12 @@
  * dialogs via query params so results are shareable URLs.
  */
 import type { TFunction } from "i18next";
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 
+import { RouteGlyph } from "../app/routeIcons";
 import { APP_ROUTES, routeForSection, type AppRouteDef } from "../app/routes";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { type SchemaIndexEntry, buildSchemaIndex } from "../domain/rebirth/schemaIndex";
@@ -17,7 +18,9 @@ import { useHints } from "../input/hints";
 import { localizeSectionLabel } from "../i18nUtils";
 import { useSave } from "../providers/SaveProvider";
 import { playSfx, useTypingSfx } from "../sfx";
-import { Chip } from "./ui";
+import "./dialogs.css";
+import { Badge, EmptyState, Icons, Kbd, type BadgeTone } from "./ui";
+import type { LucideIcon } from "./ui/icons";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -30,6 +33,7 @@ interface ActionCommand {
   description: string;
   keywords: string[];
   badge?: string;
+  icon: LucideIcon;
   run: () => void;
 }
 
@@ -58,6 +62,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const actions = useMemo<ActionCommand[]>(() => [
     {
       id: "backup",
+      icon: Icons.Archive,
       label: t("palette.createBackup", "Create Backup"),
       description: t("shell.backupOriginalDesc", "Write a timestamped backup copy of the original, unedited save file"),
       keywords: ["backup", "copy", "safety"],
@@ -65,6 +70,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     },
     {
       id: "bulk-items",
+      icon: Icons.Package,
       label: t("palette.bulkItems", "Bulk Add Items"),
       description: t("home.bulkItemsDesc", "Add many items at once"),
       keywords: ["bulk add", "items", "materials", "inventory"],
@@ -72,6 +78,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     },
     {
       id: "bulk-materia",
+      icon: Icons.Gem,
       label: t("palette.bulkMateria", "Bulk Add Materia"),
       description: t("home.bulkMateriaDesc", "Add many materia at once"),
       keywords: ["bulk add materia", "materia", "ap", "max materia"],
@@ -79,6 +86,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     },
     {
       id: "bulk-weapons",
+      icon: Icons.Swords,
       label: t("palette.bulkWeapons", "Bulk Add Weapons"),
       description: t("bulk.openWeaponsDesc", "Fill empty slots with many weapons at once"),
       keywords: ["bulk add weapons", "weapons"],
@@ -86,6 +94,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     },
     {
       id: "bulk-transmuter",
+      icon: Icons.FlaskConical,
       label: t("palette.bulkTransmuter", "Bulk Add Transmuter Chips"),
       description: t("tools.itemTransmuter.description", "Transmuter chips and crafting unlock inventory."),
       keywords: ["bulk add transmuter", "chips", "crafting"],
@@ -93,6 +102,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     },
     {
       id: "import",
+      icon: Icons.Upload,
       label: t("palette.importSave", "Import from Another Save"),
       description: t("operations.importDesc", "Copy selected sections from a source save after reviewing the transfer."),
       keywords: ["import", "transfer", "copy"],
@@ -101,6 +111,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     },
     {
       id: "diff",
+      icon: Icons.ArrowLeftRight,
       label: t("palette.saveDiff", "Save Diff / Snapshot"),
       description: t("operations.diffDesc", "Compare the current save against a snapshot before deciding what to keep."),
       keywords: ["diff", "compare", "snapshot"],
@@ -185,97 +196,161 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     handleClose();
   }
 
+  const trimmedLength = deferredQuery.trim().length;
+  let lastKind: CommandResult["kind"] | null = null;
+
+  // Typing fields swallow arrows/Esc in the global input layer, so the palette handles
+  // the three keys that make it feel like a palette: ↓ into the list, Enter runs the
+  // top result, Esc closes in one press.
+  function handleInputKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+    if (event.key === "ArrowDown") {
+      const first = dialogRef.current?.querySelector<HTMLElement>(".rb-palette__row");
+      if (first) { event.preventDefault(); first.focus(); }
+    } else if (event.key === "Enter") {
+      if (results.length > 0) { event.preventDefault(); runResult(results[0]); }
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      handleClose();
+    }
+  }
+
   return createPortal(
-    <div className="rb-dialog-overlay" style={{ alignItems: "flex-start", paddingTop: "8vh" }} onClick={(event) => { if (event.target === event.currentTarget) handleClose(); }}>
+    <div className="rb-dialog-overlay rb-palette-overlay" onClick={(event) => { if (event.target === event.currentTarget) handleClose(); }}>
       <div
-        className="rb-dialog"
+        className="rb-dialog rb-palette"
         role="dialog"
         aria-modal="true"
         data-nav-scope=""
-        style={{ "--rb-dialog-w": "640px", maxHeight: "76vh" } as React.CSSProperties}
         aria-label={t("palette.title", "Command Palette")}
         ref={dialogRef}
       >
-        <div className="rb-dialog__head" style={{ gap: 10, justifyContent: "space-between", alignItems: "center" }}>
-          <div className="rb-pill">{t("palette.title", "Command Palette")}</div>
-          <Chip>Ctrl+K</Chip>
+        <div className="rb-palette__search">
+          <Icons.Search size={20} strokeWidth={2.2} aria-hidden />
+          <input
+            autoFocus
+            data-nav=""
+            aria-label={t("palette.searchLabel", "Search pages, actions, and fields")}
+            placeholder={t("palette.placeholder", "Try Zack, bulk add materia, Gilgamesh, reset Queen's Blood, Gil…")}
+            value={query}
+            onChange={(event) => handleQueryChange(event.target.value)}
+            onKeyDown={handleInputKeyDown}
+          />
+          <Kbd>Ctrl K</Kbd>
         </div>
-        <div style={{ padding: "0 18px 10px" }}>
-          <div className="rb-search">
-            <span className="rb-search__icon">◇</span>
-            <input
-              autoFocus
-              data-nav=""
-              aria-label={t("palette.searchLabel", "Search pages, actions, and fields")}
-              placeholder={t("palette.placeholder", "Try Zack, bulk add materia, Gilgamesh, reset Queen's Blood, Gil…")}
-              value={query}
-              onChange={(event) => handleQueryChange(event.target.value)}
-            />
-          </div>
-          <span className="rb-faint" style={{ fontSize: 11, display: "block", marginTop: 6 }}>
-            {deferredQuery.trim().length < 2
+
+        <div className="rb-palette__list">
+          {results.map((result, resultIndex) => {
+            const showGroup = result.kind !== lastKind;
+            lastKind = result.kind;
+            const group = showGroup ? (
+              <div className="rb-palette__group" key={`group-${result.kind}`}>
+                {result.kind === "route"
+                  ? t("palette.groupPages", "Pages")
+                  : result.kind === "action"
+                    ? t("palette.groupActions", "Actions")
+                    : t("palette.groupFields", "Fields")}
+              </div>
+            ) : null;
+
+            if (result.kind === "route") {
+              const { route } = result;
+              return (
+                <Fragment key={`route-${route.path}`}>
+                  {group}
+                  <PaletteRow
+                    icon={<RouteGlyph path={route.path} size={16} />}
+                    title={t(route.labelKey, route.fallback)}
+                    sub={t(route.descriptionKey, route.descriptionFallback)}
+                    end={route.badge && <Badge tone={routeBadgeTone(route.badge)}>{route.badge}</Badge>}
+                    onRun={() => runResult(result)}
+                  />
+                </Fragment>
+              );
+            }
+
+            if (result.kind === "action") {
+              const { action } = result;
+              const ActionIcon = action.icon;
+              return (
+                <Fragment key={`action-${action.id}`}>
+                  {group}
+                  <PaletteRow
+                    icon={<ActionIcon size={16} aria-hidden />}
+                    title={action.label}
+                    sub={action.description}
+                    end={action.badge && <Badge tone="warning">{action.badge}</Badge>}
+                    onRun={() => runResult(result)}
+                  />
+                </Fragment>
+              );
+            }
+
+            const value = fieldValues[resultIndex];
+            return (
+              <Fragment key={`field-${result.entry.sectionId}-${result.entry.path}-${resultIndex}`}>
+                {group}
+                <PaletteRow
+                  icon={<Icons.Settings2 size={16} aria-hidden />}
+                  title={result.entry.fieldLabel}
+                  sub={`${localizeSectionLabel(t, result.entry.sectionId, result.entry.sectionLabel)} / ${result.entry.path}`}
+                  end={value && value !== "-" ? <span className="rb-palette__value">{value}</span> : null}
+                  onRun={() => runResult(result)}
+                />
+              </Fragment>
+            );
+          })}
+          {trimmedLength >= 2 && results.length === 0 && (
+            <EmptyState icon={Icons.Search} title={t("globalSearch.noMatches")}>
+              {t("palette.emptyHint", "Try a page name, a field, or an action such as “bulk add”.")}
+            </EmptyState>
+          )}
+        </div>
+
+        <div className="rb-palette__foot">
+          <span className="rb-palette__hint rb-palette__hint--nav"><Kbd>↑</Kbd><Kbd>↓</Kbd>{t("palette.hintNavigate", "navigate")}</span>
+          <span className="rb-palette__hint"><Kbd>Enter</Kbd>{t("palette.hintOpen", "open")}</span>
+          <span className="rb-palette__hint"><Kbd>Esc</Kbd>{t("palette.hintClose", "close")}</span>
+          <span className="rb-palette__count" aria-live="polite">
+            {trimmedLength < 2
               ? t("palette.suggested", "Suggested")
               : t("palette.resultCount", { defaultValue: "{{count}} results", count: results.length })}
           </span>
         </div>
-
-        <div className="rb-dialog__body" style={{ paddingTop: 0 }}>
-          <div className="rb-list">
-            {results.map((result, resultIndex) => {
-              if (result.kind === "route") {
-                return (
-                  <button key={`route-${result.route.path}`} type="button" className="rb-list-row" data-nav="" style={{ gridTemplateColumns: "30px minmax(0,1fr) auto" }} onClick={() => runResult(result)}>
-                    {result.route.icon
-                      ? <img className="rb-list-row__icon" src={result.route.icon} alt="" loading="lazy" />
-                      : <span className="rb-list-row__icon--placeholder">◆</span>}
-                    <span style={{ minWidth: 0 }}>
-                      <span className="rb-list-row__name" style={{ display: "block" }}>{t(result.route.labelKey, result.route.fallback)}</span>
-                      <span className="rb-faint" style={{ fontSize: 11, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {t(result.route.descriptionKey, result.route.descriptionFallback)}
-                      </span>
-                    </span>
-                    {result.route.badge && <Chip tone={result.route.badge === "verified" ? "green" : result.route.badge === "guarded" ? "warn" : undefined}>{result.route.badge}</Chip>}
-                  </button>
-                );
-              }
-
-              if (result.kind === "action") {
-                return (
-                  <button key={`action-${result.action.id}`} type="button" className="rb-list-row" data-nav="" style={{ gridTemplateColumns: "30px minmax(0,1fr) auto" }} onClick={() => runResult(result)}>
-                    <span className="rb-list-row__icon--placeholder">▶</span>
-                    <span style={{ minWidth: 0 }}>
-                      <span className="rb-list-row__name" style={{ display: "block" }}>{result.action.label}</span>
-                      <span className="rb-faint" style={{ fontSize: 11, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {result.action.description}
-                      </span>
-                    </span>
-                    {result.action.badge && <Chip tone="warn">{result.action.badge}</Chip>}
-                  </button>
-                );
-              }
-
-              const value = fieldValues[resultIndex];
-              return (
-                <button key={`field-${result.entry.sectionId}-${result.entry.path}-${resultIndex}`} type="button" className="rb-list-row" data-nav="" style={{ gridTemplateColumns: "30px minmax(0,1fr) auto" }} onClick={() => runResult(result)}>
-                  <span className="rb-list-row__icon--placeholder">◇</span>
-                  <span style={{ minWidth: 0 }}>
-                    <span className="rb-list-row__name" style={{ display: "block" }}>{result.entry.fieldLabel}</span>
-                    <span className="rb-faint" style={{ fontSize: 11, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {localizeSectionLabel(t, result.entry.sectionId, result.entry.sectionLabel)} / {result.entry.path}
-                    </span>
-                  </span>
-                  <span className="rb-list-row__meta">{value}</span>
-                </button>
-              );
-            })}
-            {deferredQuery.trim().length >= 2 && results.length === 0 && (
-              <p className="rb-muted" style={{ textAlign: "center", padding: 22 }}>{t("globalSearch.noMatches")}</p>
-            )}
-          </div>
-        </div>
       </div>
     </div>,
     document.body,
+  );
+}
+
+function routeBadgeTone(badge: string): BadgeTone {
+  if (badge === "verified") return "success";
+  if (badge === "guarded") return "warning";
+  if (badge === "experimental") return "labs";
+  return "neutral";
+}
+
+interface PaletteRowProps {
+  icon: ReactNode;
+  title: string;
+  sub: string;
+  end?: ReactNode;
+  onRun: () => void;
+}
+
+/** One result row; the Enter hint is revealed by CSS on the focused/hovered row. */
+function PaletteRow({ icon, title, sub, end, onRun }: PaletteRowProps) {
+  return (
+    <button type="button" className="rb-palette__row" data-nav="" onClick={onRun}>
+      <span className="rb-palette__icon">{icon}</span>
+      <span className="rb-palette__text">
+        <span className="rb-palette__title">{title}</span>
+        <span className="rb-palette__sub">{sub}</span>
+      </span>
+      <span className="rb-palette__end">
+        {end}
+        <span className="rb-palette__enter"><Kbd>Enter</Kbd></span>
+      </span>
+    </button>
   );
 }
 

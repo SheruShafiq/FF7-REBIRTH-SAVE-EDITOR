@@ -5,29 +5,19 @@
  */
 import { closeSnackbar, enqueueSnackbar } from "notistack";
 import type { TFunction } from "i18next";
-import { forwardRef, type CSSProperties, useEffect, useReducer, useRef, useSyncExternalStore } from "react";
+import { forwardRef, useEffect, useReducer, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
 import { hasDesktopBridge } from "../adapters/fileAdapter";
 import { playSfx } from "../sfx";
 import { desktopUpdateReducer, initialUpdateState, isUpdateBusy, type DesktopUpdateState } from "./desktopUpdateState";
-import { DialogShell, GameButton, ProgressBar } from "./ui";
+import "./dialogs.css";
+import { DialogShell, GameButton, Icons, ProgressBar } from "./ui";
 
 const UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
 const SNACKBAR_KEY = "desktop-update";
 // Progress is announced to screen readers in coarse steps; the visible percentage still ticks live.
 const PROGRESS_ANNOUNCE_STEP = 25;
-const VISUALLY_HIDDEN: CSSProperties = {
-  border: 0,
-  clip: "rect(0 0 0 0)",
-  height: 1,
-  margin: -1,
-  overflow: "hidden",
-  padding: 0,
-  position: "absolute",
-  whiteSpace: "nowrap",
-  width: 1,
-};
 
 // Tiny external store so the persistent snackbar content re-renders live
 // (download progress) without re-enqueueing.
@@ -55,18 +45,18 @@ export const UpdateToastContent = forwardRef<HTMLDivElement>((_props, ref) => {
 
   return (
     <div ref={ref} className="rb-toast rb-toast--achievement" role="status" aria-live="polite">
-      <span className="rb-toast__glyph"><span>↻</span></span>
+      <span className="rb-toast__glyph"><Icons.Download size={14} strokeWidth={2.4} aria-hidden /></span>
       <span className="rb-toast__msg">
         <span aria-hidden={downloading || undefined}>{message}</span>
         {downloading && (
-          <span style={VISUALLY_HIDDEN}>
+          <span className="rb-sr-only">
             {t("desktopUpdate.downloading", {
               progress: Math.floor(state.progress / PROGRESS_ANNOUNCE_STEP) * PROGRESS_ANNOUNCE_STEP,
             })}
           </span>
         )}
         {downloading && (
-          <span style={{ display: "block", marginTop: 6 }}>
+          <span className="rb-toast__msg-progress">
             <ProgressBar value={state.progress} max={100} gold />
           </span>
         )}
@@ -76,6 +66,7 @@ export const UpdateToastContent = forwardRef<HTMLDivElement>((_props, ref) => {
           <GameButton
             size="sm"
             variant="primary"
+            icon={state.installable ? Icons.Download : Icons.ExternalLink}
             onClick={() => void (state.installable ? window.ff7Desktop!.downloadUpdate() : window.ff7Desktop!.openUpdatePage())}
           >
             {state.installable ? t("common.download") : t("desktopUpdate.openReleases")}
@@ -157,13 +148,13 @@ export function DesktopUpdatePrompt() {
       actions={(
         <>
           <GameButton sfx="cancel" onClick={() => dispatch({ type: "dismiss" })}>{t("common.later")}</GameButton>
-          <GameButton variant="primary" onClick={() => void window.ff7Desktop!.installUpdate()}>
-            ↻ {t("common.restart")}
+          <GameButton variant="primary" icon={Icons.RotateCcw} onClick={() => void window.ff7Desktop!.installUpdate()}>
+            {t("common.restart")}
           </GameButton>
         </>
       )}
     >
-      <p className="rb-muted" style={{ margin: 0 }}>
+      <p className="rb-note">
         {state.info?.version
           ? t("desktopUpdate.downloadedWithVersion", { version: state.info.version })
           : t("desktopUpdate.downloadedWithoutVersion")}

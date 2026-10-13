@@ -1,0 +1,131 @@
+/* ==========================================================================
+   Page-specific styles for Materia Loadouts, Gilgamesh Rebattle and
+   Experimental. Tokens only; shared primitives live in components/ui/ui.css.
+   ========================================================================== */
+
+/* --- Shared helpers ---------------------------------------------------- */
+.pc-field { flex: 1 1 220px; }
+.pc-form-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3); }
+.pc-form-row > .rb-btn { flex: 0 0 auto; }
+.pc-field--wide { flex: 1 1 340px; }
+.pc-block-btn { width: 100%; }
+.pc-narrow { max-width: 460px; }
+.pc-inline-ok { display: flex; align-items: center; gap: var(--sp-2); color: var(--success); font-size: var(--fs-base); }
+.pc-bullets { margin: 0; padding-left: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-1); }
+.pc-callout-body { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.pc-callout-title { font-weight: 700; color: var(--text-1); }
+
+/* --- Materia loadouts -------------------------------------------------- */
+.pc-split { grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); }
+@media (max-width: 900px) {
+  .pc-split { grid-template-columns: minmax(0, 1fr); }
+}
+.pc-profile { display: flex; align-items: stretch; gap: var(--sp-1); }
+.pc-profile > .rb-list-row { flex: 1; min-width: 0; grid-template-columns: minmax(0, 1fr) auto; }
+.pc-profile .rb-list-row__icon--placeholder { display: none; }
+.pc-profile .rb-list-row__meta { font-weight: 500; }
+.pc-profile > .rb-iconbtn { align-self: center; flex: 0 0 auto; }
+
+/* Materia bars (orbs) sit in a sunken well so they read as one control */
+.pc-bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface-sunken);
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius);
+  --rb-orb-size: 26px;
+}
+.pc-bar { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: var(--sp-1) var(--sp-3); }
+.pc-bar__label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.pc-bar__label--off { opacity: 0.4; }
+.pc-bar__orbs { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); min-width: 0; }
+.pc-bar__group { display: inline-flex; align-items: center; gap: 2px; }
+.pc-scrim { position: fixed; inset: 0; z-index: 1190; }
+.pc-opt { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; width: 100%; }
+.pc-opt .rb-orb__img-wrap { width: 22px; height: 22px; flex-shrink: 0; }
+.pc-opt .rb-orb__empty { flex-shrink: 0; }
+.pc-opt__text { flex: 1; min-width: 0; }
+.pc-opt__name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-popup-empty { padding: var(--sp-4); text-align: center; }
+.pc-gear {
+  display: block;
+  margin-bottom: var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+/* Character target toggles */
+.pc-targets { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3); }
+.pc-targets .rb-portrait-toggle { gap: var(--sp-1); }
+.pc-targets .rb-portrait-toggle__frame {
+  width: 64px;
+  height: 72px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-2);
+  background: var(--surface-sunken);
+  opacity: 0.5;
+}
+.pc-targets .rb-portrait-toggle:hover .rb-portrait-toggle__frame { opacity: 0.85; border-color: var(--line-3); }
+.pc-targets .rb-portrait-toggle[aria-pressed="true"] .rb-portrait-toggle__frame {
+  opacity: 1;
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 0 1px var(--accent-strong), 0 0 16px rgba(59, 139, 255, 0.4);
+}
+.pc-targets .rb-portrait-toggle:focus .rb-portrait-toggle__frame { box-shadow: var(--focus-ring); }
+.pc-targets .rb-portrait-toggle__name {
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+  color: var(--text-2);
+  opacity: 0.8;
+}
+.pc-targets .rb-portrait-toggle[aria-pressed="true"] .rb-portrait-toggle__name { color: var(--text-1); opacity: 1; }
+.pc-targets__tools { display: flex; flex-direction: column; gap: var(--sp-2); align-self: stretch; justify-content: center; }
+
+/* --- Gilgamesh --------------------------------------------------------- */
+.pc-gil { display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 1fr); gap: var(--sp-5); align-items: stretch; }
+.pc-gil__art {
+  position: relative;
+  min-height: 460px;
+  overflow: hidden;
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 100%, rgba(220, 188, 106, 0.16), transparent 70%),
+    linear-gradient(180deg, var(--surface-sunken), transparent);
+}
+.pc-gil__art img {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: bottom;
+  pointer-events: none;
+  filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.6));
+  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+          mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+}
+@media (max-width: 1100px) {
+  .pc-gil { grid-template-columns: minmax(0, 1fr); }
+  .pc-gil__art { display: none; }
+}
+.pc-phase { display: flex; flex-direction: column; gap: var(--sp-3); }
+
+/* --- Experimental ------------------------------------------------------ */
+.pc-scan-meta { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.pc-select { max-width: 600px; }
+.pc-warn-line { display: inline-flex; align-items: flex-start; gap: var(--sp-2); color: var(--warning); }
+.pc-warn-line > svg { flex-shrink: 0; margin-top: 3px; }
+.pc-gil > .rb-panel { align-self: start; }
+.pc-import-item { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-base); color: var(--text-1); }
+.pc-import-item > svg { color: var(--text-3); }

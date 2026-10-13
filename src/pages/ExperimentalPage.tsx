@@ -7,13 +7,14 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { Chip, GameButton, NumberRow, PillHeader, SelectRow, SubHeader, ToggleRow } from "../components/ui";
+import { Badge, EmptyState, GameButton, Icons, NumberRow, PageHeader, Panel, SectionTitle, SelectRow, ToggleRow } from "../components/ui";
 import type { ExperimentalProgressCandidate, ExperimentalProgressCategory } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { useHints } from "../input/hints";
 import { useSave } from "../providers/SaveProvider";
 import { useToast } from "../providers/toastContext";
 import { playSfx } from "../sfx";
+import "./pages-c.css";
 
 type ExperimentalProgressReport = ReturnType<RebirthSaveEditor["getExperimentalProgressReport"]>;
 
@@ -30,7 +31,7 @@ export default function ExperimentalPage() {
   useHints([
     { action: "navigate", label: t("hints.navigate", "Navigate") },
     { action: "confirm", label: t("hints.confirm", "Confirm") },
-    { action: "back", label: t("hints.back", "Back") },
+    { action: "back", label: t("hints.overview", "Overview") },
   ]);
 
   function loadProgressReport(): void {
@@ -74,53 +75,69 @@ export default function ExperimentalPage() {
 
   return (
     <div className="rb-page">
-      <div className="rb-page__head">
-        <PillHeader>{t("experimentalProgress.title")}</PillHeader>
-        {progressReport ? (
+      <PageHeader
+        title={t("experimentalProgress.title")}
+        badges={(
           <>
-            <Chip>{t("experimentalProgress.candidates", { count: progressReport.summary.totalCandidates })}</Chip>
-            <Chip tone="cyan">{t("experimentalProgress.highConfidence", { count: progressReport.summary.highConfidence })}</Chip>
-            <Chip tone="gold">{t("experimentalProgress.editable", { count: progressReport.summary.editableCandidates })}</Chip>
+            <Badge tone="labs" icon={Icons.FlaskConical}>{t("nav.badge.experimental", "Experimental")}</Badge>
+            {progressReport ? (
+              <>
+                <Badge>{t("experimentalProgress.candidates", { count: progressReport.summary.totalCandidates })}</Badge>
+                <Badge tone="info">{t("experimentalProgress.highConfidence", { count: progressReport.summary.highConfidence })}</Badge>
+                <Badge tone="gold">{t("experimentalProgress.editable", { count: progressReport.summary.editableCandidates })}</Badge>
+              </>
+            ) : (
+              <Badge>{t("experimentalProgress.candidateScanDeferred")}</Badge>
+            )}
           </>
-        ) : (
-          <Chip>{t("experimentalProgress.candidateScanDeferred")}</Chip>
         )}
-      </div>
-
-      <p className="rb-muted" style={{ margin: "0 0 14px", fontSize: 12.5 }}>⚠ {t("experimentalProgress.warning")}</p>
+        description={(
+          <span className="pc-warn-line">
+            <Icons.AlertTriangle size={15} aria-hidden />
+            {t("experimentalProgress.warning")}
+          </span>
+        )}
+      />
 
       {/* Gilgamesh rebattle now lives on its own headline page */}
-      <div className="rb-panel rb-panel--pad" style={{ borderLeft: "3px solid var(--rb-warn)", marginBottom: 16, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-        <div style={{ flex: 1, minWidth: 240 }}>
-          <SubHeader>{t("experimentalProgress.gilgameshPhases.title")}</SubHeader>
-          <p className="rb-muted" style={{ margin: "4px 0 0", fontSize: 12.5 }}>{t("experimentalProgress.gilgameshPhases.description")}</p>
-        </div>
-        <GameButton size="sm" variant="warn" onClick={() => { playSfx("nav"); navigate("/gilgamesh"); }}>
-          {t("gilgamesh.open", "Open Gilgamesh Rebattle")}
-        </GameButton>
-      </div>
+      <Panel
+        tone="featured"
+        title={t("experimentalProgress.gilgameshPhases.title")}
+        aside={<Badge tone="success" icon={Icons.CircleCheck}>{t("gilgamesh.verified", "Verified in game")}</Badge>}
+        actions={(
+          <GameButton variant="primary" size="sm" onClick={() => { playSfx("nav"); navigate("/gilgamesh"); }}>
+            {t("gilgamesh.open", "Open Gilgamesh Rebattle")}
+            <Icons.ChevronRight size={14} strokeWidth={2.2} aria-hidden />
+          </GameButton>
+        )}
+      >
+        <p className="rb-note">{t("experimentalProgress.gilgameshPhases.description")}</p>
+      </Panel>
 
-      {/* Diagnostics */}
-      <div className="rb-panel rb-panel--pad" style={{ marginBottom: 16 }}>
-        <SubHeader>{t("experimentalProgress.diagnostics")}</SubHeader>
-        <p className="rb-muted" style={{ margin: "6px 0 10px", fontSize: 12.5 }}>{t("experimentalProgress.diagnosticsDescription")}</p>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <GameButton size="sm" onClick={() => { void handleCopyDiagnostics("party"); }}>{t("experimentalProgress.copyPartyJson")}</GameButton>
-          <GameButton size="sm" onClick={() => handleExportDiagnostics("party")}>{t("experimentalProgress.exportPartyJson")}</GameButton>
-          <GameButton size="sm" onClick={() => { void handleCopyDiagnostics("gauntlet"); }}>{t("experimentalProgress.copyGauntletJson")}</GameButton>
-          <GameButton size="sm" onClick={() => handleExportDiagnostics("gauntlet")}>{t("experimentalProgress.exportGauntletJson")}</GameButton>
+      <Panel title={t("experimentalProgress.diagnostics")}>
+        <p className="rb-note">{t("experimentalProgress.diagnosticsDescription")}</p>
+        <SectionTitle>{t("experimentalProgress.party")}</SectionTitle>
+        <div className="rb-cluster">
+          <GameButton size="sm" icon={Icons.Copy} onClick={() => { void handleCopyDiagnostics("party"); }}>{t("experimentalProgress.copyPartyJson")}</GameButton>
+          <GameButton size="sm" icon={Icons.Download} onClick={() => handleExportDiagnostics("party")}>{t("experimentalProgress.exportPartyJson")}</GameButton>
         </div>
-      </div>
+        <SectionTitle>{t("experimentalProgress.gauntlet")}</SectionTitle>
+        <div className="rb-cluster">
+          <GameButton size="sm" icon={Icons.Copy} onClick={() => { void handleCopyDiagnostics("gauntlet"); }}>{t("experimentalProgress.copyGauntletJson")}</GameButton>
+          <GameButton size="sm" icon={Icons.Download} onClick={() => handleExportDiagnostics("gauntlet")}>{t("experimentalProgress.exportGauntletJson")}</GameButton>
+        </div>
+      </Panel>
 
       {/* Candidate scanner */}
       {!progressReport ? (
-        <div className="rb-panel rb-panel--pad">
-          <SubHeader>{t("experimentalProgress.hiddenProgressCandidates")}</SubHeader>
-          <p className="rb-muted" style={{ margin: "6px 0 10px", fontSize: 12.5 }}>{t("experimentalProgress.scanDeferredDescription")}</p>
-          <GameButton size="sm" variant="primary" sfx={null} onClick={loadProgressReport}>
-            ⚗ {t("experimentalProgress.scanProgressCandidates")}
-          </GameButton>
-        </div>
+        <Panel tone="labs" title={t("experimentalProgress.hiddenProgressCandidates")}>
+          <p className="rb-note">{t("experimentalProgress.scanDeferredDescription")}</p>
+          <div className="rb-cluster">
+            <GameButton variant="primary" icon={Icons.FlaskConical} sfx={null} onClick={loadProgressReport}>
+              {t("experimentalProgress.scanProgressCandidates")}
+            </GameButton>
+          </div>
+        </Panel>
       ) : (
         <CandidateBrowser progressReport={progressReport} onCandidateChange={handleCandidateChange} />
       )}
@@ -146,19 +163,18 @@ function CandidateBrowser({ progressReport, onCandidateChange }: {
   const activeRange = progressReport.ranges.find((range) => range.id === activeCategory);
 
   return (
-    <div className="rb-panel rb-panel--pad">
-      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
-        <SubHeader>{t("experimentalProgress.hiddenProgressCandidates")}</SubHeader>
-        {activeRange && (
-          <>
-            <Chip>{activeRange.range}</Chip>
-            <Chip>{t("experimentalProgress.nonzero", { count: activeRange.nonZeroBytes })}</Chip>
-            <Chip>{t("experimentalProgress.candidates", { count: activeRange.candidateCount })}</Chip>
-          </>
-        )}
-      </div>
-
-      <div style={{ maxWidth: 420, marginBottom: 10 }}>
+    <Panel
+      tone="labs"
+      title={t("experimentalProgress.hiddenProgressCandidates")}
+      aside={activeRange && (
+        <div className="rb-cluster">
+          <Badge>{activeRange.range}</Badge>
+          <Badge>{t("experimentalProgress.nonzero", { count: activeRange.nonZeroBytes })}</Badge>
+          <Badge>{t("experimentalProgress.candidates", { count: activeRange.candidateCount })}</Badge>
+        </div>
+      )}
+    >
+      <div className="pc-select">
         <SelectRow
           label={t("experimentalProgress.candidateGroup")}
           value={activeCategory}
@@ -167,8 +183,8 @@ function CandidateBrowser({ progressReport, onCandidateChange }: {
         />
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-        <span className="rb-faint" style={{ fontSize: 11.5 }}>
+      <div className="pc-scan-meta">
+        <span className="rb-note">
           {t("experimentalProgress.showingCandidates", { visible: visibleCandidates.length, total: candidates.length })}
         </span>
         {candidates.length > INITIAL_CANDIDATE_ROWS && (
@@ -220,8 +236,8 @@ function CandidateBrowser({ progressReport, onCandidateChange }: {
             {t("experimentalProgress.showMore", { count: hiddenCandidateCount })}
           </GameButton>
         )}
-        {!candidates.length && <p className="rb-muted">{t("experimentalProgress.noCandidates")}</p>}
+        {!candidates.length && <EmptyState icon={Icons.Search} title={t("experimentalProgress.noCandidates")} />}
       </div>
-    </div>
+    </Panel>
   );
 }

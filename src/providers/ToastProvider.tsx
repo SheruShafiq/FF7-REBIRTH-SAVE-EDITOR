@@ -8,15 +8,16 @@ import { SnackbarProvider, SnackbarContent, closeSnackbar, enqueueSnackbar, type
 import { forwardRef, useMemo, type ReactNode } from "react";
 
 import { playSfx } from "../sfx";
+import { AlertTriangle, CircleCheck, Info, Sparkles, type LucideIcon } from "../components/ui/icons";
 import { ToastContext, type ToastApi } from "./toastContext";
 
 type RebirthVariant = "success" | "error" | "info" | "achievement";
 
-const GLYPHS: Record<RebirthVariant, string> = {
-  success: "✓",
-  error: "!",
-  info: "i",
-  achievement: "★",
+const GLYPHS: Record<RebirthVariant, LucideIcon> = {
+  success: CircleCheck,
+  error: AlertTriangle,
+  info: Info,
+  achievement: Sparkles,
 };
 
 interface RebirthToastProps extends CustomContentProps {
@@ -25,6 +26,7 @@ interface RebirthToastProps extends CustomContentProps {
 
 const RebirthToast = forwardRef<HTMLDivElement, RebirthToastProps>((props, ref) => {
   const variant = props.rebirthVariant ?? "info";
+  const Glyph = GLYPHS[variant];
   const action: SnackbarAction = props.action;
   return (
     <SnackbarContent
@@ -33,7 +35,7 @@ const RebirthToast = forwardRef<HTMLDivElement, RebirthToastProps>((props, ref) 
       aria-live={variant === "error" ? "assertive" : "polite"}
     >
       <div className={`rb-toast rb-toast--${variant}`}>
-        <span className="rb-toast__glyph"><span>{GLYPHS[variant]}</span></span>
+        <span className="rb-toast__glyph"><Glyph size={14} strokeWidth={2.4} aria-hidden /></span>
         <span className="rb-toast__msg">{props.message}</span>
         {action != null && (
           <span className="rb-toast__action">{typeof action === "function" ? action(props.id) : action}</span>
@@ -91,7 +93,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <SnackbarProvider
       maxSnack={3}
-      anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
       Components={{ rebirth: RebirthToast }}
       dense
     >

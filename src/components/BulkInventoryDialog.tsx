@@ -9,7 +9,8 @@ import type { BulkAddCategory, BulkAddOptions, BulkAddResult } from "../core/mod
 import { useSave } from "../providers/SaveProvider";
 import { localizeBulkCategoryLabel } from "../i18nUtils";
 import { playSfx } from "../sfx";
-import { DialogShell, GameButton, NumberRow, SelectRow, ToggleRow } from "./ui";
+import "./dialogs.css";
+import { DialogShell, GameButton, Icons, NumberRow, SectionTitle, SelectRow, ToggleRow } from "./ui";
 
 interface BulkInventoryDialogProps {
   open: boolean;
@@ -61,20 +62,18 @@ export function BulkInventoryDialog({ open, category, onClose }: BulkInventoryDi
       open={open}
       width={560}
       title={t("bulkInventory.title")}
+      description={t("bulkInventory.intro", "Adds every safe entry in the selected category, optionally with duplicate copies. Use Add / Delete on the inventory pages when you only want one specific item, materia, or weapon.")}
       onClose={onClose}
       actions={(
         <>
           <GameButton sfx="cancel" onClick={onClose}>{t("common.close", "Close")}</GameButton>
-          <GameButton variant="primary" sfx={null} disabled={isBulkAddDisabled} onClick={handleBulkAdd}>
-            ◇ {t("bulkInventory.addAll")}
+          <GameButton variant="primary" icon={Icons.Plus} sfx={null} disabled={isBulkAddDisabled} onClick={handleBulkAdd}>
+            {t("bulkInventory.addAll")}
           </GameButton>
         </>
       )}
     >
-      <p className="rb-muted" style={{ margin: "0 0 12px", fontSize: 12.5 }}>
-        {t("bulkInventory.intro", "Adds every safe entry in the selected category, optionally with duplicate copies. Use Add / Delete on the inventory pages when you only want one specific item, materia, or weapon.")}
-      </p>
-
+      <SectionTitle>{t("bulkInventory.options", { defaultValue: "Options" })}</SectionTitle>
       <div className="rb-rows">
         <SelectRow
           label={t("bulkInventory.category")}
@@ -124,27 +123,34 @@ export function BulkInventoryDialog({ open, category, onClose }: BulkInventoryDi
       </div>
 
       {isQueensBlood && (
-        <p style={{ margin: "12px 0 0", fontSize: 12.5, color: "var(--rb-cyan)" }}>
-          {t("bulkInventory.queensBloodInfo")}
-        </p>
+        <div className="rb-callout-box rb-callout-box--info">
+          <Icons.Info size={16} aria-hidden />
+          <span>{t("bulkInventory.queensBloodInfo")}</span>
+        </div>
       )}
 
       {isTreasureTrove && (
-        <p style={{ margin: "12px 0 0", fontSize: 12.5, color: "var(--rb-red)" }}>
-          ⚠ {currentCategory?.id === "treasureTrove" ? t("bulkInventory.treasureDisabledReason") : currentCategory?.disabledReason || t("bulkInventory.treasureBlocked")}
-        </p>
+        <div className="rb-callout-box rb-callout-box--danger">
+          <Icons.AlertTriangle size={16} aria-hidden />
+          <span>{currentCategory?.id === "treasureTrove" ? t("bulkInventory.treasureDisabledReason") : currentCategory?.disabledReason || t("bulkInventory.treasureBlocked")}</span>
+        </div>
       )}
 
       {result && (
-        <p style={{ margin: "12px 0 0", fontSize: 12.5, color: result.skippedNoSpace > 0 || result.skippedInvalid > 0 ? "var(--rb-warn)" : "var(--rb-green)" }}>
-          {t("bulkInventory.result", {
-            added: result.added,
-            label: currentCategory ? localizeBulkCategoryLabel(t, currentCategory.id, currentCategory.label) : "",
-            skippedExisting: result.skippedExisting,
-            skippedNoSpace: result.skippedNoSpace,
-            updated: result.updated,
-          })}
-        </p>
+        <div className={`rb-callout-box rb-callout-box--${result.skippedNoSpace > 0 || result.skippedInvalid > 0 ? "warning" : "success"}`} role="status">
+          {result.skippedNoSpace > 0 || result.skippedInvalid > 0
+            ? <Icons.AlertTriangle size={16} aria-hidden />
+            : <Icons.CircleCheck size={16} aria-hidden />}
+          <span>
+            {t("bulkInventory.result", {
+              added: result.added,
+              label: currentCategory ? localizeBulkCategoryLabel(t, currentCategory.id, currentCategory.label) : "",
+              skippedExisting: result.skippedExisting,
+              skippedNoSpace: result.skippedNoSpace,
+              updated: result.updated,
+            })}
+          </span>
+        </div>
       )}
     </DialogShell>
   );

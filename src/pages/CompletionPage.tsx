@@ -8,12 +8,13 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { routeForSection } from "../app/routes";
-import { Chip, PillHeader, ProgressBar, SubHeader } from "../components/ui";
+import { Badge, Icons, PageHeader, Panel, ProgressBar, Stat } from "../components/ui";
 import type { CompletionGroup, DashboardSummary } from "../core/model";
 import { useHints } from "../input/hints";
 import { localizeDashboardLabel } from "../i18nUtils";
 import { useSave } from "../providers/SaveProvider";
 import { playSfx } from "../sfx";
+import "./pages-b.css";
 
 // Dashboard summary uses legacy/region section ids; map them to real routes.
 const SECTION_ALIASES: Record<string, string> = {
@@ -45,86 +46,83 @@ export default function CompletionPage() {
     navigate(routeForSection(sectionId)?.path ?? "/completion");
   }
 
-  const totalWorldIntel = summary.worldIntel.reduce((a, g) => a + g.total, 0);
-  const completedWorldIntel = summary.worldIntel.reduce((a, g) => a + g.completed, 0);
-  const totalChallenges = summary.challenges.reduce((a, g) => a + g.total, 0);
-  const completedChallenges = summary.challenges.reduce((a, g) => a + g.completed, 0);
+  const sum = (groups: CompletionGroup[], key: "completed" | "total") => groups.reduce((a, g) => a + g[key], 0);
+  const totalWorldIntel = sum(summary.worldIntel, "total");
+  const completedWorldIntel = sum(summary.worldIntel, "completed");
+  const totalChallenges = sum(summary.challenges, "total");
+  const completedChallenges = sum(summary.challenges, "completed");
+  const chocoboGroups = [summary.chocoboStops.discovered, summary.chocoboStops.repaired];
+  const totalChocobo = sum(chocoboGroups, "total");
+  const completedChocobo = sum(chocoboGroups, "completed");
+  const qb = summary.queensBlood;
+  const piano = summary.piano;
+  const enemy = summary.enemyIntel;
+
+  const localized = (group: CompletionGroup): CompletionGroup => ({ ...group, label: localizeDashboardLabel(t, group.label) });
 
   return (
     <div className="rb-page">
-      <div className="rb-page__head">
-        <PillHeader>{t("sections.completionDashboard", "Completion")}</PillHeader>
-        <Chip tone="green">✓ {t("dashboard.readSummary", "Read summary — nothing changes until you open an editor")}</Chip>
-      </div>
-      <p className="rb-muted" style={{ margin: "0 0 14px", fontSize: 12.5, maxWidth: 760 }}>
-        {t("dashboard.mappingNote", "This dashboard reads the editor's mapped flags and records. The in-game Play Log can report 100% while Enemy Intel, challenges, quests, or Chadley prerequisites use additional state that is not mapped here yet.")}
-      </p>
+      <PageHeader
+        title={t("sections.completionDashboard", "Completion")}
+        badges={<Badge tone="success" icon={Icons.CircleCheck}>{t("dashboard.readOnly", "Read-only")}</Badge>}
+        meta={t("dashboard.readSummary", "Read summary — nothing changes until you open an editor")}
+        description={t("dashboard.mappingNote", "This dashboard reads the editor's mapped flags and records. The in-game Play Log can report 100% while Enemy Intel, challenges, quests, or Chadley prerequisites use additional state that is not mapped here yet.")}
+      />
 
-      <div className="rb-grid">
-        <DashGroup
-          title={t("dashboard.worldIntel")}
-          chip={`${completedWorldIntel} / ${totalWorldIntel}`}
-          done={completedWorldIntel === totalWorldIntel}
-        >
+      <div className="rb-grid rb-grid--stats">
+        <Stat label={t("dashboard.worldIntel")} value={completedWorldIntel} total={totalWorldIntel} tone={statTone(completedWorldIntel, totalWorldIntel)} />
+        <Stat label={t("dashboard.chocoboStops")} value={completedChocobo} total={totalChocobo} tone={statTone(completedChocobo, totalChocobo)} />
+        <Stat label={t("dashboard.queenBlood")} value={qb.flagged} total={qb.total} tone={statTone(qb.flagged, qb.total)} />
+        <Stat label={t("dashboard.piano")} value={piano.played} total={piano.total} tone={statTone(piano.played, piano.total)} />
+        <Stat label={t("sections.challenges")} value={completedChallenges} total={totalChallenges} tone={statTone(completedChallenges, totalChallenges)} />
+        <Stat label={t("dashboard.enemyIntel")} value={enemy.entries} total={enemy.total} tone={statTone(enemy.entries, enemy.total)} />
+      </div>
+
+      <div className="pb-cards">
+        <DashGroup title={t("dashboard.worldIntel")} completed={completedWorldIntel} total={totalWorldIntel}>
           {summary.worldIntel.map((group) => (
-            <ProgressRow key={group.label} group={{ ...group, label: localizeDashboardLabel(t, group.label) }} onNavigate={goToSection} />
+            <ProgressRow key={group.label} group={localized(group)} onNavigate={goToSection} />
           ))}
         </DashGroup>
 
-        <DashGroup title={t("dashboard.chocoboStops")}>
-          <ProgressRow group={{ ...summary.chocoboStops.discovered, label: localizeDashboardLabel(t, summary.chocoboStops.discovered.label) }} onNavigate={goToSection} />
-          <ProgressRow group={{ ...summary.chocoboStops.repaired, label: localizeDashboardLabel(t, summary.chocoboStops.repaired.label) }} onNavigate={goToSection} />
+        <DashGroup title={t("dashboard.chocoboStops")} completed={completedChocobo} total={totalChocobo}>
+          {chocoboGroups.map((group) => (
+            <ProgressRow key={group.label} group={localized(group)} onNavigate={goToSection} />
+          ))}
         </DashGroup>
 
-        <DashGroup
-          title={t("dashboard.queenBlood")}
-          chip={t("dashboard.playersFlagged", { flagged: summary.queensBlood.flagged, total: summary.queensBlood.total })}
-        >
+        <DashGroup title={t("dashboard.queenBlood")} completed={qb.flagged} total={qb.total}>
           <ProgressRow
-            group={{
-              label: t("dashboard.playersDefeatedFlags"),
-              completed: summary.queensBlood.flagged,
-              total: summary.queensBlood.total,
-              sectionId: "queen-s-blood",
-            }}
+            group={{ label: t("dashboard.playersDefeatedFlags"), completed: qb.flagged, total: qb.total, sectionId: "queen-s-blood" }}
             onNavigate={goToSection}
           />
-          <span className="rb-faint" style={{ fontSize: 11.5 }}>
-            {t("dashboard.gameCounter", { count: summary.queensBlood.defeatedPlayers })}
-          </span>
+          <p className="rb-note rb-faint">{t("dashboard.gameCounter", { count: qb.defeatedPlayers })}</p>
         </DashGroup>
 
-        <DashGroup title={t("dashboard.piano")} chip={t("dashboard.played", { played: summary.piano.played, total: summary.piano.total })}>
+        <DashGroup title={t("dashboard.piano")} completed={piano.played} total={piano.total}>
           <ProgressRow
-            group={{ label: t("dashboard.piecesPlayed"), completed: summary.piano.played, total: summary.piano.total, sectionId: "minigames" }}
+            group={{ label: t("dashboard.piecesPlayed"), completed: piano.played, total: piano.total, sectionId: "minigames" }}
             onNavigate={goToSection}
           />
           <ProgressRow
-            group={{ label: t("dashboard.rewardsClaimed"), completed: summary.piano.rewardsClaimed, total: summary.piano.rewardsTotal, sectionId: "minigames" }}
+            group={{ label: t("dashboard.rewardsClaimed"), completed: piano.rewardsClaimed, total: piano.rewardsTotal, sectionId: "minigames" }}
             onNavigate={goToSection}
           />
         </DashGroup>
 
-        <DashGroup
-          title={t("sections.challenges")}
-          chip={`${completedChallenges} / ${totalChallenges}`}
-          done={completedChallenges === totalChallenges}
-        >
+        <DashGroup title={t("sections.challenges")} completed={completedChallenges} total={totalChallenges}>
           {summary.challenges.map((group) => (
             <ProgressRow key={group.label} group={group} onNavigate={goToSection} />
           ))}
         </DashGroup>
 
-        <DashGroup
-          title={t("dashboard.enemyIntel")}
-          chip={t("dashboard.totalEntries", { entries: summary.enemyIntel.entries, total: summary.enemyIntel.total })}
-        >
+        <DashGroup title={t("dashboard.enemyIntel")} completed={enemy.entries} total={enemy.total}>
           <ProgressRow
-            group={{ label: t("dashboard.entriesUnlocked"), completed: summary.enemyIntel.entries, total: summary.enemyIntel.total, sectionId: "enemy-intel" }}
+            group={{ label: t("dashboard.entriesUnlocked"), completed: enemy.entries, total: enemy.total, sectionId: "enemy-intel" }}
             onNavigate={goToSection}
           />
           <ProgressRow
-            group={{ label: t("dashboard.enemiesAssessed"), completed: summary.enemyIntel.assessed, total: summary.enemyIntel.total, sectionId: "enemy-intel" }}
+            group={{ label: t("dashboard.enemiesAssessed"), completed: enemy.assessed, total: enemy.total, sectionId: "enemy-intel" }}
             onNavigate={goToSection}
           />
         </DashGroup>
@@ -133,43 +131,40 @@ export default function CompletionPage() {
   );
 }
 
-function DashGroup({ title, chip, done, children }: { title: string; chip?: string; done?: boolean; children: ReactNode }) {
+function statTone(completed: number, total: number): "accent" | "success" {
+  return total > 0 && completed >= total ? "success" : "accent";
+}
+
+function DashGroup({ title, completed, total, children }: { title: string; completed: number; total: number; children: ReactNode }) {
+  const done = total > 0 && completed >= total;
   return (
-    <div className="rb-panel rb-panel--pad">
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-        <SubHeader>{title}</SubHeader>
-        {chip && <Chip tone={done ? "green" : undefined}>{chip}</Chip>}
-      </div>
-      <div style={{ display: "grid", gap: 10 }}>{children}</div>
-    </div>
+    <Panel
+      title={title}
+      aside={
+        <Badge tone={done ? "success" : "neutral"} icon={done ? Icons.Check : undefined}>
+          {completed.toLocaleString()} / {total.toLocaleString()}
+        </Badge>
+      }
+    >
+      <ProgressBar value={completed} max={total} gold={done} />
+      {children}
+    </Panel>
   );
 }
 
 function ProgressRow({ group, onNavigate }: { group: CompletionGroup; onNavigate: (sectionId: string) => void }) {
-  const done = group.completed === group.total;
+  const done = group.total > 0 && group.completed >= group.total;
   return (
     <button
       type="button"
       data-nav=""
+      className={`rb-meter pb-meter-link${done ? " pb-meter-link--done" : ""}`}
       onClick={() => onNavigate(group.sectionId)}
-      style={{
-        display: "grid",
-        gap: 5,
-        background: "transparent",
-        border: "none",
-        padding: "2px 4px",
-        cursor: "pointer",
-        textAlign: "left",
-        color: "inherit",
-        font: "inherit",
-      }}
     >
-      <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        {done && <span style={{ color: "var(--rb-green)", fontSize: 12 }}>✦</span>}
-        <span style={{ flex: 1, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: done ? 700 : 400 }}>
-          {group.label}
-        </span>
-        <span className="rb-faint" style={{ fontSize: 11.5, flexShrink: 0 }}>{group.completed} / {group.total}</span>
+      <span className="rb-meter__head">
+        {done && <Icons.Check className="pb-meter-link__done" size={14} strokeWidth={2.6} aria-hidden />}
+        <span className="rb-meter__label">{group.label}</span>
+        <span className="rb-meter__value">{group.completed.toLocaleString()} / {group.total.toLocaleString()}</span>
       </span>
       <ProgressBar value={group.completed} max={group.total} gold={done} />
     </button>
