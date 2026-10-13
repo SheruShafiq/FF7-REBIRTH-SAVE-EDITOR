@@ -47,3 +47,24 @@ jobs:
         run: npm run dist:win -- --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # electron-builder uploads the installer and latest.yml to a *draft*
+      # release named after the version. Attach the patch notes from
+      # docs/releases/<tag>.md (title from <tag>.title) and publish it, so the
+      # release only goes public once installer, notes and update feed are all there.
+      - name: Publish release with patch notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          notes="docs/releases/${GITHUB_REF_NAME}.md"
+          title="$(node -p "require('./package.json').version")"
+          if [ -f "docs/releases/${GITHUB_REF_NAME}.title" ]; then
+            title="$(cat "docs/releases/${GITHUB_REF_NAME}.title")"
+          fi
+          if [ -f "$notes" ]; then
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$title" --notes-file "$notes" --draft=false --latest
+          else
+            echo "::warning::No $notes found; publishing without notes"
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$title" --draft=false --latest
+          fi
