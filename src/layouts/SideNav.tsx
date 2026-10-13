@@ -8,8 +8,6 @@ import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
 
 import { APP_ROUTES, NAV_GROUPS, type AppRouteDef } from "../app/routes";
-import { RouteGlyph } from "../app/routeIcons";
-import { Icons } from "../components/ui";
 import { useSetDescription } from "../input/description";
 import { playSfx } from "../sfx";
 
@@ -65,7 +63,7 @@ export function SideNav({ open, onClose }: SideNavProps) {
         onFocus={() => set(description)}
         onBlur={() => clear(description)}
       >
-        <RouteGlyph path={route.path} className="rb-nav__icon" size={18} />
+        <span className="rb-nav__diamond" aria-hidden />
         <span className="rb-nav__label">{t(route.labelKey, route.fallback)}</span>
         <RouteBadge route={route} />
       </NavLink>
@@ -90,7 +88,7 @@ export function SideNav({ open, onClose }: SideNavProps) {
               className={({ isActive }) => `rb-nav__item rb-nav__item--overview${isActive ? " rb-nav__item--active" : ""}`}
               onClick={() => { playSfx("select"); onClose(); }}
             >
-              <Icons.LayoutDashboard className="rb-nav__icon" size={18} strokeWidth={2} aria-hidden />
+              <span className="rb-nav__diamond" aria-hidden />
               <span className="rb-nav__label">{t("nav.overview", "Overview")}</span>
             </NavLink>
           )}

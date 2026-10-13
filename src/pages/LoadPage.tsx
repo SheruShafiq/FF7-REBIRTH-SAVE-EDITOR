@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
-import { LifestreamBg } from "../components/LifestreamBg";
+import { SceneBackdrop } from "../components/SceneBackdrop";
 import { PromoCard } from "../components/PromoCard";
 import { GameButton, Icons } from "../components/ui";
 import { assetPath } from "../core/assets";
@@ -40,7 +40,7 @@ export default function LoadPage() {
         void loadFile(event.dataTransfer.files[0]);
       }}
     >
-      <LifestreamBg />
+      <SceneBackdrop mode="vivid" />
       <header className="rb-load-screen__top">
         <LanguageSwitcher />
       </header>

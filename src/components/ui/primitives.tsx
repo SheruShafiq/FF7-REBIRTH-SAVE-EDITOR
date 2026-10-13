@@ -1,7 +1,4 @@
 import { type ButtonHTMLAttributes, type ReactNode } from "react";
-import { useLocation } from "react-router-dom";
-
-import { RouteGlyph } from "../../app/routeIcons";
 
 import { useDescriptionHandlers } from "../../input/description";
 import { playSfx } from "../../sfx";
@@ -19,21 +16,15 @@ interface PageHeaderProps {
   /** Secondary info, e.g. "23 fields · 40 flags". */
   meta?: ReactNode;
   actions?: ReactNode;
-  /** Defaults to the current route's icon; pass false to hide it. */
+  /** @deprecated headers no longer show an icon; kept for compatibility. */
   icon?: false;
 }
 
-export function PageHeader({ title, description, badges, meta, actions, icon }: PageHeaderProps) {
-  const { pathname } = useLocation();
+export function PageHeader({ title, description, badges, meta, actions }: PageHeaderProps) {
   return (
     <header className="rb-page-header">
       <div className="rb-page-header__main">
         <div className="rb-page-header__titlerow">
-          {icon !== false && (
-            <span className="rb-page-header__icon" aria-hidden>
-              <RouteGlyph path={pathname} size={20} strokeWidth={2} />
-            </span>
-          )}
           <h1 className="rb-page-header__title">{title}</h1>
           {badges && <div className="rb-page-header__badges">{badges}</div>}
         </div>

@@ -12,7 +12,7 @@ import { assetPath } from "../core/assets";
 import { APP_ROUTES } from "../app/routes";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
-import { LifestreamBg } from "../components/LifestreamBg";
+import { SceneBackdrop } from "../components/SceneBackdrop";
 import { DialogShell, GameButton, IconButton, Icons, Kbd } from "../components/ui";
 import type { BulkAddCategory } from "../core/model";
 import { useDescriptionText } from "../input/description";
@@ -147,8 +147,8 @@ export function EditorLayout() {
   }
 
   return (
-    <div className="rb-app rb-shell">
-      <LifestreamBg />
+    <div className={`rb-app rb-shell${isHome ? " rb-shell--home" : ""}`}>
+      <SceneBackdrop mode={isHome ? "vivid" : "dim"} />
 
       <header className="rb-topbar">
         <IconButton

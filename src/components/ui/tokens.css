@@ -9,8 +9,8 @@
 :root {
   /* --- Surfaces --------------------------------------------------------- */
   --bg: #050a13;
-  --surface-1: rgba(10, 19, 36, 0.78);      /* panels, cards */
-  --surface-2: rgba(16, 29, 54, 0.82);      /* raised: rows on hover, inputs */
+  --surface-1: rgba(8, 16, 32, 0.74);       /* panels, cards */
+  --surface-2: rgba(14, 26, 50, 0.8);       /* raised: inputs, buttons */
   --surface-3: rgba(24, 42, 76, 0.9);       /* popovers, active segments */
   --surface-solid: #0b1528;                 /* dialogs, menus (no blur needed) */
   --surface-sunken: rgba(4, 9, 18, 0.6);    /* tracks, wells */
@@ -32,6 +32,12 @@
   --accent-strong: #5aa2ff;
   --accent-soft: rgba(59, 139, 255, 0.16);
   --accent-grad: linear-gradient(180deg, #2a6fe0 0%, #3b8bff 52%, #2563d6 100%);
+  /* The in-game menu cursor: a bright blue bar that fades out to the right */
+  --cursor-bar: linear-gradient(90deg, rgba(36, 104, 222, 0.92) 0%, rgba(52, 128, 236, 0.62) 45%, rgba(52, 128, 236, 0.12) 100%);
+  --cursor-glow: 0 0 0 1px rgba(160, 205, 255, 0.55), 0 0 18px rgba(60, 140, 255, 0.35);
+  /* Panel glass: navy, slightly lighter at the top like the game's boxes */
+  --panel-bg: linear-gradient(180deg, rgba(16, 30, 58, 0.82) 0%, rgba(7, 14, 30, 0.86) 100%);
+  --panel-edge: inset 0 1px 0 rgba(200, 225, 255, 0.08), 0 10px 30px rgba(0, 0, 0, 0.35);
   --accent-glow: 0 0 0 1px rgba(170, 212, 255, 0.55), 0 0 18px rgba(59, 139, 255, 0.35);
   --value: #8bdcff;                          /* editable values */
   --gold: #dcbc6a;                           /* section titles, featured */
@@ -62,24 +68,24 @@
   --font: "M PLUS 1p", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
   --fs-xs: 11.5px;
   --fs-sm: 12.5px;
-  --fs-base: 14px;
-  --fs-md: 15px;
+  --fs-base: 14.5px;
+  --fs-md: 15.5px;
   --fs-lg: 17px;
   --fs-xl: 21px;
-  --fs-2xl: 26px;
+  --fs-2xl: 28px;
   --lh: 1.45;
   --lh-tight: 1.2;
   --tracking-caps: 0.12em;
 
   /* --- Shape & sizing ---------------------------------------------------- */
-  --radius-sm: 3px;
-  --radius: 5px;
-  --radius-lg: 8px;
+  --radius-sm: 2px;
+  --radius: 2px;
+  --radius-lg: 3px;
   --radius-pill: 999px;
   --control-h: 36px;
   --control-h-sm: 30px;
   --row-h: 44px;
-  --nav-w: 252px;
+  --nav-w: 268px;
   --topbar-h: 56px;
   --statusbar-h: 40px;
   --content-max: 1240px;

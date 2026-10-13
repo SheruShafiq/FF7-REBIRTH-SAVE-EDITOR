@@ -116,23 +116,8 @@ export default function HomePage() {
           )}
           <div className="rb-overview-hero__actions">
             <GameButton icon={Icons.Users} onClick={() => navigate("/party")}>{t("home.editParty", "Edit party")}</GameButton>
-            <GameButton icon={Icons.Archive} variant="ghost" onClick={() => void createBackup()}>{t("shell.backup", "Backup")}</GameButton>
+            <GameButton icon={Icons.Archive} onClick={() => void createBackup()}>{t("shell.backup", "Backup")}</GameButton>
           </div>
-        </div>
-        <div className="rb-overview-hero__renders" aria-hidden>
-          {party.members.slice(0, 3).map((memberId) => {
-            const visual = CHARACTER_VISUAL_IDS[memberId];
-            if (!visual) return null;
-            return (
-              <img
-                key={memberId}
-                className="rb-overview-hero__render"
-                src={assetPath(`game-assets/characters/renders/${visual.id}.png`)}
-                alt=""
-                loading="lazy"
-              />
-            );
-          })}
         </div>
       </section>
 
