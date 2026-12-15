@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { track } from "../analytics";
 import type { BulkAddCategory, BulkAddOptions, BulkAddResult } from "../core/model";
 import { useSave } from "../providers/SaveProvider";
 import { localizeBulkCategoryLabel } from "../i18nUtils";
@@ -54,6 +55,7 @@ export function BulkInventoryDialog({ open, category, onClose }: BulkInventoryDi
       materiaTargetLevel: Math.max(1, Math.floor(options.materiaTargetLevel || 1)),
     });
     setResult(nextResult);
+    track("feature_used", { feature: "bulk_add" });
     notifyChange();
   }
 

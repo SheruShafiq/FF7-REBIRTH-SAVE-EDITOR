@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
+import { PrivacyButton } from "../components/privacy/PrivacyButton";
 import { SceneBackdrop } from "../components/SceneBackdrop";
 import { PromoCard } from "../components/PromoCard";
 import { GameButton, Icons } from "../components/ui";
@@ -37,11 +38,12 @@ export default function LoadPage() {
       onDrop={(event) => {
         event.preventDefault();
         setDragOver(false);
-        void loadFile(event.dataTransfer.files[0]);
+        void loadFile(event.dataTransfer.files[0], "drop");
       }}
     >
       <SceneBackdrop mode="vivid" />
       <header className="rb-load-screen__top">
+        <PrivacyButton />
         <LanguageSwitcher />
       </header>
 

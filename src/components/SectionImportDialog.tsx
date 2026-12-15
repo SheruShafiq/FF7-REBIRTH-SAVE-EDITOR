@@ -6,6 +6,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { track } from "../analytics";
 import { type TransferableSection, transferableSections } from "../domain/rebirth/dashboardDefinitions";
 import { validateRebirthSave } from "../domain/rebirth/RebirthSaveEditor";
 import { localizeDomainError } from "../domainErrors";
@@ -54,6 +55,7 @@ export function SectionImportDialog({ open, onClose }: SectionImportDialogProps)
     playSfx("confirm");
     try {
       const { changedBytes } = editor.importSection(sourceBytes, confirmSection);
+      track("feature_used", { feature: "section_import" });
       toast.success(t("sectionImport.importedBytes", {
         changed: changedBytes,
         label: localizeTransferableSectionLabel(t, confirmSection),

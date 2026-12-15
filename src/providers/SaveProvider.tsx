@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { hasDesktopBridge, openBrowserFile, openDesktopSaveFile, saveBackupFile, saveEditedFile } from "../adapters/fileAdapter";
+import { toSaveLoadFailureCode, track, type SaveLoadInput } from "../analytics";
 import type { FeatureSection, InventorySafetyIssue, SaveFile } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { localizeCharacterNameByEnglishName } from "../i18nUtils";
@@ -38,7 +39,8 @@ interface SaveContextValue {
   /** Re-render after any editor mutation. */
   notifyChange: () => void;
   openFile: () => Promise<void>;
-  loadFile: (file: File | undefined) => Promise<void>;
+  /** `input` only says how the file was chosen (file picker by default, or drag-and-drop). */
+  loadFile: (file: File | undefined, input?: SaveLoadInput) => Promise<void>;
   exportSave: (forceSaveAs?: boolean, skipSafety?: boolean) => Promise<void>;
   createBackup: () => Promise<void>;
   setSnapshotBytes: (bytes: ArrayBuffer | null) => void;
@@ -153,7 +155,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /** Returns true when the file replaced the current save. */
-  const loadFileInternal = useCallback(async (file: File | undefined, confirmed: boolean): Promise<boolean> => {
+  const loadFileInternal = useCallback(async (file: File | undefined, confirmed: boolean, input: SaveLoadInput): Promise<boolean> => {
     if (!file || loadingRef.current) return false;
     loadingRef.current = true;
     setIsLoading(true);
@@ -166,6 +168,8 @@ export function SaveProvider({ children }: { children: ReactNode }) {
       // currently open save (and its unsaved edits) exactly as it was.
       const validation = editorModule.validateRebirthSave(browserFile.name, buffer);
       if (!validation.isValid) {
+        // Analytics gets the fixed validation code only, never the message or the file name.
+        track("save_load_failed", { code: toSaveLoadFailureCode(validation.code) });
         toast.error(localizeValidationMessage(validation, t));
         return false;
       }
@@ -206,10 +210,12 @@ export function SaveProvider({ children }: { children: ReactNode }) {
       }
 
       playSfx("file_load");
+      track("save_load_ok", { input });
       toast.success(t("app.saveLoaded", { defaultValue: "Save loaded: {{filename}}", filename: browserFile.name }));
       navigate("/home");
       return true;
     } catch (loadError) {
+      track("save_load_failed", { code: "other" });
       toast.error(localizeKnownError(loadError, t, "validation.invalidSave"));
       return false;
     } finally {
@@ -219,8 +225,8 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     }
   }, [confirmDiscardUnsaved, getRecoverySave, hasUnsavedEdits, navigate, t, toast]);
 
-  const loadFile = useCallback(async (file: File | undefined): Promise<void> => {
-    await loadFileInternal(file, false);
+  const loadFile = useCallback(async (file: File | undefined, input: SaveLoadInput = "picker"): Promise<void> => {
+    await loadFileInternal(file, false, input);
   }, [loadFileInternal]);
 
   const openFile = useCallback(async (): Promise<void> => {
@@ -231,9 +237,10 @@ export function SaveProvider({ children }: { children: ReactNode }) {
       try {
         const file = await openDesktopSaveFile();
         const hadSave = originalRef.current !== null;
-        const replaced = await loadFileInternal(file, true);
+        const replaced = await loadFileInternal(file, true, "native");
         if (file && !replaced && hadSave) forceSaveAsRef.current = true;
       } catch (openError) {
+        track("save_load_failed", { code: "other" });
         toast.error(localizeKnownError(openError, t, "validation.openFailed"));
       }
       return;
@@ -264,7 +271,8 @@ export function SaveProvider({ children }: { children: ReactNode }) {
           return;
         }
       }
-      const result = await saveEditedFile(current.filename, active.export({ markClean: false }), forceSaveAs || forceSaveAsRef.current);
+      const saveAs = forceSaveAs || forceSaveAsRef.current;
+      const result = await saveEditedFile(current.filename, active.export({ markClean: false }), saveAs);
       if (result.error) {
         toast.error(localizeKnownMessage(result.error, t, "validation.saveWriteFailed"));
         return;
@@ -272,6 +280,8 @@ export function SaveProvider({ children }: { children: ReactNode }) {
       if (!result.canceled && result.saved) {
         forceSaveAsRef.current = false;
         playSfx("file_save");
+        // `warned`: the inventory-safety dialog was shown and the user chose to save anyway.
+        track("save_export", { mode: saveAs ? "save_as" : "save", warned: skipSafety });
         toast.success(t("app.saveFileWritten", { filename: result.filename ?? current.filename }));
         if (result.backupPath) {
           toast.info(t("app.previousSaveBackedUp", { defaultValue: "The previous file was backed up to {{path}}", path: result.backupPath }));
@@ -298,6 +308,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (!result.canceled && result.saved) {
+        track("backup_made");
         toast.success(t("app.backupWritten", { defaultValue: "Backup written: {{filename}}", filename: result.filename ?? filename }));
       }
     } catch (backupError) {
@@ -318,6 +329,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
   const ejectSave = useCallback((): void => {
     if (!confirmDiscardUnsaved()) return;
     playSfx("eject");
+    track("save_closed");
     // Reset the editor too, otherwise desktop File > Save would still export the ejected save.
     editorRef.current?.reset();
     originalRef.current = null;

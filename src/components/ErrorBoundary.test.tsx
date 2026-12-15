@@ -4,7 +4,13 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { saveEditedFile } from "../adapters/fileAdapter";
+import { track } from "../analytics";
 import { ErrorBoundary } from "./ErrorBoundary";
+
+vi.mock("../analytics", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../analytics")>()),
+  track: vi.fn(),
+}));
 
 vi.mock("../adapters/fileAdapter", () => ({
   saveEditedFile: vi.fn(async (filename: string) => ({ canceled: false, filename, saved: true })),
@@ -33,6 +39,16 @@ function Harness({ getRecoverySave }: { getRecoverySave?: () => { bytes: ArrayBu
 }
 
 describe("ErrorBoundary", () => {
+  it("tells analytics only that a render crashed and on which route, never the error itself", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    render(<Harness />);
+
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith("app_error", { kind: "render", route: "/" });
+    expect(JSON.stringify(vi.mocked(track).mock.calls)).not.toMatch(/render exploded|Error|stack|\.tsx?/);
+  });
+
   it("shows a recovery screen and downloads the in-memory save", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const user = userEvent.setup();

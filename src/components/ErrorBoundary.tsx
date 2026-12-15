@@ -9,6 +9,7 @@ import i18next from "i18next";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
 import { saveEditedFile } from "../adapters/fileAdapter";
+import { currentRouteTemplate, track } from "../analytics";
 import "./dialogs.css";
 import { AlertTriangle, Download, RotateCcw } from "./ui/icons";
 import { EmptyState, GameButton, Panel } from "./ui/primitives";
@@ -48,6 +49,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error("Unhandled UI error", error, info.componentStack);
+    // Analytics only learns THAT a page crashed and on which route template:
+    // the message and stack stay local (they can contain file paths).
+    track("app_error", { kind: "render", route: currentRouteTemplate() });
   }
 
   componentDidUpdate(previous: ErrorBoundaryProps): void {

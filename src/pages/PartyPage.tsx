@@ -6,6 +6,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
+import { track } from "../analytics";
 import { Badge, EmptyState, GameButton, Icons, PageHeader, Panel, SelectRow } from "../components/ui";
 import {
   PARTY_CHAR_STATUS_ABSENT,
@@ -73,6 +74,7 @@ export default function PartyPage() {
 
   function applyFormation(formation: number[]): void {
     editor.applyPartyFormation(formation);
+    track("feature_used", { feature: "party_formation" });
     notifyChange();
     playSfx("select");
   }

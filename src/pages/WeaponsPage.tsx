@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { track } from "../analytics";
 import { InventoryManagerDialog } from "../components/InventoryManagerDialog";
 import { EmptyState, GameButton, IconButton, Icons, PageHeader, Panel, SearchField, SelectPopup, Toolbar, VirtualList } from "../components/ui";
 import { getWeaponVisualByIndex } from "../domain/rebirth/inventoryVisualAssets";
@@ -91,6 +92,7 @@ export default function WeaponsPage() {
   function setSlot(slotIndex: number, weaponIndex: number): void {
     playSfx(weaponIndex === EMPTY_INDEX ? "clear" : "select");
     editor.setWeaponSlot(slotIndex, weaponIndex);
+    track("feature_used", { feature: "weapon_slot" });
     notifyChange();
   }
 

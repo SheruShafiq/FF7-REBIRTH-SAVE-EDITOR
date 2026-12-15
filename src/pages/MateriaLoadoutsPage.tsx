@@ -8,6 +8,7 @@ import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { downloadProfilesCsv, downloadProfilesJson, newProfileId } from "../adapters/materiaLoadoutStore";
+import { track } from "../analytics";
 import { Badge, DialogShell, EmptyState, GameButton, IconButton, Icons, ListRow, PageHeader, Panel, SectionTitle, SelectRow } from "../components/ui";
 import type {
   CharacterLoadoutRecipe,
@@ -106,6 +107,7 @@ export default function MateriaLoadoutsPage() {
         { ...profile, name: profileName || profile.name, recipe, updatedAt: now }
       ));
       setNameDraft(null);
+      track("feature_used", { feature: "loadout_capture" });
       toast.success(t("materiaLoadouts.updated", { name: profileName || activeProfile.name }));
       playSfx("confirm");
       return;
@@ -121,6 +123,7 @@ export default function MateriaLoadoutsPage() {
 
     library.addProfile(profile);
     setNameDraft(null);
+    track("feature_used", { feature: "loadout_capture" });
     toast.success(t("materiaLoadouts.created", { name: profile.name }));
     playSfx("confirm");
   }
@@ -229,6 +232,7 @@ export default function MateriaLoadoutsPage() {
       }
       setApplyPlan(null);
       setPendingApplyProfile(null);
+      track("feature_used", { feature: "loadout_apply" });
       const counts = { applied: result.applied, created: result.created, skipped: result.skipped };
       if (result.gearConflicts?.length) {
         toast.info(t("materiaLoadouts.applySuccessGear", { ...counts, gear: summarizeGearConflicts(t, i18n.language, result.gearConflicts) }));
@@ -269,6 +273,7 @@ export default function MateriaLoadoutsPage() {
   function confirmImport(): void {
     if (!pendingImport) return;
     const added = library.commitImport(pendingImport);
+    track("feature_used", { feature: "loadout_import" });
     setNameDraft(null);
     toast.success(t("materiaLoadouts.importSuccess", { count: added.length, plural: added.length === 1 ? "" : "s" }));
     setPendingImport(null);
@@ -354,10 +359,10 @@ export default function MateriaLoadoutsPage() {
             <GameButton icon={Icons.Upload} description={t("materiaLoadouts.importProfiles")} onClick={() => importInputRef.current?.click()}>
               {t("materiaLoadouts.importProfiles")}
             </GameButton>
-            <GameButton icon={Icons.Download} disabled={!profiles.length} description={t("materiaLoadouts.exportJson")} onClick={() => downloadProfilesJson(profiles)}>
+            <GameButton icon={Icons.Download} disabled={!profiles.length} description={t("materiaLoadouts.exportJson")} onClick={() => { downloadProfilesJson(profiles); track("feature_used", { feature: "loadout_export_json" }); }}>
               {t("materiaLoadouts.exportJsonShort", { defaultValue: "Export JSON" })}
             </GameButton>
-            <GameButton icon={Icons.FileDown} disabled={!profiles.length} description={t("materiaLoadouts.exportCsv")} onClick={() => downloadProfilesCsv(profiles)}>
+            <GameButton icon={Icons.FileDown} disabled={!profiles.length} description={t("materiaLoadouts.exportCsv")} onClick={() => { downloadProfilesCsv(profiles); track("feature_used", { feature: "loadout_export_csv" }); }}>
               {t("materiaLoadouts.exportCsvShort", { defaultValue: "Export CSV" })}
             </GameButton>
           </>

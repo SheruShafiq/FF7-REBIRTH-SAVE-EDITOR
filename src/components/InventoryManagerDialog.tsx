@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { track } from "../analytics";
 import "./dialogs.css";
 import { Badge, DialogShell, EmptyState, GameButton, Icons, NumberRow, SearchField, SectionTitle, SelectRow, VirtualList } from "./ui";
 import { getItemVisualByIndex, getMateriaVisualByIndex, getWeaponVisualByIndex } from "../domain/rebirth/inventoryVisualAssets";
@@ -116,6 +117,7 @@ export function InventoryManagerDialog({ defaultKind = "generic", defaultItemTyp
     });
 
     if (result.added > 0 || result.updated > 0) {
+      track("feature_used", { feature: "inventory_add" });
       commitMutation(t("inventoryTools.added", { defaultValue: "Inventory updated.", name: selectedCatalogEntry.label }));
       return;
     }
@@ -146,6 +148,7 @@ export function InventoryManagerDialog({ defaultKind = "generic", defaultItemTyp
     }
 
     if (result.deleted > 0) {
+      track("feature_used", { feature: "inventory_delete" });
       commitMutation(t("inventoryTools.deleted", { defaultValue: "Removed {{name}}.", name: pendingDelete.label }));
       setPendingDelete(null);
       return;

@@ -9,6 +9,7 @@ import { forwardRef, useEffect, useReducer, useRef, useSyncExternalStore } from 
 import { useTranslation } from "react-i18next";
 
 import { hasDesktopBridge } from "../adapters/fileAdapter";
+import { track } from "../analytics";
 import { playSfx } from "../sfx";
 import { desktopUpdateReducer, initialUpdateState, isUpdateBusy, type DesktopUpdateState } from "./desktopUpdateState";
 import "./dialogs.css";
@@ -67,7 +68,11 @@ export const UpdateToastContent = forwardRef<HTMLDivElement>((_props, ref) => {
             size="sm"
             variant="primary"
             icon={state.installable ? Icons.Download : Icons.ExternalLink}
-            onClick={() => void (state.installable ? window.ff7Desktop!.downloadUpdate() : window.ff7Desktop!.openUpdatePage())}
+            onClick={() => {
+              // Shared event names; on the desktop build these go nowhere (no analytics adapter).
+              track("update_prompt", { action: state.installable ? "download" : "open_releases" });
+              void (state.installable ? window.ff7Desktop!.downloadUpdate() : window.ff7Desktop!.openUpdatePage());
+            }}
           >
             {state.installable ? t("common.download") : t("desktopUpdate.openReleases")}
           </GameButton>
@@ -135,7 +140,10 @@ export function DesktopUpdatePrompt() {
 
   // Chime once when an update first becomes available.
   useEffect(() => {
-    if (state.status === "available") playSfx("achievement");
+    if (state.status === "available") {
+      playSfx("achievement");
+      track("update_prompt", { action: "shown" });
+    }
   }, [state.status]);
 
   if (!hasDesktopBridge()) return null;
@@ -148,7 +156,7 @@ export function DesktopUpdatePrompt() {
       actions={(
         <>
           <GameButton sfx="cancel" onClick={() => dispatch({ type: "dismiss" })}>{t("common.later")}</GameButton>
-          <GameButton variant="primary" icon={Icons.RotateCcw} onClick={() => void window.ff7Desktop!.installUpdate()}>
+          <GameButton variant="primary" icon={Icons.RotateCcw} onClick={() => { track("update_prompt", { action: "restart" }); void window.ff7Desktop!.installUpdate(); }}>
             {t("common.restart")}
           </GameButton>
         </>

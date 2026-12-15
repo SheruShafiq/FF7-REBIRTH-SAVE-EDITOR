@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 
+import { track, type CommandPaletteActionId } from "../analytics";
 import { RouteGlyph } from "../app/routeIcons";
 import { APP_ROUTES, routeForSection, type AppRouteDef } from "../app/routes";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
@@ -28,7 +29,8 @@ interface CommandPaletteProps {
 }
 
 interface ActionCommand {
-  id: string;
+  /** Fixed ids only: this is what analytics reports when an action is run. */
+  id: CommandPaletteActionId;
   label: string;
   description: string;
   keywords: string[];
@@ -188,6 +190,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     if (result.kind === "route") {
       navigate(result.route.path);
     } else if (result.kind === "action") {
+      track("command_palette_action", { action: result.action.id });
       result.action.run();
     } else {
       const route = routeForSection(result.entry.sectionId);

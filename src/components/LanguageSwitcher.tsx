@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { track } from "../analytics";
 import { Icons, SelectPopup } from "./ui";
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from "../i18n";
 import { playSfx } from "../sfx";
@@ -17,9 +18,11 @@ export function LanguageSwitcher({ compact }: { compact?: boolean }) {
   }));
 
   function handleLanguageChange(newLanguage: SupportedLanguage): void {
+    const changed = newLanguage !== currentLanguage;
     i18n.changeLanguage(newLanguage);
     document.documentElement.dir = "ltr";
     document.documentElement.lang = newLanguage;
+    if (changed) track("language_switch", { to: newLanguage });
   }
 
   return (

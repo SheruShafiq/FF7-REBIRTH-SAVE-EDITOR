@@ -6,6 +6,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { track } from "../analytics";
 import { Badge, DialogShell, GameButton, Icons, Panel, SectionTitle } from "./ui";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { GILGAMESH_PHASES, GILGAMESH_VERIFIED_TARGETS } from "../domain/rebirth/gilgameshPhases";
@@ -48,6 +49,7 @@ export function GilgameshRebattle() {
     playSfx("confirm");
     try {
       setPhaseResult(editor.applyGilgameshPhaseRevert(targetPhase, { allowUnknownPhase: phaseUnknown }));
+      track("feature_used", { feature: "gilgamesh_revert" });
     } catch (error) {
       setPhaseResult(null);
       toast.error(t("experimentalProgress.gilgameshPhases.applyFailed", {

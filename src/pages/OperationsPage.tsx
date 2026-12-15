@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { track } from "../analytics";
 import { Badge, DialogShell, GameButton, Icons, PageHeader, Panel, SectionTitle } from "../components/ui";
 import { type Preset, type PresetPreview, presets } from "../domain/rebirth/presets";
 import { useHints } from "../input/hints";
@@ -51,6 +52,7 @@ export default function OperationsPage() {
     playSfx("confirm");
     try {
       preset.apply(editor);
+      track("feature_used", { feature: "preset_apply" });
       toast.success(t("presets.applied", { label: localizePresetLabel(t, preset) }));
     } catch (error) {
       toast.error(t("presets.applyFailed", {

@@ -10,6 +10,7 @@ import './index.css'
 import './i18n'
 import App from './App.tsx'
 
+import { initAnalytics } from './analytics'
 import { initPwaUpdates } from './pwa/swUpdate'
 
 function readStoredLanguage(): string | null {
@@ -26,6 +27,8 @@ const initialLanguage = savedLanguage === 'ja' ? 'ja' : 'en'
 document.documentElement.dir = 'ltr'
 document.documentElement.lang = initialLanguage
 
+// Consent-gated and web-only; a no-op on desktop, in dev and before the user agrees.
+initAnalytics()
 initPwaUpdates()
 
 createRoot(document.getElementById('root')!).render(

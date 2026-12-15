@@ -6,7 +6,9 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, HashRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { hasDesktopBridge } from "./adapters/fileAdapter";
+import { RouteTracker } from "./analytics/RouteTracker";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { PrivacyHost } from "./components/privacy/PrivacyHost";
 import { RowsSkeleton } from "./components/ui";
 import { DescriptionProvider } from "./input/description";
 import { HintsProvider } from "./input/hints";
@@ -71,6 +73,7 @@ function App() {
         <DescriptionProvider>
           <HintsProvider>
             <Router>
+              <RouteTracker />
               <SaveProvider>
                 <AppErrorBoundary>
                   <Suspense fallback={<PageFallback />}>
@@ -99,6 +102,7 @@ function App() {
                       </Route>
                     </Routes>
                   </Suspense>
+                  <PrivacyHost />
                 </AppErrorBoundary>
               </SaveProvider>
             </Router>

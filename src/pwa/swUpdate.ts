@@ -12,6 +12,7 @@ import { closeSnackbar, enqueueSnackbar } from "notistack";
 import { createElement } from "react";
 
 import { hasDesktopBridge } from "../adapters/fileAdapter";
+import { track } from "../analytics";
 import { playSfx } from "../sfx";
 
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
@@ -114,7 +115,10 @@ function noop(): void {
 }
 
 function promptForUpdate(getWorker: () => ServiceWorker | null | undefined, quiet = false): void {
-  if (!quiet) playSfx("achievement");
+  if (!quiet) {
+    playSfx("achievement");
+    track("update_prompt", { action: "shown" });
+  }
 
   enqueueSnackbar(i18next.t("pwa.updateAvailable", { defaultValue: "A new version is available." }), {
     key: UPDATE_TOAST_KEY,
@@ -129,6 +133,7 @@ function promptForUpdate(getWorker: () => ServiceWorker | null | undefined, quie
         className: "rb-btn rb-btn--primary rb-btn--sm",
         onClick: () => {
           closeSnackbar(id);
+          track("update_prompt", { action: "reload" });
           getWorker()?.postMessage({ type: "SKIP_WAITING" });
         },
       },

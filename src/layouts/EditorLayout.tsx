@@ -8,10 +8,13 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { track } from "../analytics";
 import { assetPath } from "../core/assets";
 import { APP_ROUTES } from "../app/routes";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
+import { PrivacyButton } from "../components/privacy/PrivacyButton";
+import { usePrivacyDialogOpen } from "../components/privacy/privacyDialogStore";
 import { SceneBackdrop } from "../components/SceneBackdrop";
 import { DialogShell, GameButton, IconButton, Icons, Kbd } from "../components/ui";
 import type { BulkAddCategory } from "../core/model";
@@ -43,6 +46,7 @@ export function EditorLayout() {
   const [navOpen, setNavOpen] = useState(false);
   const closeNav = useCallback(() => setNavOpen(false), []);
   const [searchParams, setSearchParams] = useSearchParams();
+  const privacyOpen = usePrivacyDialogOpen();
 
   const bulkCategory = searchParams.get(BULK_PARAM) as BulkAddCategory | null;
   const importOpen = searchParams.get(IMPORT_PARAM) === "1";
@@ -54,7 +58,8 @@ export function EditorLayout() {
   const activeGroup = routeGroup && activeRoute && t(routeGroup.labelKey, routeGroup.fallback) !== t(activeRoute.labelKey, activeRoute.fallback)
     ? routeGroup
     : undefined;
-  const anyDialogOpen = paletteOpen || navOpen || !!bulkCategory || importOpen || diffOpen || !!pendingSafetyExport;
+  const bulkOpen = !!bulkCategory;
+  const anyDialogOpen = paletteOpen || navOpen || bulkOpen || importOpen || diffOpen || !!pendingSafetyExport || privacyOpen;
 
   const closeParam = useCallback((key: string) => {
     setSearchParams((params) => {
@@ -64,6 +69,17 @@ export function EditorLayout() {
   }, [setSearchParams]);
 
   useEffect(() => subscribeSfxPreference(setSoundEnabled), []);
+
+  // The deep-link dialogs are reported as events; their query parameters never are.
+  useEffect(() => {
+    if (isValidSave && bulkOpen) track("dialog_open", { dialog: "bulk" });
+  }, [bulkOpen, isValidSave]);
+  useEffect(() => {
+    if (isValidSave && importOpen) track("dialog_open", { dialog: "import" });
+  }, [importOpen, isValidSave]);
+  useEffect(() => {
+    if (isValidSave && diffOpen) track("dialog_open", { dialog: "diff" });
+  }, [diffOpen, isValidSave]);
 
   useHints(isHome ? [
     { action: "navigate", label: t("hints.navigate", "Navigate") },
@@ -144,6 +160,7 @@ export function EditorLayout() {
       setSfxEnabled(true);
       playSfx("toggle_on");
     }
+    track("sfx_toggle", { state: soundEnabled ? "off" : "on" });
   }
 
   return (
@@ -204,6 +221,7 @@ export function EditorLayout() {
             onClick={toggleSound}
           />
           <LanguageSwitcher compact />
+          <PrivacyButton compact />
           <IconButton icon={Icons.LogOut} label={t("shell.eject", "Eject")} description={t("shell.ejectDesc", "Close this save and return to the load screen")} sfx={null} onClick={ejectSave} />
         </div>
       </header>

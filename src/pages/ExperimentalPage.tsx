@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { track } from "../analytics";
 import { Badge, EmptyState, GameButton, Icons, NumberRow, PageHeader, Panel, SectionTitle, SelectRow, ToggleRow } from "../components/ui";
 import type { ExperimentalProgressCandidate, ExperimentalProgressCategory } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
@@ -41,6 +42,7 @@ export default function ExperimentalPage() {
 
   function handleCandidateChange(candidate: ExperimentalProgressCandidate, value: boolean | number): void {
     editor.writeExperimentalCandidate(candidate.id, value);
+    track("feature_used", { feature: "experimental" });
     setProgressReport(editor.getExperimentalProgressReport());
     notifyChange();
   }

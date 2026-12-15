@@ -7,6 +7,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { track } from "../analytics";
 import { DialogShell, EmptyState, GameButton, Icons, NumberRow, PageHeader, Panel, SearchField, SectionTitle, Stat, ToggleRow, Toolbar, VirtualList } from "../components/ui";
 import type {
   EnemyIntelFlagKey,
@@ -74,6 +75,7 @@ export default function EnemyIntelPage() {
     ?? null;
 
   function commitChange(): void {
+    track("feature_used", { feature: "enemy_intel" });
     notifyChange();
   }
 
