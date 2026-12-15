@@ -40,6 +40,7 @@ export {
   Search,
   Settings2,
   ShieldAlert,
+  ShieldCheck,
   Skull,
   Sparkles,
   Swords,

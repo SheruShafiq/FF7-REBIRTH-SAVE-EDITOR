@@ -1,0 +1,76 @@
+/* ==========================================================================
+   Consent banner + "Privacy & analytics" dialog. Token-only.
+   ========================================================================== */
+
+/* --- Consent banner ---------------------------------------------------------
+   Bottom-left (toasts use bottom-right), above the status bar, below the nav
+   drawer and every dialog. Small on purpose: it never blocks the editor. */
+.rb-consent {
+  position: fixed;
+  left: var(--sp-4);
+  bottom: calc(var(--statusbar-h) + var(--sp-3));
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: min(380px, calc(100vw - var(--sp-4) * 2));
+  padding: var(--sp-3) var(--sp-4);
+  font-family: var(--font);
+  background: var(--surface-solid);
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--info);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  animation: rb-fade-in 140ms ease-out;
+}
+.rb-consent__text {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.rb-consent__link {
+  padding: 0;
+  font: inherit;
+  color: var(--value);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.rb-consent__link:hover,
+.rb-consent__link:focus { color: var(--text-1); outline: none; box-shadow: var(--focus-ring); }
+
+/* Decline and Allow get exactly the same size and weight. */
+.rb-consent__actions,
+.rb-privacy__choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.rb-consent__actions .rb-btn,
+.rb-privacy__choice .rb-btn { width: 100%; padding: 0 var(--sp-3); }
+
+@media (max-width: 640px) {
+  .rb-consent { left: var(--sp-3); right: var(--sp-3); width: auto; }
+}
+
+/* --- Privacy dialog ----------------------------------------------------------- */
+.rb-privacy__status { align-items: flex-start; }
+.rb-privacy__status-body { display: flex; flex-direction: column; gap: var(--sp-3); flex: 1; min-width: 0; }
+.rb-privacy__choice { max-width: 320px; }
+/* The current choice is marked without making either button the "main" one. */
+.rb-privacy__choice .rb-btn[aria-pressed="true"] { --btn-line: var(--gold); --btn-text: var(--gold); }
+.rb-privacy__section { display: flex; flex-direction: column; gap: var(--sp-2); }
+.rb-privacy__section .rb-section-title { margin-bottom: 0; }
+.rb-privacy__links { display: flex; flex-wrap: wrap; gap: var(--sp-4); margin: 0; font-size: var(--fs-sm); }
+.rb-privacy__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--value);
+  border-radius: var(--radius-sm);
+}
+.rb-privacy__link:hover,
+.rb-privacy__link:focus { color: var(--text-1); outline: none; box-shadow: var(--focus-ring); }

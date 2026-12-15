@@ -891,5 +891,72 @@
     "weapons": {
       "description": "Weapon inventory slots, ownership, and weapon levels."
     }
+  },
+  "privacy": {
+    "entry": "Privacy & analytics",
+    "entryDesc": "Read the privacy text and change your analytics choice",
+    "title": "Privacy & analytics",
+    "summary": "Your save files never leave this device. The website only measures usage if you allow it.",
+    "allow": "Allow",
+    "decline": "Decline",
+    "choiceLabel": "Analytics choice",
+    "banner": {
+      "label": "Analytics consent",
+      "text": "Allow Google Analytics cookies so I can see which features get used? Your save files and what is in them never leave this device.",
+      "more": "Privacy & analytics"
+    },
+    "status": {
+      "desktop": "This desktop app contains no analytics. Nothing about how you use it is sent anywhere.",
+      "unavailable": "Analytics is not active here. Nothing is being collected.",
+      "unset": "You have not chosen yet. Nothing is collected unless you allow it.",
+      "denied": "Analytics is off. Nothing is being collected.",
+      "granted": "Analytics is on. Thank you, it shows which features are worth improving."
+    },
+    "links": {
+      "maintainer": "Sheru Shafiq on GitHub",
+      "contact": "Contact: GitHub issues"
+    },
+    "sections": {
+      "who": {
+        "title": "Who is responsible",
+        "body": "This editor is made and run by Sheru Shafiq, an independent developer. For any question or request about your data, open an issue on the project's GitHub page. Issues are public, so please leave personal details out of them."
+      },
+      "saves": {
+        "title": "Your save files stay on your device",
+        "body": "Save files are opened, edited and written entirely on your device. A save, anything in it (gil, levels, items, play time, character and party data), its file name and folder, and your materia loadouts are never uploaded and are never part of any statistics."
+      },
+      "analytics": {
+        "title": "Analytics on the website, only if you allow it",
+        "body": "The website version uses Google Analytics 4, a service of Google Ireland Limited, and only after you choose Allow. Until then no analytics script is loaded and no analytics cookie is set. If you allow it, Google Analytics stores two cookies, _ga and {{cookie}}, holding a random visitor number. They last for up to 13 months. Google can process this data on servers outside the EU, including in the United States, and keeps event data for at most 14 months."
+      },
+      "measured": {
+        "title": "What is measured",
+        "body": "Which screens of the editor you open. Which features you use, for example that a preset was applied or a bulk add was run, but never what was changed. Whether loading or saving a file worked, and if not, a fixed error code, never the error text. The app version and interface language. Your device and browser type. Your approximate location (country and city), which Google derives from your IP address; Google Analytics 4 does not store the IP address. The site that linked you here (its domain only)."
+      },
+      "noAds": {
+        "title": "No advertising",
+        "body": "Advertising features are switched off: no Google signals, no ad personalisation and no advertising cookies. The statistics are only used to decide what to fix and improve in this editor."
+      },
+      "desktop": {
+        "title": "Desktop app",
+        "body": "The Windows desktop app contains no analytics and sends no usage data. Its only network contact is with GitHub, to check for and download updates."
+      },
+      "hosting": {
+        "title": "Hosting",
+        "body": "The website is hosted by Vercel. Like any web host, Vercel handles technical request data such as your IP address in its server logs to deliver the site and keep it secure."
+      },
+      "storage": {
+        "title": "What is stored on your device",
+        "body": "Your analytics choice, interface language, sound setting and materia loadouts are stored on this device only, so they survive a restart. They are not cookies and are not sent anywhere."
+      },
+      "withdraw": {
+        "title": "Changing your mind",
+        "body": "You can change your choice at any time in this window. It opens from Privacy & analytics on the start screen and from the shield button in the top bar. Declining stops measurement straight away and deletes the analytics cookies from this browser. You are asked again after 13 months."
+      },
+      "rights": {
+        "title": "Your rights",
+        "body": "Analytics is based on your consent, which you can withdraw at any time. Under the GDPR you can also ask for access to your data, for its correction or deletion, for restriction of its use, or object to it. The editor has no accounts, so the statistics cannot be linked to your name; deleting the analytics cookies (declining does that) breaks the link to your browser. You may also complain to your data protection authority, in the Netherlands the Autoriteit Persoonsgegevens."
+      }
+    }
   }
 }
