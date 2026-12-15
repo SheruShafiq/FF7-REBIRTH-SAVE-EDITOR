@@ -12,7 +12,7 @@
  * identical to the desktop one. Filling it in is the only code change needed
  * to switch web analytics on (the desktop build never has analytics).
  */
-export const GA_MEASUREMENT_ID: string = "";
+export const GA_MEASUREMENT_ID: string = "G-2QFJYK65ZN";
 
 const GA_MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{4,20}$/;
 
