@@ -82,25 +82,41 @@ export function isAppUrl(raw: unknown, appUrl: string): boolean {
 }
 
 /**
+ * The strict policy, one entry per directive. The desktop app uses exactly
+ * this. The web build may append sources to it (src/analytics/csp.ts), which
+ * is why it is a list; nothing in the desktop code path ever extends it.
+ */
+export const STRICT_CSP_DIRECTIVES: ReadonlyArray<readonly [directive: string, sources: string]> = [
+  ["default-src", "'self'"],
+  ["script-src", "'self'"],
+  ["style-src", "'self' 'unsafe-inline'"],
+  ["img-src", "'self' data: blob:"],
+  ["font-src", "'self' data:"],
+  ["connect-src", "'self'"],
+  ["media-src", "'self' blob: data:"],
+  ["worker-src", "'self' blob:"],
+  ["object-src", "'none'"],
+  ["base-uri", "'self'"],
+  ["form-action", "'none'"],
+  ["frame-src", "'none'"],
+];
+
+export function serializeContentSecurityPolicy(directives: ReadonlyArray<readonly [directive: string, sources: string]>): string {
+  return directives.map(([directive, sources]) => `${directive} ${sources}`).join("; ");
+}
+
+/**
  * Content-Security-Policy applied to the packaged (file://) renderer by the
- * main process. Not used in dev: Vite's React-refresh preamble is an inline
- * script, which `script-src 'self'` would block.
+ * main process, and written into the desktop build's index.html. Not used in
+ * dev: Vite's React-refresh preamble is an inline script, which
+ * `script-src 'self'` would block.
+ *
+ * The desktop renderer can write save files through the bridge, so this
+ * policy must never allow a remote origin: no third-party scripts, no
+ * outbound connections.
  */
 export function buildContentSecurityPolicy(): string {
-  return [
-    "default-src 'self'",
-    "script-src 'self'",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self' data:",
-    "connect-src 'self'",
-    "media-src 'self' blob: data:",
-    "worker-src 'self' blob:",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'none'",
-    "frame-src 'none'",
-  ].join("; ");
+  return serializeContentSecurityPolicy(STRICT_CSP_DIRECTIVES);
 }
 
 export type SaveBytesResult = { bytes: Uint8Array } | { error: string };

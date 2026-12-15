@@ -1,21 +1,53 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import type { Plugin } from 'vite'
+import { GA_MEASUREMENT_ID } from './src/analytics/config.ts'
+import { buildWebContentSecurityPolicy } from './src/analytics/csp.ts'
 import { buildContentSecurityPolicy } from './src/desktop/desktopSecurity.ts'
+
+const appVersion = (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version
 
 // Production builds (web + packaged Electron) get the strict CSP as a <meta> tag.
 // Dev keeps the relaxed policy from index.html because React refresh injects an
 // inline script. Electron main also sends the same policy as a response header.
-function strictCspPlugin(): Plugin {
+//
+// The policy is mode-aware: only `--mode web` with a Google Analytics id set
+// (src/analytics/config.ts) gets the gtag.js origins added. Every other mode,
+// the desktop build above all, keeps the strict policy unchanged.
+function strictCspPlugin(mode: string): Plugin {
+  const policy = mode === 'web' ? buildWebContentSecurityPolicy(GA_MEASUREMENT_ID) : buildContentSecurityPolicy()
+
   return {
     name: 'strict-csp',
     apply: 'build',
     transformIndexHtml(html) {
       return html.replace(
         /(<meta\s+http-equiv="Content-Security-Policy"\s+content=")[^"]*(")/,
-        `$1${buildContentSecurityPolicy()}$2`,
+        `$1${policy}$2`,
       )
+    },
+  }
+}
+
+const REMOTE_ANALYTICS_HOSTS = /googletagmanager\.com|google-analytics\.com|analytics\.google\.com/i
+
+// The desktop renderer can write save files through the Electron bridge, so it
+// must never contain remote analytics code. This fails the desktop build if a
+// Google Analytics host ends up anywhere in its output (JS, CSS or HTML).
+function desktopNoRemoteAnalyticsPlugin(): Plugin {
+  return {
+    name: 'desktop-no-remote-analytics',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      for (const [fileName, output] of Object.entries(bundle)) {
+        const text = output.type === 'chunk' ? output.code : typeof output.source === 'string' ? output.source : ''
+        if (REMOTE_ANALYTICS_HOSTS.test(text)) {
+          this.error(`Desktop build must not contain remote analytics code, but ${fileName} references a Google Analytics host.`)
+        }
+      }
     },
   }
 }
@@ -26,6 +58,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: isWebBuild ? '/' : './',
+    define: {
+      __APP_VERSION__: JSON.stringify(appVersion),
+    },
     build: {
       rollupOptions: {
         output: {
@@ -41,7 +76,8 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
-      strictCspPlugin(),
+      strictCspPlugin(mode),
+      ...(mode === 'desktop' ? [desktopNoRemoteAnalyticsPlugin()] : []),
       ...(isWebBuild
         ? [
             VitePWA({
@@ -84,7 +120,9 @@ export default defineConfig(({ mode }) => {
                         maxEntries: 5000,
                       },
                     },
-                    urlPattern: ({ url }) => url.pathname.includes('/game-assets/'),
+                    // Same-origin only: the worker must never cache or answer third-party
+                    // requests (the web build's analytics script and hits go straight to the network).
+                    urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.includes('/game-assets/'),
                   },
                   {
                     // Font subsets are fetched on demand by unicode-range, so cache them
@@ -100,7 +138,7 @@ export default defineConfig(({ mode }) => {
                         maxEntries: 300,
                       },
                     },
-                    urlPattern: ({ url }) => url.pathname.endsWith('.woff2') || url.pathname.endsWith('.woff'),
+                    urlPattern: ({ sameOrigin, url }) => sameOrigin && (url.pathname.endsWith('.woff2') || url.pathname.endsWith('.woff')),
                   },
                 ],
               },

@@ -87,6 +87,15 @@ describe("misc validators", () => {
     expect(csp).not.toMatch(/script-src[^;]*unsafe/);
     expect(csp).toContain("object-src 'none'");
   });
+
+  it("keeps the desktop CSP free of remote origins (scripts and connections stay 'self' only)", () => {
+    const csp = buildContentSecurityPolicy();
+
+    expect(csp).toContain("script-src 'self';");
+    expect(csp).toContain("connect-src 'self';");
+    expect(csp).not.toMatch(/https?:/);
+    // The exact policy string is pinned in src/analytics/csp.test.ts.
+  });
 });
 
 describe("backups", () => {
