@@ -64,6 +64,11 @@ export function createAnalytics(deps: {
   let route: RouteTemplate | undefined;
   let appOpenPending = false;
   let pageViewPending = true;
+  /** The router has reported a page. Before that, a page view can only come from start-up. */
+  let routeReported = false;
+  /** The page counted at start-up, before the router reported: its first report of the same
+   * page is that same view, not a second one. */
+  let countedAtStart: RouteTemplate | undefined;
   let errorEvents = 0;
 
   function isAvailable(): boolean {
@@ -170,7 +175,10 @@ export function createAnalytics(deps: {
           appOpenPending = false;
           track("app_open");
         }
-        if (pageViewPending) sendPageView();
+        if (pageViewPending) {
+          if (!routeReported) countedAtStart = currentRoute();
+          sendPageView();
+        }
       } else if (!granted && sending !== false) {
         sending = false;
         // The current page counts again if the user allows analytics later.
@@ -199,6 +207,10 @@ export function createAnalytics(deps: {
     pageView(template) {
       try {
         route = isRouteTemplate(template) ? template : UNKNOWN_ROUTE;
+        const alreadyCounted = !routeReported && countedAtStart === route;
+        routeReported = true;
+        countedAtStart = undefined;
+        if (alreadyCounted && !pageViewPending) return;
         if (maySend()) {
           sendPageView();
         } else {

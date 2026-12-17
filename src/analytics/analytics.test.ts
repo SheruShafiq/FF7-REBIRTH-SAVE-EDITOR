@@ -94,6 +94,39 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("web build, the first page of a load", () => {
+  const pageViews = (calls: string[]) => calls.filter((call) => call.startsWith("pageView:"));
+
+  it("is counted once for a returning visitor who already accepted", () => {
+    const consent = createConsentStore();
+    consent.set("granted");
+    const spy = spyAdapter();
+    const analytics = createAnalytics({ env: env(), adapters: [spy], consent });
+
+    analytics.init();
+    const first = analytics.currentRoute();
+    // The router's first report is the page that start-up already counted.
+    analytics.pageView(first);
+    expect(pageViews(spy.calls)).toEqual([`pageView:${first}`]);
+
+    analytics.pageView(routeTemplate("/inventory"));
+    analytics.pageView(first);
+    expect(pageViews(spy.calls)).toEqual([`pageView:${first}`, "pageView:/inventory", `pageView:${first}`]);
+  });
+
+  it("is counted once when consent comes after the router", () => {
+    const consent = createConsentStore();
+    const spy = spyAdapter();
+    const analytics = createAnalytics({ env: env(), adapters: [spy], consent });
+
+    analytics.init();
+    analytics.pageView(routeTemplate("/home"));
+    consent.set("granted");
+
+    expect(pageViews(spy.calls)).toEqual(["pageView:/home"]);
+  });
+});
+
 describe("web build, before the user has chosen", () => {
   it("injects nothing and sends nothing", () => {
     const analytics = createAnalytics({ env: env(), adapters: [createGa4Adapter(GA_ID)], consent: createConsentStore() });
