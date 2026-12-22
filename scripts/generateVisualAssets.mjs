@@ -33,7 +33,6 @@ const sections = [
 
 await ensureDirs();
 await writePng(path.join(assetRoot, "backgrounds", "menu-bg.png"), menuBackgroundSvg(1920, 1080), 1920, 1080);
-await writePng(path.join(assetRoot, "rebirth-background.png"), menuBackgroundSvg(1920, 1080, true), 1920, 1080);
 
 for (const character of characters) {
   await writePng(path.join(assetRoot, "characters", "portraits", `${character.id}.png`), portraitSvg(character), 512, 512);
