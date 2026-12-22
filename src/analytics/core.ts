@@ -5,6 +5,7 @@
  *  - this is the web production build (`vite build --mode web`), so never the
  *    desktop app, never `vite dev`, never the test runner;
  *  - the page is not running inside the Electron shell or from file://;
+ *  - the page is on the public website, not on a preview deployment;
  *  - the browser is not automated (navigator.webdriver);
  *  - at least one adapter is configured;
  *  - the user's stored choice is "granted".
@@ -14,6 +15,7 @@
  * throw and do no I/O of their own.
  */
 import type { AnalyticsAdapter, AnalyticsContext } from "./adapter";
+import { ANALYTICS_HOSTNAME } from "./config";
 import type { ConsentState, ConsentStore } from "./consent";
 import { sanitizeEvent, type AnalyticsEventName, type CommonParams, type TrackArgs } from "./events";
 import { isRouteTemplate, routeTemplate, UNKNOWN_ROUTE, type RouteTemplate } from "./routes";
@@ -29,6 +31,8 @@ export interface AnalyticsEnv {
   hasDesktopBridge(): boolean;
   /** `window.location.protocol` */
   protocol(): string;
+  /** `window.location.hostname` */
+  hostname(): string;
   /** `navigator.webdriver` */
   isAutomated(): boolean;
   locale(): "en" | "ja";
@@ -79,6 +83,7 @@ export function createAnalytics(deps: {
         env.prod === true &&
         !env.hasDesktopBridge() &&
         env.protocol() === "https:" &&
+        env.hostname() === ANALYTICS_HOSTNAME &&
         !env.isAutomated()
       );
     } catch {

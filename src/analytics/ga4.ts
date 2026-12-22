@@ -45,6 +45,8 @@ export const GA_CONFIG = {
   allow_google_signals: false,
   allow_ad_personalization_signals: false,
   cookie_expires: GA_COOKIE_MAX_AGE_SECONDS,
+  // Otherwise every visit would start the 13 months again.
+  cookie_update: false,
   cookie_flags: "SameSite=Lax;Secure",
 } as const;
 

@@ -23,6 +23,7 @@ function env(overrides: Partial<AnalyticsEnv> = {}): AnalyticsEnv {
     appVersion: "1.3.0",
     hasDesktopBridge: () => false,
     protocol: () => "https:",
+    hostname: () => "ff-7-rebirth-save-editor.vercel.app",
     isAutomated: () => false,
     locale: () => "en",
     initialPath: () => "/",
@@ -195,6 +196,7 @@ describe("web build, after the user allows analytics", () => {
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
       cookie_expires: 34128000,
+      cookie_update: false,
       cookie_flags: "SameSite=Lax;Secure",
     });
 
@@ -438,6 +440,7 @@ describe("other environments where analytics must be silent", () => {
     ["the test runner", { mode: "test", prod: false }],
     ["a non-production web build", { prod: false }],
     ["an automated browser (navigator.webdriver)", { isAutomated: () => true }],
+    ["a preview deployment", { hostname: () => "ff-7-rebirth-save-editor-git-test.vercel.app" }],
     ["plain http", { protocol: () => "http:" }],
   ] satisfies Array<[string, Partial<AnalyticsEnv>]>)("%s", (_label, overrides) => {
     storeConsent("granted");
