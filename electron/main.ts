@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, screen, session, shell, type IpcMainInvokeEvent } from "electron";
 import { autoUpdater, type UpdateInfo } from "electron-updater";
-import { existsSync, promises as fs, writeFileSync } from "node:fs";
+import { existsSync, promises as fs, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -363,6 +363,7 @@ function configureSession(): void {
 let legacyStorage: Record<string, string> = {};
 let legacyStorageFailed = false;
 const legacyStorageMarker = path.join(app.getPath("userData"), "settings-moved");
+const legacyStoragePage = path.join(app.getPath("userData"), "read-old-settings.html");
 // Checked before Chromium starts, because it creates the folder in a new profile.
 const hasLegacyStorage = !usesDevServer && !existsSync(legacyStorageMarker) && existsSync(path.join(app.getPath("userData"), "Local Storage"));
 
@@ -375,13 +376,17 @@ async function readLegacyStorage(): Promise<BrowserWindow | undefined> {
   const window = new BrowserWindow({ show: false, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
 
   try {
-    await window.loadURL(pathToFileURL(path.join(__dirname, "../package.json")).href);
+    // Any file:// page shares the old settings. It has to be a real file: these pages cannot look inside app.asar.
+    writeFileSync(legacyStoragePage, "<!doctype html>");
+    await window.loadURL(pathToFileURL(legacyStoragePage).href);
 
     const entries = JSON.parse(await window.webContents.executeJavaScript("JSON.stringify(Object.entries(localStorage))")) as [string, string][];
     legacyStorage = Object.fromEntries(entries);
   } catch (error) {
     legacyStorageFailed = true;
     log.warn(`Could not read the settings of the previous version: ${errorMessage(error)}`);
+  } finally {
+    rmSync(legacyStoragePage, { force: true });
   }
 
   return window;

@@ -54,3 +54,9 @@
 .rb-slot__open:disabled { cursor: default; opacity: 0.6; }
 .rb-slot__name { font-weight: 700; }
 .rb-slot__meta { color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+/* Not enough room in the top bar for the words: keep them for screen readers and the tooltip. */
+@media (max-width: 1300px) {
+  .rb-update-button { padding: 0 var(--sp-2); }
+  .rb-update-button__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
