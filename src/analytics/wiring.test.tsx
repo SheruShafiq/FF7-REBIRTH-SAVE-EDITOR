@@ -37,10 +37,10 @@ describe("analytics call sites", () => {
     expect(pageView).toHaveBeenCalledWith("/");
 
     await user.upload(fileInput(), new File([new Uint8Array(2048)], "my-private-backup.sav"));
-    await waitFor(() => expect(track).toHaveBeenCalledWith("save_load_failed", { code: "invalidFilename" }));
-
-    await user.upload(fileInput(), new File([new Uint8Array(2048)], "ff7rebirth007.sav"));
     await waitFor(() => expect(track).toHaveBeenCalledWith("save_load_failed", { code: "truncated" }));
+
+    await user.upload(fileInput(), new File([], "ff7rebirth007.sav"));
+    await waitFor(() => expect(track).toHaveBeenCalledWith("save_load_failed", { code: "empty" }));
 
     expect(JSON.stringify(vi.mocked(track).mock.calls)).not.toMatch(/my-private-backup|ff7rebirth007|\.sav/);
   }, 20_000);

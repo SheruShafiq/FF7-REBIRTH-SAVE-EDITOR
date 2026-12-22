@@ -1,5 +1,5 @@
-import '@testing-library/jest-dom/vitest'
-import { configure } from '@testing-library/react'
+import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/dom";
 
-// Pages load on demand, which takes more than the default second on a busy machine.
-configure({ asyncUtilTimeout: 10_000 })
+// The first use of a page imports its code; the default of one second is too short on a busy PC or in CI.
+configure({ asyncUtilTimeout: 10_000 });
