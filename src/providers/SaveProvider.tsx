@@ -607,7 +607,9 @@ function formatDuration(totalSeconds: number): string {
 }
 
 function backupFilename(filename: string): string {
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-");
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const now = new Date();
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
   return filename.replace(/\.sav$/i, `.original-backup-${stamp}.sav`);
 }
 

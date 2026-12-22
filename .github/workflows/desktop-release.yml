@@ -52,8 +52,8 @@ jobs:
             echo "::error::Manual releases must run on main (got $GITHUB_REF_NAME)"
             exit 1
           fi
-          if [ ! -f "docs/releases/$tag.md" ]; then
-            echo "::error::docs/releases/$tag.md (the patch notes) is missing"
+          if ! node scripts/releaseNotes.mjs > /dev/null; then
+            echo "::error::CHANGELOG.md has no section for ${tag#v}"
             exit 1
           fi
           echo "name=$tag" >> "$GITHUB_OUTPUT"
@@ -84,13 +84,11 @@ jobs:
 
       - name: Collect the release files
         shell: bash
-        env:
-          TAG: ${{ steps.tag.outputs.name }}
         run: |
           mkdir -p upload/files upload/notes
           cp release/*-Setup.exe release/*-Setup.exe.blockmap release/latest.yml upload/files/
-          cp "docs/releases/$TAG.md" upload/notes/notes.md
-          if [ -f "docs/releases/$TAG.title" ]; then cp "docs/releases/$TAG.title" upload/notes/title; else echo "${TAG#v}" > upload/notes/title; fi
+          node scripts/releaseNotes.mjs > upload/notes/notes.md
+          node scripts/releaseNotes.mjs --title > upload/notes/title
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

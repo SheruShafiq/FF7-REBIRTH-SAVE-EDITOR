@@ -3,7 +3,7 @@
 
 [color=#D4D4D8]Three features stand alone as things [b]no other tool can do[/b]: re-battle Gilgamesh after defeating him, freely assign any of the 9 playable characters (including Zack and Sephiroth) to your active combat party, and save and apply materia builds as reusable named profiles.[/color]
 
-[color=#D4D4D8][b]New in 1.3.0:[/b] a new look built around the game's own menus, plus a much safer editor: your original save is backed up automatically, changes apply completely or not at all, and you're asked before unsaved changes are discarded. See the Changelog below.[/color]
+[color=#D4D4D8][b]New in 1.4.0:[/b] the desktop app never writes over progress the game made in the meantime, lists the saves on your PC, and can restore every backup it made. Loadouts no longer damage summon data. See the Changelog below.[/color]
 
 [size=4][b]Installation Instructions[/b][/size]
 [size=3][color=#D4D4D8]Download and run the installer. The desktop app checks for updates on its own and offers to install new versions. Once open, load your save file from:[/color][/size]
@@ -12,7 +12,7 @@
 [code]C:\Users\[YOUR_USERNAME]\Documents\My Games\FINAL FANTASY VII REBIRTH\Steam\[YOUR_STEAM_ID][/code]
 
 [b]Epic Games:[/b]
-[code]C:\Users\[YOUR_USERNAME]\Documents\My Games\FINAL FANTASY VII REMAKE\EOS\[/code]
+[code]C:\Users\[YOUR_USERNAME]\Documents\My Games\FINAL FANTASY VII REBIRTH\EOS\[YOUR_ACCOUNT_ID][/code]
 
 [size=4]OR[/size]
 
@@ -32,17 +32,19 @@
 [*][b]Use Presets for bulk completion[/b] – Navigate to [b]Operations[/b] for one-click bulk operations (World Intel, Chocobo Stops, Piano rewards, etc.). Guarded and reset operations show the exact changes before anything is written.[/*]
 [*][b]Check your changes with Save Diff[/b] – In [b]Operations → Save Diff[/b], compare the current save against a snapshot (by default the file as you opened it) and see every field that changed, before → after.[/*]
 [*][b]Import from another save[/b] – Use Section Import to copy specific sections (e.g. a region's World Intel) from another save file into this one.[/*]
-[*][b]Save your edits[/b] – Click [b]Save[/b] (or Ctrl+S), or [b]Save As[/b] to write a new file. On desktop, the original file is backed up automatically before it is first overwritten (see Save Safety below). Keeping your own backup is still recommended.[/*]
+[*][b]Save your edits[/b] – Click [b]Save[/b] (or Ctrl+S), or [b]Save As[/b] to write a new file. On desktop, the old file is backed up automatically every time it is replaced (see Save Safety below). Keeping your own backup is still recommended.[/*]
 [/list]
 
 [size=4][b]Full Feature List[/b][/size]
 
-[size=3][b]Save Safety[/b] (new in 1.3.0)[/size]
+[size=3][b]Save Safety[/b][/size]
 [list]
-[*][b]Automatic backups[/b] – on desktop, the first time you save over a file in a session, the original is copied to a timestamped [b].bak[/b] file next to it (the newest 5 are kept)[/*]
+[*][b]Automatic backups[/b] – on desktop, every time a save is replaced the old version is copied to a dated [b].bak[/b] file next to it; the very first one is never deleted[/*]
+[*][b]Restore Backup[/b] – on desktop, pick a backup by date, playtime and Gil and put it back[/*]
+[*][b]Game saved in the meantime?[/b] – on desktop the editor notices, writes nothing and asks what to do[/*]
 [*][b]Backup button[/b] – saves a copy of the file exactly as it was opened (not your edited version)[/*]
 [*][b]All-or-nothing edits[/b] – presets, bulk add, party changes, loadouts, section import, Gilgamesh and Enemy Intel changes apply completely or not at all; if something fails, the save is restored exactly[/*]
-[*][b]Unsaved-changes protection[/b] – opening another file or ejecting asks first if you have unsaved changes[/*]
+[*][b]Unsaved-changes protection[/b] – opening another file or ejecting asks first if you have unsaved changes; the desktop app also asks when you close it or install an update[/*]
 [*][b]Crash recovery[/b] – if a page ever errors, a [b]Download current save[/b] button keeps your edits safe[/*]
 [*][b]Safe values[/b] – numbers are capped to what the game stores instead of wrapping around; deleting equipped gear is blocked; a pre-save check warns about items or equipment that would point at nothing[/*]
 [*][b]Atomic saving[/b] – on desktop the file is written in one step, so an interrupted save can't leave a half-written file[/*]
@@ -372,6 +374,18 @@ Web version: any modern desktop browser (Chrome, Edge, Firefox, Safari).[/color]
 [*][b]Controls[/b] – Esc fixes in number fields and search boxes, shortcuts no longer hijacked while typing, dialogs keep focus; lists refresh right after bulk changes; the command palette (Ctrl+K) groups pages, actions and fields[/*]
 [*][b]Japanese translation[/b] completed[/*]
 [*][b]Desktop[/b] – atomic saving, tighter security, update prompt fixes[/*]
+[/list]
+
+[code]1.4.0[/code] — Your progress comes first
+[list]
+[*][b]Save goes to the right file[/b] – fixed: after ejecting one save and dropping another, Save could overwrite the first file (desktop)[/*]
+[*][b]Newer progress is safe[/b] – if the game changed the file after you opened it, the editor writes nothing and asks first (desktop)[/*]
+[*][b]Every replaced version is backed up[/b], and [b]Restore Backup[/b] puts one back by date, playtime and Gil (desktop)[/*]
+[*][b]Ctrl+S[/b] includes the number you are still typing[/*]
+[*][b]Loadouts[/b] no longer damage summon materia (a 1.3.0 bug; damaged saves can be repaired), carry gear and summons, and show every change before you apply them[/*]
+[*][b]Desktop[/b] – lists the saves on your PC, asks before closing or updating with unsaved changes, zoom, clear messages for locked files, own icon in Windows[/*]
+[*][b]Drop a save anywhere[/b] in the editor to open it[/*]
+[*][b]Keyboard & controller[/b] – dropdowns, number fields and search work everywhere[/*]
 [/list]
 
 [font=Courier New][b][size=4]CURRENTLY WORK IN PROGRESS[/size]

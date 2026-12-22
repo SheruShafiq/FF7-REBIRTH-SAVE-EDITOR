@@ -1,122 +1,11 @@
-You asked me to ask rather than guess — these tickets are blocked on things only you can provide:
+# Save captures
 
-Ticket 1 (party editor) and 8 (weapon abilities): need controlled save pairs (e.g. toggle party preset 1/2/3 saving after each; before/after mastering one weapon ability). The README's "Suggested chunks" lists the exact captures.
-Ticket 3 (boss rebattles): needs phase-by-phase Gilgamesh saves (pre-discovery, pre-fight, defeated, game-resaved).
-Ticket 4 (coordinates): needs two same-map saves at slightly different positions + two different-map saves.
-Ticket 7 (HP/MP): first question to settle in game — does a current HP edit (without touching max) survive a load? Also a save pair where max HP changes naturally (level up) would let me find the authoritative stat block.
-Ticket 10 (chocograss): needs the affected user's broken save, and which reward is actually missing (item, quest flag, dialogue?).
-Ticket 6 (cloud sync): is Convex a hard requirement, and do you want me to scaffold the backend (needs a Convex project/credentials)?
-Ticket 5 verification: when you can, load a save after applying Queen's Blood: Reset All Opponents on a completed save and check opponents are replayable — that's what gates promoting the resets out of the experimental group.
-Ticket 2 (runtime memory editing): doable as Electron-only, but it's a large architectural addition — I'd want your go-ahead on scope before starting.
-Nothing is committed — all changes are in the working tree for your review.
+What each private save in `saves/` shows, in Sheru's own words. The files themselves are never committed (see
+`AGENTS.md`), but their descriptions are needed to compare them again.
 
+## Party presets and party members (saves 1 to 9)
 
-
-
-
-
-New task:
-```
-New task:
-
-A large majority of my UI (So everything except Materia Loadouts, Enemy Intel and Experimental tab) kinda sucks.
-
-
-
-I want to improve my UI and UX across the board, so many features, like the reset all queens blood quests preset for example people keep requesting it, not knowing where it is.
-
-
-
-I want the whole app overhauled in a way that makes it really easy to understand all the functionality available to the user and in general is just nice, clean, responsive and fast to use.
-
-
-
-I originally wanted the UI to match the UI of FF7 Rebirth but couldnt do a good enough of a job, so maybe you could try that? With like keyboard/controller controls? Idk I'll leave the full creative direction  to you.
-
-
-
-My requirements are as fowllows:
-
-
-
-All features and functionalities must remain
-
-All promo (paypal, dev shoutout etc must also remain, all be it can be presented in whatever way you see fit)
-
-The sound effects must still be a thing, I really like em. So reagrdless of the UI refactor, I still want the sfx to keep working.
-
-I want a complete overhaul that improves the UI and UX
-
-You can make it look exactly like the in game UI from rebirth if you see fit, or go for something completely different
-
-It must be performant and responsive, the current UI lags alot
-
-It must be intuitive and the user should be able to understand exactly how to use each feature at a glance
-
-The user should also be able to see all available features
-
-Experimental feature like Gilgamesh Rebattle are fully online so feel free to give it a tab of its own
-
-Feel free to use the internet to get your hands on images, videos 3D models sfx music etc for this visual upgrade
-
-The app is primarily web and desktop only so no worries for mobile phones, all be it should be responsive enough to fit in a smaller screen
-
-You are free to allow any other third party libraries like GSAP, MUI, Three JS etc etc
-
-If you need access to any specific design, like screenshots of the in game UI or any other UI that you think would fit, Iam happy to provide them before you get to work.
-
-
-
-While you are at it, the original codebase was made by CODEX, while functional I dont like the architecture.
-
-So if you end up doing a deep enough Refactor, here's what I would much prefer as far as architecure goes.
-
-I want proper routing using React Router, deep linking for easier navigation, I want a dedicated Pages folder, I want a dedicated components folder.
-
-App.tsx defines routes, each route leads to a page, each page contains components.
-
-I want proper vercel config, I want proper electron desktop config, I want proper dev config. I have had constant issues with asset resolution, different types of paths used for different build targets resulting in 404s. Better PWA configurations, web version constantly functions very poorly with stale cache, not knowing when there's an update. I also dont like how notifications are handled. I want to use custom style notistack for all notifications like loaded, saved etc etc, all notifications must be notistack. There should be a layout file to keep the layout consistent across the board. In the exact same parent directory there's a project called SheruAppLib that I put together myself in the way I like it, you could maybe use that architecture inspiration.
-
-```
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Ticket 2: Yeah but that is definetely the direction I eventually want to go, where all the changes can be applied on the fly. Essentially cheat engine, and I can provide you with some CheatEngine tables too to maybe mapout the memory addresses better. (But work on this at the end, this is the lowest priority feature for now.)
-Ticket 7: Current HP edit does not infact survive. Because the HP is based off of the fowllowing factors: 
-- Materia, armor or summon that you have equipped
-- Your character's base stats
-- Your weapons stats
-- Your level
-
-I assume, these are the factors that the game calculates your HP off of, I dont think it has it defined somewhere hard. So the only actual way to get this working I could think of is memory edits again.
-
-Ticket 6: I have installed and logged into CONVEX for you, the rest is all you. I need some basic auth to protect user data. A  very simple account would do, only prompt the user to make an account when they create a new loadout, let them know that its saved locally but they can put it in cloud too to access from other machines.
-
-Ticket 5: Nevermind, the feature is already there and works just fine!
-
-
-
-
-
-
-
-
-Ticket 1: I have cleaned up the saves folder and added hand made saves for you to hopefully figure the exact data that you are looking for, as well a special save that contains usually impossible characters (Zack and Sephiroth) and I want that feature eventually too where via this save editor you can freely add Zack and Sephiroth the party at any any point in the game. Another thing to account for, the save parsers and what not were all created by a different LLM that has failed to get the party editing and gilgamesh rebattle feature multiple times, so I woudlnt fully trust them. Just a headsup.
+I have cleaned up the saves folder and added hand made saves for you to hopefully figure the exact data that you are looking for, as well a special save that contains usually impossible characters (Zack and Sephiroth) and I want that feature eventually too where via this save editor you can freely add Zack and Sephiroth the party at any any point in the game. Another thing to account for, the save parsers and what not were all created by a different LLM that has failed to get the party editing and gilgamesh rebattle feature multiple times, so I woudlnt fully trust them. Just a headsup.
 
 Here's a break down of the save files:
 
@@ -172,6 +61,7 @@ Saves (5 to 8)
         3) Cloud, Red XIII & Barret
     - Active party preset remains 1
 
+## Weapon abilities (saves 10 and 11)
 
 Save (10-11)
 - Save 10:
@@ -183,12 +73,9 @@ Save (10-11)
     - All I did, right after save 10, was engage in a fight, learn the ability and then save as fast as I could before more noise made it into the save file
     - So the only key difference should be that Cloud has now learned the Prime Mode ability.
 
+## Gilgamesh Island, phase by phase (saves 12 to 18)
 
-
-
-
-
-Ticket 3: Inside the saves folder there's another folder now, its called Gilgamesh Saves, where I have phase by saves of each step. Here's a breakdown of all the saves, Ideally I want the user to freely revert to any of these phases.
+Inside the saves folder there's another folder now, its called Gilgamesh Saves, where I have phase by saves of each step. Here's a breakdown of all the saves, Ideally I want the user to freely revert to any of these phases.
 
 Here's the breakdown of the save files:
 
@@ -224,13 +111,9 @@ Save 18:
     - And saved right after.
     - Dont really have to be a state the user can revert to, but use it more as a refrence point to diff against if need be.
 
+## Coordinates (`coordinatesSaves`)
 
-
-
-
-
-
-Ticket 4: Inside the saves folder again, there's a new folder now, its called coordinatesSaves, its just two save files, with the characters in save 1 moving from point a to point b in save 2, there's no other changes.
+Inside the saves folder again, there's a new folder now, its called coordinatesSaves, its just two save files, with the characters in save 1 moving from point a to point b in save 2, there's no other changes.
 
 Here's a quick breakdown of those save files:
 
@@ -241,15 +124,12 @@ Here's a quick breakdown of those save files:
     - Litteraly nothing else.
     - So if locational coordinates are saved somewhere inside the save file, they have to be there.
 
+## HP
 
+Current HP edit does not infact survive. Because the HP is based off of the fowllowing factors:
+- Materia, armor or summon that you have equipped
+- Your character's base stats
+- Your weapons stats
+- Your level
 
-
-
-
-
-
-
-
-
-
-
+I assume, these are the factors that the game calculates your HP off of, I dont think it has it defined somewhere hard. So the only actual way to get this working I could think of is memory edits again.
