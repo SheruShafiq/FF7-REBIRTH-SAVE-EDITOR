@@ -52,6 +52,21 @@ function desktopNoRemoteAnalyticsPlugin(): Plugin {
   }
 }
 
+// The licences of the code in the bundle travel with it, on the website and in the desktop app.
+function noticesPlugin(): Plugin {
+  return {
+    name: 'third-party-notices',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        fileName: 'THIRD_PARTY_NOTICES.txt',
+        source: readFileSync(new URL('./THIRD_PARTY_NOTICES.md', import.meta.url), 'utf8'),
+        type: 'asset',
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const isWebBuild = mode === 'web'
@@ -78,6 +93,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       strictCspPlugin(mode),
+      noticesPlugin(),
       ...(mode === 'desktop' ? [desktopNoRemoteAnalyticsPlugin()] : []),
       ...(isWebBuild
         ? [

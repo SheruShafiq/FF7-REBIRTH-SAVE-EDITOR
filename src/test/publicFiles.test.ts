@@ -28,6 +28,21 @@ describe("files that ship with the app", () => {
   });
 });
 
+describe("THIRD_PARTY_NOTICES.md", () => {
+  it("names every package the app uses (run `npm run generate:notices`)", () => {
+    const notices = readFileSync("THIRD_PARTY_NOTICES.md", "utf8");
+    const code = ["src", "electron"].flatMap(listFiles)
+      .filter((file) => /\.tsx?$/.test(file) && !/\.test\.|^src\/test\//.test(file))
+      .map((file) => readFileSync(file, "utf8"))
+      .join("\n");
+    const names = [...code.matchAll(/(?: from |^import )["']((?:@[\w-]+\/)?[\w-]+)(?:\/[^"']*)?["'];?$/gm)].map((match) => match[1]);
+
+    expect(names).toContain("react");
+    expect([...new Set(names)].filter((name) => name !== "electron" && name !== "node" && !notices.includes(`${name} `))).toEqual([]);
+    expect(notices).toContain("Copyright (c) 2024 RyudoSynbios");
+  });
+});
+
 describe("web hosting (vercel.json)", () => {
   const config = JSON.parse(readFileSync("vercel.json", "utf8")) as { rewrites: { source: string }[] };
   const rewritten = (url: string): boolean => config.rewrites.some(({ source }) => new RegExp(`^${source}$`).test(url));
