@@ -155,6 +155,8 @@ export interface DesktopBridge {
   installUpdate: (discardUnsaved?: boolean) => Promise<boolean>;
   listBackups: (target: string) => Promise<DesktopBackup[]>;
   loadMateriaLoadoutProfiles: () => Promise<string | undefined>;
+  /** Settings that version 1.3 and older kept under the page's previous address. Empty after the first start. */
+  oldSettings: Record<string, string>;
   openUpdatePage: () => Promise<void>;
   onOpenRequest: (callback: () => void) => () => void;
   /** The user chose Save in the close question: save, then call closeWindow. */

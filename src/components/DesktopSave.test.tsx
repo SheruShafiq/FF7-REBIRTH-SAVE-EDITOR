@@ -34,6 +34,7 @@ function createBridge() {
     installUpdate: vi.fn(async () => true),
     listBackups: vi.fn(async () => []),
     loadMateriaLoadoutProfiles: vi.fn(async () => undefined),
+    oldSettings: {},
     onOpenRequest: () => () => undefined,
     onSaveAndCloseRequest: (callback: () => void) => { events.saveAndClose = callback; return () => undefined; },
     onSaveRequest: (callback: () => void) => { events.save = callback; return () => undefined; },

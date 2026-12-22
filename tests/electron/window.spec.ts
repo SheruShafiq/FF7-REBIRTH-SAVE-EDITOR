@@ -1,4 +1,4 @@
-import type { ElectronApplication } from "@playwright/test";
+import { _electron as electron, type ElectronApplication, type Page } from "@playwright/test";
 import electronPath from "electron";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -101,6 +101,29 @@ test("native questions and the menu follow the app's language", async ({ desktop
   await page.evaluate(() => window.localStorage.setItem("i18nextLng", "ja"));
   await page.reload();
   await expect.poll(() => app.evaluate(({ Menu }) => Menu.getApplicationMenu()!.items[0].label)).toBe("ファイル");
+});
+
+test("language and sound settings of version 1.3 are kept", async () => {
+  const root = createTestFolders();
+  const env = testEnvironment(root);
+
+  execFileSync(electronPath as unknown as string, [path.resolve("tests/electron/writeOldSettings.cjs")], { env, timeout: 60_000 });
+
+  for (const start of ["first", "second"]) {
+    const app = await electron.launch({ args: [path.resolve(".")], env });
+
+    try {
+      const isEditor = (window: Page) => window.url().startsWith("app://");
+      await expect.poll(() => app.windows().some(isEditor), start).toBe(true);
+      const page = app.windows().find(isEditor)!;
+      await expect(page.getByRole("button", { name: "セーブファイルを選択" })).toBeVisible();
+      expect(await page.evaluate(() => window.localStorage.getItem("rebirth-save-editor:sfx-enabled"))).toBe("false");
+    } finally {
+      await app.close();
+    }
+  }
+
+  removeTestFolders(root);
 });
 
 test("the window fits the screen and can zoom", async ({ desktop }) => {

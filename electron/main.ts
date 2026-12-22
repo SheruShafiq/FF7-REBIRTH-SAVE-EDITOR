@@ -112,6 +112,7 @@ function createWindow(): void {
 
   window.once("ready-to-show", () => {
     window.show();
+    log.info("Window shown"); // scripts/smokeTestPackaged.mjs waits for this
   });
 
   window.on("closed", () => {
@@ -180,6 +181,8 @@ function createWindow(): void {
     }
   });
 
+  window.webContents.once("did-finish-load", rememberSettingsMoved);
+
   window.webContents.on("render-process-gone", (_event, details) => {
     if (details.reason === "clean-exit") {
       return;
@@ -199,6 +202,11 @@ function createWindow(): void {
   });
 
   window.on("unresponsive", () => {
+    // Windows can hold up the first start of a new version for half a minute while it checks the files.
+    if (!window.isVisible()) {
+      return;
+    }
+
     log.error("Page is not responding");
     void dialog.showMessageBox(window, {
       buttons: [nativeTexts.wait, nativeTexts.reload],
@@ -379,12 +387,14 @@ async function readLegacyStorage(): Promise<BrowserWindow | undefined> {
   return window;
 }
 
-// Synchronous on purpose: the settings must be in place before the page reads them.
-ipcMain.on("desktop:take-legacy-storage", (event) => {
+// The page stores them (src/desktop/oldSettings.ts). Not emptied afterwards: the preload script already runs
+// once for the blank document before the page.
+ipcMain.on("desktop:take-old-settings", (event) => {
   event.returnValue = mainWindow && event.sender === mainWindow.webContents ? legacyStorage : {};
-  legacyStorage = {};
+});
 
-  if (legacyStorageFailed) {
+function rememberSettingsMoved(): void {
+  if (usesDevServer || legacyStorageFailed || existsSync(legacyStorageMarker)) {
     return;
   }
 
@@ -393,7 +403,7 @@ ipcMain.on("desktop:take-legacy-storage", (event) => {
   } catch {
     // Tried again on the next start.
   }
-});
+}
 
 function isTrustedSender(event: IpcMainInvokeEvent): boolean {
   const frame = event.senderFrame;

@@ -2,13 +2,6 @@ import { contextBridge, ipcRenderer, webUtils } from "electron";
 
 import { isDesktopUpdateEvent, type DesktopBridge, type DesktopUpdateEvent } from "../src/desktop/desktopBridge";
 
-// Settings that version 1.3 and older kept under the page's previous address.
-for (const [key, value] of Object.entries(ipcRenderer.sendSync("desktop:take-legacy-storage") as Record<string, string>)) {
-  if (window.localStorage.getItem(key) === null) {
-    window.localStorage.setItem(key, value);
-  }
-}
-
 function subscribe(channel: string, callback: () => void): () => void {
   const listener = (): void => callback();
 
@@ -29,6 +22,8 @@ const bridge: DesktopBridge = {
   listBackups: (target) => ipcRenderer.invoke("desktop:list-backups", target),
   loadMateriaLoadoutProfiles: () => ipcRenderer.invoke("desktop:load-materia-loadout-profiles"),
   openUpdatePage: () => ipcRenderer.invoke("desktop:open-update-page"),
+  // Synchronous on purpose: the page needs them before it reads its first setting.
+  oldSettings: ipcRenderer.sendSync("desktop:take-old-settings") as Record<string, string>,
   onOpenRequest: (callback) => subscribe("desktop:request-open", callback),
   onSaveAndCloseRequest: (callback) => subscribe("desktop:request-save-and-close", callback),
   onSaveRequest: (callback) => subscribe("desktop:request-save", callback),
