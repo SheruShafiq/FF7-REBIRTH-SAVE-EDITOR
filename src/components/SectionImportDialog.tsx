@@ -124,6 +124,7 @@ export function SectionImportDialog({ open, onClose }: SectionImportDialogProps)
                 sfx="modal_open"
                 disabled={!sourceBytes}
                 description={localizeTransferableSectionDescription(t, section)}
+                aria-label={t("sectionImport.importNamed", { label: localizeTransferableSectionLabel(t, section) })}
                 onClick={() => setConfirmSection(section)}
               >
                 {t("common.import")}

@@ -8,13 +8,14 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { APP_ROUTES, NAV_GROUPS, type AppRouteDef } from "../app/routes";
+import { NAV_GROUPS, routesInGroup, type AppRouteDef } from "../app/routes";
 import { RouteGlyph } from "../app/routeIcons";
 import { PromoCard } from "../components/PromoCard";
 import { Badge, GameButton, Icons, SectionTitle, Stat } from "../components/ui";
 import { assetPath } from "../core/assets";
 import { readPartyFormation, PARTY_FORMATION_EMPTY_ID } from "../domain/rebirth/partyFormation";
 import { useDescriptionHandlers } from "../input/description";
+import { localizeCharacterName } from "../i18nUtils";
 import { useSave } from "../providers/SaveProvider";
 import { playSfx } from "../sfx";
 
@@ -71,7 +72,7 @@ export default function HomePage() {
     }
   }, [saveFile]);
 
-  const featured = APP_ROUTES.filter((route) => route.group === "featured");
+  const featured = routesInGroup("featured");
 
   return (
     <div className="rb-page rb-page--wide">
@@ -79,7 +80,7 @@ export default function HomePage() {
         <div className="rb-overview-hero__info">
           <span className="rb-overview-hero__eyebrow">{t("home.loadedSave", "Loaded save")}</span>
           <div className="rb-overview-hero__file">
-            <h1 className="rb-overview-hero__filename">{saveFile!.filename}</h1>
+            <h1 className="rb-overview-hero__filename" tabIndex={-1}>{saveFile!.filename}</h1>
             {saveFile!.dirty
               ? <Badge tone="warning">{t("shell.unsaved", "Unsaved changes")}</Badge>
               : <Badge tone="success">{t("shell.clean", "Clean")}</Badge>}
@@ -103,7 +104,7 @@ export default function HomePage() {
                     onClick={() => { playSfx("select"); navigate("/party"); }}
                   >
                     <img src={assetPath(`game-assets/characters/portraits/${visual.id}.png`)} alt="" />
-                    <span>{t(`characters.${visual.id}`, visual.label)}</span>
+                    <span>{localizeCharacterName(t, memberId, visual.label)}</span>
                     {party.leader === memberId && (
                       <span className="rb-member__leader" title={t("home.leader", "Leader")}>
                         <Icons.Crown size={13} aria-label={t("home.leader", "Leader")} />
@@ -129,7 +130,7 @@ export default function HomePage() {
       </div>
 
       {NAV_GROUPS.filter((group) => group.id !== "featured").map((group) => {
-        const routes = APP_ROUTES.filter((route) => route.group === group.id && route.path !== "/home");
+        const routes = routesInGroup(group.id);
         if (!routes.length) return null;
         return (
           <div key={group.id}>

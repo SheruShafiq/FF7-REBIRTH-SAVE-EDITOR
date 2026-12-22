@@ -78,7 +78,7 @@ export default function ExperimentalPage() {
   return (
     <div className="rb-page">
       <PageHeader
-        title={t("experimentalProgress.title")}
+        title={t("sections.experimentalProgress")}
         badges={(
           <>
             <Badge tone="labs" icon={Icons.FlaskConical}>{t("nav.badge.experimental", "Experimental")}</Badge>

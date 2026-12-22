@@ -33,8 +33,6 @@
   .rb-dialog .rb-dialog__actions { padding: var(--sp-3) var(--sp-4); }
 }
 
-/* Extra callout tone used by dialog result messages */
-
 /* --- Command palette ---------------------------------------------------------- */
 .rb-dialog-overlay.rb-palette-overlay { align-items: flex-start; padding-top: 10vh; }
 .rb-dialog.rb-palette {
@@ -144,7 +142,6 @@
 }
 
 /* --- Bulk add / generic dialog bits ------------------------------------------------ */
-.rb-dialog-rows { display: flex; flex-direction: column; gap: var(--sp-1); }
 
 /* --- Section import ------------------------------------------------------------------ */
 .rb-import-source { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
@@ -252,6 +249,7 @@
 
 /* --- Error boundary --------------------------------------------------------------------------- */
 .rb-crash { display: flex; justify-content: center; padding: var(--sp-8) var(--sp-4); }
+.rb-crash--overlay { position: fixed; inset: 0; z-index: 1000; align-items: center; background: rgba(2, 5, 12, 0.7); }
 .rb-crash__card { width: min(560px, 100%); }
 .rb-crash__error {
   margin: 0;

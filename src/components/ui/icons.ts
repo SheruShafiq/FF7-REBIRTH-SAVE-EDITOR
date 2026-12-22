@@ -15,6 +15,7 @@ export {
   Coins,
   Copy,
   Crown,
+  Ellipsis,
   Download,
   ExternalLink,
   Eye,

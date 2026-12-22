@@ -50,7 +50,15 @@
     "dropHint": ".sav ファイルをドロップ",
     "loading": "読み込み中…",
     "selectFileDesc": "ff7rebirth セーブファイルを選択",
-    "dropTitle": "ここにセーブをドロップ"
+    "dropTitle": "ここにセーブをドロップ",
+    "where": "Steam 版のセーブは次のフォルダーの中の、長い数字の名前のフォルダーにあります:",
+    "staysHere": "セーブはこの端末から外に出ません。アップロードはされません。",
+    "copyFirst": "編集する前に、ファイルのコピーを取っておいてください。",
+    "afterSaving": "保存すると、新しいファイルがダウンロードされます。そのファイルを元のフォルダーに戻してください。手順は保存後に表示されます。",
+    "copyFolder": "コピー",
+    "copyFolderNamed": "フォルダーのパスをコピー",
+    "copied": "コピーしました",
+    "folderCopied": "フォルダーのパスをコピーしました"
   },
   "editor": {
     "fieldsCount_one": "{{count}} フィールド",
@@ -65,7 +73,17 @@
     "entryCount_other": "{{count}} 項目",
     "testedField": "検証済みフィールド",
     "sectionMissing": "このセクションは、読み込み済みのセーブでは利用できません。",
-    "showHiddenDesc": "未マッピングの生フィールドを表示します。編集には注意してください。"
+    "showHiddenDesc": "未マッピングの生フィールドを表示します。編集には注意してください。",
+    "noMatches": "「{{query}}」に一致する項目はありません。",
+    "clearSearch": "検索をクリア",
+    "parts": {
+      "current": "現在値",
+      "maximum": "最大値",
+      "hours": "時間",
+      "minutes": "分",
+      "seconds": "秒",
+      "milliseconds": "ミリ秒"
+    }
   },
   "app": {
     "inventoryRiskDialog": {
@@ -81,16 +99,26 @@
       "unknownItem": "インベントリスロット {{slot}} に不明なアイテムインデックス {{index}} があります。",
       "wrongType": "インベントリスロット {{slot}} の {{item}} は種類 {{actual}} として保存されていますが、期待値は {{expected}} です。",
       "zeroQuantity": "インベントリスロット {{slot}} の {{item}} は数量が 0 です。",
-      "danglingEquipment": "{{character}} の{{where}}が、インベントリに存在しなくなった {{item}} を指しています。保存する前にその枠を装備し直してください。",
+      "danglingEquipment": "{{character}} の{{where}}は、インベントリに存在しないもの ({{item}}) を指しています。そのスロットに別のものを選んでください。",
       "danglingSlot": "{{field}}スロット {{slot}}"
     },
     "saveFileWritten": "保存しました: {{filename}}",
     "saveNameHint": "Steam セーブは ff7rebirth001.sav、ff7rebirth002.sav のような名前です",
     "saveLoaded": "セーブを読み込みました: {{filename}}",
     "backupWritten": "バックアップを書き出しました: {{filename}}",
-    "discardUnsavedConfirm": "現在のセーブに未保存の変更があります。破棄して続行しますか?",
     "nothingToSave": "保存する前にセーブファイルを開いてください。",
-    "previousSaveBackedUp": "以前のファイルを {{path}} にバックアップしました"
+    "previousSaveBackedUp": "以前のファイルを {{path}} にバックアップしました",
+    "discardDialog": {
+      "title": "未保存の変更を破棄しますか?",
+      "body": "{{filename}} の変更はまだ保存されていません。続けると変更は失われます。",
+      "keep": "編集を続ける",
+      "discard": "変更を破棄"
+    },
+    "blockedDialog": {
+      "title": "まだ保存されていません",
+      "body": "このままではゲームで問題が起きる可能性があるため、保存しませんでした。次の項目を直してから、もう一度保存してください。",
+      "open": "{{page}}を開く"
+    }
   },
   "validation": {
     "invalidSave": "有効なセーブファイルではありません。",
@@ -99,7 +127,7 @@
     "saveNameRequired": "セーブファイル名は \"ff7rebirth001.sav\" のような形式にしてください。",
     "saveWriteFailed": "セーブファイルを書き込めませんでした。",
     "selectedSaveReadFailed": "選択したセーブファイルを読み込めませんでした。",
-    "wrongFilename": "\"ff7rebirth{xxx}.sav\" 形式のファイルに対応しています。",
+    "wrongFilename": "このファイル名は使用できません。ファイル名を ff7rebirth001.sav に変更して、もう一度お試しください。",
     "saveTruncated": "このファイルは FF7 Rebirth の PC 版セーブより小さいため、途中で切れているか、別のゲームやプラットフォームのファイルである可能性があります。元のセーブをコピーし直してもう一度お試しください。",
     "saveOversized": "このファイルは FF7 Rebirth の PC 版セーブより大きいため、破損しているか、別のゲームやプラットフォームのファイルである可能性があります。",
     "invalidHeader": "FF7 Rebirth のセーブではないようです。ファイルのヘッダーが一致しません。破損しているか、別のゲームのファイルである可能性があります。"
@@ -108,9 +136,8 @@
     "builtBy": "Sheru 制作",
     "message": "このエディターは無料です :))) 気が向いたらコーヒー代を投げてもらえるとうれしいです!",
     "paypalAlt": "PayPal QR コード",
-    "paypalAria": "PayPal QR コードを開く",
-    "paypalLabel": "PayPal QR",
-    "pitch": "このようなアプリ制作の相談は X または LinkedIn までどうぞ。"
+    "paypalLabel": "スマートフォンで読み取ると PayPal が開きます",
+    "pitch": "このようなアプリ制作の相談は GitHub までどうぞ。"
   },
   "activeParty": {
     "activeSlots": "アクティブ枠",
@@ -663,11 +690,23 @@
     "title": "別セーブからセクションをインポート",
     "importFailed": "{{label}} をインポートできませんでした: {{message}}",
     "sizeMismatch": "インポート元のセーブが開いているセーブとサイズが異なるため、何もインポートしませんでした。",
-    "importedBytes": "インポートしました: {{label}} ({{changed}} バイトを変更)"
+    "importedBytes": "インポートしました: {{label}} ({{changed}} バイトを変更)",
+    "importNamed": "インポート: {{label}}"
   },
   "ui": {
     "on": "オン",
-    "off": "オフ"
+    "off": "オフ",
+    "clearSearch": "検索をクリア",
+    "numberTooHigh": "ここに入力できる最大値は {{value}} です。",
+    "numberTooLow": "ここに入力できる最小値は {{value}} です。",
+    "numberInvalid": "変更されていません。1000 のように数字を入力してください。",
+    "previousChoice": "前の選択肢: {{label}}",
+    "nextChoice": "次の選択肢: {{label}}",
+    "decrease": "{{label}}を減らす",
+    "increase": "{{label}}を増やす",
+    "search": "検索",
+    "searchIn": "{{label}}を検索",
+    "noMatches": "見つかりませんでした。"
   },
   "hints": {
     "navigate": "移動",
@@ -699,7 +738,8 @@
     "overview": "概要",
     "badge": {
       "experimental": "実験的",
-      "guarded": "適用前にプレビュー"
+      "guarded": "適用前にプレビュー",
+      "verified": "検証済み"
     }
   },
   "shell": {
@@ -723,7 +763,11 @@
     "searchPlaceholder": "ツールとフィールドを検索",
     "saved": "保存済み",
     "playtime": "プレイ時間",
-    "gil": "ギル"
+    "gil": "ギル",
+    "language": "言語",
+    "languageNamed": "言語: {{language}}",
+    "appName": "FF7 Rebirth セーブエディター",
+    "more": "その他"
   },
   "home": {
     "gil": "ギル",
@@ -865,7 +909,9 @@
     "weapons": "武器",
     "equippedGearDelete": "この装備はキャラクターが装備中です。削除する前に、ゲーム内で外すか別の装備に変更してください。",
     "equippedGearDeleteBy": "{{name}} は {{characters}} が装備中のため削除できません。先に装備を外すか、別の装備に変更してください。",
-    "add": "項目を追加"
+    "add": "項目を追加",
+    "levelShort": "Lv {{level}}",
+    "deleteNamed": "スロット {{slot}} の {{name}} を削除"
   },
   "tools": {
     "activeParty": {
@@ -969,7 +1015,7 @@
       },
       "storage": {
         "title": "端末に保存される情報",
-        "body": "計測の設定、表示言語、効果音の設定、マテリアのロードアウトは、再起動後も使えるようにこの端末内にのみ保存されます。これらは Cookie ではなく、どこにも送信されません。"
+        "body": "計測の設定、表示言語、効果音の設定、マテリアのロードアウト、保存後の手順を非表示にしたかどうかは、再起動後も使えるようにこの端末内にのみ保存されます。これらは Cookie ではなく、どこにも送信されません。"
       },
       "withdraw": {
         "title": "設定の変更",
@@ -980,5 +1026,25 @@
         "body": "計測はあなたの同意に基づいており、同意はいつでも撤回できます。GDPR に基づき、ご自身のデータの開示、訂正、削除、利用の制限を求めたり、処理に異議を申し立てたりすることもできます。このエディターにはアカウントがないため、統計をあなたの名前と結び付けることはできません。計測用の Cookie を削除する（拒否すると削除されます）と、お使いのブラウザーとの結び付きもなくなります。また、データ保護機関（オランダでは Autoriteit Persoonsgegevens）に苦情を申し立てることができます。"
       }
     }
+  },
+  "errorBoundary": {
+    "title": "問題が発生しました",
+    "body": "予期しないエラーが発生しました。編集内容はまだ残っています。先に現在のセーブをダウンロードしてから、もう一度お試しください。",
+    "download": "現在のセーブをダウンロード",
+    "downloaded": "セーブをダウンロードしました。",
+    "downloadFailed": "セーブをダウンロードできませんでした。",
+    "noSave": "ダウンロードできるセーブがありません。",
+    "retry": "もう一度試す"
+  },
+  "putBack": {
+    "title": "セーブをゲームに戻す",
+    "intro": "{{filename}} をダウンロードフォルダーに保存しました。元のフォルダーに戻すまで、ゲームには反映されません。",
+    "closeGame": "ゲームを終了します。",
+    "openFolder": "エクスプローラーでセーブのフォルダーを開き、長い数字の名前のフォルダーを開きます:",
+    "keepOld": "元のファイルを安全な場所にコピーします。",
+    "move": "新しいファイルをこのフォルダーに移動し、元のファイルと置き換えます。ファイル名は {{filename}} にしてください。「(1)」が付いている場合は削除してください。",
+    "cloud": "ゲームを起動します。Steam にどちらのセーブを残すか聞かれたら、この PC のセーブを選んでください。",
+    "done": "わかりました",
+    "never": "今後表示しない"
   }
 }

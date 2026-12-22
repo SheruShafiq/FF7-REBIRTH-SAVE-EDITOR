@@ -245,6 +245,40 @@ export const APP_ROUTES: AppRouteDef[] = [
   },
 ];
 
+/** Pages that show the fields of one save section. Section ids match RebirthSaveEditor.getFeatureSections. */
+export const SCHEMA_ROUTES: ReadonlyArray<{ path: string; sectionId: string }> = [
+  { path: "/general", sectionId: "general" },
+  { path: "/characters", sectionId: "party" },
+  { path: "/materia", sectionId: "materia" },
+  { path: "/inventory", sectionId: "inventory" },
+  { path: "/transmuter", sectionId: "item-transmuter" },
+  { path: "/mini-games", sectionId: "mini-games" },
+  { path: "/events", sectionId: "events" },
+];
+
+export function routesInGroup(group: NavGroupId): AppRouteDef[] {
+  return APP_ROUTES.filter((route) => route.group === group && route.path !== "/home");
+}
+
+/** Every page in the order the menu shows them. */
+export const MENU_ROUTES: AppRouteDef[] = [
+  ...APP_ROUTES.filter((route) => route.path === "/home"),
+  ...NAV_GROUPS.flatMap((group) => routesInGroup(group.id)),
+];
+
+const RAW_FIELDS_PREFIX = "/section/";
+
+/** The page that shows a section's fields one by one, so a single field can be opened. */
+export function fieldsPath(sectionId: string): string {
+  return SCHEMA_ROUTES.find((route) => route.sectionId === sectionId)?.path ?? RAW_FIELDS_PREFIX + sectionId;
+}
+
+/** The menu entry an address belongs to. "Raw fields" pages belong to the page of their section. */
+export function pageForPath(pathname: string): { route: AppRouteDef | undefined; rawFields: boolean } {
+  const rawFields = pathname.startsWith(RAW_FIELDS_PREFIX);
+  return { route: rawFields ? routeForSection(pathname.slice(RAW_FIELDS_PREFIX.length)) : routeByPath(pathname), rawFields };
+}
+
 export function routeForSection(sectionId: string): AppRouteDef | undefined {
   return APP_ROUTES.find((route) => route.sectionId === sectionId);
 }

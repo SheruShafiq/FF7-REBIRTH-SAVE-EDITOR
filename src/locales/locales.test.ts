@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import en from "./en.json";
 import ja from "./ja.json";
@@ -39,7 +41,32 @@ const jaFlat = flatten(ja as Json);
 const enKeys = Object.keys(enFlat);
 const jaKeys = Object.keys(jaFlat);
 
+/** Every key that the source asks for by name, with the file it is in. */
+function usedKeys(): Map<string, string> {
+  const root = path.resolve(process.cwd(), "src");
+  const used = new Map<string, string>();
+  for (const file of readdirSync(root, { recursive: true, encoding: "utf8" })) {
+    if (!/\.tsx?$/u.test(file) || /\.test\./u.test(file)) continue;
+    const source = readFileSync(path.join(root, file), "utf8");
+    for (const match of source.matchAll(/\b(?:t|tr|i18next\.t)\(\s*"([^"]+)"|\b(?:labelKey|descriptionKey|i18nKey|key): "([a-zA-Z]+(?:\.[a-zA-Z0-9_-]+)+)"/gu)) {
+      used.set(match[1] ?? match[2], file);
+    }
+    // Keys chosen in a condition: t(open ? "a.b" : "a.c")
+    for (const match of source.matchAll(/\bt\([^"`()]*\? "([^"]+)" : "([^"]+)"/gu)) {
+      used.set(match[1], file).set(match[2], file);
+    }
+  }
+  return used;
+}
+
 describe("locale files", () => {
+  it("contain every text the source asks for", () => {
+    const missing = [...usedKeys()]
+      .filter(([key]) => !(key in enFlat) && !(`${key}_other` in enFlat))
+      .map(([key, file]) => `${key} (${file})`);
+    expect(missing, `Used in the source, but in neither language file:\n${missing.join("\n")}`).toEqual([]);
+  });
+
   it("have the same key sets", () => {
     const missingInJa = enKeys.filter((key) => !(key in jaFlat));
     const missingInEn = jaKeys.filter((key) => !(key in enFlat));

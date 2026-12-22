@@ -50,7 +50,15 @@
     "dropHint": "Drop a .sav file anywhere",
     "loading": "Loading…",
     "selectFileDesc": "Pick a ff7rebirth save file from disk",
-    "dropTitle": "Drop your save here"
+    "dropTitle": "Drop your save here",
+    "where": "Steam keeps your saves in the folder below, inside a folder with a long number:",
+    "staysHere": "Your save stays on this device. Nothing is uploaded.",
+    "copyFirst": "Keep a copy of the file before you edit it.",
+    "afterSaving": "Save gives you a new file in your downloads. You then copy it back to that folder; the editor shows you how.",
+    "copyFolder": "Copy",
+    "copyFolderNamed": "Copy the folder path",
+    "copied": "Copied",
+    "folderCopied": "Folder path copied"
   },
   "editor": {
     "fieldsCount_one": "{{count}} field",
@@ -65,7 +73,17 @@
     "entryCount_other": "{{count}} entries",
     "testedField": "Verified field",
     "sectionMissing": "This section is not available in the loaded save.",
-    "showHiddenDesc": "Reveal unmapped/raw fields. Edit these with care."
+    "showHiddenDesc": "Reveal unmapped/raw fields. Edit these with care.",
+    "noMatches": "Nothing here matches “{{query}}”.",
+    "clearSearch": "Clear search",
+    "parts": {
+      "current": "current",
+      "maximum": "maximum",
+      "hours": "hours",
+      "minutes": "minutes",
+      "seconds": "seconds",
+      "milliseconds": "milliseconds"
+    }
   },
   "app": {
     "inventoryRiskDialog": {
@@ -81,16 +99,26 @@
       "unknownItem": "Inventory slot {{slot}} contains an unknown item index {{index}}.",
       "wrongType": "Inventory slot {{slot}} has {{item}} stored as type {{actual}}, expected {{expected}}.",
       "zeroQuantity": "Inventory slot {{slot}} contains {{item}} with zero quantity.",
-      "danglingEquipment": "{{character}}'s {{where}} points at {{item}}, which is no longer in the inventory. Re-equip that slot before saving.",
+      "danglingEquipment": "{{character}} carries something as {{where}} that is no longer in the inventory ({{item}}). Choose another one for that slot.",
       "danglingSlot": "{{field}} slot {{slot}}"
     },
     "saveFileWritten": "Saved: {{filename}}",
     "saveNameHint": "Steam saves named ff7rebirth001.sav, ff7rebirth002.sav, and so on",
     "saveLoaded": "Save loaded: {{filename}}",
     "backupWritten": "Backup written: {{filename}}",
-    "discardUnsavedConfirm": "You have unsaved changes to the current save. Discard them and continue?",
     "nothingToSave": "Open a save file before saving.",
-    "previousSaveBackedUp": "The previous file was backed up to {{path}}"
+    "previousSaveBackedUp": "The previous file was backed up to {{path}}",
+    "discardDialog": {
+      "title": "Discard Unsaved Changes?",
+      "body": "Your changes to {{filename}} are not saved yet. If you continue, they are lost.",
+      "keep": "Keep Editing",
+      "discard": "Discard Changes"
+    },
+    "blockedDialog": {
+      "title": "Not Saved Yet",
+      "body": "The game could have trouble with this save, so nothing was written. Fix the points below and save again.",
+      "open": "Open {{page}}"
+    }
   },
   "validation": {
     "invalidSave": "Not a valid save file.",
@@ -99,7 +127,7 @@
     "saveNameRequired": "Save files must be named like \"ff7rebirth001.sav\".",
     "saveWriteFailed": "The save file could not be written.",
     "selectedSaveReadFailed": "The selected save file could not be read.",
-    "wrongFilename": "Works with \"ff7rebirth{xxx}.sav\" files.",
+    "wrongFilename": "The editor cannot use this file name. Rename the file to ff7rebirth001.sav and try again.",
     "saveTruncated": "This file is smaller than a FF7 Rebirth PC save, so it may be truncated or come from another game or platform. Copy the original save again and retry.",
     "saveOversized": "This file is larger than a FF7 Rebirth PC save, so it may be damaged or come from another game or platform.",
     "invalidHeader": "This doesn't look like a FF7 Rebirth save: the file header doesn't match. It may be damaged or from another game."
@@ -108,9 +136,8 @@
     "builtBy": "Built by Sheru",
     "message": "This editor is free :))) Feel free to buy me coffee if you feel like it tho!",
     "paypalAlt": "PayPal QR code",
-    "paypalAria": "Open PayPal QR code",
-    "paypalLabel": "PayPal QR",
-    "pitch": "Want an app built like this one? Contact me on X or LinkedIn."
+    "paypalLabel": "Scan with your phone for PayPal",
+    "pitch": "Want an app built like this one? You can reach me on GitHub."
   },
   "activeParty": {
     "activeSlots": "Active Slots",
@@ -719,11 +746,23 @@
     "title": "Import Section from Another Save",
     "importFailed": "Could not import {{label}}: {{message}}",
     "sizeMismatch": "The source save is not the same size as the open save, so nothing was imported.",
-    "importedBytes": "Imported: {{label}} ({{changed}} bytes changed)"
+    "importedBytes": "Imported: {{label}} ({{changed}} bytes changed)",
+    "importNamed": "Import: {{label}}"
   },
   "ui": {
     "on": "On",
-    "off": "Off"
+    "off": "Off",
+    "clearSearch": "Clear search",
+    "numberTooHigh": "The highest value here is {{value}}.",
+    "numberTooLow": "The lowest value here is {{value}}.",
+    "numberInvalid": "Not changed: type a number, for example 1000.",
+    "previousChoice": "Previous choice: {{label}}",
+    "nextChoice": "Next choice: {{label}}",
+    "decrease": "Decrease {{label}}",
+    "increase": "Increase {{label}}",
+    "search": "Search",
+    "searchIn": "Search in {{label}}",
+    "noMatches": "Nothing found."
   },
   "hints": {
     "navigate": "Navigate",
@@ -755,7 +794,8 @@
     "overview": "Overview",
     "badge": {
       "experimental": "Experimental",
-      "guarded": "Preview before apply"
+      "guarded": "Preview before apply",
+      "verified": "Verified"
     }
   },
   "shell": {
@@ -779,7 +819,11 @@
     "searchPlaceholder": "Search tools and fields",
     "saved": "Saved",
     "playtime": "Playtime",
-    "gil": "Gil"
+    "gil": "Gil",
+    "language": "Language",
+    "languageNamed": "Language: {{language}}",
+    "appName": "FF7 Rebirth Save Editor",
+    "more": "More"
   },
   "inventoryTools": {
     "addFailed": "Could not add that entry.",
@@ -803,7 +847,9 @@
     "weapons": "Weapons",
     "equippedGearDelete": "This gear is equipped by a character. Unequip it in game (or equip something else) before deleting it.",
     "equippedGearDeleteBy": "{{name}} is equipped by {{characters}} and can't be deleted. Unequip it (or equip something else) first.",
-    "add": "Add Entry"
+    "add": "Add Entry",
+    "levelShort": "Lv {{level}}",
+    "deleteNamed": "Delete {{name}}, slot {{slot}}"
   },
   "home": {
     "gil": "Gil",
@@ -969,7 +1015,7 @@
       },
       "storage": {
         "title": "What is stored on your device",
-        "body": "Your analytics choice, interface language, sound setting and materia loadouts are stored on this device only, so they survive a restart. They are not cookies and are not sent anywhere."
+        "body": "Your analytics choice, interface language, sound setting, materia loadouts, and whether you hid the steps shown after saving are stored on this device only, so they survive a restart. They are not cookies and are not sent anywhere."
       },
       "withdraw": {
         "title": "Changing your mind",
@@ -980,5 +1026,25 @@
         "body": "Analytics is based on your consent, which you can withdraw at any time. Under the GDPR you can also ask for access to your data, for its correction or deletion, for restriction of its use, or object to it. The editor has no accounts, so the statistics cannot be linked to your name; deleting the analytics cookies (declining does that) breaks the link to your browser. You may also complain to your data protection authority, in the Netherlands the Autoriteit Persoonsgegevens."
       }
     }
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "body": "This page hit an unexpected error. Your edits are still in memory. Download the current save before doing anything else, then try again.",
+    "download": "Download current save",
+    "downloaded": "Save downloaded.",
+    "downloadFailed": "The save could not be downloaded.",
+    "noSave": "There is no save in memory to download.",
+    "retry": "Try again"
+  },
+  "putBack": {
+    "title": "Put the Save Back into the Game",
+    "intro": "Your browser saved {{filename}} to your downloads folder. The game does not see it until you copy it back.",
+    "closeGame": "Close the game.",
+    "openFolder": "Open the save folder in the Windows file explorer, then the folder with the long number:",
+    "keepOld": "Copy the old file somewhere safe.",
+    "move": "Move the new file into this folder and replace the old one. It has to be named {{filename}}; remove a \"(1)\" your browser added.",
+    "cloud": "Start the game. If Steam asks which save to keep, choose the one on this PC.",
+    "done": "Got it",
+    "never": "Don't show again"
   }
 }

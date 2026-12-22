@@ -5,15 +5,18 @@
  */
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 
-import { APP_ROUTES, NAV_GROUPS, type AppRouteDef } from "../app/routes";
+import { MENU_ROUTES, NAV_GROUPS, routesInGroup, type AppRouteDef } from "../app/routes";
+import { useModalFocus } from "../components/ui";
 import { useSetDescription } from "../input/description";
 import { playSfx } from "../sfx";
 
 interface SideNavProps {
   /** Drawer state on narrow screens (ignored when the nav is docked). */
   open: boolean;
+  /** Path of the menu entry the current page belongs to. */
+  activePath: string | undefined;
   onClose: () => void;
 }
 
@@ -28,35 +31,33 @@ function RouteBadge({ route }: { route: AppRouteDef }) {
   return null;
 }
 
-export function SideNav({ open, onClose }: SideNavProps) {
+export function SideNav({ open, activePath, onClose }: SideNavProps) {
   const { t } = useTranslation();
   const { set, clear } = useSetDescription();
   const navRef = useRef<HTMLElement>(null);
-  const overview = APP_ROUTES.find((route) => route.path === "/home");
 
-  // Drawer: Esc / pad-B closes it, and it traps the gamepad cursor while open.
+  useModalFocus(navRef, {
+    open,
+    onClose,
+    initialFocus: (nav) => nav.querySelector<HTMLElement>("[aria-current='page']") ?? nav.querySelector<HTMLElement>("[data-nav]"),
+  });
+
+  // The menu is longer than a small window: keep the current page in view.
   useEffect(() => {
-    const nav = navRef.current;
-    if (!nav || !open) return;
-    const onBack = (event: Event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-    };
-    nav.addEventListener("game-back", onBack);
-    (nav.querySelector<HTMLElement>("[aria-current='page']") ?? nav.querySelector<HTMLElement>("[data-nav]"))?.focus();
-    return () => nav.removeEventListener("game-back", onBack);
-  }, [open, onClose]);
+    navRef.current?.querySelector("[aria-current='page']")?.scrollIntoView?.({ block: "nearest" });
+  }, [activePath]);
 
   function item(route: AppRouteDef) {
+    const isOverview = route.path === "/home";
+    const isActive = route.path === activePath;
     const description = t(route.descriptionKey, route.descriptionFallback);
     return (
-      <NavLink
+      <Link
         key={route.path}
         to={route.path}
-        end
         data-nav=""
-        className={({ isActive }) => `rb-nav__item${isActive ? " rb-nav__item--active" : ""}`}
+        aria-current={isActive ? "page" : undefined}
+        className={`rb-nav__item${isOverview ? " rb-nav__item--overview" : ""}${isActive ? " rb-nav__item--active" : ""}`}
         onClick={() => { playSfx("select"); onClose(); }}
         onMouseEnter={() => set(description)}
         onMouseLeave={() => clear(description)}
@@ -64,9 +65,9 @@ export function SideNav({ open, onClose }: SideNavProps) {
         onBlur={() => clear(description)}
       >
         <span className="rb-nav__diamond" aria-hidden />
-        <span className="rb-nav__label">{t(route.labelKey, route.fallback)}</span>
+        <span className="rb-nav__label">{isOverview ? t("nav.overview") : t(route.labelKey, route.fallback)}</span>
         <RouteBadge route={route} />
-      </NavLink>
+      </Link>
     );
   }
 
@@ -80,20 +81,9 @@ export function SideNav({ open, onClose }: SideNavProps) {
         {...(open ? { "data-nav-scope": "" } : {})}
       >
         <div className="rb-nav__scroll">
-          {overview && (
-            <NavLink
-              to="/home"
-              end
-              data-nav=""
-              className={({ isActive }) => `rb-nav__item rb-nav__item--overview${isActive ? " rb-nav__item--active" : ""}`}
-              onClick={() => { playSfx("select"); onClose(); }}
-            >
-              <span className="rb-nav__diamond" aria-hidden />
-              <span className="rb-nav__label">{t("nav.overview", "Overview")}</span>
-            </NavLink>
-          )}
+          {MENU_ROUTES.filter((route) => route.path === "/home").map(item)}
           {NAV_GROUPS.map((group) => {
-            const routes = APP_ROUTES.filter((route) => route.group === group.id && route.path !== "/home");
+            const routes = routesInGroup(group.id);
             if (!routes.length) return null;
             return (
               <div key={group.id} className={`rb-nav__group${group.id === "featured" ? " rb-nav__group--featured" : ""}`}>

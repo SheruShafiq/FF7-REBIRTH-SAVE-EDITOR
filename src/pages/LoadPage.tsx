@@ -7,10 +7,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 
+import { hasDesktopBridge } from "../adapters/fileAdapter";
+import { requestedPath } from "../app/requestedPath";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { PrivacyButton } from "../components/privacy/PrivacyButton";
 import { SceneBackdrop } from "../components/SceneBackdrop";
 import { PromoCard } from "../components/PromoCard";
+import { SaveFolder } from "../components/SaveFolder";
 import { GameButton, Icons } from "../components/ui";
 import { assetPath } from "../core/assets";
 import { useHints } from "../input/hints";
@@ -27,7 +30,7 @@ export default function LoadPage() {
   ]);
 
   if (isValidSave) {
-    return <Navigate to="/home" replace />;
+    return <Navigate to={requestedPath()} replace />;
   }
 
   return (
@@ -66,7 +69,19 @@ export default function LoadPage() {
             </GameButton>
           </div>
 
-          <PromoCard />
+          <ul className="rb-load__facts">
+            {!hasDesktopBridge() && (
+              <li>
+                <Icons.FolderOpen size={16} aria-hidden />
+                <span>{t("file.where")}<SaveFolder /></span>
+              </li>
+            )}
+            <li><Icons.ShieldCheck size={16} aria-hidden /><span>{t("file.staysHere")}</span></li>
+            <li><Icons.Archive size={16} aria-hidden /><span>{t("file.copyFirst")}</span></li>
+            {!hasDesktopBridge() && <li><Icons.Download size={16} aria-hidden /><span>{t("file.afterSaving")}</span></li>}
+          </ul>
+
+          <PromoCard compact />
         </div>
       </main>
     </div>

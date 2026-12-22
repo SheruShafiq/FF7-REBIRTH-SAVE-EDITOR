@@ -171,7 +171,8 @@ export default function EnemyIntelPage() {
                     type="button"
                     className="rb-list-row pb-enemy-row"
                     data-nav=""
-                    aria-selected={selected?.index === record.index}
+                    aria-current={selected?.index === record.index || undefined}
+                    aria-label={`${record.name}, #${record.number}, ${stateLabel(record.state, t)}`}
                     onClick={() => { playSfx("nav"); setSelectedIndex(record.index); }}
                   >
                     <span className="pb-enemy-row__num">#{record.number}</span>
@@ -194,15 +195,15 @@ export default function EnemyIntelPage() {
               aside={t("enemyIntel.enemyNumber", { number: selected.number })}
             >
               <SectionTitle>{t("enemyIntel.currentState")}</SectionTitle>
-              <div className="rb-tabs" role="tablist">
+              <div className="rb-tabs" role="radiogroup" aria-label={t("enemyIntel.currentState")}>
                 {(["missing", "entry", "assessed"] as EnemyIntelState[]).map((state) => (
                   <button
                     key={state}
                     type="button"
-                    role="tab"
+                    role="radio"
                     className="rb-tab"
                     data-nav=""
-                    aria-selected={selected.state === state}
+                    aria-checked={selected.state === state}
                     onClick={() => handleStateChange(selected, state)}
                   >
                     {t(`enemyIntel.states.${state}`)}

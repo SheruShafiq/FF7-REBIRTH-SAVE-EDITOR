@@ -3,27 +3,28 @@
  * menu on the left (a drawer on narrow screens), a slim top bar with the save
  * actions, and a bottom bar with the focused control's description, button
  * hints, and playtime/gil. Esc / pad-B returns to the Overview, and
- * PgUp/PgDn (bumpers) cycle between sections.
+ * Alt+PgUp/PgDn (bumpers) cycle between sections.
  */
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { track } from "../analytics";
 import { assetPath } from "../core/assets";
-import { APP_ROUTES } from "../app/routes";
+import { clearRequestedPath, rememberRequestedPath } from "../app/requestedPath";
+import { MENU_ROUTES, NAV_GROUPS, pageForPath } from "../app/routes";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { PrivacyButton } from "../components/privacy/PrivacyButton";
-import { usePrivacyDialogOpen } from "../components/privacy/privacyDialogStore";
 import { SceneBackdrop } from "../components/SceneBackdrop";
 import { DialogShell, GameButton, IconButton, Icons, Kbd } from "../components/ui";
 import type { BulkAddCategory } from "../core/model";
 import { useDescriptionText } from "../input/description";
 import { HintBar, useHints } from "../input/hints";
+import { isLayerOpen } from "../input/InputProvider";
 import { formatInventorySafetyIssue, useSave } from "../providers/SaveProvider";
 import { isSfxEnabled, playSfx, setSfxEnabled, subscribeSfxPreference } from "../sfx";
-import { NAV_GROUPS } from "../app/routes";
 import { SideNav } from "./SideNav";
+import { usePageFocus } from "./usePageFocus";
 
 const CommandPalette = lazy(async () => import("../components/CommandPalette").then((m) => ({ default: m.CommandPalette })));
 const BulkInventoryDialog = lazy(async () => import("../components/BulkInventoryDialog").then((m) => ({ default: m.BulkInventoryDialog })));
@@ -39,27 +40,28 @@ export function EditorLayout() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { isValidSave, saveFile, playtime, gil, exportSave, createBackup, ejectSave, getRecoverySave, pendingSafetyExport, resolveSafetyExport } = useSave();
+  const { isValidSave, saveFile, playtime, gil, exportSave, createBackup, ejectSave, getRecoverySave, pendingSafetyExport, resolveSafetyExport, setSnapshotBytes } = useSave();
   const description = useDescriptionText();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => isSfxEnabled());
   const [navOpen, setNavOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const hadSaveRef = useRef(false);
   const closeNav = useCallback(() => setNavOpen(false), []);
   const [searchParams, setSearchParams] = useSearchParams();
-  const privacyOpen = usePrivacyDialogOpen();
 
   const bulkCategory = searchParams.get(BULK_PARAM) as BulkAddCategory | null;
   const importOpen = searchParams.get(IMPORT_PARAM) === "1";
   const diffOpen = searchParams.get(DIFF_PARAM) === "1";
   const isHome = location.pathname === "/home";
-  const activeRoute = APP_ROUTES.find((route) => route.path === location.pathname);
+  const { route: activeRoute, rawFields } = pageForPath(location.pathname);
+  const pageName = isHome ? t("nav.overview") : activeRoute ? t(activeRoute.labelKey, activeRoute.fallback) : "";
   const routeGroup = activeRoute && !isHome ? NAV_GROUPS.find((group) => group.id === activeRoute.group) : undefined;
   // Skip the group crumb when it would just repeat the page name ("Operations › Operations").
-  const activeGroup = routeGroup && activeRoute && t(routeGroup.labelKey, routeGroup.fallback) !== t(activeRoute.labelKey, activeRoute.fallback)
+  const activeGroup = routeGroup && activeRoute && t(routeGroup.labelKey, routeGroup.fallback) !== pageName
     ? routeGroup
     : undefined;
   const bulkOpen = !!bulkCategory;
-  const anyDialogOpen = paletteOpen || navOpen || bulkOpen || importOpen || diffOpen || !!pendingSafetyExport || privacyOpen;
 
   const closeParam = useCallback((key: string) => {
     setSearchParams((params) => {
@@ -69,6 +71,27 @@ export function EditorLayout() {
   }, [setSearchParams]);
 
   useEffect(() => subscribeSfxPreference(setSoundEnabled), []);
+
+  usePageFocus(location.pathname);
+
+  useEffect(() => {
+    document.title = [rawFields && t("challenge.rawFields"), pageName, t("shell.appName")].filter(Boolean).join(" - ");
+  }, [pageName, rawFields, t]);
+
+  useEffect(() => {
+    hadSaveRef.current ||= isValidSave;
+    if (isValidSave) clearRequestedPath();
+    else if (!hadSaveRef.current) rememberRequestedPath(location.pathname + location.search);
+  }, [isValidSave, location.pathname, location.search]);
+
+  // The docked menu of a wide window is never "open".
+  useEffect(() => {
+    const wide = window.matchMedia?.("(min-width: 1025px)");
+    if (!wide) return undefined;
+    const onChange = () => { if (wide.matches) setNavOpen(false); };
+    wide.addEventListener("change", onChange);
+    return () => wide.removeEventListener("change", onChange);
+  }, []);
 
   // The deep-link dialogs are reported as events; their query parameters never are.
   useEffect(() => {
@@ -91,45 +114,59 @@ export function EditorLayout() {
     { action: "confirm", label: t("hints.confirm", "Confirm") },
     { action: "back", label: t("hints.overview", "Overview") },
     { action: "tabs", label: t("hints.sections", "Sections") },
+    { action: "search", label: t("hints.search", "Search") },
     { action: "save", label: t("hints.save", "Save") },
   ]);
 
   useEffect(() => {
+    // Another dialog keeps the keyboard until it is closed.
+    function openPalette(): void {
+      if (isLayerOpen()) return;
+      playSfx("sidebar_open");
+      setPaletteOpen(true);
+    }
     function onKeyDown(event: KeyboardEvent): void {
-      if (!(event.ctrlKey || event.metaKey)) return;
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       const key = event.key.toLowerCase();
       if (key === "k") {
         event.preventDefault();
-        playSfx("sidebar_open");
-        setPaletteOpen(true);
+        if (!event.repeat) openPalette();
       } else if (key === "s") {
         event.preventDefault();
-        void exportSave(event.shiftKey);
+        if (!event.repeat) void exportSave(event.shiftKey);
       }
     }
+    const onSave = () => void exportSave(false);
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("game-menu", openPalette);
+    window.addEventListener("game-save", onSave);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("game-menu", openPalette);
+      window.removeEventListener("game-save", onSave);
+    };
   }, [exportSave]);
 
-  // Esc / pad-B returns to the Main Menu when no dialog is consuming it.
+  // Esc / pad-B goes one level up when no dialog takes it.
+  const parentPath = rawFields && activeRoute ? activeRoute.path : "/home";
   useEffect(() => {
     function onBack(event: Event): void {
-      if (event.defaultPrevented || anyDialogOpen || isHome) return;
+      if (event.defaultPrevented || isLayerOpen() || isHome) return;
       playSfx("cancel");
-      navigate("/home");
+      navigate(parentPath);
     }
     window.addEventListener("game-back", onBack);
     return () => window.removeEventListener("game-back", onBack);
-  }, [anyDialogOpen, isHome, navigate]);
+  }, [isHome, navigate, parentPath]);
 
-  // Bumpers / PgUp / PgDn cycle through sections like character tabs.
+  // Bumpers / Alt+PgUp / Alt+PgDn go through the pages in the order of the menu.
+  const activePath = activeRoute?.path;
   useEffect(() => {
     function cycle(delta: number): void {
-      if (anyDialogOpen) return;
-      const index = APP_ROUTES.findIndex((route) => route.path === location.pathname);
-      const next = APP_ROUTES[(Math.max(index, 0) + delta + APP_ROUTES.length) % APP_ROUTES.length];
+      if (isLayerOpen()) return;
+      const index = MENU_ROUTES.findIndex((route) => route.path === activePath);
       playSfx("tab");
-      navigate(next.path);
+      navigate(MENU_ROUTES[(Math.max(index, 0) + delta + MENU_ROUTES.length) % MENU_ROUTES.length].path);
     }
     const onPrev = () => cycle(-1);
     const onNext = () => cycle(1);
@@ -139,14 +176,7 @@ export function EditorLayout() {
       window.removeEventListener("game-tab-prev", onPrev);
       window.removeEventListener("game-tab-next", onNext);
     };
-  }, [anyDialogOpen, location.pathname, navigate]);
-
-  // Pad "menu/start" opens the palette.
-  useEffect(() => {
-    const onMenu = () => setPaletteOpen(true);
-    window.addEventListener("game-menu", onMenu);
-    return () => window.removeEventListener("game-menu", onMenu);
-  }, []);
+  }, [activePath, navigate]);
 
   if (!isValidSave) {
     return <Navigate to="/" replace />;
@@ -163,11 +193,21 @@ export function EditorLayout() {
     track("sfx_toggle", { state: soundEnabled ? "off" : "on" });
   }
 
+  /** After a dialog crashed: close them all and forget the file that caused it. */
+  function closeDialogs(): void {
+    setPaletteOpen(false);
+    setSnapshotBytes(null);
+    setSearchParams({}, { replace: true });
+  }
+
+  const soundLabel = soundEnabled ? t("shell.soundOffDesc") : t("shell.soundOnDesc");
+  const unsaved = saveFile!.dirty;
+
   return (
     <div className={`rb-app rb-shell${isHome ? " rb-shell--home" : ""}`}>
       <SceneBackdrop mode={isHome ? "vivid" : "dim"} />
 
-      <header className="rb-topbar">
+      <header className="rb-topbar" inert={navOpen}>
         <IconButton
           className="rb-topbar__menu"
           icon={Icons.Menu}
@@ -182,10 +222,12 @@ export function EditorLayout() {
             <small>{t("shell.brandSub", "Save Editor")}</small>
           </span>
         </button>
-        <div className="rb-topbar__crumbs" aria-live="polite">
+        <div className="rb-topbar__crumbs">
           {activeGroup && <span className="rb-topbar__group">{t(activeGroup.labelKey, activeGroup.fallback)}</span>}
           {activeGroup && <Icons.ChevronRight size={14} className="rb-topbar__sep" aria-hidden />}
-          <span className="rb-topbar__page">{isHome ? t("nav.overview", "Overview") : activeRoute ? t(activeRoute.labelKey, activeRoute.fallback) : ""}</span>
+          <span className="rb-topbar__page">{pageName}</span>
+          {rawFields && <Icons.ChevronRight size={14} className="rb-topbar__sep" aria-hidden />}
+          {rawFields && <span className="rb-topbar__page">{t("challenge.rawFields")}</span>}
         </div>
 
         <button
@@ -210,31 +252,32 @@ export function EditorLayout() {
         <div className="rb-topbar__actions">
           <IconButton icon={Icons.Archive} label={t("shell.backup", "Backup")} description={t("shell.backupOriginalDesc", "Write a timestamped backup copy of the original, unedited save file")} onClick={() => void createBackup()} />
           <IconButton icon={Icons.SaveAll} label={t("shell.saveAs", "Save As")} description={t("shell.saveAsDesc", "Write the edited save to a new file")} onClick={() => void exportSave(true)} />
-          <GameButton size="sm" variant="primary" icon={Icons.Save} className="rb-topbar__save" description={t("shell.saveDesc", "Write changes to the save file (Ctrl+S)")} onClick={() => void exportSave(false)}>
+          <GameButton size="sm" variant="primary" icon={Icons.Save} className={`rb-topbar__save${unsaved ? " rb-topbar__save--unsaved" : ""}`} description={t("shell.saveDesc", "Write changes to the save file (Ctrl+S)")} onClick={() => void exportSave(false)}>
             {t("shell.save", "Save")}
           </GameButton>
           <span className="rb-topbar__divider" aria-hidden />
           <IconButton
             icon={soundEnabled ? Icons.Volume2 : Icons.VolumeX}
-            label={soundEnabled ? t("shell.soundOffDesc", "Mute UI sound effects") : t("shell.soundOnDesc", "Enable UI sound effects")}
+            label={soundLabel}
             sfx={null}
             onClick={toggleSound}
           />
           <LanguageSwitcher compact />
           <PrivacyButton compact />
-          <IconButton icon={Icons.LogOut} label={t("shell.eject", "Eject")} description={t("shell.ejectDesc", "Close this save and return to the load screen")} sfx={null} onClick={ejectSave} />
+          <IconButton icon={Icons.LogOut} label={t("shell.eject", "Eject")} description={t("shell.ejectDesc", "Close this save and return to the load screen")} sfx={null} onClick={() => void ejectSave()} />
+          <IconButton className="rb-topbar__more" icon={Icons.Ellipsis} label={t("shell.more")} sfx={null} onClick={() => setMoreOpen(true)} />
         </div>
       </header>
 
-      <SideNav open={navOpen} onClose={closeNav} />
+      <SideNav open={navOpen} activePath={activePath} onClose={closeNav} />
 
-      <main className="rb-main" id="main">
+      <main className="rb-main" id="main" inert={navOpen}>
         <ErrorBoundary getRecoverySave={getRecoverySave} resetKeys={[location.pathname]}>
           <Outlet />
         </ErrorBoundary>
       </main>
 
-      <footer className="rb-statusbar">
+      <footer className="rb-statusbar" inert={navOpen}>
         <span className="rb-statusbar__desc">{description}</span>
         <HintBar />
         <span className="rb-statusbar__meta">
@@ -244,6 +287,7 @@ export function EditorLayout() {
       </footer>
 
       {/* Global dialogs */}
+      <ErrorBoundary overlay getRecoverySave={getRecoverySave} resetKeys={[location.key]} onReset={closeDialogs}>
       <Suspense fallback={null}>
         {paletteOpen && <CommandPalette open onClose={() => setPaletteOpen(false)} />}
         {bulkCategory && <BulkInventoryDialog open category={bulkCategory} onClose={() => closeParam(BULK_PARAM)} />}
@@ -251,6 +295,25 @@ export function EditorLayout() {
         {diffOpen && <SaveDiffDialog open onClose={() => closeParam(DIFF_PARAM)} />}
         <DesktopUpdatePrompt />
       </Suspense>
+      </ErrorBoundary>
+
+      {/* Phones: everything that does not fit next to Save */}
+      <DialogShell
+        open={moreOpen}
+        width={420}
+        title={saveFile!.filename}
+        description={unsaved ? t("shell.unsaved") : t("shell.saved")}
+        onClose={() => setMoreOpen(false)}
+      >
+        <div className="rb-more">
+          <GameButton icon={Icons.SaveAll} onClick={() => { setMoreOpen(false); void exportSave(true); }}>{t("shell.saveAs")}</GameButton>
+          <GameButton icon={Icons.Archive} onClick={() => { setMoreOpen(false); void createBackup(); }}>{t("shell.backup")}</GameButton>
+          <GameButton icon={soundEnabled ? Icons.Volume2 : Icons.VolumeX} sfx={null} onClick={toggleSound}>{soundLabel}</GameButton>
+          <LanguageSwitcher />
+          <PrivacyButton />
+          <GameButton icon={Icons.LogOut} sfx={null} onClick={() => { setMoreOpen(false); void ejectSave(); }}>{t("shell.eject")}</GameButton>
+        </div>
+      </DialogShell>
 
       <DialogShell
         open={!!pendingSafetyExport}

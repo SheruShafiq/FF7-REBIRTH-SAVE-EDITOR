@@ -28,11 +28,28 @@
 .rb-app *::-webkit-scrollbar-thumb:hover { background-color: rgba(150, 185, 240, 0.45); }
 .rb-app * { scrollbar-width: thin; scrollbar-color: rgba(120, 155, 210, 0.35) transparent; }
 
-[data-nav] { outline: none; }
+[data-nav],
+h1[tabindex="-1"] { outline: none; }
+/* Keyboard and controller: a bright ring shows where you are, also on the
+   selected entry, which already has the blue bar. */
+html[data-input-device="keyboard"] [data-nav]:focus,
+html[data-input-device="gamepad"] [data-nav]:focus {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: -2px;
+}
+html[data-input-device="keyboard"] .rb-btn[data-nav]:focus,
+html[data-input-device="gamepad"] .rb-btn[data-nav]:focus,
+html[data-input-device="keyboard"] .rb-iconbtn[data-nav]:focus,
+html[data-input-device="gamepad"] .rb-iconbtn[data-nav]:focus,
+html[data-input-device="keyboard"] .rb-orb[data-nav]:focus,
+html[data-input-device="gamepad"] .rb-orb[data-nav]:focus { outline-offset: 2px; }
+/* The box around a search field lights up instead. */
+html[data-input-device] .rb-search input:focus,
+html[data-input-device] .rb-popup__search input:focus,
+html[data-input-device] .rb-palette__search input:focus { outline: none; }
 .rb-contents { display: contents; }
 .rb-muted { color: var(--text-2); }
 .rb-faint { color: var(--text-3); }
-.rb-gold-text { color: var(--gold); }
 .rb-value-text { color: var(--value); font-variant-numeric: tabular-nums; }
 .rb-sr-only {
   position: absolute;
@@ -45,7 +62,6 @@
   white-space: nowrap;
   border: 0;
 }
-.rb-mono { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
 
 /* Layout helpers — use these instead of inline styles */
 .rb-stack { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
@@ -162,18 +178,6 @@
 }
 .rb-page-header__main { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; flex: 1 1 420px; }
 .rb-page-header__titlerow { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
-.rb-page-header__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  color: var(--value);
-  background: var(--accent-soft);
-  border: 1px solid rgba(120, 180, 255, 0.28);
-  border-radius: var(--radius);
-}
 .rb-page-header__title {
   margin: 0;
   font-size: var(--fs-2xl);
@@ -189,22 +193,8 @@
 .rb-page-header__actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; justify-content: flex-end; }
 
 /* Legacy page head (pages not yet migrated) */
-.rb-page__head { display: flex; align-items: flex-end; gap: var(--sp-4); flex-wrap: wrap; }
-.rb-page__head-actions { display: flex; gap: var(--sp-2); margin-left: auto; flex-wrap: wrap; }
 
 /* Legacy pill header — rendered as a plain heading now */
-.rb-pill {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  margin: 0;
-  font-size: var(--fs-xl);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--text-1);
-  width: fit-content;
-}
-.rb-pill--center { margin: 0 auto; font-size: var(--fs-lg); }
 
 /* --- Panel ------------------------------------------------------------------
    Navy glass box with bright corner ticks; the title sits in a black capsule
@@ -307,11 +297,9 @@
 .rb-panel--warning .rb-panel__title::before,
 .rb-panel--danger .rb-panel__title::before,
 .rb-panel--labs .rb-panel__title::before { background: var(--tone); box-shadow: 0 0 6px var(--tone); }
-.rb-panel--pad { padding: var(--sp-4); }
 
 /* --- Section title (gold caps between groups of rows) ------------------------ */
-.rb-section-title,
-.rb-subhead {
+.rb-section-title {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
@@ -322,20 +310,17 @@
   text-transform: uppercase;
   color: var(--gold);
 }
-.rb-section-title::after,
-.rb-subhead::after {
+.rb-section-title::after {
   content: "";
   flex: 1;
   height: 1px;
   background: linear-gradient(90deg, rgba(220, 188, 106, 0.35), transparent);
 }
-.rb-section-title:first-child,
-.rb-subhead:first-child { margin-top: 0; }
+.rb-section-title:first-child { margin-top: 0; }
 .rb-section-title__aside { order: 2; font-weight: 600; letter-spacing: 0.04em; text-transform: none; color: var(--text-3); }
 
 /* --- Badges: slanted tags, like the game's status labels --------------------- */
-.rb-badge,
-.rb-chip {
+.rb-badge {
   --tag: var(--text-2);
   --tag-bg: rgba(150, 188, 240, 0.12);
   display: inline-flex;
@@ -587,6 +572,18 @@
   letter-spacing: 0.04em;
 }
 
+/* On narrow screens a long label takes two lines instead of being cut off */
+.rb-row__label-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rb-row__message {
+  grid-column: 1 / -1;
+  padding: 4px var(--sp-3) 6px calc(var(--sp-4) + 6px);
+  font-size: var(--fs-sm);
+  color: var(--info);
+  background: rgba(2, 6, 16, 0.42);
+}
+.rb-row__message--error { color: var(--danger); }
+.rb-row__input[aria-invalid="true"] { color: var(--danger); }
+
 /* Value cell: darker inset on the right, separated by a hairline */
 .rb-row__value {
   display: flex;
@@ -747,8 +744,8 @@
 .rb-list-row:focus { background: var(--cursor-bar); border-color: rgba(170, 212, 255, 0.45); box-shadow: var(--cursor-glow); text-shadow: 0 0 10px rgba(170, 220, 255, 0.6); }
 .rb-list-row:hover::before,
 .rb-list-row:focus::before,
-.rb-list-row[aria-selected="true"]::before { opacity: 1; }
-.rb-list-row[aria-selected="true"] {
+.rb-list-row[aria-current="true"]::before { opacity: 1; }
+.rb-list-row[aria-current="true"] {
   background: var(--cursor-bar);
   border-color: rgba(170, 212, 255, 0.45);
   text-shadow: 0 0 10px rgba(170, 220, 255, 0.6);
@@ -768,6 +765,8 @@
 }
 .rb-list-row__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .rb-list-row__meta { font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); font-variant-numeric: tabular-nums; }
+/* Small texts and symbols stay readable on the blue bar */
+.rb-list-row:is(:hover, :focus, [aria-current="true"]) :is(.rb-list-row__meta, .rb-list-row__icon--placeholder, .weapon-slot__name--empty, .pb-enemy-row__num, .pb-enemy-row__state) { color: var(--text-1); }
 .rb-list-row--pick { grid-template-columns: minmax(0, 1fr) var(--rb-list-icon); padding-left: var(--sp-4); }
 .rb-list-row--pick .rb-list-row__bullet { display: none; }
 .rb-list-row--pick .rb-list-row__icon,
@@ -821,12 +820,12 @@
 .rb-tab:focus { color: var(--text-1); background: linear-gradient(0deg, rgba(60, 140, 255, 0.14), transparent 80%); }
 .rb-tab:hover::after,
 .rb-tab:focus::after { transform: scaleX(0.5); opacity: 0.6; }
-.rb-tab[aria-selected="true"] {
+.rb-tab:is([aria-selected="true"], [aria-checked="true"]) {
   color: #fff;
   background: linear-gradient(0deg, rgba(60, 140, 255, 0.32), rgba(60, 140, 255, 0.04) 85%);
   text-shadow: 0 0 10px rgba(150, 210, 255, 0.85), 0 1px 2px rgba(0, 0, 0, 0.6);
 }
-.rb-tab[aria-selected="true"]::after { transform: scaleX(1); opacity: 1; }
+.rb-tab:is([aria-selected="true"], [aria-checked="true"])::after { transform: scaleX(1); opacity: 1; }
 .rb-tab:disabled { opacity: 0.4; cursor: default; }
 @media (max-width: 640px) {
   /* Long tab rows scroll sideways on phones instead of wrapping into a block */
@@ -834,10 +833,8 @@
   .rb-tabs::-webkit-scrollbar { display: none; }
   .rb-tab { flex-shrink: 0; }
 }
-.rb-tab__count { font-size: 10.5px; opacity: 0.75; font-variant-numeric: tabular-nums; }
 
 /* Toggle pill (filters like "Show hidden") — capsule with a diamond lamp */
-.rb-toggle-pill,
 .rb-toolbar__toggle {
   display: inline-flex;
   align-items: center;
@@ -858,24 +855,13 @@
   cursor: pointer;
   transition: color var(--speed), border-color var(--speed), background var(--speed), box-shadow var(--speed);
 }
-.rb-toggle-pill__dot {
-  width: 8px;
-  height: 8px;
-  transform: rotate(45deg);
-  border: 1px solid var(--line-3);
-  transition: background var(--speed), box-shadow var(--speed);
-}
-.rb-toggle-pill:hover, .rb-toggle-pill:focus,
 .rb-toolbar__toggle:hover, .rb-toolbar__toggle:focus { color: var(--text-1); border-color: rgba(200, 228, 255, 0.7); box-shadow: 0 0 12px rgba(60, 140, 255, 0.35); }
-.rb-toggle-pill--on,
 .rb-toolbar__toggle[aria-pressed="true"] {
   color: #fff;
   border-color: rgba(170, 212, 255, 0.8);
   background: linear-gradient(180deg, rgba(50, 120, 230, 0.55), rgba(20, 60, 140, 0.6));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 14px rgba(60, 140, 255, 0.4);
 }
-.rb-toggle-pill--on .rb-toggle-pill__dot { background: #e6f6ff; border-color: #fff; box-shadow: 0 0 8px rgba(139, 220, 255, 0.95); }
-.rb-toolbar__toggle .rb-toolbar__state { font-size: var(--fs-xs); opacity: 0.85; }
 
 /* --- Search + toolbar: sunken field with a glowing underline on focus -------- */
 .rb-search {
@@ -1072,7 +1058,6 @@
   padding: var(--sp-4) var(--sp-5);
   border-bottom: 1px solid var(--line-1);
 }
-.rb-dialog__head .rb-pill { margin: 0; font-size: var(--fs-lg); }
 .rb-dialog__body {
   flex: 1;
   min-height: 0;
@@ -1212,6 +1197,7 @@
 .rb-toast--achievement { border-left-color: var(--gold); }
 .rb-toast--achievement .rb-toast__glyph { color: var(--gold); background: var(--gold-soft); }
 .rb-toast__msg { flex: 1; min-width: 0; line-height: 1.45; }
+.rb-toast__close { width: 28px; height: 28px; margin: -4px -8px -4px 0; }
 .rb-toast__action { margin-left: auto; flex-shrink: 0; }
 
 /* --- Hints (status bar) ----------------------------------------------------------------- */
@@ -1245,7 +1231,6 @@
 }
 @keyframes rb-shimmer { to { background-position: -400% 0; } }
 
-/* --- Detail panel (list + detail screens) ------------------------------------------------- */
 /* --- Materia orbs (loadout bars) -------------------------------------------------- */
 .rb-orb {
   width: var(--rb-orb-size);
@@ -1361,32 +1346,9 @@
 }
 .rb-portrait-toggle[aria-pressed="true"] .rb-portrait-toggle__name { opacity: 0.9; font-weight: 700; }
 
-/* --- Stat panel rows (attributes box) ------------------------------------------- */
-.rb-stats { background: var(--rb-stat-panel); border: 1px solid var(--rb-border-soft); padding: 8px 0; }
-.rb-stat-row {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 3px 14px;
-  font-size: 13px;
-}
-.rb-stat-row__label { color: var(--rb-text-dim); display: flex; align-items: center; gap: 8px; }
-.rb-stat-row__value { margin-left: auto; font-weight: 700; letter-spacing: 0.03em; }
-.rb-stat-row__delta--up { color: var(--rb-cyan); font-size: 12px; }
-.rb-stat-row__delta--down { color: var(--rb-red); font-size: 12px; }
 
 
 /* --- List+detail: detail panel (Armor-screen right pane) ------------------- */
-.rb-detail {
-  display: flex; flex-direction: column; gap: 14px; min-width: 0;
-  padding: 18px 20px 22px;
-  background: var(--surface-1);
-  border: 1px solid var(--line-1);
-  box-shadow: var(--shadow-1);
-  border-radius: var(--radius-lg);
-}
-.rb-detail__head { display: flex; flex-direction: column; gap: var(--sp-2); }
-.rb-detail__desc { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-2); max-width: 60ch; }
 .rb-detail__art {
   display: flex; align-items: center; justify-content: center; min-height: 240px;
   background: radial-gradient(ellipse at 50% 60%, rgba(60,120,210,.12), transparent 62%);
@@ -1396,7 +1358,6 @@
   width: auto; height: auto; object-fit: contain;
   filter: drop-shadow(0 14px 26px rgba(0,0,0,.6));
 }
-.rb-detail__fields { display: flex; flex-direction: column; gap: 2px; }
 /* Materia: render the orb large in a circular halo (icons are small PNGs) */
 .rb-detail__art--orb {
   min-height: 200px;
@@ -1408,103 +1369,12 @@
   filter: drop-shadow(0 0 22px rgba(120,200,255,0.55)) drop-shadow(0 8px 16px rgba(0,0,0,0.6));
 }
 @media (max-width: 900px) {
-  .rb-detail { padding: 14px; }
   .rb-detail__art { min-height: 170px; }
   .rb-detail__art img { max-width: 170px; max-height: 170px; }
   .rb-detail__art--orb img { width: 120px; height: 120px; }
 }
 
-/* --- Attributes panel (character stats) ----------------------------------- */
-.rb-attr-panel {
-  background: var(--rb-stat-panel);
-  border: 1px solid var(--rb-border-soft);
-  border-radius: var(--rb-radius);
-  box-shadow: inset 0 0 24px rgba(8, 18, 40, 0.55), 0 2px 10px rgba(0, 0, 0, 0.4);
-  overflow: hidden;
-}
-.rb-attr-panel__head {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 7px 12px; background: var(--rb-pill-bg);
-  border-bottom: 1px solid var(--rb-border-soft);
-}
-.rb-attr-panel__title { font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; color: var(--rb-gold); text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
-.rb-attr-panel__hint { font-size: 10.5px; letter-spacing: 0.04em; color: var(--rb-text-faint); display: inline-flex; align-items: center; gap: 5px; }
-.rb-attr-hero {
-  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px;
-  padding: 10px 14px 12px; border-bottom: 1px solid var(--rb-border-soft);
-}
-.rb-attr-hero__level { display: flex; align-items: baseline; gap: 8px; }
-.rb-attr-hero__level-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--rb-text-dim); }
-.rb-attr-hero__level-num { font-size: 26px; font-weight: 800; line-height: 1; color: var(--rb-text); text-shadow: var(--rb-glow-blue), 0 1px 2px rgba(0,0,0,0.6); }
-.rb-attr-hero__vitals { display: grid; grid-template-columns: auto auto; justify-content: end; align-items: baseline; column-gap: 8px; row-gap: 3px; text-align: right; }
-.rb-attr-hero__vital-key { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; color: var(--rb-text-dim); }
-.rb-attr-hero__vital-val { font-size: 14px; font-weight: 700; letter-spacing: 0.02em; color: var(--rb-text); font-variant-numeric: tabular-nums; }
-.rb-attr-hero__vital-val .rb-faint { font-weight: 600; }
-.rb-attr-panel .rb-stats { background: transparent; border: 0; padding: 6px 2px 8px; }
-.rb-attr-panel .rb-stat-row { padding: 3px 14px; font-size: 13px; }
-.rb-stat-row__glyph {
-  width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center;
-  font-size: 11px; line-height: 1; flex-shrink: 0;
-  color: var(--rb-stat-accent, var(--rb-cyan));
-  text-shadow: 0 0 6px var(--rb-stat-accent, var(--rb-cyan));
-}
-.rb-stat-row__value { font-variant-numeric: tabular-nums; }
-.rb-stat-row__delta { margin-left: 6px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.rb-attr-namepill { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.rb-attr-namepill__portrait { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--rb-cyan); box-shadow: 0 0 14px rgba(114,214,255,0.45); }
-.rb-attr-namepill__name { font-size: 17px; font-weight: 800; letter-spacing: 0.02em; }
-.rb-attr-render {
-  position: absolute; right: 0; bottom: 0;
-  height: min(78vh, 640px); max-width: 46%;
-  object-fit: contain; object-position: bottom right;
-  opacity: 0.16; pointer-events: none;
-  filter: grayscale(0.15) drop-shadow(0 0 40px rgba(0,0,0,0.6));
-  z-index: 0;
-  -webkit-mask-image: linear-gradient(to left, #000 60%, transparent 100%);
-          mask-image: linear-gradient(to left, #000 60%, transparent 100%);
-}
-.rb-attr-detail { position: relative; z-index: 1; }
 
-/* --- Materia / equipment stage (left rail + character render) ------------- */
-.rb-equip-stage {
-  display: grid; grid-template-columns: minmax(340px, 460px) minmax(0, 1fr);
-  gap: 0; align-items: stretch; min-height: 540px; position: relative;
-}
-.rb-equip-stage__rail { display: grid; gap: 14px; align-content: start; padding-right: 8px; z-index: 2; min-width: 0; }
-.rb-equip-stage__render { position: relative; overflow: hidden; min-width: 0; }
-.rb-equip-stage__render img {
-  position: absolute; right: clamp(0px, 4vw, 70px); bottom: 0;
-  height: 96%; max-height: 620px; width: auto;
-  object-fit: contain; object-position: bottom;
-  filter: drop-shadow(0 18px 40px rgba(0,0,0,0.6)); pointer-events: none;
-}
-.rb-equip-stage__render::after {
-  content: ""; position: absolute; inset: auto 0 0 0; height: 38%;
-  background: radial-gradient(ellipse 60% 80% at 60% 100%, rgba(110,184,255,0.10), transparent 70%);
-  pointer-events: none;
-}
-@media (max-width: 1100px) {
-  .rb-equip-stage { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .rb-equip-stage__render { display: none; }
-}
-.rb-rail-block { display: grid; gap: 6px; }
-.rb-rail-block__head { display: flex; align-items: center; gap: 10px; }
-.rb-rail-block__hint { margin-left: auto; font-size: 10.5px; letter-spacing: 0.05em; color: var(--rb-cyan); opacity: 0.85; display: flex; align-items: center; gap: 4px; }
-.rb-equip-row {
-  display: grid; grid-template-columns: 22px minmax(0,1fr); align-items: center; gap: 9px;
-  padding: 5px 10px; font-size: 13px;
-  background: linear-gradient(180deg, rgba(101,121,153,0.34), rgba(86,105,136,0.34));
-  border-left: 2px solid rgba(165,231,255,0.25);
-}
-.rb-equip-row__glyph { width: 20px; height: 20px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: rgba(0,8,22,0.7); border: 1px solid rgba(165,231,255,0.2); }
-.rb-equip-row__glyph img { width: 200%; height: 200%; object-fit: contain; }
-.rb-orb-row { display: flex; align-items: center; gap: 3px; min-width: 0; flex-wrap: nowrap; }
-.rb-orb-row__trail { flex: 1; height: 1px; min-width: 24px; margin-left: 6px; background: linear-gradient(90deg, rgba(165,231,255,0.35), rgba(165,231,255,0)); }
-.rb-callout { position: absolute; z-index: 3; display: grid; gap: 1px; pointer-events: none; }
-.rb-callout__tag { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: #0a1018; background: var(--rb-gold); padding: 1px 6px; justify-self: start; border-radius: 1px; font-weight: 700; }
-.rb-callout__title { font-size: 15px; font-weight: 700; text-shadow: 0 2px 6px rgba(0,0,0,0.9); }
-.rb-callout__sub { font-size: 11px; color: var(--rb-text-dim); text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
-.rb-callout--leader { top: 14%; left: 26%; }
 
 /* ==========================================================================
    Scene backdrop: game key art behind everything, plus rising Lifestream
@@ -1573,7 +1443,13 @@
   100% { opacity: 0; transform: translateY(-105vh) translateX(22px) scale(1.1); }
 }
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
   .rb-wisp { animation: none; opacity: 0.4; }
-  .rb-scene__art, .rb-scene__shade { transition: none; }
 }
-

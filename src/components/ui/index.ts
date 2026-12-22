@@ -1,18 +1,15 @@
 export {
   Badge,
-  Chip,
   EmptyState,
   GameButton,
   IconButton,
   Kbd,
   PageHeader,
   Panel,
-  PillHeader,
   ProgressBar,
   RowsSkeleton,
   SectionTitle,
   Stat,
-  SubHeader,
   Toolbar,
   type BadgeTone,
 } from "./primitives";

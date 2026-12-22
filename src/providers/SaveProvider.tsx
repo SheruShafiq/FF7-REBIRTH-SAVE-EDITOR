@@ -10,8 +10,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { clearRequestedPath, requestedPath } from "../app/requestedPath";
 import { hasDesktopBridge, openBrowserFile, openDesktopSaveFile, saveBackupFile, saveEditedFile } from "../adapters/fileAdapter";
 import { toSaveLoadFailureCode, track, type SaveLoadInput } from "../analytics";
+import { offerPutBackHelp } from "../components/putBackStore";
 import type { FeatureSection, InventorySafetyIssue, SaveFile } from "../core/model";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { localizeCharacterNameByEnglishName } from "../i18nUtils";
@@ -45,7 +47,13 @@ interface SaveContextValue {
   createBackup: () => Promise<void>;
   setSnapshotBytes: (bytes: ArrayBuffer | null) => void;
   resolveSafetyExport: (proceed: boolean) => void;
-  ejectSave: () => void;
+  /** Problems that stopped the last save. */
+  blockingIssues: InventorySafetyIssue[];
+  clearBlockingIssues: () => void;
+  /** True while the player is asked whether unsaved edits may be thrown away. */
+  pendingDiscard: boolean;
+  resolveDiscard: (discard: boolean) => void;
+  ejectSave: () => Promise<void>;
   /**
    * The in-memory edited save as bytes, for crash recovery. Never throws;
    * returns null when no valid save is loaded.
@@ -107,6 +115,9 @@ export function SaveProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
   const [snapshotBytes, setSnapshotBytes] = useState<ArrayBuffer | null>(null);
   const [pendingSafetyExport, setPendingSafetyExport] = useState<PendingSafetyExport | null>(null);
+  const [blockingIssues, setBlockingIssues] = useState<InventorySafetyIssue[]>([]);
+  const [pendingDiscard, setPendingDiscard] = useState(false);
+  const discardAnswerRef = useRef<((discard: boolean) => void) | null>(null);
   const [revision, setRevision] = useState(0);
   const desktopRuntime = hasDesktopBridge();
 
@@ -133,16 +144,23 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const confirmDiscardUnsaved = useCallback((): boolean => {
+  const resolveDiscard = useCallback((discard: boolean): void => {
+    setPendingDiscard(false);
+    discardAnswerRef.current?.(discard);
+    discardAnswerRef.current = null;
+  }, []);
+
+  /** Asks in a dialog, because a controller cannot answer the browser's own question. */
+  const confirmDiscardUnsaved = useCallback(async (): Promise<boolean> => {
     if (!hasUnsavedEdits()) return true;
-    try {
-      return window.confirm(t("app.discardUnsavedConfirm", {
-        defaultValue: "You have unsaved changes to the current save. Discard them and continue?",
-      }));
-    } catch {
-      return true;
-    }
-  }, [hasUnsavedEdits, t]);
+    discardAnswerRef.current?.(false);
+    return new Promise((resolve) => {
+      discardAnswerRef.current = resolve;
+      setPendingDiscard(true);
+    });
+  }, [hasUnsavedEdits]);
+
+  const clearBlockingIssues = useCallback((): void => setBlockingIssues([]), []);
 
   const getRecoverySave = useCallback((): RecoverySave | null => {
     try {
@@ -173,7 +191,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
         toast.error(localizeValidationMessage(validation, t));
         return false;
       }
-      if (!confirmed && !confirmDiscardUnsaved()) {
+      if (!confirmed && !(await confirmDiscardUnsaved())) {
         playSfx("cancel");
         return false;
       }
@@ -212,7 +230,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
       playSfx("file_load");
       track("save_load_ok", { input });
       toast.success(t("app.saveLoaded", { defaultValue: "Save loaded: {{filename}}", filename: browserFile.name }));
-      navigate("/home");
+      navigate(requestedPath());
       return true;
     } catch (loadError) {
       track("save_load_failed", { code: "other" });
@@ -233,7 +251,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     if (desktopRuntime) {
       // Ask before the native dialog: picking a file makes the desktop bridge
       // target it for "Save", so a late "no" would be too late.
-      if (!confirmDiscardUnsaved()) return;
+      if (!(await confirmDiscardUnsaved())) return;
       try {
         const file = await openDesktopSaveFile();
         const hadSave = originalRef.current !== null;
@@ -262,7 +280,8 @@ export function SaveProvider({ children }: { children: ReactNode }) {
       if (!skipSafety) {
         const safety = active.validateInventorySafety();
         if (safety.errors.length > 0) {
-          toast.error(safety.errors.map((issue) => formatInventorySafetyIssue(issue, t)).join(" "));
+          playSfx("cancel");
+          setBlockingIssues(safety.errors);
           return;
         }
         if (safety.warnings.length > 0) {
@@ -280,6 +299,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
       if (!result.canceled && result.saved) {
         forceSaveAsRef.current = false;
         playSfx("file_save");
+        if (!desktopRuntime) offerPutBackHelp();
         // `warned`: the inventory-safety dialog was shown and the user chose to save anyway.
         track("save_export", { mode: saveAs ? "save_as" : "save", warned: skipSafety });
         toast.success(t("app.saveFileWritten", { filename: result.filename ?? current.filename }));
@@ -291,7 +311,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     } catch (saveError) {
       toast.error(localizeKnownError(saveError, t, "validation.saveWriteFailed"));
     }
-  }, [t, toast]);
+  }, [desktopRuntime, t, toast]);
 
   /** Writes the file exactly as it was opened (not the edited bytes). */
   const createBackup = useCallback(async (): Promise<void> => {
@@ -326,8 +346,8 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     }
   }, [exportSave, pendingSafetyExport]);
 
-  const ejectSave = useCallback((): void => {
-    if (!confirmDiscardUnsaved()) return;
+  const ejectSave = useCallback(async (): Promise<void> => {
+    if (!(await confirmDiscardUnsaved())) return;
     playSfx("eject");
     track("save_closed");
     // Reset the editor too, otherwise desktop File > Save would still export the ejected save.
@@ -338,6 +358,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     setSections([]);
     setSnapshotBytes(null);
     setPendingSafetyExport(null);
+    clearRequestedPath();
     navigate("/");
   }, [confirmDiscardUnsaved, navigate]);
 
@@ -389,12 +410,16 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     createBackup,
     setSnapshotBytes,
     resolveSafetyExport,
+    blockingIssues,
+    clearBlockingIssues,
+    pendingDiscard,
+    resolveDiscard,
     ejectSave,
     getRecoverySave,
   }), [
     editor, saveFile, sections, isValidSave, isLoading, desktopRuntime, gil, playtime,
     snapshotBytes, pendingSafetyExport, revision, notifyChange, openFile, loadFile, exportSave,
-    createBackup, resolveSafetyExport, ejectSave, getRecoverySave,
+    createBackup, resolveSafetyExport, blockingIssues, clearBlockingIssues, pendingDiscard, resolveDiscard, ejectSave, getRecoverySave,
   ]);
 
   return (
