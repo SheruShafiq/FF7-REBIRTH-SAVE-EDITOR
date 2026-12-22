@@ -71,7 +71,7 @@ When a new web version is available, the page shows an update prompt. If it stil
 
 ### Languages
 
-The app is available in **English** and **Japanese**. Switch languages from the language selector.
+The menus and messages are available in **English** and **Japanese**. Names of items, enemies and save fields are in English in both. Switch languages from the language selector.
 
 ## Where your saves are
 
