@@ -5,6 +5,9 @@
   "description": "Final Fantasy VII Rebirth Save Editor.",
   "author": "Sheru Shafiq",
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "main": "dist-electron/main.cjs",
   "productName": "FF7 Rebirth Save Editor",
   "repository": {
@@ -102,7 +105,6 @@
     "i18next": "^26.3.1",
     "i18next-browser-languagedetector": "^8.2.1",
     "jsdom": "^29.1.1",
-    "koffi": "^2.16.2",
     "lucide-react": "1.48.0",
     "notistack": "^3.0.2",
     "png-to-ico": "^3.0.1",
@@ -110,7 +112,7 @@
     "react-dom": "^19.2.6",
     "react-i18next": "^17.0.8",
     "react-router-dom": "^7.17.0",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.59.2",
     "vite": "^8.0.12",
