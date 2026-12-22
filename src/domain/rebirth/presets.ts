@@ -86,7 +86,7 @@ function allChocoboFlags(type: "discovered" | "repaired") {
 function allChallengeFlags() {
   return challenges.flatMap((sim) =>
     sim.types.flatMap((t) =>
-      t.challenges.map((c) => ({ offset: 0x44f79 + c.completionIndex, bit: c.completionBit, label: c.name })),
+      t.challenges.map((c) => ({ offset: 0x44f79 + c.completionIndex, bit: c.completionBit, label: `${sim.name} › ${c.name}` })),
     ),
   );
 }

@@ -174,7 +174,7 @@
   "bulkInventory": {
     "addAll": "すべて追加",
     "allowDuplicates": "重複を許可",
-    "allowDuplicatesDesc": "すでに所持している項目の追加コピーを加えます。",
+    "allowDuplicatesDesc": "すでに所持しているものも追加します。衣装、だいじなもの、カードなど 1 つしか持てないものは重複して追加しません。",
     "categories": {
       "accessories": "アクセサリ",
       "armor": "防具",
@@ -198,12 +198,13 @@
     "materiaLevel": "マテリアレベル",
     "maxLevelAp": "最大レベル/AP",
     "options": "オプション",
-    "queensBloodInfo": "クイーンズ・ブラッドカードは NPC の撃破状況と紐づいています。一括追加では実カードのみを作成し、ブースターパックを除外し、NPC 撃破記録を同期します。",
+    "queensBloodInfo": "実在するカードだけを追加し、ブースターパックは除外します。撃破済みの対戦相手は変わりません。",
     "result": "{{label}}: {{added}} 件追加、{{updated}} 件更新、{{skippedExisting}} 件は所持済み、{{skippedNoSpace}} 件は空き不足でスキップ。",
     "specificLevel": "指定レベル",
     "title": "一括インベントリ",
     "treasureBlocked": "トレジャートローブの一括追加はブロックされています。",
-    "treasureDisabledReason": "トレジャートローブのトロフィーはミニゲームやチャレンジ進行と照合されるため、依存関係が判明するまで一括作成はブロックされています。"
+    "treasureDisabledReason": "トレジャートローブのトロフィーはミニゲームやチャレンジ進行と照合されるため、依存関係が判明するまで一括作成はブロックされています。",
+    "keyItemsWarning": "物語全体のクエスト用アイテムを、同時に持つことのないものまで含めて追加します。クエストの手順が飛んだり、進まなくなったりする可能性があります。必要なものだけを「追加 / 削除」で追加してください。"
   },
   "dashboard": {
     "chocoboStops": "チョコボストップ",

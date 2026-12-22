@@ -131,6 +131,13 @@ export function BulkInventoryDialog({ open, category, onClose }: BulkInventoryDi
         </div>
       )}
 
+      {options.category === "keyItems" && (
+        <div className="rb-callout-box rb-callout-box--warning">
+          <Icons.AlertTriangle size={16} aria-hidden />
+          <span>{t("bulkInventory.keyItemsWarning")}</span>
+        </div>
+      )}
+
       {isTreasureTrove && (
         <div className="rb-callout-box rb-callout-box--danger">
           <Icons.AlertTriangle size={16} aria-hidden />

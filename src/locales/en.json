@@ -174,7 +174,7 @@
   "bulkInventory": {
     "addAll": "Add All",
     "allowDuplicates": "Allow duplicates",
-    "allowDuplicatesDesc": "Add extra copies of entries you already own.",
+    "allowDuplicatesDesc": "Add extra copies of entries you already own. Outfits, key items, cards and other single pieces are never added twice.",
     "categories": {
       "accessories": "Accessories",
       "armor": "Armor",
@@ -193,17 +193,18 @@
     },
     "category": "Category",
     "copies": "Copies",
-    "intro": "Adds every safe entry in the selected category, optionally with duplicate copies. Use Add / Delete on the inventory pages when you only want one specific item, materia, or weapon.",
+    "intro": "Adds every safe entry in the selected category, optionally with duplicate copies. Use Add / Delete on the inventory pages when you only want one specific item, materia, or weapon. 16 weapon and materia slots always stay free, so the game has room for new ones.",
     "level": "Level",
     "materiaLevel": "Materia level",
     "maxLevelAp": "Max level/AP",
     "options": "Options",
-    "queensBloodInfo": "Queen's Blood cards are tied to defeating NPC opponents. Bulk add now creates only real cards, skips booster packs, and syncs NPC defeat records.",
+    "queensBloodInfo": "Adds only real cards and skips booster packs. Which opponents you have beaten does not change.",
     "result": "{{label}}: {{added}} added, {{updated}} updated, {{skippedExisting}} already owned, {{skippedNoSpace}} skipped for space.",
     "specificLevel": "Specific level",
     "title": "Bulk Inventory",
     "treasureBlocked": "Treasure Trove bulk add is blocked.",
-    "treasureDisabledReason": "Treasure Trove trophies are cross-checked by minigame and challenge progression, so bulk creation is blocked until trophy dependencies are mapped."
+    "treasureDisabledReason": "Treasure Trove trophies are cross-checked by minigame and challenge progression, so bulk creation is blocked until trophy dependencies are mapped.",
+    "keyItemsWarning": "This adds quest items from the whole story, also ones that rule each other out. Quests may skip steps or stop. Add single key items with Add / Delete instead."
   },
   "dashboard": {
     "chocoboStops": "Chocobo Stops",
