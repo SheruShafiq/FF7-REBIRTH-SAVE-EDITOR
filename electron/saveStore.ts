@@ -28,10 +28,10 @@ import {
 } from "../src/desktop/desktopSecurity";
 import {
   GIL_ITEM_INDEX,
-  GIL_SCAN_SLOTS,
   ITEM_INDEX_SHIFT,
   ITEM_QUANTITY_SHIFT,
   ITEM_RECORD_LENGTH,
+  ITEM_SLOTS,
   ITEM_TABLE_BASE,
   REBIRTH_SAVE_HEADER,
   REBIRTH_SAVE_SIZE,
@@ -533,7 +533,7 @@ async function readSummary(filePath: string): Promise<SaveSummary | undefined> {
 
     await handle.read(buffer, 0, 4, PLAYTIME_OFFSET);
 
-    const items = Buffer.alloc(GIL_SCAN_SLOTS * ITEM_RECORD_LENGTH);
+    const items = Buffer.alloc(ITEM_SLOTS * ITEM_RECORD_LENGTH);
 
     await handle.read(items, 0, items.length, ITEM_TABLE_BASE);
 

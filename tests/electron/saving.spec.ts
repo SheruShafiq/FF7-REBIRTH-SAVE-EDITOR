@@ -141,3 +141,43 @@ test("the start screen finds the saves, and a backup can be put back", async ({ 
   // The edited version it replaced was backed up as well.
   expect(backupsIn(folder).map((entry) => gilIn(path.join(folder, entry)))).toContain(111_111);
 });
+
+test("Save never writes over a backup that was opened; it asks where to save", async ({ desktop }) => {
+  const { app, folder, page, slot1 } = desktop;
+  const backup = path.join(folder, "ff7rebirth001.backup.sav");
+  const copy = path.join(folder, "ff7rebirth004.sav");
+
+  copyFileSync(slot1, backup);
+  await app.evaluate(({ dialog }, filePath) => {
+    dialog.showSaveDialog = (async () => ({ canceled: false, filePath })) as typeof dialog.showSaveDialog;
+  }, copy);
+  await openWithDialog(desktop, backup);
+  await typeGil(page, 444_444);
+  await saveAndExpect(page, copy, 444_444);
+  expect(sameFile(backup, SAVE_A)).toBe(true);
+  expect(sameFile(slot1, SAVE_A)).toBe(true);
+
+  // From now on Save belongs to the new file.
+  await typeGil(page, 555_555);
+  await saveAndExpect(page, copy, 555_555);
+  expect(sameFile(backup, SAVE_A)).toBe(true);
+});
+
+test("opening another save asks before unsaved edits are thrown away", async ({ desktop }) => {
+  const { page, slot1, slot2 } = desktop;
+  const question = page.getByRole("dialog", { name: "Discard Unsaved Changes?" });
+
+  await openWithDialog(desktop, slot1);
+  await typeGil(page, 333_333);
+  await dropFile(page, slot2);
+  await question.getByRole("button", { name: "Keep Editing" }).click();
+  await expect(question).toBeHidden();
+  await saveAndExpect(page, slot1, 333_333);
+
+  await typeGil(page, 444_444);
+  await dropFile(page, slot2);
+  await question.getByRole("button", { name: "Discard Changes" }).click();
+  await expect(page.getByRole("heading", { name: "ff7rebirth002.sav" })).toBeVisible();
+  expect(gilIn(slot1)).toBe(333_333);
+  expect(sameFile(slot2, SAVE_B)).toBe(true);
+});
