@@ -1,27 +1,33 @@
-import { closeSync, existsSync, openSync, readFileSync, readSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import {
-  PARTY_CHAR_STATUS_ACTIVE,
-  PARTY_CHAR_STATUS_RESERVE,
-  PARTY_FORMATION_ACTIVE_LIST_LENGTH,
-  PARTY_FORMATION_ACTIVE_OFFSET,
-  PARTY_FORMATION_CHARACTER_COUNT,
-  PARTY_FORMATION_CONTEXTS,
-  PARTY_FORMATION_EMPTY_ID,
-  PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET,
-  PARTY_FORMATION_PRIMARY_OFFSET,
-  PARTY_FORMATION_SLOT_MAP_OFFSET,
-  PARTY_FORMATION_STATUS_OFFSET,
-  PARTY_GLOBAL_STATUS_OFFSET,
-  PARTY_PRESET_INDEX_OFFSET,
-  readPartyFormation,
-  writePartyFormation,
-} from "./partyFormation";
+import { captureView, changedOffsets, hexOffsets, onlyChanges, openFixture, readCaptures, trackChanges, type ByteRange, type CaptureExcerpt } from "../../test/saveFixtures";
+import { PARTY_FORMATION_EMPTY_ID, readPartyFormation, writePartyFormation } from "./partyFormation";
 
-// Controlled reference captures (see README ticket 1). Each entry documents
-// the in-game state the save was created with.
+// Offsets are written out here on purpose: sharing the module's constants
+// would hide a wrong one.
+const GLOBAL_STATUS = 0x10e21c;
+const PROTAGONIST = 0x10e21b;
+const SLOT_MAP = 0x122ef8;
+const RESERVE_MAP = 0x122f08;
+const LEADER = 0x450c0;
+const PRESET_BASES = [0xe0000, 0xe05c0, 0xe0b80];
+
+/** Everything outside the preset blocks the party writer may touch. */
+const GLOBAL_PARTY_RANGES: ByteRange[] = [
+  [PROTAGONIST, GLOBAL_STATUS + 9],
+  [SLOT_MAP, SLOT_MAP + 9],
+  [RESERVE_MAP, RESERVE_MAP + 9],
+  [LEADER, LEADER + 4],
+];
+
+function presetRange(index: number): ByteRange {
+  return [PRESET_BASES[index] + 0x184, PRESET_BASES[index] + 0x1b0];
+}
+
+// Excerpts of saves the game wrote itself after the party was changed in its
+// own menu. `party-N` pairs differ only by that one menu action.
+const excerpts = readCaptures<Record<string, CaptureExcerpt>>("partyCaptures.json");
+
 const captures = [
   { n: 1, active: [0, 2, 5], presetIdx: 0, presets: [[0, 2, 5], [0, 1, 3], [0, 1, 2]] },
   { n: 2, active: [0, 2, 3], presetIdx: 0, presets: [[0, 2, 3], [0, 1, 3], [0, 1, 2]] },
@@ -34,49 +40,22 @@ const captures = [
   { n: 9, active: [0, 4, 5], presetIdx: 0, presets: [[0, 4, 5], [2, 3, 5], [0, 4, 1]] },
 ];
 
-function savePath(n: number): string {
-  return path.resolve(process.cwd(), "saves", `ff7rebirth${String(n).padStart(3, "0")}.sav`);
+function loadView(name: string): DataView {
+  return captureView(excerpts[name]);
 }
 
-// The capture saves share slot numbers with whatever the user is currently
-// investigating, so only run this suite when the slots still hold the party
-// captures (fingerprinted by their global status arrays).
-function statusFingerprint(n: number): string | null {
-  const file = savePath(n);
-
-  if (!existsSync(file)) {
-    return null;
-  }
-
-  const fd = openSync(file, "r");
-
-  try {
-    const buffer = Buffer.alloc(9);
-    readSync(fd, buffer, 0, 9, PARTY_GLOBAL_STATUS_OFFSET);
-    return [...buffer].join(",");
-  } finally {
-    closeSync(fd);
-  }
-}
-
-const capturesAvailable =
-  captures.every((capture) => existsSync(savePath(capture.n))) &&
-  statusFingerprint(1) === "1,5,1,5,5,1,0,0,0" &&
-  statusFingerprint(9) === "1,5,5,5,1,1,3,0,0";
-
-function loadView(n: number): DataView {
-  const buffer = readFileSync(savePath(n));
-  return new DataView(buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength));
+function bytes(view: DataView, offset: number, length: number): number[] {
+  return Array.from({ length }, (_, index) => view.getUint8(offset + index));
 }
 
 function sorted(values: readonly number[]): number[] {
   return [...values].sort((a, b) => a - b);
 }
 
-describe.skipIf(!capturesAvailable)("party formation model vs reference captures", () => {
+describe("party formation model vs saves written by the game", () => {
   it("reads the documented formation and preset memberships from every capture", () => {
     for (const capture of captures) {
-      const snapshot = readPartyFormation(loadView(capture.n));
+      const snapshot = readPartyFormation(loadView(`party-${capture.n}`));
 
       expect(snapshot.active, `save ${capture.n} active`).toEqual(capture.active);
       expect(snapshot.presetIndex, `save ${capture.n} preset index`).toBe(capture.presetIdx);
@@ -88,90 +67,144 @@ describe.skipIf(!capturesAvailable)("party formation model vs reference captures
     }
   });
 
-  // The strongest possible offline check: applying the formation the user set
-  // in game must reproduce the bytes the game itself wrote.
-  const replayPairs = [
-    { from: 1, to: 2 },
-    { from: 2, to: 3 },
-    { from: 5, to: 6 },
-    { from: 6, to: 7 },
-    { from: 7, to: 8 },
-  ];
+  // The strongest offline check there is: applying the formation the player
+  // chose in game must reproduce the bytes the game itself wrote.
+  for (const [from, to] of [[1, 2], [2, 3], [5, 6], [6, 7], [7, 8]]) {
+    it(`replays the game's own write for saves ${from} -> ${to}`, () => {
+      const target = captures.find((capture) => capture.n === to)!;
+      const view = loadView(`party-${from}`);
+      const targetView = loadView(`party-${to}`);
 
-  for (const pair of replayPairs) {
-    it(`replays the game's own write for saves ${pair.from} -> ${pair.to}`, () => {
-      const target = captures.find((capture) => capture.n === pair.to)!;
-      const view = loadView(pair.from);
-      const targetView = loadView(pair.to);
+      expect(writePartyFormation(view, target.active).changed).toBeGreaterThan(0);
 
-      const result = writePartyFormation(view, target.active);
-      expect(result.changed).toBeGreaterThan(0);
+      expect(bytes(view, PROTAGONIST, 10)).toEqual(bytes(targetView, PROTAGONIST, 10));
+      expect(bytes(view, SLOT_MAP, 9)).toEqual(bytes(targetView, SLOT_MAP, 9));
+      expect(bytes(view, LEADER, 4)).toEqual(bytes(targetView, LEADER, 4));
 
-      // Global status array: byte-exact.
-      for (let ch = 0; ch < PARTY_FORMATION_CHARACTER_COUNT; ch++) {
-        expect(view.getUint8(PARTY_GLOBAL_STATUS_OFFSET + ch), `status[${ch}]`)
-          .toBe(targetView.getUint8(PARTY_GLOBAL_STATUS_OFFSET + ch));
-      }
+      const base = PRESET_BASES[target.presetIdx];
+      expect(bytes(view, base + 0x184, 11), "preset leader and status").toEqual(bytes(targetView, base + 0x184, 11));
+      expect(bytes(view, base + 0x195, 15), "preset active list").toEqual(bytes(targetView, base + 0x195, 15));
 
-      // Active slot map: byte-exact.
-      for (let ch = 0; ch < PARTY_FORMATION_CHARACTER_COUNT; ch++) {
-        expect(view.getUint8(PARTY_FORMATION_SLOT_MAP_OFFSET + ch), `slotMap[${ch}]`)
-          .toBe(targetView.getUint8(PARTY_FORMATION_SLOT_MAP_OFFSET + ch));
-      }
+      // Bench order is cosmetic menu state, so compare membership only.
+      expect(sorted(readPartyFormation(view).reserve)).toEqual(sorted(readPartyFormation(targetView).reserve));
 
-      // Leader (uint32): byte-exact.
-      expect(view.getUint32(PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET, true))
-        .toBe(targetView.getUint32(PARTY_FORMATION_GLOBAL_PRIMARY_OFFSET, true));
-
-      // Preset index untouched.
-      expect(view.getUint8(PARTY_PRESET_INDEX_OFFSET)).toBe(targetView.getUint8(PARTY_PRESET_INDEX_OFFSET));
-
-      // The active preset context: primary, status array, and active list are
-      // byte-exact against the game's own write.
-      const ctx = PARTY_FORMATION_CONTEXTS[target.presetIdx];
-      expect(view.getUint8(ctx.base + PARTY_FORMATION_PRIMARY_OFFSET)).toBe(targetView.getUint8(ctx.base + PARTY_FORMATION_PRIMARY_OFFSET));
-      for (let ch = 0; ch < PARTY_FORMATION_CHARACTER_COUNT; ch++) {
-        expect(view.getUint8(ctx.base + PARTY_FORMATION_STATUS_OFFSET + ch), `ctx status[${ch}]`)
-          .toBe(targetView.getUint8(ctx.base + PARTY_FORMATION_STATUS_OFFSET + ch));
-      }
-      for (let slot = 0; slot < PARTY_FORMATION_ACTIVE_LIST_LENGTH; slot++) {
-        expect(view.getUint8(ctx.base + PARTY_FORMATION_ACTIVE_OFFSET + slot), `ctx active[${slot}]`)
-          .toBe(targetView.getUint8(ctx.base + PARTY_FORMATION_ACTIVE_OFFSET + slot));
-      }
-
-      // Reserve/bench order is cosmetic menu state, so compare membership only.
-      const written = readPartyFormation(view);
-      const expected = readPartyFormation(targetView);
-      expect(sorted(written.reserve)).toEqual(sorted(expected.reserve));
+      // Everything else, other presets included, matches byte for byte.
+      const allowed = [...GLOBAL_PARTY_RANGES, presetRange(target.presetIdx)];
+      const stray = changedOffsets(loadView(`party-${from}`).buffer as ArrayBuffer, view.buffer as ArrayBuffer)
+        .filter((offset) => !allowed.some(([start, end]) => offset >= start && offset < end));
+      expect(hexOffsets(stray)).toEqual([]);
     });
   }
 
-  it("writes Zack and Sephiroth as guests using the community-save pattern", () => {
-    const view = loadView(1);
-
+  it("adds Zack and Sephiroth the way the community guest saves store them", () => {
+    const view = loadView("party-1");
     const result = writePartyFormation(view, [0, 7, 8]);
-    expect(result.changed).toBeGreaterThan(0);
 
-    const snapshot = readPartyFormation(view);
-    expect(snapshot.active).toEqual([0, 7, 8]);
-    expect(view.getUint8(PARTY_GLOBAL_STATUS_OFFSET + 7)).toBe(PARTY_CHAR_STATUS_ACTIVE);
-    expect(view.getUint8(PARTY_GLOBAL_STATUS_OFFSET + 8)).toBe(PARTY_CHAR_STATUS_ACTIVE);
-    // Former active members are benched, not deleted.
-    expect(view.getUint8(PARTY_GLOBAL_STATUS_OFFSET + 2)).toBe(PARTY_CHAR_STATUS_RESERVE);
-    expect(view.getUint8(PARTY_GLOBAL_STATUS_OFFSET + 5)).toBe(PARTY_CHAR_STATUS_RESERVE);
+    expect(readPartyFormation(view).active).toEqual([0, 7, 8]);
+    // Former active members go to the bench, they are not deleted.
+    expect(bytes(view, GLOBAL_STATUS, 9)).toEqual([1, 5, 5, 5, 5, 5, 0, 1, 1]);
     // Cloud stays in the roster, so the protagonist byte is untouched.
     expect(result.protagonistWritten).toBe(false);
   });
 
   it("supports short parties like the community solo save", () => {
-    const view = loadView(7);
+    const view = loadView("party-7");
+    const before = readPartyFormation(view);
 
     writePartyFormation(view, [2, 5, PARTY_FORMATION_EMPTY_ID]);
 
-    const snapshot = readPartyFormation(view);
-    expect(snapshot.active).toEqual([2, 5, PARTY_FORMATION_EMPTY_ID]);
-    expect(snapshot.leader).toBe(2);
-    expect(sorted([...snapshot.reserve, ...snapshot.active.filter((ch) => ch !== PARTY_FORMATION_EMPTY_ID)]))
-      .toEqual(sorted(readPartyFormation(loadView(7)).reserve.concat(readPartyFormation(loadView(7)).active)));
+    const after = readPartyFormation(view);
+    expect(after.active).toEqual([2, 5, PARTY_FORMATION_EMPTY_ID]);
+    expect(after.leader).toBe(2);
+    expect(sorted([...after.reserve, 2, 5])).toEqual(sorted([...before.reserve, ...before.active]));
+  });
+});
+
+describe("party writes leave everything else alone", () => {
+  it.each(Object.keys(excerpts))("applying the current party changes nothing in %s", (name) => {
+    const view = loadView(name);
+    const result = writePartyFormation(view, readPartyFormation(view).active);
+
+    expect(result.changed).toBe(0);
+    expect(hexOffsets(changedOffsets(loadView(name).buffer as ArrayBuffer, view.buffer as ArrayBuffer))).toEqual([]);
+  });
+
+  it.each(["early", "late"] as const)("applying the current party changes nothing in the %s fixture", (name) => {
+    const editor = openFixture(name);
+
+    expect(trackChanges(editor, () => editor.applyPartyFormation(editor.getPartyFormation().active))).toEqual([]);
+    expect(editor.getSaveFile().dirty).toBe(false);
+  });
+
+  it("only writes the party tables and the active preset", () => {
+    const editor = openFixture("late");
+    const { presetIndex } = editor.getPartyFormation();
+
+    const changed = onlyChanges(editor, [...GLOBAL_PARTY_RANGES, presetRange(presetIndex)], () => editor.applyPartyFormation([1, 2, 4]));
+    expect(changed.length).toBeGreaterThan(0);
+  });
+});
+
+describe("story splits", () => {
+  it("recognises a save where the story has split the group", () => {
+    expect(readPartyFormation(loadView("story-split")).storySplit).toBe(true);
+    expect(readPartyFormation(loadView("party-5")).storySplit).toBe(false);
+    expect(openFixture("early").getPartyFormation().storySplit).toBe(true);
+  });
+
+  it("keeps the player's preset and the unknown status values", () => {
+    const editor = openFixture("early");
+    const before = editor.getPartyFormation();
+    expect(before.status).toEqual([1, 2, 2, 2, 2, 3, 3, 0, 2]);
+
+    // Presets are outside the allowed ranges on purpose.
+    onlyChanges(editor, GLOBAL_PARTY_RANGES, () => editor.applyPartyFormation([0, 1]));
+
+    const after = editor.getPartyFormation();
+    expect(after.status).toEqual([1, 1, 2, 2, 2, 3, 3, 0, 2]);
+    expect(after.presets).toEqual(before.presets);
+  });
+
+  it("gives a member who leaves again the status they had in the opened file", () => {
+    const editor = openFixture("early");
+
+    expect(trackChanges(editor, () => {
+      editor.applyPartyFormation([0, 1, 5]);
+      editor.applyPartyFormation([0]);
+    })).toEqual([]);
+  });
+});
+
+describe("guests and locked members", () => {
+  it("removes guests from the roster again when they leave", () => {
+    const editor = openFixture("late");
+    const { active, status } = editor.getPartyFormation();
+
+    editor.applyPartyFormation([0, 7, 8]);
+    editor.applyPartyFormation(active);
+
+    expect(editor.getPartyFormation().status).toEqual(status);
+    expect(editor.getPartyFormation().active).toEqual(active);
+  });
+
+  it("locks Cait Sith again when a locked member leaves", () => {
+    const editor = openFixture("late");
+    const { active } = editor.getPartyFormation();
+    expect(editor.getPartyFormation().locked).toEqual([6]);
+
+    editor.applyPartyFormation([0, 6, 3]);
+    editor.applyPartyFormation(active);
+
+    expect(editor.getPartyFormation().locked).toEqual([6]);
+  });
+
+  it("does the same through the Active Party fields", () => {
+    const editor = openFixture("late");
+    const { status } = editor.getPartyFormation();
+
+    editor.write("partySlot-1", 7);
+    editor.write("partySlot-1", 5);
+
+    expect(editor.getPartyFormation().status).toEqual(status);
   });
 });

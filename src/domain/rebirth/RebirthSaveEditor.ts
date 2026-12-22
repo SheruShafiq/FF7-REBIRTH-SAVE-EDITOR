@@ -11,6 +11,7 @@ import {
   resetEditorContext,
   runHook,
   setEditorDataView,
+  setOriginalDataView,
   updateResources,
   utilsExists,
   type EditorContextHandle,
@@ -230,6 +231,7 @@ export class RebirthSaveEditor {
           this.saveFile.dirty = true;
         }
       });
+      setOriginalDataView(new DataView(this.saveFile.originalBytes));
     } else {
       resetEditorContext();
       setEditorDataView(dataView);
@@ -454,7 +456,11 @@ export class RebirthSaveEditor {
   applyPartyFormation(formation: readonly number[]): PartyFormationWriteResult {
     this.assertLoaded();
 
-    const result = this.transaction(() => writePartyFormation(this.saveFile!.dataView, formation));
+    const result = this.transaction(() => writePartyFormation(
+      this.saveFile!.dataView,
+      formation,
+      new DataView(this.saveFile!.originalBytes),
+    ));
 
     if (result.changed > 0) {
       this.saveFile!.dirty = true;
@@ -823,6 +829,7 @@ export class RebirthSaveEditor {
 
     if (this.saveFile && loaded.validation.isValid) {
       this.saveFile.originalBytes = originalBytes.slice(0);
+      setOriginalDataView(new DataView(this.saveFile.originalBytes));
       this.saveFile.dirty = dirty;
     }
 

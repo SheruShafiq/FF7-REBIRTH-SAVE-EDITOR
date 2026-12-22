@@ -115,6 +115,7 @@
   "activeParty": {
     "activeSlots": "Active Slots",
     "backupHint": "Keep a backup before saving unusual guest formations.",
+    "storySplitNotice": "The story has split the group in this save, so some characters are elsewhere right now. Changing the party here can put someone in a scene that does not expect them. Your saved party presets stay as they are.",
     "guestNotice": "{{names}} would not normally be available here. Guest parties (including Zack/Sephiroth, custom leaders, and short parties) were verified in game on 2026-06-12 - still, keep a backup of saves you care about.",
     "guestPair": "Guest pair",
     "guestPairDesc": "Zack + Sephiroth guests with your current leader",

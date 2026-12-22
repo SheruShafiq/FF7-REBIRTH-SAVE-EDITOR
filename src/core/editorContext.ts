@@ -40,6 +40,8 @@ interface EditorContextState {
   gameJson: GameJson;
   hooks: EditorHooks;
   onDirty?: () => void;
+  /** The save exactly as it was opened (read-only), for rules that restore an original value. */
+  originalView?: DataView;
   template: GameJson;
 }
 
@@ -687,6 +689,16 @@ export function readCondition(condition: ItemIntCondition | LogicalOperator<Item
 export function setEditorDataView(dataView: DataView): void {
   state.dataView = dataView;
   setActiveDataView(dataView);
+}
+
+/** Points rules that restore an original value at the save as it was opened. */
+export function setOriginalDataView(originalView: DataView | undefined): void {
+  state.originalView = originalView;
+}
+
+/** The save as it was opened, when the active editor knows it. */
+export function getOriginalDataView(): DataView | undefined {
+  return state.originalView;
 }
 
 export function getEditorDataView(): DataView | undefined {

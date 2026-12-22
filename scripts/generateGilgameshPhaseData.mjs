@@ -5,6 +5,7 @@
 // - Noise families (save counters, checksums, playtime, transforms) excluded.
 // - User-owned state excluded: party, settings, inventory/materia table,
 //   reward/key-item records, bestiary/codex bitmaps, battle statistics.
+// - Enemy Intel (defeat counts, entry bits) and the Party Level excluded.
 // - Global accumulators handled as uint32 counters (delta-applied at runtime).
 // - Everything else that varies across the chain becomes a masked patch
 //   point: mask = bits that differ between any two phases.
@@ -19,7 +20,8 @@ const LEN = saves[0].length;
 
 // Counters: global accumulators incremented by island events. Applied as
 // uint32-LE deltas relative to the detected current phase.
-const COUNTER_OFFSETS = [0x4104, 0x4144, 0x32b24, 0x4eec4];
+// 0x4eec4 also rises on the island, but it is the player's Party Level experience.
+const COUNTER_OFFSETS = [0x4104, 0x4144, 0x32b24];
 
 const EXCLUDED_RANGES = [
   // noise families
@@ -43,6 +45,8 @@ const EXCLUDED_RANGES = [
   { label: "party-global", start: 0x10e218, end: 0x10e228 },
   { label: "party-slot-maps", start: 0x122ef8, end: 0x122f11 },
   { label: "party-leader", start: 0x450c0, end: 0x450c4 },
+  { label: "enemy-intel", start: 0x450d0, end: 0x48f40 },
+  { label: "party-level-experience", start: 0x4eec4, end: 0x4eec8 },
   { label: "party-ctx0", start: 0xe0180, end: 0xe01c0 },
   { label: "party-ctx1", start: 0xe0740, end: 0xe0780 },
   { label: "party-ctx2", start: 0xe0d00, end: 0xe0d40 },

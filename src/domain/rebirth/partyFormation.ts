@@ -1,4 +1,5 @@
 import { getActiveDataView, getInt, setInt } from "../../core/byteOps";
+import { getOriginalDataView } from "../../core/editorContext";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Party formation model, verified 2026-06-12 against the controlled captures
@@ -24,6 +25,10 @@ import { getActiveDataView, getInt, setInt } from "../../core/byteOps";
 //    editor probes left residue there); the status arrays always matched the
 //    in-game state across every reference save.
 //
+// While the story splits the group, the global status array holds temporary
+// values (0x02 for characters who are elsewhere) and the presets keep the
+// player's real line-up, so a write then leaves the presets alone.
+//
 // The previously-assumed "scene source rows" (0x8512c5/0x851885) do not track
 // the party at all (constant within a playthrough) and are no longer written.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -38,6 +43,13 @@ export const PARTY_CHAR_STATUS_ABSENT = 0x00;
 export const PARTY_CHAR_STATUS_ACTIVE = 0x01;
 export const PARTY_CHAR_STATUS_LOCKED = 0x03;
 export const PARTY_CHAR_STATUS_RESERVE = 0x05;
+
+const KNOWN_STATUS: readonly number[] = [
+  PARTY_CHAR_STATUS_ABSENT,
+  PARTY_CHAR_STATUS_ACTIVE,
+  PARTY_CHAR_STATUS_LOCKED,
+  PARTY_CHAR_STATUS_RESERVE,
+];
 
 export const PARTY_GLOBAL_STATUS_OFFSET = 0x10e21c;
 export const PARTY_GLOBAL_PROTAGONIST_OFFSET = 0x10e21b;
@@ -95,6 +107,8 @@ export interface PartyFormationSnapshot {
   slotMap: number[];
   /** Raw global 9-byte status array. */
   status: number[];
+  /** True while the status array holds story values this editor does not know. */
+  storySplit: boolean;
 }
 
 export interface PartyFormationWriteResult {
@@ -102,8 +116,8 @@ export interface PartyFormationWriteResult {
   changed: number;
   formation: number[];
   leaderWritten: boolean;
-  /** Context id of the preset block that was synced with the new formation. */
-  presetSynced: string;
+  /** Context id of the preset block that was synced, or undefined when the presets were left alone. */
+  presetSynced?: string;
   protagonistWritten: boolean;
   reserve: number[];
   slotMapsWritten: boolean;
@@ -132,7 +146,15 @@ export function readActivePartyFormation(): PartyFormationSnapshot {
   });
 }
 
-export function writePartyFormation(dataView: DataView, formation: readonly number[]): PartyFormationWriteResult {
+/**
+ * `originalView` is the save as it was opened: a character who leaves the
+ * party gets back the status they had there (absent guest, locked member).
+ */
+export function writePartyFormation(
+  dataView: DataView,
+  formation: readonly number[],
+  originalView?: DataView,
+): PartyFormationWriteResult {
   return writePartyFormationToAccess(
     {
       byteLength: dataView.byteLength,
@@ -140,6 +162,7 @@ export function writePartyFormation(dataView: DataView, formation: readonly numb
       writeByte: (offset, value) => dataView.setUint8(offset, value),
     },
     formation,
+    originalView,
   );
 }
 
@@ -153,6 +176,7 @@ export function writeActivePartyFormation(formation: readonly number[]): PartyFo
       writeByte: (offset, value) => setInt(offset, "uint8", value),
     },
     formation,
+    getOriginalDataView(),
   );
 }
 
@@ -203,6 +227,7 @@ function readPartyFormationFromAccess(access: ByteAccess): PartyFormationSnapsho
     reserveSlotMap,
     slotMap,
     status,
+    storySplit: isStorySplit(status),
   };
 }
 
@@ -226,7 +251,11 @@ function readPresetState(access: ByteAccess, context: typeof PARTY_FORMATION_CON
 
 // ─── Writing ──────────────────────────────────────────────────────────────────
 
-function writePartyFormationToAccess(access: ByteAccess, requestedFormation: readonly number[]): PartyFormationWriteResult {
+function writePartyFormationToAccess(
+  access: ByteAccess,
+  requestedFormation: readonly number[],
+  originalView?: DataView,
+): PartyFormationWriteResult {
   if (!access.writeByte) {
     throw new Error("Party formation writer was not provided.");
   }
@@ -245,17 +274,37 @@ function writePartyFormationToAccess(access: ByteAccess, requestedFormation: rea
   const formation = normalizePartyFormation(requestedFormation);
   const members = formation.filter((character) => character !== PARTY_FORMATION_EMPTY_ID);
   const memberSet = new Set(members);
+  const current = readPartyFormationFromAccess(access);
 
-  // 1. Global per-character status: requested members become active, members
-  //    leaving the active party become reserve. Locked/absent characters that
-  //    are not requested stay untouched.
-  const previousStatus = readBytes(access, PARTY_GLOBAL_STATUS_OFFSET, PARTY_FORMATION_CHARACTER_COUNT);
+  if (formation.every((character, slot) => character === current.active[slot])) {
+    return {
+      changed: 0,
+      formation,
+      leaderWritten: false,
+      protagonistWritten: false,
+      reserve: current.reserve,
+      slotMapsWritten: false,
+      statusWritten: false,
+    };
+  }
+
+  // 1. Global per-character status: requested members become active. Members
+  //    leaving the active party get back the status they had when the save was
+  //    opened, or reserve when they were active then. Everyone else stays
+  //    untouched.
+  const previousStatus = current.status;
+  const originalStatus = originalView
+    ? readPartyFormation(originalView).status
+    : previousStatus;
+  const benchedStatus = (character: number): number => (
+    originalStatus[character] === PARTY_CHAR_STATUS_ACTIVE ? PARTY_CHAR_STATUS_RESERVE : originalStatus[character]
+  );
   const status = previousStatus.map((value, character) => {
     if (memberSet.has(character)) {
       return PARTY_CHAR_STATUS_ACTIVE;
     }
 
-    return value === PARTY_CHAR_STATUS_ACTIVE ? PARTY_CHAR_STATUS_RESERVE : value;
+    return value === PARTY_CHAR_STATUS_ACTIVE ? benchedStatus(character) : value;
   });
   let statusWritten = false;
   status.forEach((value, character) => {
@@ -308,25 +357,38 @@ function writePartyFormationToAccess(access: ByteAccess, requestedFormation: rea
   }
 
   // 6. Sync the active preset's context block so the in-game party menu agrees
-  //    with the new formation. Other presets are left untouched.
-  const presetIndex = clampPresetIndex(access.readByte(PARTY_PRESET_INDEX_OFFSET));
-  const context = PARTY_FORMATION_CONTEXTS[presetIndex];
-  write(context.base + PARTY_FORMATION_PRIMARY_OFFSET, formation[0]);
-  status.forEach((value, character) => {
-    write(context.base + PARTY_FORMATION_STATUS_OFFSET + character, value);
-  });
-  for (let slot = 0; slot < PARTY_FORMATION_ACTIVE_LIST_LENGTH; slot += 1) {
-    write(context.base + PARTY_FORMATION_ACTIVE_OFFSET + slot, members[slot] ?? PARTY_FORMATION_EMPTY_ID);
-  }
-  for (let slot = 0; slot < PARTY_FORMATION_RESERVE_LIST_LENGTH; slot += 1) {
-    write(context.base + PARTY_FORMATION_RESERVE_OFFSET + slot, bench[slot] ?? PARTY_FORMATION_EMPTY_ID);
+  //    with the new formation, but only when it described the party before this
+  //    edit. When it did not (a story split, or a party the story put together)
+  //    it holds the player's own line-up and stays as it is. Within the block
+  //    only characters whose status changed are written.
+  const preset = current.presets[current.presetIndex];
+  const presetFollowsParty = !current.storySplit
+    && sameMembers(preset.active, current.active.filter((character) => character !== PARTY_FORMATION_EMPTY_ID));
+
+  if (presetFollowsParty) {
+    const presetStatus = preset.status.map((value, character) => (
+      status[character] === previousStatus[character] ? value : status[character]
+    ));
+    const presetReserve = charactersWithStatus(presetStatus, PARTY_CHAR_STATUS_RESERVE);
+    const presetBench = orderByList(presetReserve, [...bench, ...preset.reserveList]);
+
+    write(preset.base + PARTY_FORMATION_PRIMARY_OFFSET, formation[0]);
+    presetStatus.forEach((value, character) => {
+      write(preset.base + PARTY_FORMATION_STATUS_OFFSET + character, value);
+    });
+    for (let slot = 0; slot < PARTY_FORMATION_ACTIVE_LIST_LENGTH; slot += 1) {
+      write(preset.base + PARTY_FORMATION_ACTIVE_OFFSET + slot, members[slot] ?? PARTY_FORMATION_EMPTY_ID);
+    }
+    for (let slot = 0; slot < PARTY_FORMATION_RESERVE_LIST_LENGTH; slot += 1) {
+      write(preset.base + PARTY_FORMATION_RESERVE_OFFSET + slot, presetBench[slot] ?? PARTY_FORMATION_EMPTY_ID);
+    }
   }
 
   return {
     changed,
     formation,
     leaderWritten,
-    presetSynced: context.id,
+    presetSynced: presetFollowsParty ? preset.id : undefined,
     protagonistWritten,
     reserve: bench,
     slotMapsWritten,
@@ -335,6 +397,14 @@ function writePartyFormationToAccess(access: ByteAccess, requestedFormation: rea
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function isStorySplit(status: readonly number[]): boolean {
+  return status.some((value) => !KNOWN_STATUS.includes(value));
+}
+
+function sameMembers(left: readonly number[], right: readonly number[]): boolean {
+  return left.length === right.length && left.every((character) => right.includes(character));
+}
 
 function charactersWithStatus(status: readonly number[], wanted: number): number[] {
   const characters: number[] = [];

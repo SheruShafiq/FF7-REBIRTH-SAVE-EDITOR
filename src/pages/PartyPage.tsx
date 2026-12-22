@@ -114,6 +114,13 @@ export default function PartyPage() {
         )}
       />
 
+      {snapshot.storySplit && (
+        <div className="rb-callout-box rb-callout-box--warning" role="note">
+          <Icons.AlertTriangle size={16} aria-hidden />
+          <span>{t("activeParty.storySplitNotice")}</span>
+        </div>
+      )}
+
       {experimentalMembers.length > 0 && (
         <div className="rb-callout-box rb-callout-box--warning" role="note">
           <Icons.FlaskConical size={16} aria-hidden />
