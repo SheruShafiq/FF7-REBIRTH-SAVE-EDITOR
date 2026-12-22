@@ -24,7 +24,7 @@
   /* --- Text ------------------------------------------------------------- */
   --text-1: #eaf2ff;
   --text-2: #a9badb;
-  --text-3: #7184a8;
+  --text-3: #8a9cc0;
   --text-on-accent: #ffffff;
 
   /* --- Accents ---------------------------------------------------------- */
@@ -52,6 +52,7 @@
   --info-soft: rgba(116, 199, 255, 0.14);
   --labs: #c9a2ff;
   --labs-soft: rgba(201, 162, 255, 0.14);
+  --focus-ring-color: #d6ecff;
   --focus-ring: 0 0 0 2px rgba(120, 180, 255, 0.85);
 
   /* --- Spacing (4px grid) ------------------------------------------------ */
@@ -99,43 +100,9 @@
 
   /* --- Legacy aliases (bespoke surfaces still reference these) ----------- */
   --rb-bg-0: var(--bg);
-  --rb-bg-1: #0a1222;
-  --rb-panel: var(--surface-1);
-  --rb-panel-solid: var(--surface-solid);
-  --rb-stat-panel: var(--surface-1);
-  --rb-row-selected: var(--accent-grad);
-  --rb-row-selected-glow: var(--accent-glow);
-  --rb-border: var(--line-2);
-  --rb-border-soft: var(--line-1);
-  --rb-border-strong: var(--line-3);
   --rb-text: var(--text-1);
-  --rb-text-dim: var(--text-2);
-  --rb-text-faint: var(--text-3);
-  --rb-gold: var(--gold);
-  --rb-gold-dim: #a98e49;
-  --rb-cyan: var(--value);
-  --rb-blue: var(--accent);
-  --rb-red: var(--danger);
-  --rb-green: var(--success);
-  --rb-warn: var(--warning);
-  --rb-glow-blue: 0 0 10px rgba(120, 190, 255, 0.35);
-  --rb-pill-bg: linear-gradient(180deg, #0c111b 0%, #060912 100%);
-  --rb-pill-border: var(--line-3);
-  --rb-pill-h: 40px;
-  --rb-pill-wing: 120px;
-  --rb-fs-base: var(--fs-base);
-  --rb-fs-row: var(--fs-md);
-  --rb-fs-value: var(--fs-md);
-  --rb-fs-pill: var(--fs-lg);
-  --rb-fs-sub: var(--fs-base);
-  --rb-fs-hint: var(--fs-sm);
-  --rb-fs-meta: var(--fs-sm);
-  --rb-lh: var(--lh);
   --rb-orb-size: 22px;
   --rb-list-icon: 28px;
   --rb-detail-art-max: 220px;
-  --rb-radius: var(--radius);
   --rb-font: var(--font);
-  --rb-row-h: var(--row-h);
-  --rb-speed: var(--speed);
 }

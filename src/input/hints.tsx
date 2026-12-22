@@ -8,6 +8,7 @@ import { createContext, useContext, useEffect, useId, useMemo, useState, type Re
 import { useTranslation } from "react-i18next";
 
 import { useInputDevice } from "./InputProvider";
+import { padGlyph, type PadStyle } from "./padButtons";
 
 export type HintAction =
   | "confirm"
@@ -66,29 +67,28 @@ export function useHints(hints: Hint[]): void {
   }, [id, serialized]);
 }
 
-const PAD_GLYPHS: Record<Exclude<HintAction, "custom">, string> = {
-  confirm: "✕",
-  back: "○",
-  navigate: "✛",
-  adjust: "◄►",
-  tabs: "L1/R1",
-  search: "▢",
-  save: "△",
-};
+function padHintGlyph(action: Exclude<HintAction, "custom">, style: PadStyle): string {
+  switch (action) {
+    case "navigate": return "✛";
+    case "adjust": return "◄►";
+    case "tabs": return `${padGlyph("tabPrev", style)}/${padGlyph("tabNext", style)}`;
+    default: return padGlyph(action, style);
+  }
+}
 
 const KEY_GLYPHS: Record<Exclude<HintAction, "custom">, string> = {
   confirm: "Enter",
   back: "Esc",
   navigate: "↑↓",
   adjust: "←→",
-  tabs: "PgUp/PgDn",
+  tabs: "Alt+PgUp/PgDn",
   search: "Ctrl+K",
   save: "Ctrl+S",
 };
 
 export function HintBar() {
   const { hints } = useContext(HintsContext);
-  const { device } = useInputDevice();
+  const { device, padStyle } = useInputDevice();
   const { t } = useTranslation();
   const pad = device === "gamepad";
 
@@ -105,7 +105,7 @@ export function HintBar() {
       {base.map((hint, index) => (
         <span className="rb-hint" key={`${hint.action}-${index}`}>
           <span className={`rb-hint-glyph${pad ? " rb-hint-glyph--pad" : ""}`}>
-            {hint.action === "custom" ? hint.keys : (pad ? PAD_GLYPHS : KEY_GLYPHS)[hint.action]}
+            {hint.action === "custom" ? hint.keys : pad ? padHintGlyph(hint.action, padStyle) : KEY_GLYPHS[hint.action]}
           </span>
           <span className="rb-hint-label">{hint.label}</span>
         </span>

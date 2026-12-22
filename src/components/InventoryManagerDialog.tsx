@@ -1,9 +1,10 @@
+import type { TFunction } from "i18next";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { track } from "../analytics";
 import "./dialogs.css";
-import { Badge, DialogShell, EmptyState, GameButton, Icons, NumberRow, SearchField, SectionTitle, SelectRow, VirtualList } from "./ui";
+import { Badge, DialogShell, EmptyState, GameButton, Icons, NumberRow, SearchField, SectionTitle, SelectRow, Thumb, VirtualList } from "./ui";
 import { getItemVisualByIndex, getMateriaVisualByIndex, getWeaponVisualByIndex } from "../domain/rebirth/inventoryVisualAssets";
 import { itemList, itemTypes, materiaList, materiaTypes, weaponList } from "../domain/rebirth/resource";
 import { EquippedGearDeleteError, type InventoryEntryKind } from "../domain/rebirth/bulkInventory";
@@ -79,8 +80,8 @@ export function InventoryManagerDialog({ defaultKind = "generic", defaultItemTyp
   const selectedValue = selectedCatalogEntry?.index ?? 0;
   const existingEntries = useMemo(() => {
     void revision;
-    return buildExistingEntries(editor.getInventorySnapshot());
-  }, [editor, revision]);
+    return buildExistingEntries(editor.getInventorySnapshot(), t);
+  }, [editor, revision, t]);
   const visibleEntries = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
@@ -278,7 +279,7 @@ export function InventoryManagerDialog({ defaultKind = "generic", defaultItemTyp
               <div className="rb-inv-row-wrap">
                 <div className="rb-inv-row">
                   {entry.icon ? (
-                    <img className="rb-inv-row__icon" src={entry.icon} alt="" loading="lazy" />
+                    <Thumb className="rb-inv-row__icon" src={entry.icon} />
                   ) : (
                     <span className="rb-inv-row__icon--placeholder"><Icons.Package size={14} aria-hidden /></span>
                   )}
@@ -288,11 +289,11 @@ export function InventoryManagerDialog({ defaultKind = "generic", defaultItemTyp
                       {entry.typeLabel ? `${entry.typeLabel} · ` : ""}
                       {t("common.slot", { defaultValue: "Slot {{number}}", number: entry.slot + 1 })}
                       {entry.quantity !== undefined ? ` · ${t("inventory.quantity", "Quantity")} ${entry.quantity}` : ""}
-                      {entry.level !== undefined ? ` · Lv ${entry.level}` : ""}
+                      {entry.level !== undefined ? ` · ${t("inventoryTools.levelShort", { level: entry.level })}` : ""}
                     </span>
                   </span>
                   <span className="rb-inv-row__id">0x{entry.index.toString(16)}</span>
-                  <GameButton size="sm" variant="danger" icon={Icons.Trash2} sfx={null} onClick={() => setPendingDelete(entry)}>
+                  <GameButton size="sm" variant="danger" icon={Icons.Trash2} sfx={null} aria-label={t("inventoryTools.deleteNamed", { name: entry.label, slot: entry.slot + 1 })} onClick={() => setPendingDelete(entry)}>
                     {t("common.delete", "Delete")}
                   </GameButton>
                 </div>
@@ -322,7 +323,7 @@ export function InventoryManagerDialog({ defaultKind = "generic", defaultItemTyp
   );
 }
 
-function buildExistingEntries(snapshot: InventorySnapshot): ExistingEntry[] {
+function buildExistingEntries(snapshot: InventorySnapshot, t: TFunction): ExistingEntry[] {
   const itemByIndex = new Map(itemList.map((entry) => [entry.index, entry]));
   const itemTypeByIndex = new Map(itemTypes.map((entry) => [entry.index, entry.name]));
   const materiaByIndex = new Map(materiaList.map((entry) => [entry.index, entry]));
@@ -366,7 +367,7 @@ function buildExistingEntries(snapshot: InventorySnapshot): ExistingEntry[] {
       label: weaponByIndex.get(entry.index) ?? `Weapon 0x${entry.index.toString(16)}`,
       slot: entry.slot,
       type: 0x3,
-      typeLabel: "Weapons",
+      typeLabel: t("inventoryTools.weapons"),
     })),
   ];
 }

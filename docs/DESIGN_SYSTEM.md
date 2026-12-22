@@ -10,6 +10,9 @@ Use tokens, never literal values:
   `--surface-solid` (dialogs, menus), `--surface-sunken` (wells, tracks).
 - Lines: `--line-1` (default borders), `--line-2`, `--line-3` (emphasis).
 - Text: `--text-1` (primary), `--text-2` (secondary), `--text-3` (hints, meta).
+  On the blue bar of a selected or focused row, small text uses `--text-1`.
+- Focus: `--focus-ring-color`, drawn around the focused `data-nav` element while
+  a keyboard or controller is used.
 - Accents: `--accent` (selection blue), `--value` (editable values),
   `--gold` (section titles), `--success`, `--warning`, `--danger`, `--info`,
   `--labs`, each with a `*-soft` background.
@@ -47,7 +50,16 @@ Use tokens, never literal values:
 - `EmptyState`: icon, title, body and an optional action, for empty lists.
 - Rows: `NumberRow`, `ToggleRow`, `SelectRow`, `RowShell`. Labels on the left,
   values right-aligned in a fixed column so they line up across a page.
-- Lists: `ListRow` inside `rb-list`, `VirtualList` for long lists.
+- `SelectPopup` is the only dropdown. It takes the focus, closes on Back and gives
+  the focus back. Use `className` and `renderOption` for a special look.
+- Numbers are typed through `useNumberDraft`: Enter or leaving the field writes
+  once, Esc cancels, an empty field changes nothing.
+- Lists: `ListRow` inside `rb-list` (`aria-current` for the selected entry),
+  `VirtualList` for long lists. Give a list of plain text a `label`, so it can be
+  focused and scrolled with the arrow keys.
+- `Thumb`: pictures at 22 to 32 px. It loads the 64 px copy from
+  `public/game-assets/icons-small`. After adding or changing an icon, run
+  `npm run generate:thumbnails`.
 - Tabs: `rb-tabs` / `rb-tab` with `aria-selected`.
 - Icons: `Icons.*` (lucide), never emoji or text glyphs like ◇ ✓ ↗ ✕.
 - Forms: `rb-field` + `rb-field__label` + `rb-input`.
@@ -55,8 +67,18 @@ Use tokens, never literal values:
   `createPortal(…, document.body)`: panels use `backdrop-filter`, which
   creates a containing block and would clip or misplace them.
 
+## Mouse, keyboard, controller, touch, screen reader
+- Everything that can be used has `data-nav`; every dialog, dropdown or drawer is a
+  `data-nav-scope` and uses `useModalFocus` (`DialogShell` does both).
+- Arrows and D-pad move. Left and Right change numbers only; switches and
+  dropdowns change on Enter / confirm, so looking around never edits the save.
+- Controller buttons and their symbols come from one table, `src/input/padButtons.ts`.
+- Ask questions with `DialogShell`, never with `window.confirm`.
+- Repeated buttons name their subject: "Delete Buster Sword, row 1", not "Delete".
+- Moving parts stop when the system asks for less motion.
+
 ## Don'ts
 - No inline `style={{…}}` for spacing, color or type. Add a class instead
   (inline styles are fine for computed values like widths and CSS variables).
 - No new colors or font sizes outside tokens.
-- No `PillHeader`, `SubHeader` or `Chip` in new code (they're legacy aliases).
+- No unsaved or destructive action without a question or a visible preview.

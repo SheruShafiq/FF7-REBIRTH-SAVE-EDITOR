@@ -36,7 +36,7 @@ afterEach(() => {
 async function deleteFirstWeapon(): Promise<void> {
   const user = userEvent.setup();
   render(<InventoryManagerDialog defaultKind="weapon" open onClose={() => undefined} />);
-  await user.click((await screen.findAllByRole("button", { name: "Delete" }))[0]);
+  await user.click((await screen.findAllByRole("button", { name: /^Delete .+, slot 1$/ }))[0]);
   const buttons = await screen.findAllByRole("button", { name: "Delete" });
   await user.click(buttons[buttons.length - 1]);
 }

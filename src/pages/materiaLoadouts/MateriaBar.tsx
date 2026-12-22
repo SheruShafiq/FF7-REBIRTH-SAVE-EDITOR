@@ -1,8 +1,8 @@
-/** Materia bar: orbs with linked pairs and a searchable dark picker popup. */
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+/** Materia bar: orbs with linked pairs and a searchable picker. */
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { SelectPopup, Thumb } from "../../components/ui";
 import type { LoadoutMateriaContainer, MateriaSlotRecipe } from "../../core/model";
 import type { EquipmentMateriaSlotInfo } from "../../domain/rebirth/equipmentMateriaSlots";
 import { getMateriaVisualByIndex } from "../../domain/rebirth/inventoryVisualAssets";
@@ -21,14 +21,10 @@ export function MateriaBar({ container, disabled, label, options, slotInfo, slot
   onChange: (slot: number, option: MateriaOption) => void;
 }) {
   const { t } = useTranslation();
-  const [pickerSlot, setPickerSlot] = useState<number | null>(null);
-  const [query, setQuery] = useState("");
-  const anchorRefs = useRef<(HTMLElement | null)[]>(Array.from({ length: SLOT_COUNT }, () => null));
-  const popupRef = useRef<HTMLDivElement>(null);
+  const [picker, setPicker] = useState<{ slot: number; anchor: HTMLElement } | null>(null);
   const emptyOption = options[0];
 
   const normalizedSlots = useMemo(() => normalizeSlots(slots, container), [slots, container]);
-  const pickerSelectedKey = pickerSlot === null ? undefined : normalizedSlots[pickerSlot]?.materiaId;
 
   const slotGroups = useMemo(() => {
     if (!slotInfo) {
@@ -43,50 +39,21 @@ export function MateriaBar({ container, disabled, label, options, slotInfo, slot
     return groups;
   }, [slotInfo]);
 
-  const filteredOptions = useMemo(
-    () => (query ? options.filter((o) => o.label.toLowerCase().includes(query.toLowerCase())) : options),
-    [options, query],
-  );
-
-  useEffect(() => {
-    if (pickerSlot === null) return;
-    const popup = popupRef.current;
-    if (!popup) return;
-
-    const anchor = anchorRefs.current[pickerSlot];
-    const rect = anchor?.getBoundingClientRect();
-    if (rect) {
-      popup.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - popup.offsetWidth - 12))}px`;
-      const top = rect.bottom + 6;
-      popup.style.top = top + popup.offsetHeight > window.innerHeight - 8
-        ? `${Math.max(8, rect.top - popup.offsetHeight - 6)}px`
-        : `${top}px`;
-    }
-    popup.querySelector<HTMLInputElement>("input")?.focus();
-
-    const onBack = (event: Event) => { event.preventDefault(); event.stopPropagation(); closePicker(); };
-    popup.addEventListener("game-back", onBack);
-    return () => popup.removeEventListener("game-back", onBack);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pickerSlot]);
-
-  function openPicker(slotIndex: number): void {
-    setQuery("");
-    setPickerSlot(slotIndex);
-    playSfx("select");
-  }
+  const pickerOptions = useMemo(() => options.map((option) => ({
+    ...option,
+    value: option.key,
+    icon: option.key !== EMPTY && option.index != null ? getMateriaVisualByIndex(option.index)?.src : undefined,
+  })), [options]);
 
   function closePicker(): void {
-    const prev = pickerSlot;
-    setPickerSlot(null);
-    if (prev !== null) requestAnimationFrame(() => anchorRefs.current[prev]?.focus());
+    playSfx("modal_close");
+    setPicker(null);
   }
 
-  function selectOption(option: MateriaOption): void {
-    if (pickerSlot === null) return;
-    onChange(pickerSlot, option);
+  function selectOption(slot: number, option: MateriaOption): void {
+    setPicker(null);
     playSfx(option.key === EMPTY ? "clear" : "confirm");
-    closePicker();
+    onChange(slot, option);
   }
 
   function orbVisual(slotIndex: number) {
@@ -114,12 +81,11 @@ export function MateriaBar({ container, disabled, label, options, slotInfo, slot
       <button
         key={slotIndex}
         type="button"
-        ref={(el) => { anchorRefs.current[slotIndex] = el; }}
         className={`rb-orb${doesNotFit ? " pc-orb--extra" : ""}`}
         data-nav=""
         disabled={disabled}
         aria-haspopup="listbox"
-        aria-expanded={pickerSlot === slotIndex}
+        aria-expanded={picker?.slot === slotIndex}
         aria-label={isSlotEmpty
           ? t("materiaLoadouts.slotEmptyAria", { slot: slotIndex + 1 })
           : t("materiaLoadouts.slotAria", { label: selectedLabel, slot: slotIndex + 1 })}
@@ -133,7 +99,7 @@ export function MateriaBar({ container, disabled, label, options, slotInfo, slot
             ? `0 0 0 2px #6eb8ff88, 0 0 14px #6eb8ff55${visual ? `, 0 0 9px ${visual.accent}44` : ""}`
             : visual ? `0 0 9px ${visual.accent}44` : undefined,
         } as React.CSSProperties}
-        onClick={() => openPicker(slotIndex)}
+        onClick={(event) => { playSfx("select"); setPicker({ slot: slotIndex, anchor: event.currentTarget }); }}
         onKeyDown={(event) => {
           if (event.key === "Delete" || event.key === "Backspace") {
             event.preventDefault();
@@ -143,7 +109,7 @@ export function MateriaBar({ container, disabled, label, options, slotInfo, slot
         }}
       >
         {visual?.src ? (
-          <span className="rb-orb__img-wrap"><img src={visual.src} alt="" /></span>
+          <span className="rb-orb__img-wrap"><Thumb src={visual.src} /></span>
         ) : (
           <span className="rb-orb__empty" />
         )}
@@ -187,63 +153,36 @@ export function MateriaBar({ container, disabled, label, options, slotInfo, slot
         ))}
       </div>
 
-      {pickerSlot !== null && createPortal(
-        <>
-          <div className="pc-scrim" onClick={closePicker} />
-          <div ref={popupRef} className="rb-darkpopup" role="dialog" aria-label={label} data-nav-scope="">
-            <div className="rb-darkpopup__search">
-              <input
-                data-nav=""
-                placeholder={t("materiaLoadouts.searchMateria")}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && filteredOptions[0]) {
-                    event.preventDefault();
-                    selectOption(filteredOptions[0]);
-                  }
-                }}
-              />
-            </div>
-            <div className="rb-darkpopup__list" role="listbox" aria-label={label}>
-              {filteredOptions.slice(0, 200).map((option) => {
-                const isEmptyOpt = option.key === EMPTY;
-                const visual = !isEmptyOpt && option.index != null ? getMateriaVisualByIndex(option.index) : undefined;
-                return (
-                  <button
-                    key={option.key}
-                    type="button"
-                    role="option"
-                    aria-selected={option.key === pickerSelectedKey}
-                    className="rb-darkpopup__option"
-                    data-nav=""
-                    onClick={() => selectOption(option)}
-                  >
-                    <span className="pc-opt">
-                      {visual?.src ? (
-                        <span className="rb-orb__img-wrap"><img src={visual.src} alt="" /></span>
-                      ) : (
-                        <span className="rb-orb__empty" />
-                      )}
-                      <span className="pc-opt__text">
-                        <span className="pc-opt__name">{option.label}</span>
-                        {!isEmptyOpt && option.ap !== undefined && (
-                          <span className="rb-darkpopup__caption">
-                            {option.ap >= 999999 ? t("materiaLoadouts.maxAp") : `${option.ap.toLocaleString()} AP`}
-                          </span>
-                        )}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-              {filteredOptions.length === 0 && (
-                <p className="rb-note pc-popup-empty">{t("materiaLoadouts.noMateriaFound")}</p>
+      {picker && (
+        <SelectPopup
+          anchor={picker.anchor}
+          className="rb-popup--materia"
+          label={`${label} ${t("common.slot", { number: picker.slot + 1 })}`}
+          searchable
+          searchPlaceholder={t("materiaLoadouts.searchMateria")}
+          emptyText={t("materiaLoadouts.noMateriaFound")}
+          options={pickerOptions}
+          selectedIndex={pickerOptions.findIndex((option) => option.key === normalizedSlots[picker.slot]?.materiaId)}
+          renderOption={(option) => (
+            <span className="pc-opt">
+              {option.icon ? (
+                <span className="rb-orb__img-wrap"><Thumb src={option.icon} /></span>
+              ) : (
+                <span className="rb-orb__empty" />
               )}
-            </div>
-          </div>
-        </>,
-        document.body,
+              <span className="pc-opt__text">
+                <span className="pc-opt__name">{option.key === EMPTY ? t("common.empty") : option.label}</span>
+                {option.key !== EMPTY && option.ap !== undefined && (
+                  <span className="rb-popup__caption">
+                    {option.ap >= 999999 ? t("materiaLoadouts.maxAp") : `${option.ap.toLocaleString()} AP`}
+                  </span>
+                )}
+              </span>
+            </span>
+          )}
+          onSelect={(option) => selectOption(picker.slot, option)}
+          onClose={closePicker}
+        />
       )}
     </div>
   );

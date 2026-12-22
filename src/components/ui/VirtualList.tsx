@@ -12,10 +12,12 @@ interface VirtualListProps<T> {
   height?: number | string;
   overscan?: number;
   className?: string;
+  /** For lists of plain text: makes the list itself focusable, so the arrow keys scroll it. */
+  label?: string;
   renderItem: (item: T, index: number) => ReactNode;
 }
 
-export function VirtualList<T>({ items, itemHeight, height = "100%", overscan = 8, className, renderItem }: VirtualListProps<T>) {
+export function VirtualList<T>({ items, itemHeight, height = "100%", overscan = 8, className, label, renderItem }: VirtualListProps<T>) {
   const parentRef = useRef<HTMLDivElement>(null);
 
   // TanStack Virtual exposes instance methods the React Compiler intentionally skips.
@@ -28,7 +30,12 @@ export function VirtualList<T>({ items, itemHeight, height = "100%", overscan = 
   });
 
   return (
-    <div ref={parentRef} className={className} style={{ height, overflowY: "auto", contain: "strict" }}>
+    <div
+      ref={parentRef}
+      className={className}
+      style={{ height, overflowY: "auto", contain: "strict" }}
+      {...(label ? { "aria-label": label, "data-nav": "", role: "region", tabIndex: 0 } : {})}
+    >
       <div style={{ height: virtualizer.getTotalSize(), position: "relative", width: "100%" }}>
         {virtualizer.getVirtualItems().map((row) => (
           <div

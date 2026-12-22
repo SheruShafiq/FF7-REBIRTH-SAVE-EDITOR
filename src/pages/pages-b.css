@@ -35,8 +35,6 @@
 .pb-meter-link__done { color: var(--success); flex-shrink: 0; align-self: center; }
 .pb-meter-link--done .rb-meter__label { font-weight: 700; }
 
-.pb-foot { margin-top: auto; padding-top: var(--sp-1); }
-
 /* --- Challenges ----------------------------------------------------------- */
 .pb-challenge-row {
   display: grid;

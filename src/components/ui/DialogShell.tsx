@@ -12,24 +12,7 @@ import { playSfx } from "../../sfx";
 import "../dialogs.css";
 import { X } from "./icons";
 import { IconButton } from "./primitives";
-
-const FOCUSABLE = [
-  "a[href]",
-  "button:not([disabled])",
-  "input:not([disabled]):not([type='hidden'])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  "[tabindex]:not([tabindex='-1'])",
-].join(",");
-
-function focusableWithin(root: HTMLElement): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => {
-    if (el.getAttribute("aria-disabled") === "true") return false;
-    if (el.closest("[hidden],[inert]")) return false;
-    const style = window.getComputedStyle(el);
-    return style.display !== "none" && style.visibility !== "hidden";
-  });
-}
+import { useModalFocus } from "./useModalFocus";
 
 interface DialogShellProps {
   open: boolean;
@@ -50,13 +33,6 @@ export function DialogShell({ open, title, description, width, children, actions
   const playedOpen = useRef(false);
   const titleId = useId();
   const descriptionId = useId();
-  // Callers usually pass an inline onClose; keep the latest in a ref so the focus
-  // effect below only runs on open/close and never steals focus on re-render.
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
-
   useEffect(() => {
     if (open && !playedOpen.current) {
       playedOpen.current = true;
@@ -68,55 +44,13 @@ export function DialogShell({ open, title, description, width, children, actions
     }
   }, [open, sfx]);
 
-  useEffect(() => {
-    if (!open) return;
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    const previous = document.activeElement as HTMLElement | null;
+  useModalFocus(dialogRef, {
+    open,
+    onClose,
     // Start on the first control in the body/footer; the header close button is a fallback.
-    (dialog.querySelector<HTMLElement>(".rb-dialog__body [data-nav], .rb-dialog__actions [data-nav]")
-      ?? dialog.querySelector<HTMLElement>("[data-nav]")
-      ?? dialog).focus();
-
-    const onBack = (event: Event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      onCloseRef.current();
-    };
-
-    // Focus trap: keep Tab / Shift+Tab cycling inside the dialog.
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;
-      const items = focusableWithin(dialog);
-      if (!items.length) {
-        event.preventDefault();
-        dialog.focus();
-        return;
-      }
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement as HTMLElement | null;
-      if (!active || !dialog.contains(active)) {
-        event.preventDefault();
-        (event.shiftKey ? last : first).focus();
-      } else if (event.shiftKey && (active === first || active === dialog)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    dialog.addEventListener("game-back", onBack);
-    dialog.addEventListener("keydown", onKeyDown);
-    return () => {
-      dialog.removeEventListener("game-back", onBack);
-      dialog.removeEventListener("keydown", onKeyDown);
-      if (previous?.isConnected) previous.focus?.();
-    };
-  }, [open]);
+    initialFocus: (dialog) => dialog.querySelector<HTMLElement>(".rb-dialog__body [data-nav], .rb-dialog__actions [data-nav]")
+      ?? dialog.querySelector<HTMLElement>("[data-nav]"),
+  });
 
   if (!open) return null;
 

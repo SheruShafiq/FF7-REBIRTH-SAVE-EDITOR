@@ -3,12 +3,14 @@
  * loaded from disk). Deep-linkable via ?diff=1; snapshot persists in the
  * save context while the session lives.
  */
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { hasDesktopBridge } from "../adapters/fileAdapter";
 import type { SectionDiff } from "../core/model";
-import { useSave } from "../providers/SaveProvider";
+import { validateRebirthSave } from "../domain/rebirth/RebirthSaveEditor";
+import { localizeDomainError } from "../domainErrors";
+import { localizeValidationMessage, useSave } from "../providers/SaveProvider";
 import { localizeSectionLabel, localizeValue } from "../i18nUtils";
 import { playSfx } from "../sfx";
 import "./dialogs.css";
@@ -24,22 +26,39 @@ export function SaveDiffDialog({ open, onClose }: SaveDiffDialogProps) {
   const { t } = useTranslation();
   const { editor, snapshotBytes, setSnapshotBytes, revision } = useSave();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [fileError, setFileError] = useState("");
 
   // Diffing walks every section; only redo it when the dialog opens, the snapshot
   // changes, or the save was edited (revision), not on every re-render.
-  const diff = useMemo(
-    () => (open && snapshotBytes ? editor.diffAgainstBuffer(snapshotBytes) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `revision` is the save-edit signal; editor mutates in place.
-    [open, snapshotBytes, editor, revision],
-  );
+  const { diff, diffError } = useMemo(() => {
+    void revision; // the editor changes the save in place; this number says that it did
+    if (!open || !snapshotBytes) return { diff: null, diffError: "" };
+    try {
+      return { diff: editor.diffAgainstBuffer(snapshotBytes), diffError: "" };
+    } catch (error) {
+      return { diff: null, diffError: localizeDomainError(error, t) };
+    }
+  }, [open, snapshotBytes, editor, revision, t]);
+  const error = fileError || diffError;
   const totalChanges = diff?.reduce((a, s) => a + s.changes.length, 0) ?? 0;
   const rows = useMemo(() => (diff ? flattenDiff(diff) : []), [diff]);
   const virtualize = rows.length > VIRTUALIZE_THRESHOLD;
 
   async function handleLoadSnapshotFile(file: File): Promise<void> {
-    const buf = await file.arrayBuffer();
-    playSfx("file_load");
-    setSnapshotBytes(buf);
+    setFileError("");
+    try {
+      const bytes = await file.arrayBuffer();
+      // Any name is fine for a file that is only compared with, so only the contents are checked.
+      const validation = validateRebirthSave("ff7rebirth001.sav", bytes);
+      if (!validation.isValid) {
+        setFileError(localizeValidationMessage(validation, t));
+        return;
+      }
+      playSfx("file_load");
+      setSnapshotBytes(bytes);
+    } catch {
+      setFileError(t("validation.selectedSaveReadFailed"));
+    }
   }
 
   return (
@@ -68,7 +87,7 @@ export function SaveDiffDialog({ open, onClose }: SaveDiffDialogProps) {
           variant={snapshotBytes ? "default" : "primary"}
           icon={Icons.Archive}
           description={t("saveDiff.takeSnapshotDesc", "Remember the current state to compare against later")}
-          onClick={() => { setSnapshotBytes(editor.snapshot()); }}
+          onClick={() => { setFileError(""); setSnapshotBytes(editor.snapshot()); }}
         >
           {t("saveDiff.takeSnapshot")}
         </GameButton>
@@ -78,6 +97,13 @@ export function SaveDiffDialog({ open, onClose }: SaveDiffDialogProps) {
           </GameButton>
         )}
       </div>
+
+      {error && (
+        <div className="rb-callout-box rb-callout-box--danger" role="alert">
+          <Icons.AlertTriangle size={16} aria-hidden />
+          <span>{error}</span>
+        </div>
+      )}
 
       {!snapshotBytes && (
         <EmptyState icon={Icons.History} title={t("saveDiff.noSnapshot")} />
@@ -103,10 +129,11 @@ export function SaveDiffDialog({ open, onClose }: SaveDiffDialogProps) {
             itemHeight={DIFF_ROW_HEIGHT}
             height="46vh"
             overscan={12}
+            label={t("saveDiff.changesLabel")}
             renderItem={(row) => <DiffRowView row={row} compact />}
           />
         ) : (
-          <div className="rb-diff__list">
+          <div className="rb-diff__list" role="region" aria-label={t("saveDiff.changesLabel")}>
             {rows.map((row, i) => <DiffRowView key={i} row={row} />)}
           </div>
         )

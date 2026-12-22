@@ -9,7 +9,9 @@ import { useNavigate } from "react-router-dom";
 
 import { track } from "../analytics";
 import { Badge, DialogShell, GameButton, Icons, PageHeader, Panel, SectionTitle } from "../components/ui";
+import { previewPreset } from "../domain/rebirth/presetPreview";
 import { type Preset, type PresetPreview, presets } from "../domain/rebirth/presets";
+import { localizeDomainError } from "../domainErrors";
 import { useHints } from "../input/hints";
 import { DIFF_PARAM, IMPORT_PARAM } from "../layouts/EditorLayout";
 import { localizeDashboardLabel, localizeRisk, localizeValue } from "../i18nUtils";
@@ -31,14 +33,14 @@ export default function OperationsPage() {
     { action: "back", label: t("hints.overview", "Overview") },
   ]);
 
-  const confirmPreview = useMemo<PresetPreview | null>(() => {
-    if (!confirmPreset?.preview) return null;
+  const { preview: confirmPreview, error: previewError } = useMemo((): { preview?: PresetPreview; error?: string } => {
+    if (!confirmPreset) return {};
     try {
-      return confirmPreset.preview(editor);
-    } catch {
-      return null;
+      return { preview: previewPreset(editor, confirmPreset) };
+    } catch (error) {
+      return { error: localizeDomainError(error, t) };
     }
-  }, [confirmPreset, editor]);
+  }, [confirmPreset, editor, t]);
 
   function handleApplyRequest(preset: Preset): void {
     if (preset.risk === "guarded") {
@@ -58,7 +60,7 @@ export default function OperationsPage() {
       toast.error(t("presets.applyFailed", {
         defaultValue: "Could not apply {{label}}: {{message}}",
         label: localizePresetLabel(t, preset),
-        message: error instanceof Error ? error.message : String(error),
+        message: localizeDomainError(error, t),
       }));
     } finally {
       // A preset may have written some bytes before throwing.
@@ -135,7 +137,7 @@ export default function OperationsPage() {
             <GameButton
               variant={confirmPreset?.category === "reset" ? "danger" : "warn"}
               sfx={null}
-              disabled={confirmPreview !== null && confirmPreview.changes.length === 0}
+              disabled={!confirmPreview?.changes.length}
               onClick={() => confirmPreset && applyPreset(confirmPreset)}
             >
               {t("presets.applyAnyway")}
@@ -150,13 +152,20 @@ export default function OperationsPage() {
               <p className="rb-note">{localizePresetDescription(t, confirmPreset)}</p>
             </div>
 
+            {previewError && (
+              <div className="rb-callout-box rb-callout-box--danger" role="alert">
+                <Icons.AlertTriangle size={16} aria-hidden />
+                <span>{t("presets.preview.failed", { message: previewError })}</span>
+              </div>
+            )}
+
             {confirmPreview && (
               confirmPreview.changes.length === 0 ? (
                 <p className="rb-note">{t("presets.preview.noChanges")}</p>
               ) : (
                 <div>
                   <SectionTitle>{t("presets.preview.title", { count: confirmPreview.changes.length })}</SectionTitle>
-                  <div className="pb-changes">
+                  <div className="pb-changes" tabIndex={0} data-nav="" role="region" aria-label={t("presets.preview.title", { count: confirmPreview.changes.length })}>
                     {confirmPreview.changes.map((change, index) => (
                       <div key={`${change.label}-${index}`} className="pb-change">
                         <span className="pb-change__label" title={change.label}>
@@ -227,6 +236,7 @@ function PresetGroup({ title, description, tone, presets: groupPresets, onApply,
             sfx={preset.risk === "guarded" ? "modal_open" : null}
             variant={tone === "reset" ? "danger" : tone === "guarded" ? "warn" : "default"}
             description={localizePresetDescription(t, preset)}
+            aria-label={t("presets.applyNamed", { label: localizePresetLabel(t, preset) })}
             onClick={() => onApply(preset)}
           >
             {t("common.apply")}

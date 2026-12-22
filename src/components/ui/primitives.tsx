@@ -16,8 +16,6 @@ interface PageHeaderProps {
   /** Secondary info, e.g. "23 fields · 40 flags". */
   meta?: ReactNode;
   actions?: ReactNode;
-  /** @deprecated headers no longer show an icon; kept for compatibility. */
-  icon?: false;
 }
 
 export function PageHeader({ title, description, badges, meta, actions }: PageHeaderProps) {
@@ -25,7 +23,7 @@ export function PageHeader({ title, description, badges, meta, actions }: PageHe
     <header className="rb-page-header">
       <div className="rb-page-header__main">
         <div className="rb-page-header__titlerow">
-          <h1 className="rb-page-header__title">{title}</h1>
+          <h1 className="rb-page-header__title" tabIndex={-1}>{title}</h1>
           {badges && <div className="rb-page-header__badges">{badges}</div>}
         </div>
         {description && <p className="rb-page-header__desc">{description}</p>}
@@ -80,25 +78,8 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
   );
 }
 
-/** @deprecated use SectionTitle */
-export function SubHeader({ children }: { children: ReactNode }) {
-  return <SectionTitle>{children}</SectionTitle>;
-}
-
-/** @deprecated use PageHeader (pages) or a Panel title (cards). */
-export function PillHeader({ children, center, icon }: { children: ReactNode; center?: boolean; icon?: ReactNode }) {
-  return (
-    <div className={`rb-pill${center ? " rb-pill--center" : ""}`}>
-      {icon}
-      <span>{children}</span>
-    </div>
-  );
-}
-
 /* --- Badge ------------------------------------------------------------------ */
 export type BadgeTone = "neutral" | "info" | "success" | "warning" | "danger" | "gold" | "labs";
-
-const LEGACY_TONES: Record<string, BadgeTone> = { cyan: "info", green: "success", warn: "warning", red: "danger", gold: "gold" };
 
 export function Badge({ children, tone = "neutral", icon: Icon }: { children: ReactNode; tone?: BadgeTone; icon?: LucideIcon }) {
   return (
@@ -107,11 +88,6 @@ export function Badge({ children, tone = "neutral", icon: Icon }: { children: Re
       {children}
     </span>
   );
-}
-
-/** @deprecated use Badge */
-export function Chip({ children, tone }: { children: ReactNode; tone?: "gold" | "cyan" | "warn" | "red" | "green" }) {
-  return <Badge tone={tone ? LEGACY_TONES[tone] : "neutral"}>{children}</Badge>;
 }
 
 /* --- GameButton --------------------------------------------------------------- */

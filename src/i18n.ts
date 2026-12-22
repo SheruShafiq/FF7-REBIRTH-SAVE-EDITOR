@@ -18,12 +18,29 @@ const resources = {
   ja: { translation: ja },
 };
 
-i18next
+export function currentLanguage(): SupportedLanguage {
+  return i18next.resolvedLanguage === "ja" ? "ja" : "en";
+}
+
+/** Tells browsers and screen readers which language the page is in. */
+function markPageLanguage(): void {
+  document.documentElement.dir = "ltr";
+  document.documentElement.lang = currentLanguage();
+}
+
+i18next.on("initialized", markPageLanguage);
+i18next.on("languageChanged", markPageLanguage);
+
+void i18next
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     resources,
     fallbackLng: "en",
+    // "ja-JP" is Japanese and "en-GB" is English.
+    supportedLngs: Object.keys(SUPPORTED_LANGUAGES),
+    nonExplicitSupportedLngs: true,
+    load: "languageOnly",
     interpolation: {
       escapeValue: false,
     },

@@ -19,12 +19,14 @@ import { getCharacterVisualByIndex } from "../domain/rebirth/inventoryVisualAsse
 import { useHints } from "../input/hints";
 import { localizeCharacterName } from "../i18nUtils";
 import { useSave } from "../providers/SaveProvider";
+import { useToast } from "../providers/toastContext";
 import { playSfx } from "../sfx";
 import "./pages-a.css";
 
 export default function PartyPage() {
   const { t } = useTranslation();
   const { editor, notifyChange, revision } = useSave();
+  const toast = useToast();
 
   const snapshot = useMemo(() => {
     void revision; // global save revision: refresh when the save changes anywhere
@@ -42,8 +44,8 @@ export default function PartyPage() {
 
   useHints([
     { action: "navigate", label: t("hints.navigate", "Navigate") },
-    { action: "adjust", label: t("hints.adjust", "Change member") },
     { action: "confirm", label: t("hints.confirm", "Confirm") },
+    { action: "back", label: t("hints.overview", "Overview") },
   ]);
 
   const active = snapshot.active.slice(0, PARTY_FORMATION_ACTIVE_SLOTS);
@@ -83,9 +85,9 @@ export default function PartyPage() {
     const nextFormation = active.slice();
 
     if (nextCharacter === PARTY_FORMATION_EMPTY_ID) {
-      for (let index = slot; index < nextFormation.length; index += 1) {
-        nextFormation[index] = PARTY_FORMATION_EMPTY_ID;
-      }
+      // The game wants no gaps, so members behind an emptied slot move up.
+      nextFormation.splice(slot, 1);
+      nextFormation.push(PARTY_FORMATION_EMPTY_ID);
       applyFormation(nextFormation);
       return;
     }
@@ -99,6 +101,11 @@ export default function PartyPage() {
     }
 
     applyFormation(nextFormation);
+    if (duplicateSlot >= 0) {
+      toast.info(previousCharacter === PARTY_FORMATION_EMPTY_ID
+        ? t("activeParty.moved", { name: characterLabel(nextCharacter), slot: slot + 1 })
+        : t("activeParty.swapped", { first: characterLabel(nextCharacter), second: characterLabel(previousCharacter) }));
+    }
   }
 
   return (
@@ -209,8 +216,8 @@ export default function PartyPage() {
 
       <Panel title={t("activeParty.specialCharacters", "Special Characters")}>
         <div className="rb-cluster">
-          <Badge tone="success" icon={Icons.Check}>Zack</Badge>
-          <Badge tone="success" icon={Icons.Check}>Sephiroth</Badge>
+          <Badge tone="success" icon={Icons.Check}>{characterLabel(7)}</Badge>
+          <Badge tone="success" icon={Icons.Check}>{characterLabel(8)}</Badge>
         </div>
         <p className="rb-note">{t("activeParty.backupHint", "Keep a backup before saving unusual guest formations.")}</p>
       </Panel>

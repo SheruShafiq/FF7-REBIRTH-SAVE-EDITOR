@@ -25,6 +25,10 @@ interface ErrorBoundaryProps {
   getRecoverySave?: () => RecoverableSave | null;
   /** The boundary resets itself when any of these values change (e.g. the route). */
   resetKeys?: ReadonlyArray<unknown>;
+  /** Runs on "Try again", to get rid of what caused the crash. */
+  onReset?: () => void;
+  /** Shows the message on top of the page (for crashes inside dialogs). */
+  overlay?: boolean;
 }
 
 interface ErrorBoundaryState {
@@ -64,6 +68,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     this.setState({ downloadMessage: "", error: null });
   };
 
+  private retry = (): void => {
+    this.props.onReset?.();
+    this.reset();
+  };
+
   private readRecoverySave(): RecoverableSave | null {
     try {
       return this.props.getRecoverySave?.() ?? null;
@@ -99,7 +108,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     const canDownload = Boolean(this.props.getRecoverySave);
 
     return (
-      <div className="rb-crash" role="alert">
+      <div className={`rb-crash${this.props.overlay ? " rb-crash--overlay" : ""}`} role="alert" {...(this.props.overlay ? { "data-nav-scope": "" } : {})}>
         <Panel tone="danger" className="rb-crash__card">
           <EmptyState
             icon={AlertTriangle}
@@ -112,7 +121,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                       {tr("errorBoundary.download", "Download current save")}
                     </GameButton>
                   )}
-                  <GameButton icon={RotateCcw} sfx={null} onClick={this.reset}>
+                  <GameButton icon={RotateCcw} sfx={null} onClick={this.retry}>
                     {tr("errorBoundary.retry", "Try again")}
                   </GameButton>
                 </div>
