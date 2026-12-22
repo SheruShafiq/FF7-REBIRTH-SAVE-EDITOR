@@ -13,6 +13,7 @@ import { track } from "../analytics";
 import { useSave } from "../providers/SaveProvider";
 import { playSfx } from "../sfx";
 import { desktopUpdateReducer, initialUpdateState, isUpdateBusy, type DesktopUpdateState } from "./desktopUpdateState";
+import "./desktop.css";
 import "./dialogs.css";
 import { DialogShell, GameButton, Icons, ProgressBar } from "./ui";
 
@@ -95,8 +96,8 @@ export function RestartToUpdateButton() {
   if (state.status !== "downloaded") return null;
 
   return (
-    <GameButton size="sm" icon={Icons.RotateCcw} onClick={() => showReadyDialog?.()}>
-      {t("desktopUpdate.restartToUpdate")}
+    <GameButton size="sm" className="rb-update-button" title={t("desktopUpdate.restartToUpdate")} icon={Icons.RotateCcw} onClick={() => showReadyDialog?.()}>
+      <span className="rb-update-button__text">{t("desktopUpdate.restartToUpdate")}</span>
     </GameButton>
   );
 }
