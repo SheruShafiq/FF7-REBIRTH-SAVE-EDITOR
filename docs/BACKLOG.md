@@ -1,6 +1,6 @@
 # FF7 Rebirth Save Editor Backlog
 
-Last updated: 2026-06-15
+Last updated: 2026-12-22
 
 This README is currently a handoff backlog for the next implementation pass. Tickets
 are sorted from hardest to easiest, based on save-file risk, amount of unknown data,
@@ -9,9 +9,8 @@ and how much in-game verification is needed.
 ## Current State
 
 - Materia Loadouts and Enemy Intel have already had the most visible UI cleanup.
-- The app has an experimental Gilgamesh reset, but only the final retry state is
-  exposed. Full summon gauntlet reset is intentionally disabled until more flags are
-  verified.
+- Gilgamesh replay (`gilgameshPhases.ts`) restores a captured phase. It never writes the
+  Enemy Intel table, the Party Level or the inventory. The older reset has been removed.
 - The Active Party editor writes the verified party structures (global status
   array + slot maps + leader + active preset block) and passed in-game probes
   on 2026-06-12, including Zack/Sephiroth guests, custom leaders, and
@@ -767,27 +766,69 @@ Acceptance criteria:
 
 Difficulty: 4/5
 
-STATUS: IMPLEMENTED ON v1.3.0 — NEEDS IN-GAME VERIFICATION.
+STATUS: IMPLEMENTED FOR 1.4, NOT YET TRIED IN THE GAME. Do not call it done before the
+checks below have been made on a real save.
 
-- `CharacterLoadoutRecipe` stores stable catalogue type indices alongside instance IDs (`accessoryIndex`, `armorIndex`, `weaponIndex`, `summonIndex` in `src/core/model.ts`), round-tripped through JSON and CSV (`src/adapters/materiaLoadoutStore.ts`).
-- `equipmentInventory.ts` models item rows as quantity-bearing stacks (`equipped count <= row.quantity`) and weapon rows as single character-locked instances, backed by `saveLayout.ts`.
-- `planGearAssignments` (`materiaLoadouts.ts`) budgets against actual equipped state (releasing a target's old gear only when its replacement commits so skipped targets never cause stack over-allocation), supports cross-save type-index matching for all four gear fields, and preserves summon `equippedBy` bytes in `recomputeMateriaEquippedBy`.
-- `RecipeEditor` (`src/pages/materiaLoadouts/RecipeEditor.tsx`) exposes include toggles for Armor, Accessory, Summon, and Weapon plus Weapon/Armor pickers and a character-lock warning.
-- REMAINING: load an edited save in game and confirm transferred accessory, armor, and weapon survive load and game-resave.
+Goal: a saved loadout carries the whole build (accessory, armor, weapon) the way it
+already carried summon and materia, also into another save.
+
+How it works now:
+
+- Equipment fields and materia slots hold save-local row numbers. The same number exists
+  in every save and can be another item there, so recipes also store the item type
+  (`*Index`, `materiaIndex`), and applying only trusts a row whose type matches.
+- Loadouts from 1.3.0 and older know only the row number of gear. They are reported
+  (`needs-recapture`) and never guessed.
+- `planGearAssignments` counts what everybody wears, so a stack is never worn more often
+  than it is owned. Weapons stay with their character; weapon and armor are never taken off.
+- Gear that one other character wears can be swapped when the user asks for it.
+- The review shows a trial run on a copy: every change for every character.
+
+Acceptance criteria:
+
+- [x] A profile captured in save A equips the same *items* in save B, or reports a clear
+  conflict when there is no copy.
+- [x] Summon behavior is unchanged, and its owner mark stays right (1.3.0 wiped it).
+- [x] Applying to several characters cannot duplicate a single item.
+- [x] Old stored profiles never write a stale row number.
+- [ ] In-game check: transferred accessory, armor and weapon survive loading and a new
+  save made by the game.
+- [ ] In-game check: swapping the equipped weapon leaves its level, cores and skills alone.
+- [ ] In-game check: swapped armor, accessory and summon behave normally.
 
 ### 16. Equipment Capacity Lookup Passes Instance IDs Where Type Indices Are Expected
 
 Difficulty: 2/5
 
-STATUS: DONE.
+STATUS: DONE. Capacity is looked up by item type for the gear a character will really wear.
 
-- Capacity checks resolve instance IDs to catalogue type indices via `equipmentInventory.ts` and evaluate against the *actually planned* post-apply gear (`getPlannedEquipmentSlotInfo`), falling back to existing gear when a recipe gear write is skipped and treating unequipped armor as 0 slots.
+Acceptance criteria:
+
+- [x] Overflow is detected for a recipe captured from a real save.
+- [x] Materia beyond the known number of slots is never written, whatever is chosen, and
+  nothing already there is touched unless the gear changes.
+- [x] The "number of slots not certain" warning appears only for unmapped gear and for
+  weapons below level 9.
+- [x] A test fails if instance and type ids are confused again.
 
 ### 17. Show Real Materia Slot Capacity Instead of a Flat 8 Slots
 
 Difficulty: 2/5
 
-STATUS: PARTIALLY DONE — `RecipeEditor` now passes `slotInfo` to both `MateriaBar`s. Schema Equipment tab capacity awareness and a stranded-materia repair diagnostic remain open.
+STATUS: DONE FOR ARMOR; WEAPONS NEED NUMBERS FROM THE GAME.
+
+Background: the game shows only the slots the gear has. Materia in a slot beyond them is
+equipped but invisible, and can only be taken out with an editor.
+
+Acceptance criteria:
+
+- [x] Slots the equipped gear does not have are hidden (Characters) or inactive (loadouts).
+- [x] Stranded materia is reported, stays visible until it is taken out, and can be freed
+  with one click.
+- [x] Changing armor through a loadout frees what no longer fits, and the review names it.
+- [ ] Weapon slots per weapon level. The table describes level 9; the numbers for lower
+  levels, and for Warmage's Armband, Midgar Bangle Mk. II, Shinra Bangle Mk. II and
+  Masamune, have to be read in the game.
 
 ### 18. Affinity: Surface the Existing Score, Then Investigate Event Flags
 
@@ -804,6 +845,34 @@ Difficulty: 2/5 — Open. `originalBytes` is already retained at load; add per-f
 ### 21. Scene-Actor Reset for Expedition, Chocobo, and Protorelic Intel
 
 Difficulty: 5/5 — Open. Requires phase-capture reverse engineering like Gilgamesh Island before re-enabling those excluded World Intel reset categories.
+
+## In-Game Checks Before 1.4
+
+Everything below is tested on save bytes only. Make a backup, change one thing at a time,
+load, play a little, save in the game, and compare with Save Diff.
+
+1. Active Party: a story part where the group is split keeps the saved preset; a guest who
+   leaves the party gets the old status back.
+2. Gilgamesh replay: both actions again, because the table no longer writes defeat counts
+   and Party Level.
+3. Loadouts: gear, swap, armor with fewer slots (tickets 15 and 17).
+4. Repair of saves that 1.3.0 damaged: the summons still work after the repair.
+5. A weapon added into a row that held another weapon starts without ability and skills.
+6. Changing a materia type keeps AP within the new type's table.
+7. Presets: World Intel completion, piano top rank, Queen's Blood wins and counter.
+8. Queen's Blood card 013 is Crystalline Crab.
+
+## Rules Learned From Real Saves (2026-12-22)
+
+Checked on 31 saves the game wrote. `equipmentChecks.ts` turns them into the check before
+saving, and tests hold them:
+
+- Worn materia and summons carry their wearer's id at data row +0x11; unworn ones 0x10.
+- Every materia sits in one slot. Unused rows are byte-identical (materia level 1, not 0).
+- The item table has 2,048 rows and the materia table 1,024.
+- The Queen's Blood counter equals the number of defeat flags.
+- Outfits, chips, folios, chocobo gear and cards never have a quantity above 1.
+- Status 0x02 in the party array means that the story has split the group.
 
 ## Shared Save-Research Workflow
 

@@ -522,6 +522,11 @@ export function getResource(key = ""): Resource | undefined {
 
 export function updateResources(resource = "", overrideValues?: Resource): void {
   const templateResources = state.template.resources || {};
+
+  if (resource && !(resource in templateResources) && state.dataView) {
+    throw new Error(`Unknown list of names: ${resource}`);
+  }
+
   let resources: Record<string, Resource | string | Resource[]> = { ...templateResources };
 
   if (resource && templateResources[resource]) {

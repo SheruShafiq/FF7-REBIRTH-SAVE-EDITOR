@@ -4,6 +4,8 @@
  * semantics are introduced here.
  */
 
+import { QUEENS_BLOOD_WINS_OFFSET } from "./saveLayout";
+
 export interface FlagRef {
   offset: number;
   bit: number;
@@ -473,7 +475,7 @@ export const chocoboStopRegions: ChocoboStopRegion[] = [
 // Offset 0x32b18 = defeated players counter (uint32)
 // These flags track each named player having been defeated.
 
-export const QUEENS_BLOOD_DEFEATED_OFFSET = 0x32b18;
+export const QUEENS_BLOOD_DEFEATED_OFFSET = QUEENS_BLOOD_WINS_OFFSET;
 
 export const queensBloodPlayerFlags: FlagRef[] = [
   // Grasslands – Kalm

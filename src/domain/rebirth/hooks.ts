@@ -24,12 +24,13 @@ import {
   partyLevels,
   pianoPieces,
 } from "./resource";
-import { equip, equipChoices, parseEquipField, type EquipField } from "./equipment";
+import { equip, equipChoices, parseEquipField, slotExists, type EquipField } from "./equipment";
 import { isStackable, maxQuantity } from "./inventoryRules";
 import { PARTY_FORMATION_EMPTY_ID, readActivePartyFormation, writeActivePartyFormation } from "./partyFormation";
 import { syncQueensBloodCounter } from "./queensBlood";
 import { changeItemRow, changeMateriaRow, changeWeaponRow, itemRowWearers, materiaLevelForAp } from "./rowEdits";
 import {
+  CHALLENGE_UNSET_TIME,
   EMPTY_SLOT,
   GIL_ITEM_INDEX,
   ITEM_ID_SHIFT,
@@ -190,7 +191,16 @@ export function overrideItem(item: Item): Item {
   } else if ("id" in item && item.id?.startsWith("equip-")) {
     const field = parseEquipField(item.id);
 
-    return field ? withChoices(item as ItemInt, equipResourceKey(field.kind), equipChoices(field)) : item;
+    if (!field) return item;
+
+    const prepared = withChoices(item as ItemInt, equipResourceKey(field.kind), equipChoices(field));
+
+    // Slots the gear does not have only show while something still sits in them.
+    return slotExists(field) ? prepared : {
+      ...prepared,
+      hidden: getInt(field.offset, "uint32") === EMPTY_SLOT,
+      hint: "The equipped gear does not have this slot. The game does not show what is in it, so take it out here.",
+    };
   } else if ("id" in item && item.id?.match(/^item-\d+$/)) {
     const itemInt = item as ItemInt;
     const type = getInt(itemInt.offset - ITEM_ROW_INDEX_TO_TYPE, "uint8");
@@ -412,7 +422,6 @@ export function overrideSetInt(item: Item, value: string): boolean {
   return false;
 }
 
-const CHALLENGE_UNSET_TIME = 0x7fffffff;
 const CHALLENGE_DIFFICULTIES = 5;
 
 interface ChallengeTimes {

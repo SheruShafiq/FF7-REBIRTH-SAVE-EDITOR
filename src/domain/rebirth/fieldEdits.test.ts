@@ -248,6 +248,22 @@ describe("equipping from the party page", () => {
     }
   });
 
+  it("shows only the materia slots the armor has, and lets stranded materia out", () => {
+    const editor = openFixture("late");
+    const hidden = (slot: number) => (editor.prepareItem(getItem(`equip-armorMateria-${slot}-1`) as ItemInt) as ItemInt).hidden;
+    const free = editor.getMateriaInventory().find((entry) => entry.equippedBy === 0x10 && entry.index === 0x2711)!.id;
+
+    expect([0, 5, 6, 7].map((slot) => Boolean(hidden(slot)))).toEqual([false, false, true, true]);
+    expect(() => editor.write("equip-armorMateria-6-1", free)).toThrow("does not have this materia slot");
+
+    view(editor).setUint32(0x1ac + 6 * 4, free, true);
+    expect(hidden(6)).toBe(false);
+    expect(Object.keys(choices(editor, "equip-armorMateria-6-1")).map(Number).toSorted((a, b) => a - b)).toEqual([free, EMPTY]);
+
+    editor.write("equip-armorMateria-6-1", EMPTY);
+    expect(editor.validateInventorySafety().issues).toEqual([]);
+  });
+
   it("moves materia from its holder and keeps the owner mark right", () => {
     const editor = openFixture("late");
     const materia = u32(editor, 0x100 + 0xf4);

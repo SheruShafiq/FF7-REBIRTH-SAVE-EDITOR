@@ -21,6 +21,7 @@ import {
 } from "./dashboardDefinitions";
 import { syncQueensBloodCounter } from "./queensBlood";
 import { challenges, itemList, pianoPieces } from "./resource";
+import { CHALLENGE_PROGRESS_BASE, PIANO_REWARD_COUNT, pianoRewardFlag } from "./saveLayout";
 
 export type PresetCategory = "complete" | "reset";
 
@@ -86,7 +87,7 @@ function allChocoboFlags(type: "discovered" | "repaired") {
 function allChallengeFlags() {
   return challenges.flatMap((sim) =>
     sim.types.flatMap((t) =>
-      t.challenges.map((c) => ({ offset: 0x44f79 + c.completionIndex, bit: c.completionBit, label: `${sim.name} › ${c.name}` })),
+      t.challenges.map((c) => ({ offset: CHALLENGE_PROGRESS_BASE + c.completionIndex, bit: c.completionBit, label: `${sim.name} › ${c.name}` })),
     ),
   );
 }
@@ -266,13 +267,7 @@ const presetDefinitions: Preset[] = [
     description: "Claims the reward flag for all 6 piano pieces that have rewards.",
     risk: "safe",
     apply: (editor) => {
-      for (let i = 0; i < 6; i++) {
-        const bitIndex = 6 + i;
-        const offset = 0x45067 + Math.floor(bitIndex / 8);
-        const bit = bitIndex % 8;
-        const item: ItemBitflags = { type: "bitflags", flags: [{ offset, bit, label: "" }] };
-        editor.writeBitflag(item, item.flags[0], true);
-      }
+      setAllFlags(editor, Array.from({ length: PIANO_REWARD_COUNT }, (_, piece) => pianoRewardFlag(piece)), true);
     },
   },
   {

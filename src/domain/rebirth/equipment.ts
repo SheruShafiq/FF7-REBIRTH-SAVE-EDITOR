@@ -4,8 +4,10 @@
  * row. In every save the game wrote, both agree, each materia sits in one slot, a
  * weapon belongs to its character and no stack is worn more often than it is owned.
  */
-import { getInt, setInt } from "../../core/byteOps";
+import { getActiveDataView, getInt, setInt } from "../../core/byteOps";
 import type { Resource } from "../../core/types";
+import { resolveEquipmentTypeIndex } from "./equipmentInventory";
+import { getEquipmentMateriaSlotInfo } from "./equipmentMateriaSlots";
 import { MATERIA_PLACES, charactersEquipping, clearMateriaEquipReferences } from "./inventoryRows";
 import { characters, itemList, materias, weapons } from "./resource";
 import {
@@ -76,6 +78,21 @@ export function parseEquipField(id: string): EquipField | undefined {
   return { characterId, kind, offset };
 }
 
+/** False for a materia slot that the character's weapon or armor cannot have. */
+export function slotExists(field: EquipField): boolean {
+  if (field.kind !== "weaponMateria" && field.kind !== "armorMateria") {
+    return true;
+  }
+
+  const container = field.kind === "weaponMateria" ? "weapon" : "armor";
+  const gear = getInt(characterOffset(field.characterId, GEAR_OFFSETS[container]), "uint32");
+  const typeIndex = resolveEquipmentTypeIndex(getActiveDataView()!, container === "weapon" ? "weapon" : "item", gear);
+  const slots = getEquipmentMateriaSlotInfo(container, typeIndex)?.totalSlots;
+  const slot = (field.offset - characterMateriaSlotOffset(field.characterId, container, 0)) / 4;
+
+  return slots === undefined || slot < slots;
+}
+
 interface Choice {
   id: number;
   name: string;
@@ -142,8 +159,9 @@ export function equipChoices(field: EquipField): Resource {
   } else if (field.kind === "armor" || field.kind === "accessory") {
     choices = itemChoices(field.kind, field.characterId);
   } else {
+    const canHold = slotExists(field);
     const worn = new Set(MATERIA_PLACES.map((place) => getInt(place.offset, "uint32")));
-    choices = materiaRows(field.kind === "summon").filter((choice) => choice.id === current || !worn.has(choice.id));
+    choices = materiaRows(field.kind === "summon").filter((choice) => choice.id === current || (canHold && !worn.has(choice.id)));
   }
 
   const resource: Resource = Object.fromEntries(choices.map((choice) => [choice.id, choice.name]));
@@ -199,6 +217,10 @@ export function equip(field: EquipField, id: number): void {
     throw new EquipmentRuleError(field.kind === "summon"
       ? "Only summoning materia fits in the summon slot."
       : "Summoning materia only fits in the summon slot.");
+  }
+
+  if (id !== EMPTY_SLOT && !slotExists(field)) {
+    throw new EquipmentRuleError(`${who}'s ${field.kind === "weaponMateria" ? "weapon" : "armor"} does not have this materia slot.`);
   }
 
   clearMateriaEquipReferences(id);

@@ -135,6 +135,36 @@ export function isSummonMateriaIndex(index: number): boolean {
   return index >= SUMMON_MATERIA_INDEX_MIN && index <= SUMMON_MATERIA_INDEX_MAX;
 }
 
+// ─── Progress records ────────────────────────────────────────────────────────
+// Used by several features; saveLayout.test.ts compares them with the schema.
+
+/** uint32 party level experience (the level itself is not stored). */
+export const PARTY_EXPERIENCE_OFFSET = 0x4eec4;
+/** One 0x10-byte record per enemy: entry and assessed bits, uint16 defeat count at +0x4. */
+export const ENEMY_INTEL_BASE = 0x450d0;
+export const ENEMY_INTEL_RECORD_LENGTH = 0x10;
+/** Headline "completed" bits of the challenges. */
+export const CHALLENGE_PROGRESS_BASE = 0x44f79;
+/** One 0x40-byte record per challenge: difficulty bits, shown difficulty, five uint32 times from +0x4. */
+export const CHALLENGE_RECORD_BASE = 0x4adf4;
+export const CHALLENGE_RECORD_LENGTH = 0x40;
+export const CHALLENGE_UNSET_TIME = 0x7fffffff;
+/** One 0x10-byte record per piano piece; uint32 best score. */
+export const PIANO_SCORE_BASE = 0xe12cc;
+export const PIANO_RECORD_LENGTH = 0x10;
+/** Six reward bits in a row, starting at bit 6 of this byte. */
+export const PIANO_REWARD_BASE = 0x45067;
+export const PIANO_REWARD_FIRST_BIT = 6;
+export const PIANO_REWARD_COUNT = 6;
+/** uint32 number of beaten Queen's Blood opponents. */
+export const QUEENS_BLOOD_WINS_OFFSET = 0x32b18;
+
+export function pianoRewardFlag(piece: number): { bit: number; offset: number } {
+  const bit = PIANO_REWARD_FIRST_BIT + piece;
+
+  return { bit: bit % 8, offset: PIANO_REWARD_BASE + Math.floor(bit / 8) };
+}
+
 // ─── Weapon ownership ────────────────────────────────────────────────────────
 // Weapon catalogue indexes are grouped per character in blocks of seven starting
 // at 0x3e9 (Cloud .. Cait Sith); Sephiroth's Masamune is 0x41a and Zack's Buster

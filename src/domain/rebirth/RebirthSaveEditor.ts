@@ -91,7 +91,20 @@ import {
 } from "./partyFormation";
 import { syncQueensBloodCounter } from "./queensBlood";
 import { challenges, enemies, outfits, pianoPieces } from "./resource";
-import { REBIRTH_SAVE_HEADER, REBIRTH_SAVE_SIZE } from "./saveLayout";
+import {
+  CHALLENGE_PROGRESS_BASE,
+  CHALLENGE_RECORD_BASE,
+  CHALLENGE_RECORD_LENGTH,
+  CHALLENGE_UNSET_TIME,
+  ENEMY_INTEL_BASE,
+  ENEMY_INTEL_RECORD_LENGTH,
+  PIANO_RECORD_LENGTH,
+  PIANO_REWARD_COUNT,
+  PIANO_SCORE_BASE,
+  REBIRTH_SAVE_HEADER,
+  REBIRTH_SAVE_SIZE,
+  pianoRewardFlag,
+} from "./saveLayout";
 import template from "./template";
 
 /**
@@ -121,12 +134,6 @@ export type SaveValidationCode = keyof typeof SAVE_VALIDATION_MESSAGES;
 /** Thrown by importSection when the source save is not the same size as the open save. */
 export const SECTION_IMPORT_SIZE_MISMATCH_MESSAGE =
   "The source save is not the same size as the open save, so no section was imported.";
-const ENEMY_INTEL_BASE_OFFSET = 0x450d0;
-const ENEMY_INTEL_RECORD_SIZE = 0x10;
-const CHALLENGE_PROGRESS_BASE_OFFSET = 0x44f79;
-const CHALLENGE_RECORD_BASE_OFFSET = 0x4adf4;
-const CHALLENGE_RECORD_SIZE = 0x40;
-const CHALLENGE_UNSET_TIME = 0x7fffffff;
 
 const challengeDifficulties = [
   { key: "easy", label: "Easy", bit: 2, timeShift: 0x4 },
@@ -1063,16 +1070,14 @@ export class RebirthSaveEditor {
     // Piano – 8 pieces: rank > 0 means played; rewards only exist for pieces 0-5
     let pianoPlayed = 0;
     let pianoRewardsClaimed = 0;
-    const pianoRewardsTotal = 6; // only pieces 0-5 have rewards
+    const pianoRewardsTotal = PIANO_REWARD_COUNT; // only pieces 0-5 have rewards
 
     for (let i = 0; i < pianoPieces.length; i++) {
-      const rank = getInt(0xe12cc + i * 0x10, "uint32");
+      const rank = getInt(PIANO_SCORE_BASE + i * PIANO_RECORD_LENGTH, "uint32");
       if (rank > 0) pianoPlayed++;
       if (i < pianoRewardsTotal) {
-        const rewardBitIndex = 6 + i;
-        const rewardOffset = 0x45067 + Math.floor(rewardBitIndex / 8);
-        const rewardBit = rewardBitIndex % 8;
-        if (getBitflag(rewardOffset, rewardBit)) pianoRewardsClaimed++;
+        const reward = pianoRewardFlag(i);
+        if (getBitflag(reward.offset, reward.bit)) pianoRewardsClaimed++;
       }
     }
 
@@ -1396,15 +1401,15 @@ function slugify(value: string): string {
 }
 
 function enemyIntelBase(enemyIndex: number): number {
-  return ENEMY_INTEL_BASE_OFFSET + enemyIndex * ENEMY_INTEL_RECORD_SIZE;
+  return ENEMY_INTEL_BASE + enemyIndex * ENEMY_INTEL_RECORD_LENGTH;
 }
 
 function challengeProgressionOffset(challenge: ChallengeDefinition): number {
-  return CHALLENGE_PROGRESS_BASE_OFFSET + challenge.completionIndex;
+  return CHALLENGE_PROGRESS_BASE + challenge.completionIndex;
 }
 
 function challengeRecordOffset(challenge: ChallengeDefinition): number {
-  return CHALLENGE_RECORD_BASE_OFFSET + challenge.recordIndex * CHALLENGE_RECORD_SIZE;
+  return CHALLENGE_RECORD_BASE + challenge.recordIndex * CHALLENGE_RECORD_LENGTH;
 }
 
 function readChallengeCompletion(challenge: ChallengeDefinition): Omit<
