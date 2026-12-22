@@ -78,6 +78,11 @@ test("keeps Active Party changes after saving and loading again", async ({ page 
   const written = testInfo.outputPath("ff7rebirth001.sav");
   await (await downloading).saveAs(written);
 
+  // A browser cannot write into the game's folder, so it explains how to put the file back.
+  const help = page.getByRole("dialog", { name: "Put the Save Back into the Game" });
+  await help.getByRole("button", { name: "Got it" }).click();
+  await expect(help).toBeHidden();
+
   await page.getByRole("button", { exact: true, name: "Eject" }).click();
   await expect(page.getByRole("button", { name: "Select Save File" })).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles(written);
@@ -111,7 +116,7 @@ test("opens a save that is dropped on an editor page, but keeps the open one whe
   await menu(page).getByRole("link", { name: /^general$/i }).click();
 
   await drop(page, { buffer: Buffer.from("hello"), mimeType: "text/plain", name: "notes.txt" });
-  await expect(page.getByText(/works with/i).first()).toBeVisible();
+  await expect(page.getByText(/smaller than a FF7 Rebirth PC save/i).first()).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Gil" })).toBeVisible();
 
   await drop(page, OTHER_SAVE_IN_SLOT);
