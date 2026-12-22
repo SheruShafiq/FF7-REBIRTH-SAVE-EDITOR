@@ -12,6 +12,8 @@ export default defineConfig({
   timeout: 60_000,
   use: {
     ...devices["Desktop Chrome"],
+    // An installed Chromium can be used instead of the one `npx playwright install` downloads.
+    launchOptions: { executablePath: process.env.CHROMIUM_PATH },
     baseURL: `http://127.0.0.1:${port}`,
     serviceWorkers: "block",
     trace: "on-first-retry",
