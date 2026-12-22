@@ -1,12 +1,18 @@
 # FF7 Rebirth Save Editor
 
-A save editor for **Final Fantasy VII Rebirth** (Steam / PC). Edit your party, materia, weapons, inventory, and completion flags in a clean UI, with a diff view and backups so you can see and undo what changed.
+A save editor for **Final Fantasy VII Rebirth** (Steam / PC). Edit your party, materia, weapons, inventory, and completion flags in a menu styled after the game's own, with a diff view and automatic backups so you can see and undo what changed.
 
 Available as a **Windows desktop app** and as a **web version** that runs in your browser.
 
 > **Back up your saves first.** Save editing can break a save. Before you edit anything, copy your `ff7rebirthNNN.sav` files to a folder outside the game directory. See [Backups and safety](#backups-and-safety).
 
 ## Features
+
+**Getting around**
+- **Overview**: after you load a save, the Overview page shows playtime, gil, and your party, with every tool as a card.
+- **Main menu**: the menu column on the left is always visible, so you can jump between sections from anywhere. On small screens, open it with the ☰ button.
+- **Command palette** (Ctrl+K) and **Global Search** across all sections and fields.
+- **Keyboard and controller**: arrow keys or the D-pad move the cursor, and Esc or B goes back.
 
 **Party and characters**
 - **Active Party**: choose who loads into your party, who leads, and the reserve order. Guests such as Zack and Sephiroth, custom leaders, and short parties are supported.
@@ -31,12 +37,11 @@ Available as a **Windows desktop app** and as a **web version** that runs in you
 
 **Operations**
 - **Presets / Quick Apply**: safe presets apply immediately. Guarded presets ask for confirmation first.
-- **Save Diff / Snapshot**: compare your current edits against a snapshot before you save.
-- **Import from Another Save**: copy selected sections from a second save file.
-- **Command palette** (Ctrl+K) and **Global Search** across all sections and fields.
+- **Save Diff / Snapshot**: compare your current edits against a snapshot before you save. By default the snapshot is the file as you opened it.
+- **Import from Another Save**: copy selected sections from a second save file. Only the flags that belong to the chosen sections are copied.
 
 **Experimental (use with care)**
-- **Gilgamesh Rebattle**: replay Gilgamesh Island. Two actions are verified in game: *Redo Full Gauntlet* and *Re-fight Gilgamesh*. Other phases are not exposed.
+- **Gilgamesh Rebattle**: replay Gilgamesh Island. Two actions are verified in game: *Redo Full Gauntlet* and *Re-fight Gilgamesh*. Other phases are not exposed. The editor detects the current phase, shows how many bytes will change, and asks you to confirm. It warns you if the phase can't be detected.
 - **Reset Operations (Experimental)**: Queen's Blood reset and per-region World Intel resets, including Excavation Intel resets. These clear progress flags so you can replay content. Some of them are not verified in game yet. Expedition, Chocobo, and Protorelic intel resets are intentionally disabled, because clearing their flags alone can softlock the game.
 - **Labs / Experimental**: Gilgamesh tools, diagnostics, and unverified candidate fields.
 
@@ -52,11 +57,13 @@ Experimental features are labeled in the UI. Treat them as unverified and back u
 2. Download the latest `FF7-Rebirth-Save-Editor-<version>-x64-Setup.exe`.
 3. Run the installer. You can choose the install folder. It adds desktop and Start menu shortcuts.
 
-The desktop app checks GitHub Releases for new versions. It lets you download and install updates from inside the app.
+The desktop app checks GitHub Releases for new versions. When a new version is out, it offers to download it and then restart to install.
 
 ### Web version
 
-Open the web version in a modern browser, then load your save by clicking **Open File** or dragging a `.sav` file onto the page. Most features work the same as in the desktop app; the desktop app adds its own update check.
+Open the web version in a modern browser, then load your save by clicking **Select Save File** or dragging a `.sav` file onto the page. Most features work the same as in the desktop app. The desktop app adds automatic `.bak` backups, atomic saving, and its own updater.
+
+When a new web version is available, the page shows an update prompt. If it still shows an old version, press **Ctrl+Shift+R**.
 
 ### Languages
 
@@ -72,7 +79,7 @@ Documents\My Games\FINAL FANTASY VII REBIRTH\Steam\<steam id>\ff7rebirthNNN.sav
 
 Your Steam ID folder name is a long number. Check that the path matches your machine before you edit, because it can vary.
 
-Save files must be named `ff7rebirthNNN.sav`, where `NNN` is a number (for example, `ff7rebirth001.sav`). The editor rejects files with other names.
+Save files must be named `ff7rebirthNNN.sav`, where `NNN` is a number (for example, `ff7rebirth001.sav`). The editor rejects files with other names, and also rejects files that are truncated, too large, or not Rebirth saves.
 
 ## Backups and safety
 
@@ -80,8 +87,14 @@ Save files must be named `ff7rebirthNNN.sav`, where `NNN` is a number (for examp
 
 The editor includes these safety features:
 
-- **Backup**: you can write a timestamped backup copy of the save before you save changes.
+- **Automatic backups (desktop)**: the first time you save over a file in a session, the editor copies the original to a timestamped `.bak` file next to it, such as `ff7rebirth001.sav.20261013-142501.bak`. The newest 5 backups per save are kept. To restore one, rename it back to `ff7rebirthNNN.sav`.
+- **Backup button**: writes a timestamped copy of the file *as you opened it*, not your edited version.
 - **Save As**: write your edits to a new file and leave the original untouched.
+- **Atomic saving (desktop)**: the file is written to a temporary file first and then swapped in, so an interrupted save can't leave a half-written file.
+- **All-or-nothing edits**: multi-step changes (presets, bulk add, party changes, loadouts, section import, Gilgamesh, Enemy Intel) either apply completely or not at all.
+- **Unsaved changes**: opening another file or ejecting the save asks before discarding your edits. If a page crashes, a **Download current save** button lets you keep your work.
+- **Value limits**: numbers are capped at the field's maximum instead of wrapping around.
+- **Pre-save check**: before saving, the editor checks for problems such as equipment pointing at items that don't exist. Deleting gear that a character has equipped is blocked.
 - **Diff before export**: Save Diff shows exactly which fields and flags changed against a snapshot.
 - **Confirmations**: guarded presets, resets, and bulk changes show the exact changes in a preview and ask you to confirm. Risky inventory changes get a warning.
 - **Experimental labels**: unverified features are marked in the UI and grouped separately.
@@ -123,7 +136,7 @@ npm run dist:win       # build the Windows NSIS installer (output in release/)
 | `scripts/` | Build and asset scripts (`buildDesktop.mjs`, asset generators) |
 | `tools/research/` | Save-research scripts and probes used to map save offsets |
 | `tests/` | End-to-end and Electron tests |
-| `docs/` | Project docs, including the roadmap in `docs/BACKLOG.md` |
+| `docs/` | Project docs: the roadmap (`BACKLOG.md`), feature ideas (`IDEAS.md`), release notes (`releases/`), and the Nexus Mods description (`nexus-description.bbcode`) |
 
 ### Save data rules
 
