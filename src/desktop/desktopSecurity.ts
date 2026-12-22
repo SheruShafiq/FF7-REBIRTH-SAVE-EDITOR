@@ -13,6 +13,7 @@ export const BACKUPS_TO_KEEP = 5;
 /** Hosts the renderer is allowed to open in the user's browser (https only). */
 export const ALLOWED_EXTERNAL_HOSTS: readonly string[] = [
   "github.com",
+  "www.linkedin.com",
   "www.paypal.com",
   "www.github.com",
   "x.com",

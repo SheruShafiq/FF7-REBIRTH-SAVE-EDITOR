@@ -35,13 +35,13 @@ describe("names of game data", () => {
     expect(repeated(itemList.flatMap((item) => /^Card (\d+)/u.exec(item.name)?.[1] ?? []))).toEqual([]);
   });
 
-  it("know the materia slots of all armor and weapons except four that nobody has checked yet", () => {
+  it("know the materia slots of all armor and weapons except three that nobody has checked yet", () => {
     const missing = [
       ...itemList.filter((item) => item.type === ITEM_TYPE_ARMOR && !getEquipmentMateriaSlotInfo("armor", item.index)),
       ...weaponList.filter((weapon) => !getEquipmentMateriaSlotInfo("weapon", weapon.index)),
     ];
 
-    expect(missing.map((entry) => entry.name).toSorted()).toEqual(["Masamune", "Midgar Bangle Mk. II", "Shinra Bangle Mk. II", "Warmage's Armband"]);
+    expect(missing.map((entry) => entry.name).toSorted()).toEqual(["Masamune", "Shinra Bangle Mk. II", "Warmage's Armband"]);
   });
 
   it("are the same in the slot table and the item lists", () => {

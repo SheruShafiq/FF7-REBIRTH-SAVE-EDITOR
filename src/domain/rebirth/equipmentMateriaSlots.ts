@@ -82,6 +82,7 @@ const ARMOR_SLOT_ROWS: readonly EquipmentSlotRow[] = [
   [0x836, "Cetran Armband", 0, 0, 0, []],
   [0x837, "Cetran Armlet", 8, 4, 0, ["L", "L", "L", "L"]],
   [0x838, "Chocobo Armband", 2, 1, 0, ["L"]],
+  [0x839, "Midgar Bangle Mk. II", 1, 0, 1, ["S"]],
   [0x83a, "Orchid Bracelet", 3, 1, 1, ["L", "S"]],
 ];
 
