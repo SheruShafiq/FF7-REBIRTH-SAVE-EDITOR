@@ -1,4 +1,4 @@
-import { copyFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { backupsIn, dropFile, expect, gilIn, openWithDialog, SAVE_A, SAVE_B, sameFile, saveAndExpect, saveButton, test, typeGil } from "./desktopApp";
@@ -153,7 +153,8 @@ test("Save never writes over a backup that was opened; it asks where to save", a
   }, copy);
   await openWithDialog(desktop, backup);
   await typeGil(page, 444_444);
-  await saveAndExpect(page, copy, 444_444);
+  await saveButton(page).click();
+  await expect.poll(() => existsSync(copy) && gilIn(copy)).toBe(444_444);
   expect(sameFile(backup, SAVE_A)).toBe(true);
   expect(sameFile(slot1, SAVE_A)).toBe(true);
 
