@@ -26,6 +26,7 @@ import { useToast } from "../providers/toastContext";
 import { playSfx } from "../sfx";
 import { ApplyReviewDialog } from "./materiaLoadouts/ApplyReviewDialog";
 import { summarizeGearConflicts } from "./materiaLoadouts/gearConflicts";
+import { EquipmentRepairNotice } from "./materiaLoadouts/EquipmentRepairNotice";
 import { MateriaBar } from "./materiaLoadouts/MateriaBar";
 import { RecipeEditor } from "./materiaLoadouts/RecipeEditor";
 import {
@@ -84,13 +85,17 @@ export default function MateriaLoadoutsPage() {
     void revision;
     return editor.getMateriaInventory();
   }, [editor, revision]);
-  const equipmentOptions = useMemo(() => ({
-    accessories: resourceOptions(resources.accessories),
-    armors: resourceOptions(resources.armors),
-    materia: materiaOptions(materiaInventory),
-    summons: resourceOptions(resources.summons),
-    weapons: resourceOptions(resources.equippableWeaponNames),
-  }), [materiaInventory, resources.accessories, resources.armors, resources.equippableWeaponNames, resources.summons]);
+  const equipmentOptions = useMemo(() => {
+    const items = editor.getEquipmentTypeIndexes("item");
+
+    return {
+      accessories: resourceOptions(resources.accessories, items),
+      armors: resourceOptions(resources.armors, items),
+      materia: materiaOptions(materiaInventory),
+      summons: resourceOptions(resources.summons, new Map(materiaInventory.map((entry) => [entry.id, entry.index]))),
+      weapons: resourceOptions(resources.equippableWeaponNames, editor.getEquipmentTypeIndexes("weapon")),
+    };
+  }, [editor, materiaInventory, resources.accessories, resources.armors, resources.equippableWeaponNames, resources.summons]);
 
   function captureProfile(mode: "new" | "update"): void {
     const now = new Date().toISOString();
@@ -302,6 +307,12 @@ export default function MateriaLoadoutsPage() {
     playSfx("confirm");
   }
 
+  // Tried on a copy again after every choice, so the list always shows what Apply will do.
+  const applyOutcome = useMemo(() => {
+    if (!applyPlan || !pendingApplyProfile) return null;
+    return editor.previewApplyLoadout(pendingApplyProfile, applyPlan.targets, resolutions);
+  }, [applyPlan, editor, pendingApplyProfile, resolutions]);
+
   const pageTitle = t("sections.materiaLoadouts", "Materia Loadouts");
 
   if (library.status !== "ready") {
@@ -371,6 +382,8 @@ export default function MateriaLoadoutsPage() {
           </>
         )}
       />
+
+      <EquipmentRepairNotice />
 
       <div className="rb-split pc-split">
         {/* Profile library */}
@@ -452,7 +465,6 @@ export default function MateriaLoadoutsPage() {
                 </div>
 
                 <RecipeEditor
-                  editor={editor}
                   equipmentOptions={equipmentOptions}
                   profile={activeProfile}
                   onRecipeChange={updateActiveProfile}
@@ -587,8 +599,10 @@ export default function MateriaLoadoutsPage() {
 
       {/* Apply review dialog */}
       <ApplyReviewDialog
-        conflicts={applyPlan?.conflicts || []}
-        gearConflicts={applyPlan?.gearConflicts || []}
+        changes={applyOutcome?.changes ?? []}
+        conflicts={applyPlan?.conflicts.filter((conflict) => conflict.severity === "blocking") ?? []}
+        gearConflicts={applyPlan?.gearConflicts ?? []}
+        warnings={applyOutcome?.warnings ?? []}
         onApply={applyResolvedPlan}
         onClose={() => setApplyPlan(null)}
         open={!!applyPlan}

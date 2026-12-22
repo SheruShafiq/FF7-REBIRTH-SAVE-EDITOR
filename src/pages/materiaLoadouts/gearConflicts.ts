@@ -6,9 +6,11 @@ import { characterName } from "../../domain/rebirth/materiaLoadouts";
 import { localizeCharacterName } from "../../i18nUtils";
 
 const REASON_KEYS: Record<LoadoutGearConflict["reason"], string> = {
+  "empty-armor": "emptyArmor",
   "empty-weapon": "emptyWeapon",
   "in-use": "inUse",
   missing: "missing",
+  "needs-recapture": "needsRecapture",
   "out-of-stock": "outOfStock",
   "wrong-character": "wrongCharacter",
   "wrong-kind": "wrongKind",

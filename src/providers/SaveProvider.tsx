@@ -470,6 +470,8 @@ export function localizeKnownMessage(message: string | undefined, t: TFunction, 
 }
 
 export function formatInventorySafetyIssue(issue: InventorySafetyIssue, t: TFunction): string {
+  if (issue.messageKey) return t(issue.messageKey, issue.messageParams);
+
   const slot = issue.slot === undefined ? t("common.unknown") : issue.slot + 1;
   const fallbackItem = issue.itemIndex === undefined ? t("common.unknown") : `0x${issue.itemIndex.toString(16)}`;
 

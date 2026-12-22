@@ -9,7 +9,7 @@ import { getMateriaVisualByIndex } from "../../domain/rebirth/inventoryVisualAss
 import { materiaName } from "../../domain/rebirth/materiaLoadouts";
 import { playSfx } from "../../sfx";
 import "../pages-c.css";
-import { EMPTY, type MateriaOption, normalizeSlots, SLOT_COUNT } from "./shared";
+import { EMPTY, findOption, type MateriaOption, normalizeSlots, SLOT_COUNT } from "./shared";
 
 export function MateriaBar({ container, disabled, label, options, slotInfo, slots, onChange }: {
   container: LoadoutMateriaContainer;
@@ -92,8 +92,7 @@ export function MateriaBar({ container, disabled, label, options, slotInfo, slot
   function orbVisual(slotIndex: number) {
     const slot = normalizedSlots[slotIndex];
     if (slot.materiaId === EMPTY) return undefined;
-    const selected = options.find((o) => o.key === slot.materiaId);
-    const materiaIndex = selected?.index ?? slot.materiaIndex;
+    const materiaIndex = slot.materiaIndex ?? options.find((o) => o.key === slot.materiaId)?.index;
 
     return materiaIndex != null && materiaIndex !== EMPTY ? getMateriaVisualByIndex(materiaIndex) : undefined;
   }
@@ -101,8 +100,11 @@ export function MateriaBar({ container, disabled, label, options, slotInfo, slot
   function renderOrb(slotIndex: number, pairPartner?: number) {
     const slot = normalizedSlots[slotIndex];
     const isSlotEmpty = slot.materiaId === EMPTY;
-    const selected = isSlotEmpty ? null : (options.find((o) => o.key === slot.materiaId) ?? null);
-    const selectedLabel = selected?.label ?? slot.name ?? materiaName(slot.materiaIndex);
+    const selected = isSlotEmpty ? undefined : findOption(options, slot.materiaId, slot.materiaIndex);
+    const storedName = slot.materiaIndex === undefined ? slot.name ?? materiaName(undefined) : materiaName(slot.materiaIndex);
+    const doesNotFit = Boolean(slotInfo) && slotIndex >= slotInfo!.totalSlots;
+    const fullLabel = selected?.label ?? t("materiaLoadouts.notInSave", { name: storedName });
+    const selectedLabel = doesNotFit ? t("materiaLoadouts.doesNotFit", { name: fullLabel }) : fullLabel;
     const visual = orbVisual(slotIndex);
     const partnerVisual = pairPartner !== undefined ? orbVisual(pairPartner) : undefined;
     const isLinkedSupportActive = pairPartner !== undefined && visual && partnerVisual
@@ -113,7 +115,7 @@ export function MateriaBar({ container, disabled, label, options, slotInfo, slot
         key={slotIndex}
         type="button"
         ref={(el) => { anchorRefs.current[slotIndex] = el; }}
-        className="rb-orb"
+        className={`rb-orb${doesNotFit ? " pc-orb--extra" : ""}`}
         data-nav=""
         disabled={disabled}
         aria-haspopup="listbox"
@@ -177,8 +179,11 @@ export function MateriaBar({ container, disabled, label, options, slotInfo, slot
             )}
           </span>
         ))}
-        {slotInfo && Array.from({ length: SLOT_COUNT - slotInfo.totalSlots }, (_, i) => (
-          <span key={`inactive-${i}`} className="rb-orb rb-orb--inactive" aria-hidden />
+        {slotInfo && Array.from({ length: SLOT_COUNT - slotInfo.totalSlots }, (_, i) => slotInfo.totalSlots + i).map((slot) => (
+          // Filled slots the gear does not have stay visible, so they can be cleared.
+          normalizedSlots[slot].materiaId === EMPTY
+            ? <span key={`inactive-${slot}`} className="rb-orb rb-orb--inactive" aria-hidden />
+            : <span key={`extra-${slot}`} className="pc-bar__group">{renderOrb(slot)}</span>
         ))}
       </div>
 

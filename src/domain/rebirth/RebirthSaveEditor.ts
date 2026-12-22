@@ -69,7 +69,8 @@ import {
   type GilgameshPhaseRevertPreview,
   type GilgameshPhaseRevertResult,
 } from "./gilgameshPhases";
-import { resolveEquipmentTypeIndex, type EquipmentInventoryKind } from "./equipmentInventory";
+import { resolveEquipmentTypeIndex, scanEquipmentInventory, type EquipmentInventoryKind } from "./equipmentInventory";
+import { repairEquipmentProblems, repairableEquipmentProblems, type EquipmentProblem } from "./equipmentChecks";
 import * as hooks from "./hooks";
 import { invalidateInventoryCaches } from "./hooks";
 import { validateInventorySafety as validateRebirthInventorySafety } from "./inventorySafety";
@@ -435,6 +436,33 @@ export class RebirthSaveEditor {
     );
   }
 
+  /** Damage with one safe answer, e.g. the owner marks version 1.3.0 wiped. Changes nothing. */
+  getRepairableEquipment(): EquipmentProblem[] {
+    this.assertLoaded();
+
+    return repairableEquipmentProblems(this.saveFile!.dataView);
+  }
+
+  repairEquipment(kind: "ownerMark" | "strandedMateria"): number {
+    this.assertLoaded();
+
+    const repaired = this.transaction(() => repairEquipmentProblems(this.saveFile!.dataView, kind));
+
+    if (repaired > 0) {
+      this.markMateriaChanged();
+    }
+
+    return repaired;
+  }
+
+  private markMateriaChanged(): void {
+    this.saveFile!.dirty = true;
+    this.invalidateDerivedState();
+    updateResources("equippableMateriaNames");
+    updateResources("inventoryMateriaNames");
+    updateResources("summons");
+  }
+
   getPartyFormation(): PartyFormationSnapshot {
     this.assertLoaded();
 
@@ -480,16 +508,27 @@ export class RebirthSaveEditor {
     return resolveEquipmentTypeIndex(this.saveFile!.dataView, kind, instanceId);
   }
 
+  /** Item type of every weapon (`weapon`) or item row, by the row's instance id. */
+  getEquipmentTypeIndexes(kind: EquipmentInventoryKind): Map<number, number> {
+    this.assertLoaded();
+
+    return new Map(scanEquipmentInventory(this.saveFile!.dataView, kind).map((row) => [row.id, row.typeIndex]));
+  }
+
   getMateriaInventory(): MateriaInventoryRecord[] {
     this.assertLoaded();
 
     return getMateriaInventory(this.saveFile!.dataView);
   }
 
-  previewApplyLoadout(profile: MateriaLoadoutProfile, targets: number[]): LoadoutApplyPlan {
+  previewApplyLoadout(
+    profile: MateriaLoadoutProfile,
+    targets: number[],
+    resolutions: Record<string, LoadoutConflictResolution> = {},
+  ): LoadoutApplyPlan {
     this.assertLoaded();
 
-    return previewApplyLoadout(this.saveFile!.dataView, profile, targets);
+    return previewApplyLoadout(this.saveFile!.dataView, profile, targets, resolutions);
   }
 
   applyLoadout(
@@ -501,12 +540,8 @@ export class RebirthSaveEditor {
 
     const result = this.transaction(() => applyLoadout(this.saveFile!.dataView, profile, targets, resolutions));
 
-    if (result.applied > 0 || result.created > 0) {
-      this.saveFile!.dirty = true;
-      this.invalidateDerivedState();
-      updateResources("equippableMateriaNames");
-      updateResources("inventoryMateriaNames");
-      updateResources("summons");
+    if (result.changed) {
+      this.markMateriaChanged();
     }
 
     return result;

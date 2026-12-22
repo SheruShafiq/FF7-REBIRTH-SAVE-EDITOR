@@ -11,7 +11,7 @@ await i18n.init({ fallbackLng: "en", interpolation: { escapeValue: false }, lng:
 const tEn = i18n.getFixedT("en");
 const tJa = i18n.getFixedT("ja");
 
-const base = { characterId: 0, field: "weapon" as const, instanceId: 0x1a, message: "" };
+const base = { id: "gear", characterId: 0, field: "weapon" as const, instanceId: 0x1a, message: "" };
 const conflicts: LoadoutGearConflict[] = [
   { ...base, reason: "missing" },
   { ...base, characterId: 2, currentOwner: 0, field: "armor", reason: "in-use" },

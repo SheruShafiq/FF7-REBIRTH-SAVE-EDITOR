@@ -129,3 +129,12 @@
 .pc-gil > .rb-panel { align-self: start; }
 .pc-import-item { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-base); color: var(--text-1); }
 .pc-import-item > svg { color: var(--text-3); }
+
+/* Materia in a slot the chosen gear does not have. */
+.pc-orb--extra { border-style: dashed; border-color: var(--warning); opacity: 0.75; }
+
+/* Loadout review: what changes per character. */
+.pc-changes { display: flex; flex-direction: column; gap: var(--sp-3); }
+.pc-change { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; overflow-wrap: anywhere; }
+.pc-change__name { font-weight: 700; color: var(--text-1); }
+.pc-change__line { font-size: var(--fs-sm); color: var(--text-2); }

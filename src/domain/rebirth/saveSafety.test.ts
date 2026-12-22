@@ -474,8 +474,8 @@ describe("loadout gear validation", () => {
     const view = editor.getSaveFile().dataView;
     const cloudWeapon = u32(view, characterOffset(0, CHARACTER_WEAPON_OFFSET));
     const barretWeapon = u32(view, characterOffset(1, CHARACTER_WEAPON_OFFSET));
-    const missing = gearProfile({ include: { weapon: true, armorMateria: false, summon: false, weaponMateria: false }, weapon: 0x7ffffff0 });
-    const wrongCharacter = gearProfile({ include: { weapon: true, armorMateria: false, summon: false, weaponMateria: false }, weapon: cloudWeapon });
+    const missing = gearProfile({ include: { weapon: true, armorMateria: false, summon: false, weaponMateria: false }, weapon: 0x7ffffff0, weaponIndex: 0x3f6 });
+    const wrongCharacter = gearProfile({ include: { weapon: true, armorMateria: false, summon: false, weaponMateria: false }, weapon: cloudWeapon, weaponIndex: editor.getEquipmentTypeIndex(cloudWeapon, "weapon") });
 
     const plan = editor.previewApplyLoadout(missing, [1]);
     expect(plan.gearConflicts).toEqual([expect.objectContaining({ characterId: 1, field: "weapon", reason: "missing" })]);
@@ -496,7 +496,7 @@ describe("loadout gear validation", () => {
     const added = editor.addInventoryEntry({ index: 0x7d4, kind: "generic" });
     const armorId = u32(view, itemSlotOffset(added.slot!) + 0x4);
     const barretArmor = u32(view, characterOffset(1, CHARACTER_ARMOR_OFFSET));
-    const profile = gearProfile({ armor: armorId, include: { armor: true, armorMateria: false, summon: false, weaponMateria: false } });
+    const profile = gearProfile({ armor: armorId, armorIndex: 0x7d4, include: { armor: true, armorMateria: false, summon: false, weaponMateria: false } });
 
     const plan = editor.previewApplyLoadout(profile, [0, 1]);
     expect(plan.gearConflicts).toEqual([expect.objectContaining({ characterId: 1, currentOwner: 0, field: "armor", reason: "in-use" })]);

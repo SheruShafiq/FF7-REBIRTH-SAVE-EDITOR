@@ -4,13 +4,19 @@ import { useTranslation } from "react-i18next";
 import { Icons, SectionTitle, SelectRow, ToggleRow } from "../../components/ui";
 import type { CharacterLoadoutRecipe, LoadoutFieldSelection, LoadoutGearField, LoadoutMateriaContainer, MateriaLoadoutProfile } from "../../core/model";
 import { getEquipmentMateriaSlotInfo } from "../../domain/rebirth/equipmentMateriaSlots";
-import { normalizeInclude } from "../../domain/rebirth/materiaLoadouts";
-import type { RebirthSaveEditor } from "../../domain/rebirth/RebirthSaveEditor";
+import { gearTypeName, normalizeInclude } from "../../domain/rebirth/materiaLoadouts";
 import { MateriaBar } from "./MateriaBar";
-import { EMPTY, type EquipmentOptions, type MateriaOption, normalizeRecipe, normalizeSlots, slotFromOption } from "./shared";
+import { EMPTY, type EquipmentOptions, findOption, type MateriaOption, NOT_IN_SAVE, NOT_SET, normalizeRecipe, normalizeSlots, type Option, slotFromOption } from "./shared";
 
-export function RecipeEditor({ editor, equipmentOptions, onRecipeChange, profile }: {
-  editor: RebirthSaveEditor;
+const GEAR_FIELDS: readonly LoadoutGearField[] = ["weapon", "armor", "accessory", "summon"];
+const GEAR_INDEX_KEYS = {
+  accessory: "accessoryIndex",
+  armor: "armorIndex",
+  summon: "summonIndex",
+  weapon: "weaponIndex",
+} as const;
+
+export function RecipeEditor({ equipmentOptions, onRecipeChange, profile }: {
   equipmentOptions: EquipmentOptions;
   onRecipeChange: (patcher: (recipe: CharacterLoadoutRecipe) => CharacterLoadoutRecipe) => void;
   profile: MateriaLoadoutProfile;
@@ -18,24 +24,56 @@ export function RecipeEditor({ editor, equipmentOptions, onRecipeChange, profile
   const { t } = useTranslation();
   const recipe = normalizeRecipe(profile.recipe);
 
-  const weaponTypeIndex = recipe.weaponIndex
-    ?? (recipe.weapon !== undefined ? editor.getEquipmentTypeIndex(recipe.weapon, "weapon") : undefined);
-  const armorTypeIndex = recipe.armorIndex
-    ?? (recipe.armor !== undefined ? editor.getEquipmentTypeIndex(recipe.armor, "item") : undefined);
-  const weaponSlotInfo = getEquipmentMateriaSlotInfo("weapon", weaponTypeIndex);
-  const armorSlotInfo = getEquipmentMateriaSlotInfo("armor", armorTypeIndex);
+  // The target keeps its own gear when that is not part of the loadout, so then all slots can matter.
+  const weaponSlotInfo = recipe.include.weapon ? getEquipmentMateriaSlotInfo("weapon", recipe.weaponIndex) : undefined;
+  const armorSlotInfo = recipe.include.armor ? getEquipmentMateriaSlotInfo("armor", recipe.armorIndex) : undefined;
+
+  const gearOptions: Record<LoadoutGearField, Option[]> = {
+    accessory: equipmentOptions.accessories,
+    armor: equipmentOptions.armors,
+    summon: equipmentOptions.summons,
+    weapon: equipmentOptions.weapons,
+  };
+
+  function gearPicker(field: LoadoutGearField): { options: { label: string; value: number }[]; value: number } {
+    const id = recipe[field];
+    const index = recipe[GEAR_INDEX_KEYS[field]];
+    const canRemove = field === "accessory" || field === "summon";
+    const isRemoval = id === EMPTY && index === undefined;
+    const options = [
+      { label: t("materiaLoadouts.gearNotSet"), value: NOT_SET },
+      ...(canRemove ? [{ label: t("materiaLoadouts.gearRemove"), value: EMPTY }] : []),
+      ...gearOptions[field].filter((option) => option.key !== EMPTY).map((option) => ({ label: option.label, value: option.key })),
+    ];
+
+    if (isRemoval) return { options, value: canRemove ? EMPTY : NOT_SET };
+    if (id === undefined && index === undefined) return { options, value: NOT_SET };
+
+    const own = index === undefined ? undefined : findOption(gearOptions[field], id, index);
+
+    if (own) return { options, value: own.key };
+
+    // From another save, or from an old loadout that knows only a row number.
+    const label = index === undefined
+      ? t("materiaLoadouts.gearPickAgain")
+      : t("materiaLoadouts.notInSave", { name: gearTypeName(field, index) });
+
+    return { options: [{ label, value: NOT_IN_SAVE }, ...options], value: NOT_IN_SAVE };
+  }
 
   function setIncludeFlag(key: keyof LoadoutFieldSelection, value: boolean): void {
     onRecipeChange((current) => ({ ...current, include: normalizeInclude({ ...normalizeInclude(current.include), [key]: value }) }));
   }
 
   function setGear(field: LoadoutGearField, value: number): void {
-    const typeIndex = field === "summon"
-      ? equipmentOptions.materia.find((entry) => entry.key === value)?.index
-      : editor.getEquipmentTypeIndex(value, field === "weapon" ? "weapon" : "item");
-    const indexKey = `${field}Index` as "accessoryIndex" | "armorIndex" | "summonIndex" | "weaponIndex";
+    const indexKey = GEAR_INDEX_KEYS[field];
+    const isSet = value !== NOT_SET;
 
-    onRecipeChange((current) => ({ ...current, [field]: value, [indexKey]: typeIndex }));
+    onRecipeChange((current) => ({
+      ...current,
+      [field]: isSet ? value : undefined,
+      [indexKey]: isSet ? gearOptions[field].find((option) => option.key === value)?.index : undefined,
+    }));
   }
 
   function setMateria(container: LoadoutMateriaContainer, slot: number, option: MateriaOption): void {
@@ -113,35 +151,24 @@ export function RecipeEditor({ editor, equipmentOptions, onRecipeChange, profile
             onChange={(slot, option) => setMateria("armor", slot, option)}
           />
         </div>
+        <p className="rb-note">{t("materiaLoadouts.weaponSlotsNote")}</p>
       </div>
 
       <div className="rb-stack rb-stack--sm">
         <SectionTitle>{t("materiaLoadouts.sectionGear", { defaultValue: "Equipment & summon" })}</SectionTitle>
         <div className="rb-grid">
-          <SelectRow
-            label={t("materiaLoadouts.weapon")}
-            value={recipe.weapon ?? EMPTY}
-            options={equipmentOptions.weapons.map((option) => ({ value: option.key, label: option.label }))}
-            onChange={(value) => setGear("weapon", value)}
-          />
-          <SelectRow
-            label={t("materiaLoadouts.armor")}
-            value={recipe.armor ?? EMPTY}
-            options={equipmentOptions.armors.map((option) => ({ value: option.key, label: option.label }))}
-            onChange={(value) => setGear("armor", value)}
-          />
-          <SelectRow
-            label={t("materiaLoadouts.accessory")}
-            value={recipe.accessory ?? EMPTY}
-            options={equipmentOptions.accessories.map((option) => ({ value: option.key, label: option.label }))}
-            onChange={(value) => setGear("accessory", value)}
-          />
-          <SelectRow
-            label={t("materiaLoadouts.summon")}
-            value={recipe.summon ?? EMPTY}
-            options={equipmentOptions.summons.map((option) => ({ value: option.key, label: option.label }))}
-            onChange={(value) => setGear("summon", value)}
-          />
+          {GEAR_FIELDS.map((field) => {
+            const picker = gearPicker(field);
+            return (
+              <SelectRow
+                key={field}
+                label={t(`materiaLoadouts.${field}`)}
+                value={picker.value}
+                options={picker.options}
+                onChange={(value) => { if (value !== NOT_IN_SAVE) setGear(field, value); }}
+              />
+            );
+          })}
         </div>
       </div>
     </div>

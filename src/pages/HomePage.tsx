@@ -17,6 +17,7 @@ import { readPartyFormation, PARTY_FORMATION_EMPTY_ID } from "../domain/rebirth/
 import { useDescriptionHandlers } from "../input/description";
 import { useSave } from "../providers/SaveProvider";
 import { playSfx } from "../sfx";
+import { EquipmentRepairNotice } from "./materiaLoadouts/EquipmentRepairNotice";
 
 const CHARACTER_VISUAL_IDS: Record<number, { id: string; label: string }> = {
   0: { id: "cloud", label: "Cloud" },
@@ -75,6 +76,8 @@ export default function HomePage() {
 
   return (
     <div className="rb-page rb-page--wide">
+      <EquipmentRepairNotice />
+
       <section className="rb-overview-hero">
         <div className="rb-overview-hero__info">
           <span className="rb-overview-hero__eyebrow">{t("home.loadedSave", "Loaded save")}</span>

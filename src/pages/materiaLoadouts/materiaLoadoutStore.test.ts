@@ -86,3 +86,36 @@ describe("materia loadout store", () => {
     }
   });
 });
+
+describe("importing files from other programs", () => {
+  const exported = serializeProfilesCsv(parseProfilesJson(JSON.stringify({
+    profiles: [{
+      id: "a",
+      name: "Cloud, boss",
+      recipe: { armor: 100_015, armorIndex: 0x7d4, include: { armor: true, summon: false }, weaponMateria: [{ ap: 300, materiaId: 600_001, materiaIndex: 0x2711, slot: 2 }] },
+    }],
+  })));
+
+  it("reads a CSV that Excel saved with semicolons, a byte order mark and Dutch or German words", () => {
+    const semicolons = `\ufeff${exported.replace('"Cloud, boss"', "Cloud").replaceAll(",", ";").replaceAll("true", "WAAR").replaceAll("false", "ONWAAR")}`;
+    const [profile, ...others] = parseProfilesImport(semicolons);
+
+    expect(others).toEqual([]);
+    expect(profile.recipe.armorIndex).toBe(0x7d4);
+    expect(profile.recipe.include).toMatchObject({ armor: true, summon: false, weapon: false });
+    expect(profile.recipe.weaponMateria).toEqual([expect.objectContaining({ ap: 300, materiaId: 600_001, slot: 2 })]);
+    expect(parseProfilesImport(exported.replaceAll(",", "\t").replace('"Cloud\t boss"', "Cloud"))).toHaveLength(1);
+  });
+
+  it("refuses text that is not a loadout file", () => {
+    expect(() => parseProfilesImport("shopping list\nmilk\nbread")).toThrow("columns of a loadout export");
+  });
+
+  it("drops numbers that no save can hold and keeps gear given only by its type", () => {
+    const [profile] = parseProfilesImport("profileId,characterId,field,value,itemIndex\na,0,armor,-5,\na,0,accessory,1.5,\na,0,weapon,,1001");
+
+    expect(profile.recipe.armor).toBeUndefined();
+    expect(profile.recipe.accessory).toBeUndefined();
+    expect(profile.recipe).toMatchObject({ include: { armor: false, weapon: true }, weaponIndex: 1001 });
+  });
+});

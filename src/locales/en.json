@@ -82,7 +82,22 @@
       "wrongType": "Inventory slot {{slot}} has {{item}} stored as type {{actual}}, expected {{expected}}.",
       "zeroQuantity": "Inventory slot {{slot}} contains {{item}} with zero quantity.",
       "danglingEquipment": "{{character}}'s {{where}} points at {{item}}, which is no longer in the inventory. Re-equip that slot before saving.",
-      "danglingSlot": "{{field}} slot {{slot}}"
+      "danglingSlot": "{{field}} slot {{slot}}",
+      "unknownMateria": "The materia list contains an unknown materia ({{index}}).",
+      "crowded": {
+        "weapons": "Only {{free}} weapon slots are free. The game may have no room for the next weapon you get.",
+        "materia": "Only {{free}} materia slots are free. The game may have no room for the next materia you get."
+      },
+      "equipment": {
+        "materiaTwice": "{{character}}: {{item}} is equipped in two places at once. Take it out of one of them before saving.",
+        "noArmor": "{{character}} has no armor. It is not known whether the game accepts that.",
+        "noWeapon": "{{character}} has no weapon. Equip one before saving.",
+        "ownerMark": "{{item}} is recorded as equipped by the wrong character ({{character}}). You can repair this on Materia Loadouts.",
+        "strandedMateria": "{{character}}: {{item}} sits in a slot that the equipped armor does not have. Take it out, or let Materia Loadouts do it.",
+        "tooFewCopies": "More characters wear {{item}} than you own copies of it.",
+        "wrongMateriaKind": "{{character}}: {{item}} is in the wrong kind of slot. Summoning materia belongs in the summon slot, other materia in weapons and armor.",
+        "wrongWeapon": "{{character}} holds {{item}}, which belongs to another character. Equip one of their own weapons before saving."
+      }
     },
     "saveFileWritten": "Saved: {{filename}}",
     "saveNameHint": "Steam saves named ff7rebirth001.sav, ff7rebirth002.sav, and so on",
@@ -449,18 +464,17 @@
       "autoCreate": "Create Copy [cheat]",
       "autoCreateShort": "Create Copies",
       "bestMatch": "Best Match",
-      "continue": "Continue - fill as many slots as possible",
       "createTooltip": "Create new copies of missing materia [cheat]",
       "equippedBy": "{{slotLabel}} uses {{materia}}, currently equipped by {{owner}}.",
       "inUsePlanned": "{{slotLabel}} uses {{materia}}, already planned for {{owner}} {{container}} slot {{slot}}.",
-      "missing": "{{slotLabel}} needs {{materia}}, but that exact materia instance is not in this save.",
-      "noConflicts": "No conflicts - loadout can be applied directly.",
-      "overflow": "{{character}} {{container}} gear ({{gear}}) has {{totalSlots}} materia slot{{plural}} ({{pattern}}). Recipe slot{{slotPlural}} {{slots}} would overflow.",
+      "missing": "{{slotLabel}} needs {{materia}}, but this save does not have it in the same place.",
+      "noConflicts": "No conflicts. Everything in the loadout fits.",
+      "overflow": "{{character}}: {{gear}} has room for {{totalSlots}} materia, so these are left out: {{materia}}.",
       "replace": "Exchange",
       "skip": "Skip",
-      "skipOverflow": "Skip overflow - leave extra slots empty",
       "skipTooltip": "Leave conflicted slots empty",
-      "unverifiedCapacity": "{{character}} {{container}} materia capacity is not verified for the selected gear. Overflow slots may be ignored by the game."
+      "unverifiedCapacity": "{{character}}'s {{container}} may have fewer than {{limit}} materia slots. Check this build in the game.",
+      "summonMateria": "{{slotLabel}}: {{materia}} is a summoning materia and only fits in the summon slot, so it is left out."
     },
     "container": {
       "armor": "armor",
@@ -492,7 +506,6 @@
     "noMateriaFound": "No materia found.",
     "noProfiles": "No profiles yet.",
     "noProfilesImported": "No loadout profiles were found in that file.",
-    "overflowHandling": "Overflow handling",
     "overwriteTooltip": "Overwrite this profile's materia with the selected character's current build",
     "override": "override",
     "perSlotOverrides": "Per-slot overrides",
@@ -539,7 +552,9 @@
         "wrongCharacter": "belongs to a different character",
         "inUse": "already equipped by {{owner}}",
         "outOfStock": "every owned copy is already equipped",
-        "emptyWeapon": "a character can't be left without a weapon"
+        "emptyWeapon": "a character can't be left without a weapon",
+        "emptyArmor": "a character can't go without armor",
+        "needsRecapture": "this loadout was made with an older version. Pick the item again, or capture the character again"
       }
     },
     "pageDescription": "Save materia builds as loadouts, edit them, and re-apply them to any character. Every apply is previewed for conflicts first.",
@@ -559,7 +574,28 @@
     "sectionMateria": "Materia slots",
     "sectionGear": "Equipment & summon",
     "savedCount_one": "{{count}} saved loadout",
-    "savedCount_other": "{{count}} saved loadouts"
+    "savedCount_other": "{{count}} saved loadouts",
+    "changes": {
+      "title": "What will change",
+      "others": "Also affected",
+      "none": "Nothing. The selected characters already look like this, or nothing in the loadout can be applied.",
+      "gear": "{{field}}: {{from}} → {{to}}",
+      "gained": "Gets: {{materia}}",
+      "lost": "Loses: {{materia}}"
+    },
+    "swap": {
+      "title": "Worn by someone else",
+      "line": "{{character}}: {{item}} is worn by {{owner}}",
+      "skip": "Skip",
+      "swap": "Swap between the two"
+    },
+    "gearNotSet": "Not set, keeps current",
+    "gearRemove": "Remove",
+    "gearPickAgain": "Pick again (made with an older version)",
+    "notInSave": "{{name}} (not in this save)",
+    "doesNotFit": "{{name}} (does not fit this gear)",
+    "weaponSlotsNote": "Weapons start with fewer materia slots and gain more as the weapon level rises. The slots shown are the most a weapon can have.",
+    "csvInvalid": "This CSV file is not a loadout export: it needs the columns profileId, characterId and field."
   },
   "presets": {
     "applied": "Applied: {{label}}",
@@ -964,6 +1000,20 @@
         "title": "Your rights",
         "body": "Analytics is based on your consent, which you can withdraw at any time. Under the GDPR you can also ask for access to your data, for its correction or deletion, for restriction of its use, or object to it. The editor has no accounts, so the statistics cannot be linked to your name; deleting the analytics cookies (declining does that) breaks the link to your browser. You may also complain to your data protection authority, in the Netherlands the Autoriteit Persoonsgegevens."
       }
+    }
+  },
+  "equipmentRepair": {
+    "entry": "{{item}} ({{character}})",
+    "more": "and {{count}} more",
+    "action": "Repair",
+    "done": "Repaired {{count}} entries. Save the file to keep this.",
+    "ownerMark": {
+      "title": "Some materia is recorded with the wrong owner",
+      "body": "Your characters have this materia equipped, but the inventory says something else. Version 1.3.0 of this editor caused that whenever a loadout was applied. Repairing only corrects the owner of these entries. Nothing changes until you press Repair and save."
+    },
+    "strandedMateria": {
+      "title": "Some materia sits in slots the armor does not have",
+      "body": "Repairing takes this materia out. It stays in your inventory, free to equip."
     }
   }
 }

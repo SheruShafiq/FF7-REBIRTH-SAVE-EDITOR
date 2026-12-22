@@ -82,7 +82,22 @@
       "wrongType": "インベントリスロット {{slot}} の {{item}} は種類 {{actual}} として保存されていますが、期待値は {{expected}} です。",
       "zeroQuantity": "インベントリスロット {{slot}} の {{item}} は数量が 0 です。",
       "danglingEquipment": "{{character}} の{{where}}が、インベントリに存在しなくなった {{item}} を指しています。保存する前にその枠を装備し直してください。",
-      "danglingSlot": "{{field}}スロット {{slot}}"
+      "danglingSlot": "{{field}}スロット {{slot}}",
+      "unknownMateria": "マテリア一覧に不明なマテリア ({{index}}) があります。",
+      "crowded": {
+        "weapons": "武器の空きスロットは残り {{free}} です。次に手に入る武器の保存場所がなくなる可能性があります。",
+        "materia": "マテリアの空きスロットは残り {{free}} です。次に手に入るマテリアの保存場所がなくなる可能性があります。"
+      },
+      "equipment": {
+        "materiaTwice": "{{character}}: {{item}} が同時に 2 か所に装備されています。保存する前にどちらかから外してください。",
+        "noArmor": "{{character}} は防具を装備していません。ゲームがこの状態を受け付けるかは不明です。",
+        "noWeapon": "{{character}} は武器を装備していません。保存する前に装備してください。",
+        "ownerMark": "{{item}} の装備者の記録が正しくありません ({{character}})。マテリアロードアウトのページで修復できます。",
+        "strandedMateria": "{{character}}: {{item}} が、装備中の防具にないスロットに入っています。外すか、マテリアロードアウトのページで修復してください。",
+        "tooFewCopies": "{{item}} を、所持数より多くのキャラクターが装備しています。",
+        "wrongMateriaKind": "{{character}}: {{item}} のスロットの種類が違います。召喚マテリアは召喚スロットに、それ以外は武器と防具に装備します。",
+        "wrongWeapon": "{{character}} が、別のキャラクター専用の {{item}} を装備しています。保存する前に本人の武器を装備してください。"
+      }
     },
     "saveFileWritten": "保存しました: {{filename}}",
     "saveNameHint": "Steam セーブは ff7rebirth001.sav、ff7rebirth002.sav のような名前です",
@@ -393,18 +408,17 @@
       "autoCreate": "コピーを作成 [チート]",
       "autoCreateShort": "コピーを作成",
       "bestMatch": "最適一致",
-      "continue": "続行 - 可能な分だけスロットに入れる",
       "createTooltip": "不足しているマテリアの新しいコピーを作成 [チート]",
       "equippedBy": "{{slotLabel}} の {{materia}} は現在 {{owner}} が装備しています。",
       "inUsePlanned": "{{slotLabel}} の {{materia}} は、すでに {{owner}} の {{container}} スロット {{slot}} に割り当て予定です。",
-      "missing": "{{slotLabel}} には {{materia}} が必要ですが、その正確なマテリア実体がこのセーブにありません。",
-      "noConflicts": "競合はありません - ロードアウトをそのまま適用できます。",
-      "overflow": "{{character}} の {{container}} 装備 ({{gear}}) には {{totalSlots}} 個のマテリアスロットがあります ({{pattern}})。レシピのスロット {{slots}} は上限を超えます。",
+      "missing": "{{slotLabel}} には {{materia}} が必要ですが、このセーブの同じ場所にはありません。",
+      "noConflicts": "競合はありません。ロードアウトの内容はすべて装備できます。",
+      "overflow": "{{character}}: {{gear}} に入るマテリアは {{totalSlots}} 個までのため、次のマテリアは入れません: {{materia}}",
       "replace": "交換",
       "skip": "スキップ",
-      "skipOverflow": "あふれた分をスキップ - 余分なスロットは空のまま",
       "skipTooltip": "競合したスロットを空にする",
-      "unverifiedCapacity": "{{character}} の {{container}} マテリア容量は選択装備で未検証です。あふれたスロットはゲーム側で無視される可能性があります。"
+      "unverifiedCapacity": "{{character}} の{{container}}のマテリアスロットは {{limit}} 個より少ない可能性があります。ゲーム内で確認してください。",
+      "summonMateria": "{{slotLabel}}: {{materia}} は召喚マテリアで、召喚スロットにしか装備できないため入れません。"
     },
     "container": {
       "armor": "防具",
@@ -436,7 +450,6 @@
     "noMateriaFound": "マテリアが見つかりません。",
     "noProfiles": "プロファイルはまだありません。",
     "noProfilesImported": "そのファイルにはロードアウトプロファイルが見つかりませんでした。",
-    "overflowHandling": "オーバーフロー処理",
     "overwriteTooltip": "選択したキャラクターの現在ビルドで、このプロファイルのマテリアを上書きします",
     "override": "上書き",
     "perSlotOverrides": "スロット別上書き",
@@ -483,7 +496,9 @@
         "wrongCharacter": "別のキャラクター専用です",
         "inUse": "すでに {{owner}} が装備しています",
         "outOfStock": "所持している分はすべて装備中です",
-        "emptyWeapon": "武器なしの状態にはできません"
+        "emptyWeapon": "武器なしの状態にはできません",
+        "emptyArmor": "防具なしの状態にはできません",
+        "needsRecapture": "古いバージョンで作成されたロードアウトです。装備を選び直すか、キャラクターから取り込み直してください"
       }
     },
     "savedCount_one": "保存済みロードアウト {{count}} 件",
@@ -503,7 +518,28 @@
     "weaponTransferNote": "武器はキャラクター専用です。別キャラクターに適用すると武器スロットはスキップされます。バックアップを取り、ゲーム内で装備の反映を確認してください。",
     "sectionInclude": "ロードアウトに含める",
     "sectionMateria": "マテリアスロット",
-    "sectionGear": "装備と召喚"
+    "sectionGear": "装備と召喚",
+    "changes": {
+      "title": "変更される内容",
+      "others": "ほかに影響を受けるキャラクター",
+      "none": "変更はありません。選択したキャラクターがすでにこの状態か、適用できる内容がありません。",
+      "gear": "{{field}}: {{from}} → {{to}}",
+      "gained": "追加: {{materia}}",
+      "lost": "外れる: {{materia}}"
+    },
+    "swap": {
+      "title": "ほかのキャラクターが装備中",
+      "line": "{{character}}: {{item}} は {{owner}} が装備しています",
+      "skip": "スキップ",
+      "swap": "2 人の装備を入れ替える"
+    },
+    "gearNotSet": "未設定（現在の装備のまま）",
+    "gearRemove": "外す",
+    "gearPickAgain": "選び直してください（古いバージョンで作成）",
+    "notInSave": "{{name}}（このセーブにありません）",
+    "doesNotFit": "{{name}}（この装備には入りません）",
+    "weaponSlotsNote": "武器のマテリアスロットは最初は少なく、武器レベルが上がると増えます。ここに表示しているのは最大数です。",
+    "csvInvalid": "この CSV ファイルはロードアウトの書き出しデータではありません。profileId、characterId、field の列が必要です。"
   },
   "presets": {
     "applied": "適用しました: {{label}}",
@@ -964,6 +1000,20 @@
         "title": "あなたの権利",
         "body": "計測はあなたの同意に基づいており、同意はいつでも撤回できます。GDPR に基づき、ご自身のデータの開示、訂正、削除、利用の制限を求めたり、処理に異議を申し立てたりすることもできます。このエディターにはアカウントがないため、統計をあなたの名前と結び付けることはできません。計測用の Cookie を削除する（拒否すると削除されます）と、お使いのブラウザーとの結び付きもなくなります。また、データ保護機関（オランダでは Autoriteit Persoonsgegevens）に苦情を申し立てることができます。"
       }
+    }
+  },
+  "equipmentRepair": {
+    "entry": "{{item}} ({{character}})",
+    "more": "ほか {{count}} 件",
+    "action": "修復する",
+    "done": "{{count}} 件を修復しました。残すにはファイルを保存してください。",
+    "ownerMark": {
+      "title": "装備者の記録が正しくないマテリアがあります",
+      "body": "キャラクターはこのマテリアを装備していますが、インベントリの記録が一致していません。このエディターのバージョン 1.3.0 でロードアウトを適用すると発生していました。修復では、これらの項目の装備者だけを直します。「修復する」を押して保存するまで、何も変わりません。"
+    },
+    "strandedMateria": {
+      "title": "防具にないスロットに入っているマテリアがあります",
+      "body": "修復すると、このマテリアを外します。インベントリには残り、また装備できます。"
     }
   }
 }

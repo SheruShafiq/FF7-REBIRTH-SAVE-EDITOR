@@ -1095,7 +1095,6 @@ describe("RebirthSaveEditor", () => {
   it("uses mapped armor capacity to warn and skip overflow materia slots", () => {
     const editor = loadFixture();
     const materia = editor.getMateriaInventory()[0];
-    const before = editor.getCharacterLoadout(0);
     // Equipment fields hold instance ids, so give the save a Cetran Bangle row.
     const added = editor.addInventoryEntry({ index: 0x835, kind: "generic" });
     const cetranBangleId = getInt(itemOffset(added.slot!, 0x4), "uint32");
@@ -1105,6 +1104,7 @@ describe("RebirthSaveEditor", () => {
       name: "Overflow Armor",
       recipe: {
         armor: cetranBangleId,
+        armorIndex: 0x835,
         armorMateria: [{
           ap: materia.ap,
           container: "armor" as const,
@@ -1139,7 +1139,8 @@ describe("RebirthSaveEditor", () => {
     expect(result.skipped).toBe(1);
     expect(result.gearConflicts).toEqual([]);
     expect(after.armor).toBe(cetranBangleId);
-    expect(after.armorMateria[0].materiaId).toBe(before.armorMateria[0].materiaId);
+    // The new armor has no slots, so nothing may stay behind in them.
+    expect(after.armorMateria.every((slot) => slot.materiaId === 0xffffffff)).toBe(true);
   });
 
   it("getDashboardSummary returns valid structure for fixture save", () => {

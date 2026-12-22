@@ -3,6 +3,7 @@ import type {
   LoadoutApplyConflict,
   LoadoutApplyPlan,
   LoadoutApplyResult,
+  LoadoutCharacterChange,
   LoadoutConflictResolution,
   LoadoutFieldSelection,
   LoadoutGearConflict,
@@ -19,6 +20,7 @@ import {
   scanEquipmentInventory,
   type EquipmentInventoryRow,
 } from "./equipmentInventory";
+import { MATERIA_PLACES } from "./inventoryRows";
 import { characters, itemList, materiaList, materias, weapons } from "./resource";
 import {
   CHARACTER_ACCESSORY_OFFSET as ACCESSORY_OFFSET,
@@ -63,6 +65,8 @@ interface ReservedMateriaUse {
   container: LoadoutMateriaContainer;
   slot: number;
 }
+
+const MATERIA_CONTAINERS = ["weapon", "armor"] as const;
 
 const DEFAULT_INCLUDE: Required<Pick<LoadoutFieldSelection, "armorMateria" | "summon" | "weaponMateria">> = {
   armorMateria: true,
@@ -124,7 +128,19 @@ export function getCharacterLoadout(dataView: DataView, characterId: number, inc
   };
 }
 
-export function previewApplyLoadout(dataView: DataView, profile: MateriaLoadoutProfile, targets: number[]): LoadoutApplyPlan {
+/** Everything a loadout can touch (characters, items, weapons, materia) ends here. */
+const LOADOUT_BYTES = materiaDataOffset(MATERIA_SLOTS);
+
+/**
+ * What applying would do: the points that need a choice, and, from a trial run on a
+ * copy, every gear and materia change for every character, targets or not.
+ */
+export function previewApplyLoadout(
+  dataView: DataView,
+  profile: MateriaLoadoutProfile,
+  targets: number[],
+  resolutions: Record<string, LoadoutConflictResolution> = {},
+): LoadoutApplyPlan {
   const conflicts: LoadoutApplyConflict[] = [];
   const recipe = normalizeRecipe(profile.recipe);
   const inventory = scanMateriaInventory(dataView);
@@ -132,28 +148,69 @@ export function previewApplyLoadout(dataView: DataView, profile: MateriaLoadoutP
 
   targets.forEach(assertCharacterId);
 
-  const gearPlan = planGearAssignments(dataView, recipe, targets);
+  const gearPlan = planGearAssignments(dataView, recipe, targets, resolutions);
 
   for (const characterId of targets) {
-    collectCapacityConflicts(dataView, profile.id, characterId, recipe, "weapon", gearPlan, conflicts);
-    collectCapacityConflicts(dataView, profile.id, characterId, recipe, "armor", gearPlan, conflicts);
+    for (const container of MATERIA_CONTAINERS) {
+      collectCapacityConflicts(dataView, profile.id, characterId, recipe, container, gearPlan, conflicts);
 
-    for (const materia of includedMateriaSlots(recipe, "weapon")) {
-      collectMateriaConflict(profile.id, characterId, materia, inventory, reserved, conflicts);
-    }
+      const { limit } = plannedCapacity(dataView, characterId, container, gearPlan);
 
-    for (const materia of includedMateriaSlots(recipe, "armor")) {
-      collectMateriaConflict(profile.id, characterId, materia, inventory, reserved, conflicts);
+      for (const materia of includedMateriaSlots(recipe, container)) {
+        if (materia.slot < limit) {
+          collectMateriaConflict(profile.id, characterId, materia, inventory, reserved, conflicts);
+        }
+      }
     }
   }
 
+  const trial = new DataView(dataView.buffer.slice(dataView.byteOffset, dataView.byteOffset + LOADOUT_BYTES));
+  applyLoadout(trial, profile, targets, resolutions);
+
   return {
+    changes: describeChanges(dataView, trial, targets),
     conflicts,
     gearConflicts: gearPlan.conflicts,
     profileId: profile.id,
     targets,
     warnings: conflicts.filter((conflict) => conflict.severity === "warning"),
   };
+}
+
+function describeChanges(before: DataView, after: DataView, targets: readonly number[]): LoadoutCharacterChange[] {
+  const changes: LoadoutCharacterChange[] = [];
+
+  for (let characterId = 0; characterId < CHARACTER_COUNT; characterId += 1) {
+    const equipment = [
+      ...Object.values(GEAR_FIELD_OFFSETS).map((field) => layoutCharacterOffset(characterId, field)),
+      ...MATERIA_PLACES.filter((place) => place.characterId === characterId).map((place) => place.offset),
+    ];
+
+    if (equipment.every((offset) => before.getUint32(offset, true) === after.getUint32(offset, true))) continue;
+
+    const from = getCharacterLoadout(before, characterId);
+    const to = getCharacterLoadout(after, characterId);
+    const gear = GEAR_FIELDS
+      .filter((field) => from[field] !== to[field])
+      .map((field) => ({
+        field,
+        from: gearTypeName(field, recipeGearTypeIndex(from, field)),
+        to: gearTypeName(field, recipeGearTypeIndex(to, field)),
+      }));
+    const worn = (recipe: CharacterLoadoutRecipe) => [...recipe.weaponMateria, ...recipe.armorMateria]
+      .filter((slot) => slot.materiaId !== EMPTY);
+    const minus = (these: MateriaSlotRecipe[], those: MateriaSlotRecipe[]) => these
+      .filter((slot) => !those.some((other) => other.materiaId === slot.materiaId))
+      .map((slot) => ({ level: slot.level, name: slot.name ?? "-" }));
+    const gained = minus(worn(to), worn(from));
+    const lost = minus(worn(from), worn(to));
+
+    if (gear.length || gained.length || lost.length) {
+      changes.push({ characterId, gained, gear, isTarget: targets.includes(characterId), lost });
+    }
+  }
+
+  return changes.toSorted((a, b) => Number(b.isTarget) - Number(a.isTarget));
 }
 
 export function getMateriaInventory(dataView: DataView): MateriaInventoryRecord[] {
@@ -175,78 +232,83 @@ export function applyLoadout(
   const warnings: string[] = [];
   const recipe = normalizeRecipe(profile.recipe);
   const reserved = new Set<number>();
+  const bytes = new Uint8Array(dataView.buffer, dataView.byteOffset, LOADOUT_BYTES);
+  const before = bytes.slice();
 
   // Validate everything that could throw before the first write.
   targets.forEach(assertCharacterId);
   [...recipe.weaponMateria, ...recipe.armorMateria].forEach((materia) => assertMateriaSlot(materia.slot));
 
-  const gearPlan = planGearAssignments(dataView, recipe, targets);
+  const wornBefore = wornMateria(dataView);
+  const gearPlan = planGearAssignments(dataView, recipe, targets, resolutions);
+  const wanted = new Set(
+    MATERIA_CONTAINERS.flatMap((container) => includedMateriaSlots(recipe, container))
+      .map((materia) => findRequestedMateria(scanMateriaInventory(dataView), materia)?.id)
+      .filter((id) => id !== undefined),
+  );
+  const uncertain = targets.some((characterId) => MATERIA_CONTAINERS.some((container) =>
+    hasIncludedMateria(recipe, container) && !plannedCapacity(dataView, characterId, container, gearPlan).certain));
 
   skipped += gearPlan.conflicts.length;
 
-  for (const characterId of targets) {
-    for (const assignment of gearPlan.assignments.filter((entry) => entry.characterId === characterId)) {
-      writeCharacterValue(dataView, characterId, GEAR_FIELD_OFFSETS[assignment.field], assignment.instanceId);
-      applied += 1;
+  for (const assignment of gearPlan.assignments) {
+    const { characterId, field, instanceId } = assignment;
+    const changed = readCharacterValue(dataView, characterId, GEAR_FIELD_OFFSETS[field]) !== instanceId;
+
+    writeCharacterValue(dataView, characterId, GEAR_FIELD_OFFSETS[field], instanceId);
+    applied += 1;
+
+    // An odd save can hold a summon in a weapon or armor slot; it must not be in two places.
+    if (changed && field === "summon") {
+      clearMateriaFromSockets(dataView, instanceId);
     }
 
-    for (const materia of includedMateriaSlots(recipe, "weapon")) {
-      if (shouldSkipOverflowSlot(dataView, profile.id, characterId, materia, gearPlan, resolutions)) {
-        skipped += 1;
-        continue;
-      }
+    // New gear with fewer slots: free what sat in the slots that are gone.
+    if (changed && (field === "weapon" || field === "armor")) {
+      const { limit } = plannedCapacity(dataView, characterId, field, gearPlan);
 
-      const resolution = resolveMateriaForApply(dataView, profile.id, characterId, materia, resolutions, reserved);
-
-      if (resolution.skipped || resolution.materiaId === undefined) {
-        skipped += 1;
-        continue;
-      }
-
-      clearMateriaFromAllCharacters(dataView, resolution.materiaId);
-      writeMateriaSlot(dataView, characterId, "weapon", materia.slot, resolution.materiaId);
-      if (resolution.materiaId !== EMPTY) {
-        markMateriaEquippedBy(dataView, resolution.materiaId, characterId);
-        reserved.add(resolution.materiaId);
-      }
-      applied += 1;
-
-      if (resolution.usedResolution === "auto-create") {
-        created += 1;
-      }
-    }
-
-    for (const materia of includedMateriaSlots(recipe, "armor")) {
-      if (shouldSkipOverflowSlot(dataView, profile.id, characterId, materia, gearPlan, resolutions)) {
-        skipped += 1;
-        continue;
-      }
-
-      const resolution = resolveMateriaForApply(dataView, profile.id, characterId, materia, resolutions, reserved);
-
-      if (resolution.skipped || resolution.materiaId === undefined) {
-        skipped += 1;
-        continue;
-      }
-
-      clearMateriaFromAllCharacters(dataView, resolution.materiaId);
-      writeMateriaSlot(dataView, characterId, "armor", materia.slot, resolution.materiaId);
-      if (resolution.materiaId !== EMPTY) {
-        markMateriaEquippedBy(dataView, resolution.materiaId, characterId);
-        reserved.add(resolution.materiaId);
-      }
-      applied += 1;
-
-      if (resolution.usedResolution === "auto-create") {
-        created += 1;
+      for (let slot = limit; slot < EQUIPMENT_MATERIA_SLOTS; slot += 1) {
+        writeMateriaSlot(dataView, characterId, field, slot, EMPTY);
       }
     }
   }
 
-  recomputeMateriaEquippedBy(dataView);
+  for (const characterId of targets) {
+    for (const container of MATERIA_CONTAINERS) {
+      const { limit } = plannedCapacity(dataView, characterId, container, gearPlan);
 
-  if (targets.some((characterId) => hasUnknownCapacity(dataView, characterId, recipe, "weapon", gearPlan) || hasUnknownCapacity(dataView, characterId, recipe, "armor", gearPlan))) {
-    warnings.push("Some selected gear still has unmapped materia slot capacity; verify those builds in-game.");
+      for (const materia of includedMateriaSlots(recipe, container)) {
+        // Slots this gear does not have are never filled, and left alone otherwise.
+        if (materia.slot >= limit) {
+          skipped += materia.materiaId === EMPTY ? 0 : 1;
+          continue;
+        }
+
+        const resolution = resolveMateriaForApply(dataView, profile.id, characterId, materia, resolutions, reserved, wanted);
+
+        if (resolution.skipped || resolution.materiaId === undefined) {
+          skipped += 1;
+          continue;
+        }
+
+        clearMateriaFromAllCharacters(dataView, resolution.materiaId);
+        writeMateriaSlot(dataView, characterId, container, materia.slot, resolution.materiaId);
+        if (resolution.materiaId !== EMPTY) {
+          reserved.add(resolution.materiaId);
+        }
+        applied += 1;
+
+        if (resolution.usedResolution === "auto-create") {
+          created += 1;
+        }
+      }
+    }
+  }
+
+  updateOwnerMarks(dataView, wornBefore);
+
+  if (uncertain) {
+    warnings.push("The number of materia slots of some gear is not certain; check those builds in the game.");
   }
 
   if (gearPlan.conflicts.length) {
@@ -255,6 +317,7 @@ export function applyLoadout(
 
   return {
     applied,
+    changed: before.some((byte, offset) => byte !== bytes[offset]),
     created,
     gearConflicts: gearPlan.conflicts,
     skipped,
@@ -281,6 +344,7 @@ interface GearAssignment {
 }
 
 interface GearPlan {
+  /** In writing order; a swap adds one for the character who gives the item away. */
   assignments: GearAssignment[];
   byTargetField: Map<string, GearAssignment>;
   conflicts: LoadoutGearConflict[];
@@ -307,7 +371,7 @@ function recipeGearTypeIndex(recipe: CharacterLoadoutRecipe, field: LoadoutGearF
   }
 }
 
-function gearTypeName(field: LoadoutGearField, typeIndex: number | undefined): string | undefined {
+export function gearTypeName(field: LoadoutGearField, typeIndex: number | undefined): string | undefined {
   if (typeIndex === undefined || typeIndex === EMPTY) {
     return undefined;
   }
@@ -340,17 +404,15 @@ function planGearAssignments(
   dataView: DataView,
   recipe: CharacterLoadoutRecipe,
   targets: readonly number[],
+  resolutions: Record<string, LoadoutConflictResolution>,
 ): GearPlan {
   const assignments: GearAssignment[] = [];
   const byTargetField = new Map<string, GearAssignment>();
   const conflicts: LoadoutGearConflict[] = [];
   const requested = GEAR_FIELDS
-    .filter((field) => recipe.include[field] && recipe[field] !== undefined)
-    .map((field) => ({
-      field,
-      instanceId: recipe[field]!,
-      typeIndex: recipeGearTypeIndex(recipe, field),
-    }));
+    .map((field) => ({ field, instanceId: recipe[field], typeIndex: recipeGearTypeIndex(recipe, field) }))
+    .filter(({ field, instanceId, typeIndex }) => recipe.include[field] && (instanceId !== undefined || typeIndex !== undefined))
+    .map(({ field, instanceId = EMPTY, typeIndex }) => ({ field, instanceId, typeIndex: typeIndex === EMPTY ? undefined : typeIndex }));
 
   if (!requested.length) {
     return { assignments, byTargetField, conflicts };
@@ -418,6 +480,10 @@ function planGearAssignments(
     byTargetField.set(key, assignment);
   };
 
+  const typeIndexOf = (field: LoadoutGearField, id: number): number | undefined => (field === "summon"
+    ? materiaRows.find((entry) => entry.id === id)?.index
+    : findEquipmentRowById(field === "weapon" ? weaponRows : itemRows, id)?.typeIndex);
+
   for (const characterId of targets) {
     for (const { field, instanceId, typeIndex: recipeTypeIndex } of requested) {
       const pushConflict = (
@@ -425,20 +491,31 @@ function planGearAssignments(
         message: string,
         itemName?: string,
         currentOwner?: number,
+        canSwap?: boolean,
       ) => {
-        conflicts.push({ characterId, currentOwner, field, instanceId, itemName, message, reason });
+        conflicts.push({ canSwap, characterId, currentOwner, field, id: gearConflictId(characterId, field), instanceId, itemName, message, reason });
       };
 
-      if (instanceId === EMPTY) {
-        if (field === "weapon") {
+      if (instanceId === EMPTY && recipeTypeIndex === undefined) {
+        // Whether the game accepts a character without armor is not known.
+        if (field === "weapon" || field === "armor") {
           pushConflict(
-            "empty-weapon",
-            `${characterName(characterId)} must keep a weapon equipped; the empty weapon in this loadout was skipped.`,
+            field === "weapon" ? "empty-weapon" : "empty-armor",
+            `${characterName(characterId)} keeps the current ${field}; an empty one was skipped.`,
           );
           continue;
         }
 
         commit(characterId, field, EMPTY, undefined);
+        continue;
+      }
+
+      // Ids are row numbers, so in another save the same id is another item.
+      if (recipeTypeIndex === undefined) {
+        pushConflict(
+          "needs-recapture",
+          `${characterName(characterId)} ${field}: this loadout was made with an older version. Pick the item again or capture the character again.`,
+        );
         continue;
       }
 
@@ -456,7 +533,21 @@ function planGearAssignments(
       );
 
       if ("conflict" in resolved) {
-        pushConflict(resolved.conflict.reason, resolved.conflict.message, resolved.conflict.itemName, resolved.conflict.currentOwner);
+        const { currentOwner: owner, itemName, message, reason } = resolved.conflict;
+        const mine = currentEquipped.get(equipKey(characterId, field)) ?? EMPTY;
+        const theirs = owner === undefined ? EMPTY : currentEquipped.get(equipKey(owner, field)) ?? EMPTY;
+        // A plain exchange between two characters. Never for weapons, never with another
+        // target of the same apply, and nobody may end up without armor.
+        const canSwap = reason === "in-use" && field !== "weapon" && owner !== undefined && !targets.includes(owner)
+          && theirs !== EMPTY && (field !== "armor" || mine !== EMPTY);
+
+        if (canSwap && resolutions[gearConflictId(characterId, field)] === "swap") {
+          commit(owner, field, mine, typeIndexOf(field, mine));
+          commit(characterId, field, theirs, recipeTypeIndex);
+          continue;
+        }
+
+        pushConflict(reason, message, itemName, owner, canSwap);
         continue;
       }
 
@@ -467,6 +558,10 @@ function planGearAssignments(
   return { assignments, byTargetField, conflicts };
 }
 
+export function gearConflictId(characterId: number, field: LoadoutGearField): string {
+  return `gear:${characterId}:${field}`;
+}
+
 type GearCandidateOutcome =
   | { instanceId: number; typeIndex: number }
   | { conflict: { currentOwner?: number; itemName?: string; message: string; reason: LoadoutGearConflict["reason"] } };
@@ -475,7 +570,7 @@ function resolveGearCandidate(
   field: LoadoutGearField,
   characterId: number,
   requestedInstance: number,
-  recipeTypeIndex: number | undefined,
+  requestedIndex: number,
   weaponRows: readonly EquipmentInventoryRow[],
   itemRows: readonly EquipmentInventoryRow[],
   materiaRows: readonly MateriaInventoryEntry[],
@@ -486,19 +581,7 @@ function resolveGearCandidate(
   const who = characterName(characterId);
 
   if (field === "weapon") {
-    const exact = findEquipmentRowById(weaponRows, requestedInstance);
-    const requestedIndex = recipeTypeIndex ?? exact?.typeIndex;
     const label = gearTypeName("weapon", requestedIndex);
-
-    if (requestedIndex === undefined) {
-      return {
-        conflict: {
-          message: `${who} weapon: ${toHex(requestedInstance)} is not in this save's inventory.`,
-          reason: "missing",
-        },
-      };
-    }
-
     const owner = weaponOwnerCharacter(requestedIndex);
 
     if (owner !== characterId) {
@@ -539,18 +622,7 @@ function resolveGearCandidate(
   }
 
   if (field === "summon") {
-    const exact = materiaRows.find((entry) => entry.id === requestedInstance);
-    const requestedIndex = recipeTypeIndex ?? exact?.index;
     const label = gearTypeName("summon", requestedIndex);
-
-    if (requestedIndex === undefined) {
-      return {
-        conflict: {
-          message: `${who} summon: summon materia ${toHex(requestedInstance)} is not in this save's inventory.`,
-          reason: "missing",
-        },
-      };
-    }
 
     if (!isSummonMateriaIndex(requestedIndex)) {
       return {
@@ -591,31 +663,7 @@ function resolveGearCandidate(
 
   // Armor / Accessory — stackable rows in the generic item table.
   const expectedType = field === "armor" ? ITEM_TYPE_ARMOR : ITEM_TYPE_ACCESSORY;
-  const exact = findEquipmentRowById(itemRows, requestedInstance);
-
-  if (recipeTypeIndex === undefined && exact && exact.type !== expectedType) {
-    const wrongLabel = itemByIndex.get(exact.typeIndex)?.name;
-    return {
-      conflict: {
-        itemName: wrongLabel,
-        message: `${who} ${field}: ${wrongLabel ?? toHex(requestedInstance)} is not ${field === "armor" ? "an armor" : "an accessory"} item.`,
-        reason: "wrong-kind",
-      },
-    };
-  }
-
-  const requestedIndex = recipeTypeIndex ?? (exact?.type === expectedType ? exact.typeIndex : undefined);
   const label = gearTypeName(field, requestedIndex);
-
-  if (requestedIndex === undefined) {
-    return {
-      conflict: {
-        message: `${who} ${field}: ${toHex(requestedInstance)} is not in this save's inventory.`,
-        reason: "missing",
-      },
-    };
-  }
-
   const knownItem = itemByIndex.get(requestedIndex);
 
   if (knownItem && knownItem.type !== expectedType) {
@@ -746,17 +794,15 @@ function collectCapacityConflicts(
     return;
   }
 
-  const slotInfo = getPlannedEquipmentSlotInfo(dataView, characterId, container, gearPlan);
+  const { certain, limit, slotInfo } = plannedCapacity(dataView, characterId, container, gearPlan);
+  const overflow = materiaSlots.filter((materia) => materia.slot >= limit);
 
-  if (!slotInfo) {
-    conflicts.push(unverifiedCapacityConflict(profileId, characterId, container));
-    return;
+  if (overflow.length && slotInfo) {
+    conflicts.push(overflowCapacityConflict(profileId, characterId, container, slotInfo, overflow));
   }
 
-  const overflow = materiaSlots.filter((materia) => materia.slot >= slotInfo.totalSlots);
-
-  if (overflow.length) {
-    conflicts.push(overflowCapacityConflict(profileId, characterId, container, slotInfo, overflow));
+  if (!certain) {
+    conflicts.push(unverifiedCapacityConflict(profileId, characterId, container, limit));
   }
 }
 
@@ -772,7 +818,7 @@ function collectMateriaConflict(
     return;
   }
 
-  const exact = inventory.find((entry) => entry.id === materia.materiaId);
+  const exact = findRequestedMateria(inventory, materia);
   const conflictBase = {
     characterId,
     container: materia.container,
@@ -781,10 +827,20 @@ function collectMateriaConflict(
     slot: materia.slot,
   };
 
+  if (isSocketedSummon(materia, exact)) {
+    conflicts.push({
+      ...conflictBase,
+      message: `${slotLabel(materia)}: ${materia.name || materiaName(exact?.index)} is a summoning materia and only fits in the summon slot, so it is left out.`,
+      severity: "warning",
+      type: "summon-materia",
+    });
+    return;
+  }
+
   if (!exact) {
     conflicts.push({
       ...conflictBase,
-      message: `${slotLabel(materia)} needs ${materia.name || "materia"}, but that exact materia instance is not in this save.`,
+      message: `${slotLabel(materia)} needs ${materia.name || "materia"}, but this save does not have it in the same place.`,
       severity: "blocking",
       type: "missing-materia",
     });
@@ -828,16 +884,21 @@ function resolveMateriaForApply(
   characterId: number,
   materia: MateriaSlotRecipe,
   resolutions: Record<string, LoadoutConflictResolution>,
-  reserved: Set<number>,
+  reserved: ReadonlySet<number>,
+  wanted: ReadonlySet<number>,
 ): ApplyMateriaResolution {
   if (materia.materiaId === EMPTY) {
     return { materiaId: EMPTY, skipped: false };
   }
 
   const inventory = scanMateriaInventory(dataView);
-  const exact = inventory.find((entry) => entry.id === materia.materiaId);
+  const exact = findRequestedMateria(inventory, materia);
   const id = conflictId(profileId, characterId, materia);
   const requestedResolution = resolutions[id];
+
+  if (isSocketedSummon(materia, exact)) {
+    return { conflictId: id, skipped: true };
+  }
 
   if (exact && !reserved.has(exact.id) && (exact.equippedBy === MATERIA_UNEQUIPPED || exact.equippedBy === characterId)) {
     return { materiaId: exact.id, skipped: false };
@@ -859,11 +920,8 @@ function resolveMateriaForApply(
       : { conflictId: id, materiaId: created.id, skipped: false, usedResolution: "auto-create" };
   }
 
-  const excluded = new Set(reserved);
-
-  if (exact) {
-    excluded.add(exact.id);
-  }
+  // Leaves alone what another slot of this loadout asks for by itself.
+  const excluded = new Set([...reserved, ...wanted]);
 
   const match = findBestMateriaMatch(inventory, materia, characterId, excluded);
 
@@ -872,6 +930,21 @@ function resolveMateriaForApply(
   }
 
   return { conflictId: id, skipped: true, usedResolution: requestedResolution || "best-match" };
+}
+
+/**
+ * The row the loadout means. Its id is only a row number that every save has, so the
+ * materia there must also be of the type the loadout remembers.
+ */
+function findRequestedMateria(inventory: readonly MateriaInventoryEntry[], materia: MateriaSlotRecipe): MateriaInventoryEntry | undefined {
+  return inventory.find((entry) => entry.id === materia.materiaId
+    && (materia.materiaIndex === undefined || entry.index === materia.materiaIndex));
+}
+
+function isSocketedSummon(materia: MateriaSlotRecipe, exact: MateriaInventoryEntry | undefined): boolean {
+  const index = materia.materiaIndex ?? exact?.index;
+
+  return index !== undefined && isSummonMateriaIndex(index);
 }
 
 function findBestMateriaMatch(
@@ -914,7 +987,9 @@ function materiaOwnershipRank(equippedBy: number, characterId: number): number {
 }
 
 function createMateria(dataView: DataView, materia: MateriaSlotRecipe): MateriaInventoryEntry | undefined {
-  if (materia.materiaIndex === undefined || materia.materiaIndex === EMPTY) {
+  const steps = materiaList.find((entry) => entry.index === materia.materiaIndex)?.ap;
+
+  if (materia.materiaIndex === undefined || !steps) {
     return undefined;
   }
 
@@ -926,15 +1001,15 @@ function createMateria(dataView: DataView, materia: MateriaSlotRecipe): MateriaI
 
   const detailOffset = materiaDetailOffset(slot);
   const dataOffset = materiaDataOffset(slot);
-  let id = dataView.getUint32(detailOffset + 0x4, true);
+  const id = dataView.getUint32(detailOffset + 0x4, true);
 
   if (id === EMPTY) {
-    id = nextMateriaRecordId(dataView);
-    dataView.setUint32(detailOffset + 0x4, id, true);
+    return undefined;
   }
 
-  const level = clamp(materia.level ?? levelForMateria(materia.materiaIndex, materia.ap ?? 0), 1, maxLevelForMateria(materia.materiaIndex));
-  const ap = materia.ap ?? apForLevel(materia.materiaIndex, level);
+  const wantedLevel = clamp(Math.trunc(materia.level ?? 1), 1, steps.length);
+  const ap = clamp(Math.trunc(materia.ap ?? steps[wantedLevel - 1]), 0, steps.at(-1)!);
+  const level = steps.filter((step) => ap >= step).length;
 
   dataView.setUint8(detailOffset + 0x2, ITEM_TYPE_MATERIA);
   dataView.setUint32(detailOffset + 0x8, materia.materiaIndex, true);
@@ -956,8 +1031,22 @@ function createMateria(dataView: DataView, materia: MateriaSlotRecipe): MateriaI
   };
 }
 
+/** Whose slot each worn materia sits in; the owner mark on the row can be wrong (see equipmentChecks). */
+function wornMateria(dataView: DataView): Map<number, number> {
+  const worn = new Map<number, number>();
+
+  for (const place of MATERIA_PLACES) {
+    const id = dataView.getUint32(place.offset, true);
+
+    if (id !== EMPTY && !worn.has(id)) worn.set(id, place.characterId);
+  }
+
+  return worn;
+}
+
 function scanMateriaInventory(dataView: DataView): MateriaInventoryEntry[] {
   const entries: MateriaInventoryEntry[] = [];
+  const worn = wornMateria(dataView);
 
   for (let slot = 0; slot < MATERIA_SLOTS; slot += 1) {
     const dataOffset = materiaDataOffset(slot);
@@ -974,7 +1063,7 @@ function scanMateriaInventory(dataView: DataView): MateriaInventoryEntry[] {
 
     entries.push({
       ap: dataView.getUint32(dataOffset + 0x8, true),
-      equippedBy: dataView.getUint8(dataOffset + 0x11),
+      equippedBy: worn.get(dataView.getUint32(dataOffset, true)) ?? MATERIA_UNEQUIPPED,
       id: dataView.getUint32(dataOffset, true),
       index,
       level: dataView.getUint8(dataOffset + 0x10),
@@ -985,40 +1074,26 @@ function scanMateriaInventory(dataView: DataView): MateriaInventoryEntry[] {
   return entries;
 }
 
-function recomputeMateriaEquippedBy(dataView: DataView): void {
-  const inventoryById = new Map(scanMateriaInventory(dataView).map((entry) => [entry.id, entry]));
+/** Updates the owner mark of every materia that changed hands, and of no other. */
+function updateOwnerMarks(dataView: DataView, wornBefore: ReadonlyMap<number, number>): void {
+  const wornNow = wornMateria(dataView);
 
-  for (const entry of inventoryById.values()) {
-    dataView.setUint8(materiaDataOffset(entry.slot) + 0x11, MATERIA_UNEQUIPPED);
-  }
-
-  for (let characterId = 0; characterId < CHARACTER_COUNT; characterId += 1) {
-    for (const container of ["weapon", "armor"] as const) {
-      for (let slot = 0; slot < EQUIPMENT_MATERIA_SLOTS; slot += 1) {
-        const materiaId = readMateriaSlot(dataView, characterId, container, slot);
-        const entry = inventoryById.get(materiaId);
-
-        if (entry) {
-          dataView.setUint8(materiaDataOffset(entry.slot) + 0x11, characterId);
-        }
-      }
-    }
-
-    // Summon materia rows also carry the owning character ID at +0x11.
-    const summonId = readCharacterValue(dataView, characterId, SUMMON_OFFSET);
-    const summonEntry = inventoryById.get(summonId);
-
-    if (summonEntry) {
-      dataView.setUint8(materiaDataOffset(summonEntry.slot) + 0x11, characterId);
+  for (const entry of scanMateriaInventory(dataView)) {
+    if (wornBefore.get(entry.id) !== wornNow.get(entry.id)) {
+      dataView.setUint8(materiaDataOffset(entry.slot) + 0x11, wornNow.get(entry.id) ?? MATERIA_UNEQUIPPED);
     }
   }
 }
 
-function markMateriaEquippedBy(dataView: DataView, materiaId: number, characterId: number): void {
-  const entry = scanMateriaInventory(dataView).find((record) => record.id === materiaId);
+function clearMateriaFromSockets(dataView: DataView, materiaId: number): void {
+  if (materiaId === EMPTY) {
+    return;
+  }
 
-  if (entry) {
-    dataView.setUint8(materiaDataOffset(entry.slot) + 0x11, characterId);
+  for (const place of MATERIA_PLACES) {
+    if (place.field !== "summon" && dataView.getUint32(place.offset, true) === materiaId) {
+      dataView.setUint32(place.offset, EMPTY, true);
+    }
   }
 }
 
@@ -1027,13 +1102,9 @@ function clearMateriaFromAllCharacters(dataView: DataView, materiaId: number): v
     return;
   }
 
-  for (let characterId = 0; characterId < CHARACTER_COUNT; characterId += 1) {
-    for (const container of ["weapon", "armor"] as const) {
-      for (let slot = 0; slot < EQUIPMENT_MATERIA_SLOTS; slot += 1) {
-        if (readMateriaSlot(dataView, characterId, container, slot) === materiaId) {
-          writeMateriaSlot(dataView, characterId, container, slot, EMPTY);
-        }
-      }
+  for (const place of MATERIA_PLACES) {
+    if (dataView.getUint32(place.offset, true) === materiaId) {
+      dataView.setUint32(place.offset, EMPTY, true);
     }
   }
 }
@@ -1055,31 +1126,31 @@ function hasIncludedMateria(recipe: CharacterLoadoutRecipe, container: LoadoutMa
   return includedMateriaSlots(recipe, container).some((slot) => slot.materiaId !== EMPTY);
 }
 
-function shouldSkipOverflowSlot(
-  dataView: DataView,
-  profileId: string,
-  characterId: number,
-  materia: MateriaSlotRecipe,
-  gearPlan: GearPlan,
-  resolutions: Record<string, LoadoutConflictResolution>,
-): boolean {
-  if (materia.materiaId === EMPTY || resolutions[capacityConflictId(profileId, characterId, materia.container)] !== "skip") {
-    return false;
-  }
+/** Weapon level from which the slot numbers in the table hold (fully upgraded). */
+const FULL_WEAPON_LEVEL = 9;
+const CHARACTER_WEAPON_LEVEL_OFFSET = 0xec;
 
-  const slotInfo = getPlannedEquipmentSlotInfo(dataView, characterId, materia.container, gearPlan);
-
-  return Boolean(slotInfo && materia.slot >= slotInfo.totalSlots);
+interface PlannedCapacity {
+  /** False when the real number may be lower than `limit`. */
+  certain: boolean;
+  /** Slots at or above this never exist on the gear. */
+  limit: number;
+  slotInfo: EquipmentMateriaSlotInfo | undefined;
 }
 
-function hasUnknownCapacity(
-  dataView: DataView,
-  characterId: number,
-  recipe: CharacterLoadoutRecipe,
-  container: LoadoutMateriaContainer,
-  gearPlan: GearPlan,
-): boolean {
-  return hasIncludedMateria(recipe, container) && !getPlannedEquipmentSlotInfo(dataView, characterId, container, gearPlan);
+function plannedCapacity(dataView: DataView, characterId: number, container: LoadoutMateriaContainer, gearPlan: GearPlan): PlannedCapacity {
+  const slotInfo = getPlannedEquipmentSlotInfo(dataView, characterId, container, gearPlan);
+
+  return {
+    certain: Boolean(slotInfo) && (container === "armor" || isWeaponFullyUpgraded(dataView, characterId)),
+    limit: slotInfo?.totalSlots ?? EQUIPMENT_MATERIA_SLOTS,
+    slotInfo,
+  };
+}
+
+/** Below this level a weapon has fewer slots than the table says; how many is not known. */
+export function isWeaponFullyUpgraded(dataView: DataView, characterId: number): boolean {
+  return readCharacterValue(dataView, characterId, CHARACTER_WEAPON_LEVEL_OFFSET) >= FULL_WEAPON_LEVEL;
 }
 
 /**
@@ -1163,10 +1234,6 @@ function findEmptyMateriaInventorySlot(dataView: DataView): number {
   return -1;
 }
 
-function nextMateriaRecordId(dataView: DataView): number {
-  return scanMateriaInventory(dataView).reduce((max, entry) => Math.max(max, entry.id), 0) + 1;
-}
-
 function nextMateriaOrder(dataView: DataView): number {
   let order = 0;
 
@@ -1177,40 +1244,13 @@ function nextMateriaOrder(dataView: DataView): number {
   return order + 1;
 }
 
-function levelForMateria(materiaIndex: number, ap: number): number {
-  const materia = materiaList.find((entry) => entry.index === materiaIndex);
-
-  if (!materia) {
-    return 1;
-  }
-
-  let level = 1;
-
-  for (let index = 0; index < materia.ap.length; index += 1) {
-    if (ap >= materia.ap[index]) {
-      level = index + 1;
-    }
-  }
-
-  return level;
-}
-
-function maxLevelForMateria(materiaIndex: number): number {
-  return materiaList.find((entry) => entry.index === materiaIndex)?.ap.length ?? 1;
-}
-
-function apForLevel(materiaIndex: number, level: number): number {
-  const materia = materiaList.find((entry) => entry.index === materiaIndex);
-
-  return materia?.ap[level - 1] ?? 0;
-}
-
-function unverifiedCapacityConflict(profileId: string, characterId: number, container: LoadoutMateriaContainer): LoadoutApplyConflict {
+function unverifiedCapacityConflict(profileId: string, characterId: number, container: LoadoutMateriaContainer, limit: number): LoadoutApplyConflict {
   return {
     characterId,
     container,
-    id: capacityConflictId(profileId, characterId, container),
-    message: `${characterName(characterId)} ${container} materia capacity is not verified for the selected gear. Overflow slots may be ignored by the game.`,
+    id: `${profileId}:${characterId}:${container}:capacity-unknown`,
+    limit,
+    message: `${characterName(characterId)}'s ${container} has up to ${limit} materia slots; the real number may be lower.`,
     severity: "warning",
     type: "unverified-capacity",
   };
@@ -1223,13 +1263,16 @@ function overflowCapacityConflict(
   slotInfo: EquipmentMateriaSlotInfo,
   overflow: MateriaSlotRecipe[],
 ): LoadoutApplyConflict {
-  const slots = overflow.map((materia) => materia.slot + 1).join(", ");
+  const leftOut = overflow.map((materia) => materia.name || materiaName(materia.materiaIndex));
 
   return {
     characterId,
     container,
+    gearName: slotInfo.name,
     id: capacityConflictId(profileId, characterId, container),
-    message: `${characterName(characterId)} ${container} gear (${slotInfo.name}) has ${slotInfo.totalSlots} materia slot${slotInfo.totalSlots === 1 ? "" : "s"} (${slotInfo.displayPattern || "none"}). Recipe slot${overflow.length === 1 ? "" : "s"} ${slots} would overflow.`,
+    leftOut,
+    limit: slotInfo.totalSlots,
+    message: `${characterName(characterId)}'s ${slotInfo.name} has ${slotInfo.totalSlots} materia slots, so these are left out: ${leftOut.join(", ")}.`,
     severity: "warning",
     type: "overflow-capacity",
   };
