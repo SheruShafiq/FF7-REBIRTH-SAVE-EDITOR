@@ -585,13 +585,14 @@
       "none": "Nothing. The selected characters already look like this, or nothing in the loadout can be applied.",
       "gear": "{{field}}: {{from}} → {{to}}",
       "gained": "Gets: {{materia}}",
-      "lost": "Loses: {{materia}}"
+      "lost": "Loses: {{materia}}",
+      "materia": "{{name}} Lv {{level}}"
     },
     "swap": {
       "title": "Worn by someone else",
       "line": "{{character}}: {{item}} is worn by {{owner}}",
       "skip": "Skip",
-      "swap": "Swap between the two"
+      "swap": "Swap"
     },
     "gearNotSet": "Not set, keeps current",
     "gearRemove": "Remove",

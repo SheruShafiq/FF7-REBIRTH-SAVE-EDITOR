@@ -529,13 +529,14 @@
       "none": "変更はありません。選択したキャラクターがすでにこの状態か、適用できる内容がありません。",
       "gear": "{{field}}: {{from}} → {{to}}",
       "gained": "追加: {{materia}}",
-      "lost": "外れる: {{materia}}"
+      "lost": "外れる: {{materia}}",
+      "materia": "{{name}} Lv {{level}}"
     },
     "swap": {
       "title": "ほかのキャラクターが装備中",
       "line": "{{character}}: {{item}} は {{owner}} が装備しています",
       "skip": "スキップ",
-      "swap": "2 人の装備を入れ替える"
+      "swap": "入れ替える"
     },
     "gearNotSet": "未設定（現在の装備のまま）",
     "gearRemove": "外す",

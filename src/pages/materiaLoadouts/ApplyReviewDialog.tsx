@@ -106,15 +106,17 @@ export function ApplyReviewDialog({ changes, conflicts, gearConflicts = [], onAp
         {swappable.length > 0 && (
           <div className="rb-stack rb-stack--sm">
             <SectionTitle>{t("materiaLoadouts.swap.title")}</SectionTitle>
-            <div className="rb-rows">
-              {swappable.map((conflict) => (
-                <SelectRow
-                  key={conflict.id}
-                  label={t("materiaLoadouts.swap.line", {
+            {swappable.map((conflict) => (
+              <div key={conflict.id} className="rb-stack rb-stack--sm">
+                <p className="rb-note">
+                  {t("materiaLoadouts.swap.line", {
                     character: localizeCharacterName(t, conflict.characterId, characterName(conflict.characterId)),
                     item: conflict.itemName ?? t(`materiaLoadouts.${conflict.field}`),
                     owner: localizeCharacterName(t, conflict.currentOwner!, characterName(conflict.currentOwner!)),
                   })}
+                </p>
+                <SelectRow
+                  label={t(`materiaLoadouts.${conflict.field}`)}
                   value={resolutions[conflict.id] === "swap" ? "swap" : "skip"}
                   options={[
                     { value: "skip", label: t("materiaLoadouts.swap.skip") },
@@ -122,8 +124,8 @@ export function ApplyReviewDialog({ changes, conflicts, gearConflicts = [], onAp
                   ]}
                   onChange={(value) => setResolutions({ ...resolutions, [conflict.id]: value as LoadoutConflictResolution })}
                 />
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         )}
 
@@ -180,7 +182,7 @@ export function ApplyReviewDialog({ changes, conflicts, gearConflicts = [], onAp
 function ChangeList({ changes }: { changes: LoadoutCharacterChange[] }) {
   const { i18n, t } = useTranslation();
   const list = new Intl.ListFormat(i18n.language, { style: "long", type: "conjunction" });
-  const names = (entries: LoadoutCharacterChange["gained"]) => list.format(entries.map((entry) => entry.name));
+  const names = (entries: LoadoutCharacterChange["gained"]) => list.format(entries.map((entry) => (entry.level === undefined ? entry.name : t("materiaLoadouts.changes.materia", { level: entry.level, name: entry.name }))));
 
   return (
     <div className="pc-changes">
