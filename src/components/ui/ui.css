@@ -606,6 +606,12 @@ html[data-input-device] .rb-palette__search input:focus { outline: none; }
 .rb-row__value > .switchLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 .rb-row__value > span:only-child { flex: 1; }
 
+/* Chosen entry: picture and name */
+.rb-row__value > .rb-select-value,
+.rb-row__value > .rb-select-value:only-child { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: var(--sp-2); min-width: 0; }
+.rb-select-value__icon { width: 24px; height: 24px; flex-shrink: 0; object-fit: contain; }
+.rb-select-value__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* Steppers: triangles that light up with the cursor (space is reserved so
    values never jump). */
 .rb-row__arrow {

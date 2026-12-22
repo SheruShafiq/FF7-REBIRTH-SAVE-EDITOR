@@ -13,7 +13,7 @@ import { track, type CommandPaletteActionId } from "../analytics";
 import { RouteGlyph } from "../app/routeIcons";
 import { fieldsPath, MENU_ROUTES, type AppRouteDef } from "../app/routes";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
-import { type SchemaIndexEntry, buildSchemaIndex } from "../domain/rebirth/schemaIndex";
+import { type SchemaIndexEntry, buildSchemaIndex, hiddenInSchema } from "../domain/rebirth/schemaIndex";
 import { BULK_PARAM, DIFF_PARAM, IMPORT_PARAM } from "../layouts/EditorLayout";
 import { useHints } from "../input/hints";
 import { localizeSectionLabel } from "../i18nUtils";
@@ -59,7 +59,13 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     { action: "back", label: t("hints.close", "Close") },
   ]);
 
-  const index = useMemo(() => buildSchemaIndex(sections), [sections]);
+  const index = useMemo(
+    () => buildSchemaIndex(sections, (item) => (
+      // The open save can hide more, such as the abilities of other characters.
+      hiddenInSchema(item) || ("type" in item && "id" in item && Boolean(item.id) && hiddenInSchema(editor.prepareItem(item)))
+    )),
+    [editor, sections],
+  );
 
   const actions = useMemo<ActionCommand[]>(() => [
     {

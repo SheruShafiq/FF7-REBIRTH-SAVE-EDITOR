@@ -75,8 +75,9 @@ export function EditorLayout() {
   usePageFocus(location.pathname);
 
   useEffect(() => {
+    if (!isValidSave) return;
     document.title = [rawFields && t("challenge.rawFields"), pageName, t("shell.appName")].filter(Boolean).join(" - ");
-  }, [pageName, rawFields, t]);
+  }, [isValidSave, pageName, rawFields, t]);
 
   useEffect(() => {
     hadSaveRef.current ||= isValidSave;

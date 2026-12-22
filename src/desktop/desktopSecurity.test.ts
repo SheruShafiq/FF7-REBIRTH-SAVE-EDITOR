@@ -17,6 +17,7 @@ describe("isAllowedExternalUrl", () => {
   it("allows https links to known hosts", () => {
     expect(isAllowedExternalUrl("https://github.com/SheruShafiq")).toBe(true);
     expect(isAllowedExternalUrl("https://x.com/home")).toBe(true);
+    expect(isAllowedExternalUrl("https://www.paypal.com/qrcodes/managed/1")).toBe(true);
   });
 
   it("denies other schemes, hosts and credentials", () => {

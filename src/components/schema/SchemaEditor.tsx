@@ -325,7 +325,8 @@ function DetailPanel({ label, visual, description, children }: {
       {description && <p className="rb-note">{description}</p>}
       {visual && (
         <div className={`rb-detail__art${visual.kind === "materia" ? " rb-detail__art--orb" : ""}`}>
-          <img src={visual.src} alt={label} loading="lazy" />
+          {/* The key drops the previous picture while the next one loads */}
+          <img key={visual.src} src={visual.src} alt={label} />
         </div>
       )}
       <div className="rb-rows">{children}</div>
@@ -346,6 +347,7 @@ function EntryPreview({ label, visual }: { label: string; visual: ResourceVisual
   return (
     <div className="schema-entry">
       <img
+        key={visual.src}
         className={`schema-entry__img${large ? " schema-entry__img--large" : ""}`}
         src={visual.src}
         alt={label}

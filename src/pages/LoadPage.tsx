@@ -3,7 +3,7 @@
  * promo and language switcher; redirects into the editor once a valid save
  * is loaded.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 
@@ -23,6 +23,10 @@ export default function LoadPage() {
   const { t } = useTranslation();
   const { isValidSave, isLoading, openFile, loadFile } = useSave();
   const [dragOver, setDragOver] = useState(false);
+
+  useEffect(() => {
+    document.title = t("shell.appName");
+  }, [t]);
 
   useHints([
     { action: "confirm", label: t("hints.confirm", "Confirm") },

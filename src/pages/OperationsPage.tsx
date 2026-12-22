@@ -9,9 +9,8 @@ import { useNavigate } from "react-router-dom";
 
 import { track } from "../analytics";
 import { Badge, DialogShell, GameButton, Icons, PageHeader, Panel, SectionTitle } from "../components/ui";
-import { dryRun } from "../domain/rebirth/dryRun";
+import { previewPreset } from "../domain/rebirth/presetPreview";
 import { type Preset, type PresetPreview, presets } from "../domain/rebirth/presets";
-import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { localizeDomainError } from "../domainErrors";
 import { useHints } from "../input/hints";
 import { DIFF_PARAM, IMPORT_PARAM } from "../layouts/EditorLayout";
@@ -37,7 +36,7 @@ export default function OperationsPage() {
   const { preview: confirmPreview, error: previewError } = useMemo((): { preview?: PresetPreview; error?: string } => {
     if (!confirmPreset) return {};
     try {
-      return { preview: confirmPreset.preview?.(editor) ?? previewByDryRun(editor, confirmPreset) };
+      return { preview: previewPreset(editor, confirmPreset) };
     } catch (error) {
       return { error: localizeDomainError(error, t) };
     }
@@ -254,19 +253,6 @@ function PresetGroup({ title, description, tone, presets: groupPresets, onApply,
       )}
     </Panel>
   );
-}
-
-/** For presets without a list of their own: apply on the open save, compare, and put everything back. */
-function previewByDryRun(editor: RebirthSaveEditor, preset: Preset): PresetPreview {
-  const changes = dryRun(editor, () => {
-    const before = editor.snapshot();
-    preset.apply(editor);
-    return editor.diffAgainstBuffer(before);
-  }).flatMap((section) => section.changes);
-  return {
-    alreadyApplied: 0,
-    changes: changes.map((change) => ({ label: change.label, before: change.oldValue, after: change.newValue })),
-  };
 }
 
 type TFn = ReturnType<typeof useTranslation>["t"];

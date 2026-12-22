@@ -4,6 +4,8 @@ import { track } from "../analytics";
 import { assetPath } from "../core/assets";
 import { Badge, Icons } from "./ui";
 
+// The address in public/qrcode.png.
+const paypalUrl = "https://www.paypal.com/qrcodes/managed/59ac60e2-55d5-4a55-9b49-c1b6769030c9?utm_source=consweb_more";
 const githubUrl = "https://github.com/SheruShafiq";
 
 /** `compact` leaves out the QR code, for the start screen. */
@@ -19,6 +21,9 @@ export function PromoCard({ compact }: { compact?: boolean }) {
         <div className="rb-promo__links">
           <a className="rb-btn rb-btn--sm" data-nav="" href={githubUrl} target="_blank" rel="noreferrer" onClick={() => track("promo_click", { id: "github" })}>
             GitHub <Icons.ExternalLink size={13} aria-hidden />
+          </a>
+          <a className="rb-btn rb-btn--sm" data-nav="" href={paypalUrl} target="_blank" rel="noreferrer" onClick={() => track("promo_click", { id: "paypal" })}>
+            PayPal <Icons.ExternalLink size={13} aria-hidden />
           </a>
         </div>
       </div>

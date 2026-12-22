@@ -70,7 +70,8 @@
   font-size: var(--fs-base);
   white-space: nowrap;
 }
-.rb-topbar__group { color: var(--text-3); font-weight: 600; }
+/* In a narrow window the group name gives way before the page name */
+.rb-topbar__group { min-width: 0; flex-shrink: 100; overflow: hidden; text-overflow: ellipsis; color: var(--text-3); font-weight: 600; }
 .rb-topbar__sep { color: var(--text-3); flex-shrink: 0; }
 .rb-topbar__page { color: var(--text-1); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
 
@@ -101,7 +102,7 @@
   align-items: center;
   gap: var(--sp-2);
   min-width: 0;
-  flex: 0 1 auto;
+  flex: 0 4 auto;
   font-size: var(--fs-sm);
   color: var(--text-2);
 }

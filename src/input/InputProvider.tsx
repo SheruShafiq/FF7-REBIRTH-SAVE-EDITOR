@@ -354,7 +354,11 @@ export function InputProvider({ children }: { children: ReactNode }) {
       // while handling the key, leaving <body> focused by the time we run.
       const typing = isTextEntry(event.target as Element | null) || isTextEntry(document.activeElement);
       if (typing) {
-        // Let inputs keep caret behavior for arrows and Page keys.
+        // Up and down leave a one-line field; it keeps every other key.
+        if ((action === "up" || action === "down") && (event.target as Element | null)?.tagName === "INPUT") {
+          if (handleAction(action, 0)) event.preventDefault();
+          return;
+        }
         if (action !== "back") return;
         const field = (event.target as HTMLInputElement | null) ?? (document.activeElement as HTMLInputElement | null);
         const hasText = typeof field?.value === "string" && field.value.length > 0;

@@ -90,7 +90,7 @@ function allWorldIntelFlags() {
 function allChallengeFlags() {
   return challenges.flatMap((sim) =>
     sim.types.flatMap((t) =>
-      t.challenges.map((c) => ({ offset: 0x44f79 + c.completionIndex, bit: c.completionBit })),
+      t.challenges.map((c) => ({ offset: 0x44f79 + c.completionIndex, bit: c.completionBit, label: `${sim.name} › ${c.name}` })),
     ),
   );
 }
@@ -286,6 +286,7 @@ const presetDefinitions: Preset[] = [
     description:
       "Sets the headline progression flag for every mapped challenge. Guarded - completion times, difficulty records, rewards, and unlock requirements are not modified.",
     risk: "guarded",
+    preview: () => previewFlagChanges(allChallengeFlags(), true),
     apply: (editor) => setAllFlags(editor, allChallengeFlags(), true),
   },
 

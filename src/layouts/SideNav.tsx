@@ -23,10 +23,10 @@ interface SideNavProps {
 function RouteBadge({ route }: { route: AppRouteDef }) {
   const { t } = useTranslation();
   if (route.badge === "experimental") {
-    return <span className="rb-nav__flag rb-nav__flag--labs" title={t("nav.badge.experimental", "Experimental")}>β</span>;
+    return <span className="rb-nav__flag rb-nav__flag--labs" role="img" aria-label={t("nav.badge.experimental", "Experimental")} title={t("nav.badge.experimental", "Experimental")}>β</span>;
   }
   if (route.badge === "guarded") {
-    return <span className="rb-nav__flag rb-nav__flag--warning" title={t("nav.badge.guarded", "Preview before apply")}>!</span>;
+    return <span className="rb-nav__flag rb-nav__flag--warning" role="img" aria-label={t("nav.badge.guarded", "Preview before apply")} title={t("nav.badge.guarded", "Preview before apply")}>!</span>;
   }
   return null;
 }

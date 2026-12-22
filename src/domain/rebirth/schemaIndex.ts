@@ -43,17 +43,20 @@ function* walkItems(
   sectionId: string,
   sectionLabel: string,
   breadcrumb: string[],
+  isHidden: (item: Item | ItemBitflag) => boolean,
   trail = "",
   parent?: Item,
 ): Generator<SchemaIndexEntry> {
   for (const [position, item] of items.entries()) {
+    if (isHidden(item)) continue; // children included
+
     const currentName = (item as unknown as { name?: string }).name ?? (parent && tabName(parent, position));
     const place = trail ? `${trail}.${position}` : String(position);
 
     if (item.type === "bitflags") {
       const bf = item as ItemBitflags;
       for (const flag of bf.flags) {
-        if (flag.hidden) continue;
+        if (isHidden(flag)) continue;
         yield {
           sectionId,
           sectionLabel,
@@ -87,6 +90,7 @@ function* walkItems(
         sectionId,
         sectionLabel,
         currentName ? [...breadcrumb, currentName] : breadcrumb,
+        isHidden,
         place,
         item,
       );
@@ -94,12 +98,17 @@ function* walkItems(
   }
 }
 
-export function buildSchemaIndex(sections: FeatureSection[]): SchemaIndexEntry[] {
+/** Items the pages leave out, so a search result would lead nowhere. */
+export function hiddenInSchema(item: Item | ItemBitflag): boolean {
+  return "hidden" in item && item.hidden === true;
+}
+
+export function buildSchemaIndex(sections: FeatureSection[], isHidden: (item: Item | ItemBitflag) => boolean = hiddenInSchema): SchemaIndexEntry[] {
   const index: SchemaIndexEntry[] = [];
 
   for (const section of sections) {
     if (section.kind !== "schema" || !section.items?.length) continue;
-    for (const entry of walkItems(section.items, section.id, section.label, [])) {
+    for (const entry of walkItems(section.items, section.id, section.label, [], isHidden)) {
       index.push(entry);
     }
   }
