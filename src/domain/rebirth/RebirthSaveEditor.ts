@@ -94,7 +94,15 @@ import { challenges, enemies, outfits, pianoPieces } from "./resource";
 import { REBIRTH_SAVE_HEADER, REBIRTH_SAVE_SIZE } from "./saveLayout";
 import template from "./template";
 
-const VALID_FILE_NAME = /^ff7rebirth([0-9]+)\.sav$/i;
+/**
+ * The slot name inside a file name. Browsers and this editor's own backups add to it:
+ * "ff7rebirth001 (1).sav", "ff7rebirth001.original-backup-20261222-101500.sav".
+ */
+export function slotFileName(filename: string): string {
+  const slot = /ff7rebirth(\d+)/i.exec(filename)?.[1] ?? "001";
+
+  return `ff7rebirth${slot}.sav`;
+}
 
 /**
  * Exact validation messages returned by `validateRebirthSave`. They are stable
@@ -102,7 +110,6 @@ const VALID_FILE_NAME = /^ff7rebirth([0-9]+)\.sav$/i;
  * `validation.code`).
  */
 export const SAVE_VALIDATION_MESSAGES = {
-  invalidFilename: 'Works with "ff7rebirth{xxx}.sav" files.',
   empty: "The save file is empty.",
   truncated: "The save file is smaller than an FF7 Rebirth save (23,381,104 bytes). It may be truncated or damaged.",
   oversized: "The save file is larger than an FF7 Rebirth save (23,381,104 bytes). It may be damaged or from another game.",
@@ -219,7 +226,7 @@ export class RebirthSaveEditor {
     this.experimentalProgressReport = undefined;
 
     this.saveFile = {
-      filename,
+      filename: slotFileName(filename),
       originalBytes: buffer.slice(0),
       dataView,
       dirty: false,
@@ -1340,11 +1347,8 @@ export class RebirthSaveEditor {
   }
 }
 
-export function validateRebirthSave(filename: string, buffer: ArrayBuffer): SaveFile["validation"] {
-  if (!VALID_FILE_NAME.test(filename)) {
-    return invalid("invalidFilename");
-  }
-
+/** Any file name will do: size and header say more, and backups must open too. */
+export function validateRebirthSave(_filename: string, buffer: ArrayBuffer): SaveFile["validation"] {
   return validateRebirthSaveBytes(buffer);
 }
 

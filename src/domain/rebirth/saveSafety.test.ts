@@ -132,10 +132,6 @@ describe("save validation", () => {
     expect(validateRebirthSave("ff7rebirth001.sav", fixtureBuffer())).toEqual({ isValid: true });
   });
 
-  it("keeps the filename message", () => {
-    expect(validateRebirthSave("cloud.sav", fixtureBuffer()).message).toBe(SAVE_VALIDATION_MESSAGES.invalidFilename);
-  });
-
   it("rejects empty, truncated, oversized, and wrong-header files", () => {
     const full = fixtureBuffer();
     const oversized = new Uint8Array(REBIRTH_SAVE_SIZE + 1);

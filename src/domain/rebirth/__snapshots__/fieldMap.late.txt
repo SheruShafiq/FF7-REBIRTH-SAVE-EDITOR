@@ -33,7 +33,7 @@ General > Enemy Skills > Skill 6 | 0x44740 uint32 | 242624
 General > Enemy Skills > Skill 7 | 0x44744 uint32 | 864745
 General > Character Outfits > Cloud Strife | 0x44d2e.0 bit outfit-cloud | 0
 General > Character Outfits > Barret Wallace | 0x44d2e.0 bit outfit-barret | 0
-General > Character Outfits > Tifa Lockart | 0x44d2e.0 bit outfit-tifa | 0
+General > Character Outfits > Tifa Lockhart | 0x44d2e.0 bit outfit-tifa | 0
 General > Character Outfits > Aerith Gainsborough | 0x44d2e.0 bit outfit-aerith | 0
 General > Character Outfits > Red XIII | 0x44d2e.0 bit outfit-redXiii | 0
 General > Character Outfits > Yuffie Kisaragi | 0x44d2e.0 bit outfit-yuffie | 0
@@ -133,9 +133,9 @@ Party > Abilities > abilities-1-0 > Stat Boosts > Massive Recharge | 0x4e14a.4 |
 Party > Abilities > abilities-1-0 > Stat Boosts > Staggering Charge | 0x4e0ec.3 | 1
 Party > Abilities > abilities-1-0 > Lv.3 Limit Break > Satellite Beam | 0x4e0fe.0 | 1
 Party > Abilities > abilities-1-0 > Abilities > Lifeblood Cannon | 0x4e0d5.4 | 1
-Party > Abilities > abilities-1-0 > Abilities > Firery Impulse | 0x4e11b.5 | 1
+Party > Abilities > abilities-1-0 > Abilities > Fiery Impulse | 0x4e11b.5 | 1
 Party > Abilities > abilities-1-0 > Abilities > Icy Impulse | 0x4e117.4 | 1
-Party > Abilities > abilities-1-0 > Abilities > Eletric Impulse | 0x4e167.1 | 1
+Party > Abilities > abilities-1-0 > Abilities > Electric Impulse | 0x4e167.1 | 1
 Party > Abilities > abilities-1-0 > Abilities > Gale Impulse | 0x4e174.4 | 1
 Party > Abilities > abilities-1-0 > Synergy Skills > Mad Dash | 0x4e157.7 | 1
 Party > Abilities > abilities-1-0 > Synergy Skills > Iron Defense | 0x4e0e2.0 | 1
@@ -417,9 +417,9 @@ Party > Abilities > abilities-1-1 > Stat Boosts > Massive Recharge | 0x4e14a.4 |
 Party > Abilities > abilities-1-1 > Stat Boosts > Staggering Charge | 0x4e0ec.3 | 1
 Party > Abilities > abilities-1-1 > Lv.3 Limit Break > Satellite Beam | 0x4e0fe.0 | 1
 Party > Abilities > abilities-1-1 > Abilities > Lifeblood Cannon | 0x4e0d5.4 | 1
-Party > Abilities > abilities-1-1 > Abilities > Firery Impulse | 0x4e11b.5 | 1
+Party > Abilities > abilities-1-1 > Abilities > Fiery Impulse | 0x4e11b.5 | 1
 Party > Abilities > abilities-1-1 > Abilities > Icy Impulse | 0x4e117.4 | 1
-Party > Abilities > abilities-1-1 > Abilities > Eletric Impulse | 0x4e167.1 | 1
+Party > Abilities > abilities-1-1 > Abilities > Electric Impulse | 0x4e167.1 | 1
 Party > Abilities > abilities-1-1 > Abilities > Gale Impulse | 0x4e174.4 | 1
 Party > Abilities > abilities-1-1 > Synergy Skills > Mad Dash | 0x4e157.7 | 1
 Party > Abilities > abilities-1-1 > Synergy Skills > Iron Defense | 0x4e0e2.0 | 1
@@ -701,9 +701,9 @@ Party > Abilities > abilities-1-2 > Stat Boosts > Massive Recharge | 0x4e14a.4 |
 Party > Abilities > abilities-1-2 > Stat Boosts > Staggering Charge | 0x4e0ec.3 | 1
 Party > Abilities > abilities-1-2 > Lv.3 Limit Break > Satellite Beam | 0x4e0fe.0 | 1
 Party > Abilities > abilities-1-2 > Abilities > Lifeblood Cannon | 0x4e0d5.4 | 1
-Party > Abilities > abilities-1-2 > Abilities > Firery Impulse | 0x4e11b.5 | 1
+Party > Abilities > abilities-1-2 > Abilities > Fiery Impulse | 0x4e11b.5 | 1
 Party > Abilities > abilities-1-2 > Abilities > Icy Impulse | 0x4e117.4 | 1
-Party > Abilities > abilities-1-2 > Abilities > Eletric Impulse | 0x4e167.1 | 1
+Party > Abilities > abilities-1-2 > Abilities > Electric Impulse | 0x4e167.1 | 1
 Party > Abilities > abilities-1-2 > Abilities > Gale Impulse | 0x4e174.4 | 1
 Party > Abilities > abilities-1-2 > Synergy Skills > Mad Dash | 0x4e157.7 | 1
 Party > Abilities > abilities-1-2 > Synergy Skills > Iron Defense | 0x4e0e2.0 | 1
@@ -985,9 +985,9 @@ Party > Abilities > abilities-1-3 > Stat Boosts > Massive Recharge | 0x4e14a.4 |
 Party > Abilities > abilities-1-3 > Stat Boosts > Staggering Charge | 0x4e0ec.3 | 1
 Party > Abilities > abilities-1-3 > Lv.3 Limit Break > Satellite Beam | 0x4e0fe.0 | 1
 Party > Abilities > abilities-1-3 > Abilities > Lifeblood Cannon | 0x4e0d5.4 | 1
-Party > Abilities > abilities-1-3 > Abilities > Firery Impulse | 0x4e11b.5 | 1
+Party > Abilities > abilities-1-3 > Abilities > Fiery Impulse | 0x4e11b.5 | 1
 Party > Abilities > abilities-1-3 > Abilities > Icy Impulse | 0x4e117.4 | 1
-Party > Abilities > abilities-1-3 > Abilities > Eletric Impulse | 0x4e167.1 | 1
+Party > Abilities > abilities-1-3 > Abilities > Electric Impulse | 0x4e167.1 | 1
 Party > Abilities > abilities-1-3 > Abilities > Gale Impulse | 0x4e174.4 | 1
 Party > Abilities > abilities-1-3 > Synergy Skills > Mad Dash | 0x4e157.7 | 1
 Party > Abilities > abilities-1-3 > Synergy Skills > Iron Defense | 0x4e0e2.0 | 1
@@ -1269,9 +1269,9 @@ Party > Abilities > abilities-1-4 > Stat Boosts > Massive Recharge | 0x4e14a.4 |
 Party > Abilities > abilities-1-4 > Stat Boosts > Staggering Charge | 0x4e0ec.3 | 1
 Party > Abilities > abilities-1-4 > Lv.3 Limit Break > Satellite Beam | 0x4e0fe.0 | 1
 Party > Abilities > abilities-1-4 > Abilities > Lifeblood Cannon | 0x4e0d5.4 | 1
-Party > Abilities > abilities-1-4 > Abilities > Firery Impulse | 0x4e11b.5 | 1
+Party > Abilities > abilities-1-4 > Abilities > Fiery Impulse | 0x4e11b.5 | 1
 Party > Abilities > abilities-1-4 > Abilities > Icy Impulse | 0x4e117.4 | 1
-Party > Abilities > abilities-1-4 > Abilities > Eletric Impulse | 0x4e167.1 | 1
+Party > Abilities > abilities-1-4 > Abilities > Electric Impulse | 0x4e167.1 | 1
 Party > Abilities > abilities-1-4 > Abilities > Gale Impulse | 0x4e174.4 | 1
 Party > Abilities > abilities-1-4 > Synergy Skills > Mad Dash | 0x4e157.7 | 1
 Party > Abilities > abilities-1-4 > Synergy Skills > Iron Defense | 0x4e0e2.0 | 1
@@ -1553,9 +1553,9 @@ Party > Abilities > abilities-1-5 > Stat Boosts > Massive Recharge | 0x4e14a.4 |
 Party > Abilities > abilities-1-5 > Stat Boosts > Staggering Charge | 0x4e0ec.3 | 1
 Party > Abilities > abilities-1-5 > Lv.3 Limit Break > Satellite Beam | 0x4e0fe.0 | 1
 Party > Abilities > abilities-1-5 > Abilities > Lifeblood Cannon | 0x4e0d5.4 | 1
-Party > Abilities > abilities-1-5 > Abilities > Firery Impulse | 0x4e11b.5 | 1
+Party > Abilities > abilities-1-5 > Abilities > Fiery Impulse | 0x4e11b.5 | 1
 Party > Abilities > abilities-1-5 > Abilities > Icy Impulse | 0x4e117.4 | 1
-Party > Abilities > abilities-1-5 > Abilities > Eletric Impulse | 0x4e167.1 | 1
+Party > Abilities > abilities-1-5 > Abilities > Electric Impulse | 0x4e167.1 | 1
 Party > Abilities > abilities-1-5 > Abilities > Gale Impulse | 0x4e174.4 | 1
 Party > Abilities > abilities-1-5 > Synergy Skills > Mad Dash | 0x4e157.7 | 1
 Party > Abilities > abilities-1-5 > Synergy Skills > Iron Defense | 0x4e0e2.0 | 1
@@ -1836,9 +1836,9 @@ Party > Abilities > abilities-1-6 > Stat Boosts > Massive Recharge | 0x4e14a.4 |
 Party > Abilities > abilities-1-6 > Stat Boosts > Staggering Charge | 0x4e0ec.3 | 1
 Party > Abilities > abilities-1-6 > Lv.3 Limit Break > Satellite Beam | 0x4e0fe.0 | 1
 Party > Abilities > abilities-1-6 > Abilities > Lifeblood Cannon | 0x4e0d5.4 | 1
-Party > Abilities > abilities-1-6 > Abilities > Firery Impulse | 0x4e11b.5 | 1
+Party > Abilities > abilities-1-6 > Abilities > Fiery Impulse | 0x4e11b.5 | 1
 Party > Abilities > abilities-1-6 > Abilities > Icy Impulse | 0x4e117.4 | 1
-Party > Abilities > abilities-1-6 > Abilities > Eletric Impulse | 0x4e167.1 | 1
+Party > Abilities > abilities-1-6 > Abilities > Electric Impulse | 0x4e167.1 | 1
 Party > Abilities > abilities-1-6 > Abilities > Gale Impulse | 0x4e174.4 | 1
 Party > Abilities > abilities-1-6 > Synergy Skills > Mad Dash | 0x4e157.7 | 1
 Party > Abilities > abilities-1-6 > Synergy Skills > Iron Defense | 0x4e0e2.0 | 1
@@ -2119,9 +2119,9 @@ Party > Abilities > abilities-1-7 > Stat Boosts > Massive Recharge | 0x4e14a.4 |
 Party > Abilities > abilities-1-7 > Stat Boosts > Staggering Charge | 0x4e0ec.3 | 1
 Party > Abilities > abilities-1-7 > Lv.3 Limit Break > Satellite Beam | 0x4e0fe.0 | 1
 Party > Abilities > abilities-1-7 > Abilities > Lifeblood Cannon | 0x4e0d5.4 | 1
-Party > Abilities > abilities-1-7 > Abilities > Firery Impulse | 0x4e11b.5 | 1
+Party > Abilities > abilities-1-7 > Abilities > Fiery Impulse | 0x4e11b.5 | 1
 Party > Abilities > abilities-1-7 > Abilities > Icy Impulse | 0x4e117.4 | 1
-Party > Abilities > abilities-1-7 > Abilities > Eletric Impulse | 0x4e167.1 | 1
+Party > Abilities > abilities-1-7 > Abilities > Electric Impulse | 0x4e167.1 | 1
 Party > Abilities > abilities-1-7 > Abilities > Gale Impulse | 0x4e174.4 | 1
 Party > Abilities > abilities-1-7 > Synergy Skills > Mad Dash | 0x4e157.7 | 1
 Party > Abilities > abilities-1-7 > Synergy Skills > Iron Defense | 0x4e0e2.0 | 1
@@ -2402,9 +2402,9 @@ Party > Abilities > abilities-1-8 > Stat Boosts > Massive Recharge | 0x4e14a.4 |
 Party > Abilities > abilities-1-8 > Stat Boosts > Staggering Charge | 0x4e0ec.3 | 1
 Party > Abilities > abilities-1-8 > Lv.3 Limit Break > Satellite Beam | 0x4e0fe.0 | 1
 Party > Abilities > abilities-1-8 > Abilities > Lifeblood Cannon | 0x4e0d5.4 | 1
-Party > Abilities > abilities-1-8 > Abilities > Firery Impulse | 0x4e11b.5 | 1
+Party > Abilities > abilities-1-8 > Abilities > Fiery Impulse | 0x4e11b.5 | 1
 Party > Abilities > abilities-1-8 > Abilities > Icy Impulse | 0x4e117.4 | 1
-Party > Abilities > abilities-1-8 > Abilities > Eletric Impulse | 0x4e167.1 | 1
+Party > Abilities > abilities-1-8 > Abilities > Electric Impulse | 0x4e167.1 | 1
 Party > Abilities > abilities-1-8 > Abilities > Gale Impulse | 0x4e174.4 | 1
 Party > Abilities > abilities-1-8 > Synergy Skills > Mad Dash | 0x4e157.7 | 1
 Party > Abilities > abilities-1-8 > Synergy Skills > Iron Defense | 0x4e0e2.0 | 1
@@ -2638,7 +2638,7 @@ Item Transmuter > Items > Unlocked > Phoenix Draft | 0x44a33.6 | 1
 Item Transmuter > Items > Unlocked > Antidote | 0x44a33.1 | 1
 Item Transmuter > Items > Unlocked > Smelling Salts | 0x44a33.2 | 1
 Item Transmuter > Items > Unlocked > Echo Mist | 0x44a33.3 | 1
-Item Transmuter > Items > Unlocked > Adrelanine | 0x44a3f.6 | 1
+Item Transmuter > Items > Unlocked > Adrenaline | 0x44a3f.6 | 1
 Item Transmuter > Items > Unlocked > Sedative | 0x44a3f.5 | 1
 Item Transmuter > Items > Unlocked > Gold Needle | 0x44a34.3 | 1
 Item Transmuter > Items > Unlocked > Maiden's Kiss | 0x44a3f.7 | 1
@@ -2668,7 +2668,7 @@ Item Transmuter > Items > Done > Phoenix Draft | 0x44a59.2 | 1
 Item Transmuter > Items > Done > Antidote | 0x44a58.5 | 1
 Item Transmuter > Items > Done > Smelling Salts | 0x44a58.6 | 1
 Item Transmuter > Items > Done > Echo Mist | 0x44a58.7 | 1
-Item Transmuter > Items > Done > Adrelanine | 0x44a65.2 | 1
+Item Transmuter > Items > Done > Adrenaline | 0x44a65.2 | 1
 Item Transmuter > Items > Done > Sedative | 0x44a65.1 | 1
 Item Transmuter > Items > Done > Gold Needle | 0x44a59.7 | 1
 Item Transmuter > Items > Done > Maiden's Kiss | 0x44a65.3 | 1
@@ -2689,7 +2689,7 @@ Item Transmuter > Armor > Unlocked > Beguiling Armlet | 0x44a37.7 | 1
 Item Transmuter > Armor > Unlocked > Crucible Bracer | 0x44a38.4 | 1
 Item Transmuter > Armor > Unlocked > Witch's Armlet | 0x44a38.7 | 1
 Item Transmuter > Armor > Unlocked > Commander's Bracer | 0x44a39.4 | 1
-Item Transmuter > Armor > Unlocked > Spiritbound Armlet | 0x44a39.7 | 1
+Item Transmuter > Armor > Unlocked > Spirithound Armlet | 0x44a39.7 | 1
 Item Transmuter > Armor > Unlocked > Resplendent Bracer | 0x44a3a.4 | 1
 Item Transmuter > Armor > Unlocked > Yggdrasil Armlet | 0x44a3a.7 | 1
 Item Transmuter > Armor > Done > Copper Bracer | 0x44a5b.0 | 1
@@ -2701,7 +2701,7 @@ Item Transmuter > Armor > Done > Beguiling Armlet | 0x44a5d.3 | 1
 Item Transmuter > Armor > Done > Crucible Bracer | 0x44a5e.0 | 1
 Item Transmuter > Armor > Done > Witch's Armlet | 0x44a5e.3 | 1
 Item Transmuter > Armor > Done > Commander's Bracer | 0x44a5f.0 | 1
-Item Transmuter > Armor > Done > Spiritbound Armlet | 0x44a5f.3 | 1
+Item Transmuter > Armor > Done > Spirithound Armlet | 0x44a5f.3 | 1
 Item Transmuter > Armor > Done > Resplendent Bracer | 0x44a60.0 | 1
 Item Transmuter > Armor > Done > Yggdrasil Armlet | 0x44a60.3 | 1
 Item Transmuter > Armor Upgrades > Unlocked > Enhanced Copper Bracer | 0x44a42.0 | 1
@@ -2723,7 +2723,7 @@ Item Transmuter > Armor Upgrades > Unlocked > Enhanced Witch's Armlet | 0x44a45.
 Item Transmuter > Armor Upgrades > Unlocked > Enhanced Commander's Bracer | 0x44a46.0 | 1
 Item Transmuter > Armor Upgrades > Unlocked > Enhanced Road Warrior Bangle | 0x44a46.1 | 1
 Item Transmuter > Armor Upgrades > Unlocked > Enhanced Snailshell Bracelet | 0x44a46.2 | 1
-Item Transmuter > Armor Upgrades > Unlocked > Enhanced Spiritbound Armlet | 0x44a46.3 | 1
+Item Transmuter > Armor Upgrades > Unlocked > Enhanced Spirithound Armlet | 0x44a46.3 | 1
 Item Transmuter > Armor Upgrades > Unlocked > Enhanced Resplendent Bracer | 0x44a47.0 | 1
 Item Transmuter > Armor Upgrades > Unlocked > Enhanced Garm Bangle | 0x44a47.1 | 1
 Item Transmuter > Armor Upgrades > Unlocked > Enhanced Varvados Bracelet | 0x44a47.2 | 1
@@ -2747,7 +2747,7 @@ Item Transmuter > Armor Upgrades > Done > Enhanced Witch's Armlet | 0x44a6a.7 | 
 Item Transmuter > Armor Upgrades > Done > Enhanced Commander's Bracer | 0x44a6b.4 | 1
 Item Transmuter > Armor Upgrades > Done > Enhanced Road Warrior Bangle | 0x44a6b.5 | 1
 Item Transmuter > Armor Upgrades > Done > Enhanced Snailshell Bracelet | 0x44a6b.6 | 1
-Item Transmuter > Armor Upgrades > Done > Enhanced Spiritbound Armlet | 0x44a6b.7 | 1
+Item Transmuter > Armor Upgrades > Done > Enhanced Spirithound Armlet | 0x44a6b.7 | 1
 Item Transmuter > Armor Upgrades > Done > Enhanced Resplendent Bracer | 0x44a6c.4 | 1
 Item Transmuter > Armor Upgrades > Done > Enhanced Garm Bangle | 0x44a6c.5 | 1
 Item Transmuter > Armor Upgrades > Done > Enhanced Varvados Bracelet | 0x44a6c.6 | 1
@@ -2816,7 +2816,7 @@ Item Transmuter > Accessory Upgrades > Unlocked > Enhanced Camaraderie Earrings 
 Item Transmuter > Accessory Upgrades > Unlocked > Enhanced Psychic's Charm | 0x44a4a.2 | 1
 Item Transmuter > Accessory Upgrades > Unlocked > Enhanced Karmic Cowl | 0x44a4a.3 | 1
 Item Transmuter > Accessory Upgrades > Unlocked > Enhanced Malboro Orb | 0x44a4a.4 | 1
-Item Transmuter > Accessory Upgrades > Unlocked > Enhanced Dragonic Ring | 0x44a4a.5 | 1
+Item Transmuter > Accessory Upgrades > Unlocked > Enhanced Draconic Ring | 0x44a4a.5 | 1
 Item Transmuter > Accessory Upgrades > Unlocked > Enhanced Expeditionary Medal | 0x44a4a.6 | 1
 Item Transmuter > Accessory Upgrades > Done > Hi-Power Wristguards | 0x44a6d.4 | 1
 Item Transmuter > Accessory Upgrades > Done > Bulletproof Vest Mk. II | 0x44a6d.5 | 1
@@ -2830,7 +2830,7 @@ Item Transmuter > Accessory Upgrades > Done > Enhanced Camaraderie Earrings | 0x
 Item Transmuter > Accessory Upgrades > Done > Enhanced Psychic's Charm | 0x44a6f.6 | 1
 Item Transmuter > Accessory Upgrades > Done > Enhanced Karmic Cowl | 0x44a6f.7 | 1
 Item Transmuter > Accessory Upgrades > Done > Enhanced Malboro Orb | 0x44a70.0 | 1
-Item Transmuter > Accessory Upgrades > Done > Enhanced Dragonic Ring | 0x44a70.1 | 1
+Item Transmuter > Accessory Upgrades > Done > Enhanced Draconic Ring | 0x44a70.1 | 1
 Item Transmuter > Accessory Upgrades > Done > Enhanced Expeditionary Medal | 0x44a70.2 | 1
 Item Transmuter > Key Items > Unlocked > Boiler Valve | 0x44a49.1 | 1
 Item Transmuter > Key Items > Unlocked > Bird Trap | 0x44a49.2 | 1
@@ -6327,9 +6327,9 @@ Mini-Games > Queen's Blood > Junon Region > Under Junon > Zogan | 0x44fc4.6 | 1
 Mini-Games > Queen's Blood > Junon Region > Crow's Nest > Michaela | 0x44fc4.7 | 1
 Mini-Games > Queen's Blood > Junon Region > Crow's Nest > Neil | 0x44fc5.1 | 1
 Mini-Games > Queen's Blood > Junon Region > Crow's Nest > Cameron | 0x44fc5.0 | 1
-Mini-Games > Queen's Blood > Corel Region > Costal Del Sol > Dokaccha | 0x44fc5.2 | 1
-Mini-Games > Queen's Blood > Corel Region > Costal Del Sol > Maahir | 0x44fc5.3 | 1
-Mini-Games > Queen's Blood > Corel Region > Costal Del Sol > Riana | 0x44fc5.4 | 1
+Mini-Games > Queen's Blood > Corel Region > Costa del Sol > Dokaccha | 0x44fc5.2 | 1
+Mini-Games > Queen's Blood > Corel Region > Costa del Sol > Maahir | 0x44fc5.3 | 1
+Mini-Games > Queen's Blood > Corel Region > Costa del Sol > Riana | 0x44fc5.4 | 1
 Mini-Games > Queen's Blood > Corel Region > North Corel > Rolf | 0x44fc5.6 | 1
 Mini-Games > Queen's Blood > Corel Region > North Corel > Biff | 0x44fc5.7 | 1
 Mini-Games > Queen's Blood > Corel Region > North Corel > Navalan | 0x44fc5.5 | 1
@@ -6525,11 +6525,11 @@ Events > Junon Region > World Intel > Intel Entries > Divine 3: Phoenix Sanctuar
 Events > Junon Region > World Intel > Intel Entries > Excavation: The Scars of War | 0x44a1d.7 | 1
 Events > Junon Region > World Intel > Intel Entries > Fiend 1: Cacophonic Corvid | 0x449bd.5 | 1
 Events > Junon Region > World Intel > Intel Entries > Fiend 2: Zemze Breakes | 0x449bd.5 | 1
-Events > Junon Region > World Intel > Intel Entries > Fiend 3: Scroched Earth | 0x449bd.5 | 1
+Events > Junon Region > World Intel > Intel Entries > Fiend 3: Scorched Earth | 0x449bd.5 | 1
 Events > Junon Region > World Intel > Intel Entries > Fiend 4: Weather the Storm | 0x449bd.5 | 1
 Events > Junon Region > World Intel > Intel Entries > Classified: The Whisperer in the Darkness | 0x44a1c.5 | 1
 Events > Junon Region > World Intel > Intel Entries > Phenomenon 1: Wrack and Ruin | 0x44a1d.6 | 1
-Events > Junon Region > World Intel > Intel Entries > Phenomenon 1: Wrack and Ruin  | 0x449be.0 | 1
+Events > Junon Region > World Intel > Intel Entries > Phenomenon 1: Wrack and Ruin | 0x449be.0 | 1
 Events > Junon Region > World Intel > Intel Entries > Phenomenon 2: Flotsam and Jetsam | 0x449bf.6 | 1
 Events > Junon Region > World Intel > Intel Entries > Phenomenon 3: Crumbling Fastness | 0x449c0.1 | 1
 Events > Junon Region > World Intel > Intel Entries > Phenomenon 4: Encampment Vestiges | 0x449c1.3 | 1
@@ -6550,7 +6550,7 @@ Events > Junon Region > World Intel > Discovered > Divine 3: Phoenix Sanctuary �
 Events > Junon Region > World Intel > Discovered > Excavation: The Scars of War | 0x44dfa.3 | 1
 Events > Junon Region > World Intel > Discovered > Fiend 1: Cacophonic Corvid | 0x44df9.5 | 1
 Events > Junon Region > World Intel > Discovered > Fiend 2: Zemze Breakes | 0x44dfa.6 | 1
-Events > Junon Region > World Intel > Discovered > Fiend 3: Scroched Earth | 0x44dfb.5 | 1
+Events > Junon Region > World Intel > Discovered > Fiend 3: Scorched Earth | 0x44dfb.5 | 1
 Events > Junon Region > World Intel > Discovered > Fiend 4: Weather the Storm | 0x44dfc.2 | 1
 Events > Junon Region > World Intel > Discovered > Classified: The Whisperer in the Darkness | 0x44dfc.3 | 1
 Events > Junon Region > World Intel > Discovered > Phenomenon 1: Wrack and Ruin | 0x44dfa.2 | 1
@@ -6561,22 +6561,22 @@ Events > Junon Region > World Intel > Completed > Activation 1: Seabreeze Tower 
 Events > Junon Region > World Intel > Completed > Activation 2: Buffeted Cape Tower | 0x449bf.3 | 1
 Events > Junon Region > World Intel > Completed > Activation 3: Batteryhill Tower | 0x449c0.0 | 1
 Events > Junon Region > World Intel > Completed > Activation 4: Piedmont Tower | 0x449c0.5 | 1
-Events > Junon Region > World Intel > Completed > Activation 5: Prospect Tower  | 0x449c1.2 | 1
-Events > Junon Region > World Intel > Completed > Chocobo: Birds of the Mountain  | 0x449be.7 | 1
-Events > Junon Region > World Intel > Completed > Moogle: Mariner Moogle  | 0x449c0.4 | 1
+Events > Junon Region > World Intel > Completed > Activation 5: Prospect Tower | 0x449c1.2 | 1
+Events > Junon Region > World Intel > Completed > Chocobo: Birds of the Mountain | 0x449be.7 | 1
+Events > Junon Region > World Intel > Completed > Moogle: Mariner Moogle | 0x449c0.4 | 1
 Events > Junon Region > World Intel > Completed > Expedition 1: Chocobluff Lifespring | 0x449bf.0 | 1
 Events > Junon Region > World Intel > Completed > Expedition 2: Castaway Lifespring | 0x449c0.3 | 1
 Events > Junon Region > World Intel > Completed > Expedition 3: Mountain Outpost Lifespring | 0x449c1.0 | 1
-Events > Junon Region > World Intel > Completed > Expedition 4: Pharecape Lifespring  | 0x449c1.5 | 1
+Events > Junon Region > World Intel > Completed > Expedition 4: Pharecape Lifespring | 0x449c1.5 | 1
 Events > Junon Region > World Intel > Completed > Divine 1: Phoenix Sanctuary α | 0x449bf.2 | 1
 Events > Junon Region > World Intel > Completed > Divine 2: Phoenix Sanctuary β | 0x449c0.6 | 1
-Events > Junon Region > World Intel > Completed > Divine 3: Phoenix Sanctuary γ  | 0x449c1.4 | 1
-Events > Junon Region > World Intel > Completed > Excavation: The Scars of War  | 0x449bf.7 | 1
+Events > Junon Region > World Intel > Completed > Divine 3: Phoenix Sanctuary γ | 0x449c1.4 | 1
+Events > Junon Region > World Intel > Completed > Excavation: The Scars of War | 0x449bf.7 | 1
 Events > Junon Region > World Intel > Completed > Fiend 1: Cacophonic Corvid | 0x449bf.1 | 1
 Events > Junon Region > World Intel > Completed > Fiend 2: Zemze Breakes | 0x449c0.2 | 1
-Events > Junon Region > World Intel > Completed > Fiend 3: Scroched Earth | 0x449c1.1 | 1
-Events > Junon Region > World Intel > Completed > Fiend 4: Weather the Storm  | 0x449c1.6 | 1
-Events > Junon Region > World Intel > Completed > Classified: The Whisperer in the Darkness  | 0x449c1.7 | 1
+Events > Junon Region > World Intel > Completed > Fiend 3: Scorched Earth | 0x449c1.1 | 1
+Events > Junon Region > World Intel > Completed > Fiend 4: Weather the Storm | 0x449c1.6 | 1
+Events > Junon Region > World Intel > Completed > Classified: The Whisperer in the Darkness | 0x449c1.7 | 1
 Events > Junon Region > World Intel > Completed > Phenomenon 1: The World of Fort Condor | 0x449bf.6 | 1
 Events > Junon Region > World Intel > Completed > Phenomenon 2: O Captain! My Captain! | 0x449c0.1 | 1
 Events > Junon Region > World Intel > Completed > Phenomenon 3: Princess in Another Castle | 0x449c1.3 | 1
@@ -6640,7 +6640,7 @@ Events > Corel Region > World Intel > Intel Entries > Moogle 1: Tropical Moogle 
 Events > Corel Region > World Intel > Intel Entries > Moogle 2: Wasteland Moogle | 0x449c5.1 | 1
 Events > Corel Region > World Intel > Intel Entries > Expedition 1: Secluded Grotto Lifespring | 0x449c5.0 | 1
 Events > Corel Region > World Intel > Intel Entries > Expedition 2: Glencross Lifespring | 0x449c5.0 | 1
-Events > Corel Region > World Intel > Intel Entries > Expedition 3:  Oasis Lifespring | 0x449c5.1 | 1
+Events > Corel Region > World Intel > Intel Entries > Expedition 3: Oasis Lifespring | 0x449c5.1 | 1
 Events > Corel Region > World Intel > Intel Entries > Expedition 4: Watermain Lifespring | 0x449c5.1 | 1
 Events > Corel Region > World Intel > Intel Entries > Expedition 5: Stonebowl Lifespring | 0x449c5.1 | 1
 Events > Corel Region > World Intel > Intel Entries > Expedition 6: Rockspout Lifespring | 0x449c5.1 | 1
@@ -6671,7 +6671,7 @@ Events > Corel Region > World Intel > Discovered > Moogle 1: Tropical Moogle | 0
 Events > Corel Region > World Intel > Discovered > Moogle 2: Wasteland Moogle | 0x44e3e.4 | 1
 Events > Corel Region > World Intel > Discovered > Expedition 1: Secluded Grotto Lifespring | 0x44e3b.1 | 1
 Events > Corel Region > World Intel > Discovered > Expedition 2: Glencross Lifespring | 0x44e3b.6 | 1
-Events > Corel Region > World Intel > Discovered > Expedition 3:  Oasis Lifespring | 0x44e3c.3 | 1
+Events > Corel Region > World Intel > Discovered > Expedition 3: Oasis Lifespring | 0x44e3c.3 | 1
 Events > Corel Region > World Intel > Discovered > Expedition 4: Watermain Lifespring | 0x44e3d.0 | 1
 Events > Corel Region > World Intel > Discovered > Expedition 5: Stonebowl Lifespring | 0x44e3d.5 | 1
 Events > Corel Region > World Intel > Discovered > Expedition 6: Rockspout Lifespring | 0x44e3e.2 | 1
@@ -6701,7 +6701,7 @@ Events > Corel Region > World Intel > Completed > Moogle 1: Tropical Moogle | 0x
 Events > Corel Region > World Intel > Completed > Moogle 2: Wasteland Moogle | 0x449c9.7 | 1
 Events > Corel Region > World Intel > Completed > Expedition 1: Secluded Grotto Lifespring | 0x449c6.4 | 1
 Events > Corel Region > World Intel > Completed > Expedition 2: Glencross Lifespring | 0x449c7.1 | 1
-Events > Corel Region > World Intel > Completed > Expedition 3:  Oasis Lifespring | 0x449c7.6 | 1
+Events > Corel Region > World Intel > Completed > Expedition 3: Oasis Lifespring | 0x449c7.6 | 1
 Events > Corel Region > World Intel > Completed > Expedition 4: Watermain Lifespring | 0x449c8.3 | 1
 Events > Corel Region > World Intel > Completed > Expedition 5: Stonebowl Lifespring | 0x449c9.0 | 1
 Events > Corel Region > World Intel > Completed > Expedition 6: Rockspout Lifespring | 0x449c9.5 | 1
@@ -7038,7 +7038,7 @@ Events > Nibel Region > World Intel > Intel Entries > Divine 3: Odin Sanctuary �
 Events > Nibel Region > World Intel > Intel Entries > Excavation: Island Base | 0x44a27.7 | 1
 Events > Nibel Region > World Intel > Intel Entries > Fiend 1: Roaring Flames | 0x449db.5 | 1
 Events > Nibel Region > World Intel > Intel Entries > Fiend 2: Gluttonous Devourer | 0x449db.5 | 1
-Events > Nibel Region > World Intel > Intel Entries > Fiend 3 Mako-Cursed Abomination | 0x449db.5 | 1
+Events > Nibel Region > World Intel > Intel Entries > Fiend 3: Mako-Cursed Abomination | 0x449db.5 | 1
 Events > Nibel Region > World Intel > Intel Entries > Fiend 4: Stone-Cold Spitter | 0x449db.5 | 1
 Events > Nibel Region > World Intel > Intel Entries > Classified: Avian Tyrant | 0x44a26.5 | 1
 Events > Nibel Region > World Intel > Intel Entries > Phenomenon 1: Adumbral Throng | 0x449db.7 | 1
@@ -7061,7 +7061,7 @@ Events > Nibel Region > World Intel > Discovered > Divine 3: Odin Sanctuary γ |
 Events > Nibel Region > World Intel > Discovered > Excavation: Island Base | 0x44ef4.5 | 1
 Events > Nibel Region > World Intel > Discovered > Fiend 1: Roaring Flames | 0x44ef2.4 | 1
 Events > Nibel Region > World Intel > Discovered > Fiend 2: Gluttonous Devourer | 0x44ef3.2 | 1
-Events > Nibel Region > World Intel > Discovered > Fiend 3 Mako-Cursed Abomination | 0x44ef4.0 | 1
+Events > Nibel Region > World Intel > Discovered > Fiend 3: Mako-Cursed Abomination | 0x44ef4.0 | 1
 Events > Nibel Region > World Intel > Discovered > Fiend 4: Stone-Cold Spitter | 0x44ef4.4 | 1
 Events > Nibel Region > World Intel > Discovered > Classified: Avian Tyrant | 0x44ef5.1 | 1
 Events > Nibel Region > World Intel > Discovered > Phenomenon 1: Adumbral Throng | 0x44ef3.1 | 1
@@ -7084,7 +7084,7 @@ Events > Nibel Region > World Intel > Completed > Divine 3: Odin Sanctuary γ | 
 Events > Nibel Region > World Intel > Completed > Excavation: Island Base | 0x449df.2 | 1
 Events > Nibel Region > World Intel > Completed > Fiend 1: Roaring Flames | 0x449dd.1 | 1
 Events > Nibel Region > World Intel > Completed > Fiend 2: Gluttonous Devourer | 0x449dd.7 | 1
-Events > Nibel Region > World Intel > Completed > Fiend 3 Mako-Cursed Abomination | 0x449de.5 | 1
+Events > Nibel Region > World Intel > Completed > Fiend 3: Mako-Cursed Abomination | 0x449de.5 | 1
 Events > Nibel Region > World Intel > Completed > Fiend 4: Stone-Cold Spitter | 0x449df.1 | 1
 Events > Nibel Region > World Intel > Completed > Classified: Avian Tyrant | 0x449df.6 | 1
 Events > Nibel Region > World Intel > Completed > Phenomenon 1: Testing the Waters | 0x449dd.6 | 1

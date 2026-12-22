@@ -596,7 +596,7 @@
     },
     {
       "id": "spiritbound-armlet",
-      "name": "Spiritbound Armlet",
+      "name": "Spirithound Armlet",
       "equipmentType": "armor",
       "totalSlots": 6,
       "linkedPairs": 2,
@@ -654,7 +654,7 @@
     },
     {
       "id": "enhanced-spiritbound-armlet",
-      "name": "Enhanced Spiritbound Armlet",
+      "name": "Enhanced Spirithound Armlet",
       "equipmentType": "armor",
       "totalSlots": 6,
       "linkedPairs": 2,

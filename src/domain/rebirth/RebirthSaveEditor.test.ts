@@ -181,13 +181,15 @@ function walkItems(items: Item[], callback: (item: Item) => void): void {
 }
 
 describe("RebirthSaveEditor", () => {
-  it("validates Steam Rebirth save names", () => {
-    expect(validateRebirthSave("ff7rebirth001.sav", fixtureBuffer()).isValid).toBe(true);
-    expect(validateRebirthSave("cloud.sav", fixtureBuffer())).toMatchObject({
-      code: "invalidFilename",
-      isValid: false,
-      message: 'Works with "ff7rebirth{xxx}.sav" files.',
-    });
+  it.each([
+    ["ff7rebirth004.sav", "ff7rebirth004.sav"],
+    ["ff7rebirth004 (1).sav", "ff7rebirth004.sav"],
+    ["ff7rebirth004.original-backup-20261222-101500.sav", "ff7rebirth004.sav"],
+    ["ff7rebirth004.sav.20261222-101500.bak", "ff7rebirth004.sav"],
+    ["cloud.sav", "ff7rebirth001.sav"],
+  ])("opens %s and saves it as %s", (opened, saved) => {
+    expect(validateRebirthSave(opened, fixtureBuffer()).isValid).toBe(true);
+    expect(new RebirthSaveEditor().loadArrayBuffer(opened, fixtureBuffer()).filename).toBe(saved);
   });
 
   it("loads the upstream fixture and reads the known gil value", () => {

@@ -192,7 +192,8 @@ export function SaveProvider({ children }: { children: ReactNode }) {
         // The editor keeps an untouched copy of the opened bytes; share it (read-only)
         // for "Backup" and the diff baseline instead of cloning a ~23 MB buffer again.
         originalRef.current = { bytes: loaded.originalBytes, filename: browserFile.name };
-        forceSaveAsRef.current = false;
+        // A backup or renamed copy is never saved over; Save asks for a place instead.
+        forceSaveAsRef.current = loaded.filename.toLowerCase() !== browserFile.name.toLowerCase();
         setLoadedEditor(target);
         setSaveFile(loaded);
         setSections(nextSections);
@@ -403,7 +404,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
         ref={fileInputRef}
         hidden
         type="file"
-        accept=".sav"
+        accept=".sav,.bak"
         onChange={(event) => void loadFile(event.target.files?.[0])}
       />
       {children}
