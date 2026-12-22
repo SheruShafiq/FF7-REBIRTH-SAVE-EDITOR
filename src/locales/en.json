@@ -481,7 +481,6 @@
     "created": "Created {{name}}.",
     "currentBuild": "{{character}}'s Current Build",
     "deleteBody": "Delete \"{{name}}\"? This removes the saved loadout permanently. Your save file and equipped materia are not affected.",
-    "deleteProfile": "Delete profile",
     "deleteTitle": "Delete Loadout Profile?",
     "deleted": "Deleted \"{{name}}\".",
     "directEdit": "{{character}} Direct Edit",
@@ -569,7 +568,11 @@
     "sectionMateria": "Materia slots",
     "sectionGear": "Equipment & summon",
     "savedCount_one": "{{count}} saved loadout",
-    "savedCount_other": "{{count}} saved loadouts"
+    "savedCount_other": "{{count}} saved loadouts",
+    "draftKept": "Your materia changes for {{characters}} are not in the save yet. They are waiting on the Materia Loadouts page.",
+    "notApplied": "Not applied yet",
+    "discardEdits": "Discard",
+    "deleteNamed": "Delete loadout {{name}}"
   },
   "presets": {
     "applied": "Applied: {{label}}",

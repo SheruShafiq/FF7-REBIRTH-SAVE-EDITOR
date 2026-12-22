@@ -425,7 +425,6 @@
     "created": "{{name}} を作成しました。",
     "currentBuild": "{{character}} の現在ビルド",
     "deleteBody": "「{{name}}」を削除しますか? 保存済みロードアウトが完全に削除されます。セーブファイルや装備中のマテリアには影響しません。",
-    "deleteProfile": "プロファイルを削除",
     "deleteTitle": "ロードアウトプロファイルを削除しますか?",
     "deleted": "「{{name}}」を削除しました。",
     "directEdit": "{{character}} 直接編集",
@@ -513,7 +512,11 @@
     "weaponTransferNote": "武器はキャラクター専用です。別キャラクターに適用すると武器スロットはスキップされます。バックアップを取り、ゲーム内で装備の反映を確認してください。",
     "sectionInclude": "ロードアウトに含める",
     "sectionMateria": "マテリアスロット",
-    "sectionGear": "装備と召喚"
+    "sectionGear": "装備と召喚",
+    "draftKept": "{{characters}} のマテリア変更は、まだセーブに反映されていません。マテリアロードアウトの画面に残っています。",
+    "notApplied": "未適用",
+    "discardEdits": "破棄",
+    "deleteNamed": "ロードアウト「{{name}}」を削除"
   },
   "presets": {
     "applied": "適用しました: {{label}}",
