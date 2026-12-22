@@ -1,7 +1,7 @@
 {
   "name": "ff7rebirthsaveeditor",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Final Fantasy VII Rebirth Save Editor.",
   "author": "Sheru Shafiq",
   "type": "module",
@@ -32,7 +32,9 @@
     "preview": "vite preview --configLoader native",
     "test": "vitest run --configLoader native",
     "test:e2e": "playwright test",
-    "test:electron": "npm run build:renderer:desktop && npm run build:electron && playwright test --config playwright.electron.config.ts"
+    "test:electron": "npm run build:renderer:desktop && npm run build:electron && playwright test --config playwright.electron.config.ts",
+    "generate:notices": "node scripts/generateNotices.mjs",
+    "smoke:packaged": "node scripts/smokeTestPackaged.mjs"
   },
   "build": {
     "appId": "com.sherushafiq.ff7rebirthsaveeditor",
@@ -51,7 +53,6 @@
     "win": {
       "artifactName": "FF7-Rebirth-Save-Editor-${version}-${arch}-Setup.${ext}",
       "icon": "build/icon.ico",
-      "signAndEditExecutable": false,
       "target": [
         {
           "target": "nsis",
@@ -75,6 +76,17 @@
         "owner": "SheruShafiq",
         "repo": "FF7-REBIRTH-SAVE-EDITOR"
       }
+    ],
+    "copyright": "Copyright © Sheru Shafiq",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "grantFileProtocolExtraPrivileges": false,
+      "onlyLoadAppFromAsar": true
+    },
+    "extraFiles": [
+      "THIRD_PARTY_NOTICES.md"
     ]
   },
   "dependencies": {
