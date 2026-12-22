@@ -70,8 +70,7 @@
   font-size: var(--fs-base);
   white-space: nowrap;
 }
-/* In a narrow window the group name gives way before the page name */
-.rb-topbar__group { min-width: 0; flex-shrink: 100; overflow: hidden; text-overflow: ellipsis; color: var(--text-3); font-weight: 600; }
+.rb-topbar__group { color: var(--text-3); font-weight: 600; }
 .rb-topbar__sep { color: var(--text-3); flex-shrink: 0; }
 .rb-topbar__page { color: var(--text-1); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
 
@@ -102,7 +101,7 @@
   align-items: center;
   gap: var(--sp-2);
   min-width: 0;
-  flex: 0 4 auto;
+  flex: 0 1 auto;
   font-size: var(--fs-sm);
   color: var(--text-2);
 }
@@ -304,6 +303,10 @@
 
 /* --- Responsive shell ---------------------------------------------------------- */
 @media (max-width: 1180px) {
+  /* The page name must stay readable, so the group and then the file name give way */
+  .rb-topbar__crumbs { flex-shrink: 0; }
+  .rb-topbar__group,
+  .rb-topbar__group + .rb-topbar__sep { display: none; }
   .rb-topbar__search { flex-basis: 40px; flex-grow: 0; padding: 0; justify-content: center; width: 36px; }
   .rb-topbar__search-text,
   .rb-topbar__search .rb-kbd { display: none; }
@@ -344,12 +347,11 @@
   .rb-topbar__file .rb-badge { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); }
   .rb-hintbar { display: none; }
 }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   :root { --topbar-h: 52px; }
   .rb-topbar { gap: var(--sp-1); padding: 0 var(--sp-2); }
   .rb-topbar__crumbs { flex: 1 1 0; padding-left: var(--sp-2); }
-  .rb-topbar__group,
-  .rb-topbar__group + .rb-topbar__sep,
+  .rb-topbar__crumbs > :not(:last-child),
   .rb-topbar__filename,
   .rb-topbar__divider,
   .rb-topbar__brandtext { display: none; }
