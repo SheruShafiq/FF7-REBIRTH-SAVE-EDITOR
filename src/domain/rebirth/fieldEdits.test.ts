@@ -274,3 +274,26 @@ describe("equipping from the party page", () => {
     })).toEqual([]);
   });
 });
+
+describe("save diff", () => {
+  it("counts changes in places it has no name for", () => {
+    const editor = openFixture("late");
+    const before = editor.snapshot();
+
+    expect(editor.getUnnamedChanges(before)).toEqual({ bytes: 0, ranges: [] });
+
+    view(editor).setUint8(0x627d53, view(editor).getUint8(0x627d53) ^ 1);
+    editor.write("characterLevel", 60);
+
+    expect(editor.getUnnamedChanges(before)).toEqual({ bytes: 1, ranges: [{ end: 0x627d54, start: 0x627d53 }] });
+    expect(editor.diffAgainstBuffer(before).flatMap((section) => section.changes)).toHaveLength(2);
+  });
+
+  it("does not count named changes twice, also for outfits", () => {
+    const editor = openFixture("late");
+    const before = editor.snapshot();
+
+    editor.write("outfit-cloud", 2);
+    expect(editor.getUnnamedChanges(before).bytes).toBe(0);
+  });
+});

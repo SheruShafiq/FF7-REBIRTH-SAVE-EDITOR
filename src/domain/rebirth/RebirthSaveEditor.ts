@@ -29,6 +29,7 @@ import type {
   MateriaInventoryRecord,
   MateriaLoadoutProfile,
   SaveFile,
+  UnnamedChanges,
 } from "../../core/model";
 import type { GameJson, Item, ItemBitflag, ItemBitflagChecked, ItemBitflags, ItemInt, ItemSection } from "../../core/types";
 import {
@@ -53,6 +54,7 @@ import {
 } from "./dashboardDefinitions";
 import {
   scanGilgameshGauntletDiagnostics,
+  refreshExperimentalProgress,
   scanExperimentalProgress,
   scanPartyFormationDiagnostics,
   type DiagnosticsReferenceSave,
@@ -87,7 +89,8 @@ import {
   type PartyFormationSnapshot,
   type PartyFormationWriteResult,
 } from "./partyFormation";
-import { challenges, enemies, pianoPieces } from "./resource";
+import { syncQueensBloodCounter } from "./queensBlood";
+import { challenges, enemies, outfits, pianoPieces } from "./resource";
 import { REBIRTH_SAVE_HEADER, REBIRTH_SAVE_SIZE } from "./saveLayout";
 import template from "./template";
 
@@ -195,6 +198,8 @@ export class RebirthSaveEditor {
   private saveFile?: SaveFile;
   private gameJson?: GameJson;
   private featureSections?: FeatureSection[];
+  /** Candidates as found in the opened file; only their current values change with edits. */
+  private experimentalBase?: ExperimentalProgressReport;
   private experimentalProgressReport?: ExperimentalProgressReport;
   /** This editor's module-level context (schema, hooks, data view, dirty callback). */
   private contextHandle?: EditorContextHandle;
@@ -210,6 +215,7 @@ export class RebirthSaveEditor {
     const dataView = new DataView(workingBuffer);
 
     this.featureSections = undefined;
+    this.experimentalBase = undefined;
     this.experimentalProgressReport = undefined;
 
     this.saveFile = {
@@ -242,6 +248,7 @@ export class RebirthSaveEditor {
     this.saveFile = undefined;
     this.gameJson = undefined;
     this.featureSections = undefined;
+    this.experimentalBase = undefined;
     this.experimentalProgressReport = undefined;
     this.contextHandle = undefined;
     resetEditorContext();
@@ -551,7 +558,8 @@ export class RebirthSaveEditor {
     this.assertLoaded();
 
     if (!this.experimentalProgressReport) {
-      this.experimentalProgressReport = scanExperimentalProgress(this.getGameJson(), this.saveFile!.dataView);
+      this.experimentalBase ??= scanExperimentalProgress(this.getGameJson(), new DataView(this.saveFile!.originalBytes));
+      this.experimentalProgressReport = refreshExperimentalProgress(this.experimentalBase, this.saveFile!.dataView);
     }
 
     return this.experimentalProgressReport;
@@ -871,6 +879,7 @@ export class RebirthSaveEditor {
 
     if (this.saveFile && loaded.validation.isValid) {
       this.saveFile.originalBytes = originalBytes.slice(0);
+      this.experimentalBase = undefined;
       setOriginalDataView(new DataView(this.saveFile.originalBytes));
       this.saveFile.dirty = dirty;
     }
@@ -947,6 +956,10 @@ export class RebirthSaveEditor {
           destView.setUint8(offset, next);
           changedBytes += 1;
         }
+      }
+
+      if (knownSection?.id === "queens-blood-flags") {
+        syncQueensBloodCounter();
       }
 
       if (changedBytes > 0) {
@@ -1260,6 +1273,48 @@ export class RebirthSaveEditor {
     return this.export({ markClean: false });
   }
 
+  /**
+   * Changed bytes that no line of `diffAgainstBuffer` stands for, as ranges. Some
+   * features (party, Gilgamesh replay, experimental values) write mostly there.
+   */
+  getUnnamedChanges(other: ArrayBuffer): UnnamedChanges {
+    this.assertLoaded();
+
+    const mine = this.saveFile!.dataView;
+    const theirs = new DataView(other);
+    const named = new Set<number>();
+
+    try {
+      for (const section of this.getFeatureSections()) {
+        if (section.kind === "schema" || section.kind === "active-party") diffWalkItems(section.items ?? [], mine, theirs, named);
+      }
+    } finally {
+      setActiveDataView(mine);
+    }
+
+    const length = Math.min(mine.byteLength, theirs.byteLength);
+    const mineWords = new Uint32Array(mine.buffer, 0, length >> 2);
+    const theirWords = new Uint32Array(other, 0, length >> 2);
+    const ranges: UnnamedChanges["ranges"] = [];
+    let bytes = 0;
+
+    for (let word = 0; word < mineWords.length; word += 1) {
+      if (mineWords[word] === theirWords[word]) continue;
+
+      for (let offset = word * 4; offset < word * 4 + 4; offset += 1) {
+        if (mine.getUint8(offset) === theirs.getUint8(offset) || named.has(offset)) continue;
+
+        const last = ranges.at(-1);
+
+        bytes += 1;
+        if (last && offset - last.end < 0x10) last.end = offset + 1;
+        else ranges.push({ end: offset + 1, start: offset });
+      }
+    }
+
+    return { bytes, ranges };
+  }
+
   diffAgainstBuffer(other: ArrayBuffer): DiffResult {
     this.assertLoaded();
 
@@ -1467,6 +1522,8 @@ function diffWalkItems(
   items: Item[],
   myView: DataView,
   otherView: DataView,
+  /** Collects the bytes that the returned changes stand for. */
+  named?: Set<number>,
 ): import("../../core/model").FieldDiff[] {
   const changes: import("../../core/model").FieldDiff[] = [];
 
@@ -1478,6 +1535,7 @@ function diffWalkItems(
         const myBit = (myView.getUint8(flag.offset) >> flag.bit) & 1;
         const otherBit = (otherView.getUint8(flag.offset) >> flag.bit) & 1;
         if (myBit !== otherBit) {
+          named?.add(flag.offset);
           changes.push({
             label: flag.label ?? `bit@0x${flag.offset.toString(16)}:${flag.bit}`,
             oldValue: otherBit === 1,
@@ -1494,6 +1552,7 @@ function diffWalkItems(
         const myVal = readDiffInt(myView, vi);
         const otherVal = readDiffInt(otherView, vi);
         if (myVal !== otherVal) {
+          if (named) nameBytes(vi, named);
           changes.push({
             label: (vi as unknown as { name?: string }).name ?? `int@0x${vi.offset.toString(16)}`,
             itemId: (vi as unknown as { id?: string }).id,
@@ -1505,12 +1564,24 @@ function diffWalkItems(
         // skip items that throw (e.g. out-of-bounds)
       }
     } else if ("items" in item && Array.isArray((item as unknown as { items: Item[] }).items)) {
-      const nested = diffWalkItems((item as unknown as { items: Item[] }).items, myView, otherView);
+      const nested = diffWalkItems((item as unknown as { items: Item[] }).items, myView, otherView, named);
       changes.push(...nested);
     }
   }
 
   return changes;
+}
+
+function nameBytes(item: ItemInt, named: Set<number>): void {
+  // An outfit choice is stored as one bit per outfit, away from the field itself.
+  if (item.id?.startsWith("outfit-")) {
+    outfits[item.id.slice("outfit-".length)]?.forEach((outfit) => named.add(outfit.offset));
+    return;
+  }
+
+  for (let shift = 0; shift < dataTypeToLength(item.dataType); shift += 1) {
+    named.add(item.offset + shift);
+  }
 }
 
 export const rebirthTemplate = template;

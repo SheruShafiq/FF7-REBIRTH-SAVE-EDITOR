@@ -247,11 +247,15 @@ export interface ExperimentalProgressCandidate {
   label: string;
   nearbyLabels: string[];
   offset: number;
+  /** Value in the save as it was opened. */
+  originalValue: boolean | number;
 }
 
 export interface ExperimentalProgressRangeSummary {
   candidateCount: number;
   id: ExperimentalProgressCategory;
+  /** The range holds more than the list shows. */
+  isCutOff: boolean;
   label: string;
   nonZeroBytes: number;
   range: string;
@@ -301,6 +305,13 @@ export interface SectionDiff {
   sectionLabel: string;
   sectionId?: string;
   changes: FieldDiff[];
+}
+
+/** Changed bytes the editor has no name for. */
+export interface UnnamedChanges {
+  bytes: number;
+  /** `[start, end)` offsets; changes less than 16 bytes apart share a range. */
+  ranges: { end: number; start: number }[];
 }
 
 export type DiffResult = SectionDiff[];

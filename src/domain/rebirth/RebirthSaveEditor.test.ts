@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { getItem } from "../../core/editorContext";
 import { getInt, setBitflag, setInt } from "../../core/byteOps";
 import { numbersInId } from "../../core/format";
+import { openFixture, trackChanges } from "../../test/saveFixtures";
 import { RebirthSaveEditor, validateRebirthSave } from "./RebirthSaveEditor";
 import type { BulkAddOptions } from "../../core/model";
 import type { Item, ItemBitflags, ItemInt } from "../../core/types";
@@ -578,6 +579,30 @@ describe("RebirthSaveEditor", () => {
           : !knownBytes.has(candidate.offset),
       ),
     ).toBe(true);
+  });
+
+  it("keeps an experimental flag in the list after it is switched off, and can restore it", () => {
+    const editor = openFixture("late");
+    const [bit] = editor.getExperimentalProgressReport().candidates.filter((candidate) => candidate.editable && candidate.dataType === "bit");
+    const [raw] = editor.getExperimentalProgressReport().candidates.filter((candidate) => candidate.editable && candidate.dataType === "uint8");
+    const find = (id: string) => editor.getExperimentalProgressReport().candidates.find((candidate) => candidate.id === id);
+
+    expect(trackChanges(editor, () => {
+      editor.writeExperimentalCandidate(bit.id, false);
+      editor.writeExperimentalCandidate(raw.id, 0);
+      expect(find(bit.id)).toMatchObject({ currentValue: false, originalValue: true });
+      expect(find(raw.id)).toMatchObject({ currentValue: 0, originalValue: raw.originalValue });
+      editor.writeExperimentalCandidate(bit.id, true);
+      editor.writeExperimentalCandidate(raw.id, raw.originalValue);
+    })).toEqual([]);
+  });
+
+  it("offers no raw value for editing where single bits are locked", () => {
+    const { candidates } = openFixture("late").getExperimentalProgressReport();
+    const locked = new Set(candidates.filter((candidate) => candidate.dataType === "bit" && !candidate.editable).map((candidate) => candidate.offset));
+
+    expect(locked.size).toBeGreaterThan(0);
+    expect(candidates.filter((candidate) => candidate.dataType === "uint8" && candidate.editable && locked.has(candidate.offset))).toEqual([]);
   });
 
   it("writes experimental bit and raw value candidates and preserves them after reload", () => {

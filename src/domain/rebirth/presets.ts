@@ -19,6 +19,7 @@ import {
   type FlagRef,
   type WorldIntelRegion,
 } from "./dashboardDefinitions";
+import { syncQueensBloodCounter } from "./queensBlood";
 import { challenges, itemList, pianoPieces } from "./resource";
 
 export type PresetCategory = "complete" | "reset";
@@ -81,16 +82,11 @@ function allChocoboFlags(type: "discovered" | "repaired") {
   return chocoboStopRegions.flatMap((r) => (type === "discovered" ? r.discoveredFlags : r.repairedFlags));
 }
 
-/** Collect all World Intel completed flags across all regions. */
-function allWorldIntelFlags() {
-  return worldIntelRegions.flatMap((r) => r.completedFlags);
-}
-
 /** Collect all challenge completion flags. */
 function allChallengeFlags() {
   return challenges.flatMap((sim) =>
     sim.types.flatMap((t) =>
-      t.challenges.map((c) => ({ offset: 0x44f79 + c.completionIndex, bit: c.completionBit })),
+      t.challenges.map((c) => ({ offset: 0x44f79 + c.completionIndex, bit: c.completionBit, label: c.name })),
     ),
   );
 }
@@ -115,19 +111,24 @@ function previewFlagChanges(
   return { changes, alreadyApplied };
 }
 
-function writeQueensBloodDefeatedCounter(editor: RebirthSaveEditor, value: number): void {
-  editor.writeInt(
-    { offset: QUEENS_BLOOD_DEFEATED_OFFSET, type: "variable", dataType: "uint32", min: 0 },
-    value,
-  );
+function setQueensBloodWins(editor: RebirthSaveEditor, defeated: boolean): void {
+  setAllFlags(editor, queensBloodPlayerFlags, defeated);
+  syncQueensBloodCounter();
+}
+
+/** Ranks in the save: 0 not played, 1 C, 2 B, 3 A, 4 ★. */
+const PIANO_TOP_RANK = 4;
+
+function piecesBelowTopRank(editor: RebirthSaveEditor): number[] {
+  return pianoPieces.map((_, index) => index).filter((index) => Number(editor.read(`pianoRank-${index}`)) < PIANO_TOP_RANK);
 }
 
 function worldIntelRegionSlug(label: string): string {
   return label.toLowerCase().replace(/\s+/g, "-");
 }
 
-/** Completed flags in a region whose category the blanket reset may clear. */
-function resettableRegionFlags(region: WorldIntelRegion): FlagRef[] {
+/** Completed flags in a region that a preset may set or clear: the scenes in the world follow them. */
+function flagOnlyRegionFlags(region: WorldIntelRegion): FlagRef[] {
   return region.completedFlags.filter((flag) => {
     const category = worldIntelCategory(flag.label);
     return category !== undefined && RESETTABLE_WORLD_INTEL_CATEGORIES.includes(category);
@@ -224,30 +225,38 @@ const presetDefinitions: Preset[] = [
   },
 
   // ── World Intel ─────────────────────────────────────────────────────────────
-  ...worldIntelRegions.map((region) => ({
-    id: `world-intel-completed-${worldIntelRegionSlug(region.label)}`,
-    label: `World Intel Completed Flags: ${region.label}`,
-    description: `Sets the mapped World Intel completed flags in the ${region.label} region. Does not write Chadley Materia Development, combat simulator prerequisites, quests, discovery flags, or rewards.`,
-    risk: "safe" as const,
-    apply: (editor: RebirthSaveEditor) => setAllFlags(editor, region.completedFlags, true),
-  })),
+  // Expedition, Chocobo, Excavation and Phenomenon (Protorelic) stay out: their
+  // scenes, chocobos and chips do not follow the flag, and players got stuck when
+  // only the flag was changed.
+  ...worldIntelRegions
+    .map((region) => ({ region, flags: flagOnlyRegionFlags(region) }))
+    .filter(({ flags }) => flags.length > 0)
+    .map(({ region, flags }): Preset => ({
+      id: `world-intel-completed-${worldIntelRegionSlug(region.label)}`,
+      label: `World Intel Completed Flags: ${region.label}`,
+      description: `Marks Activation, Moogle, Divine, Fiend, and Classified intel in the ${region.label} region as completed. Expedition, Chocobo, Excavation, and Phenomenon (Protorelic) intel are left out, because marking them alone can block quests or cost you their rewards. Not tried in the game yet.`,
+      risk: "guarded",
+      preview: () => previewFlagChanges(flags, true),
+      apply: (editor) => setAllFlags(editor, flags, true),
+    })),
   {
     id: "world-intel-all-completed",
     label: "All World Intel: Completed Flags",
     description:
-      "Sets every mapped World Intel completed flag across all regions. Does not write Chadley Materia Development, combat simulator prerequisites, quests, discovery flags, or rewards.",
-    risk: "safe",
-    apply: (editor) => setAllFlags(editor, allWorldIntelFlags(), true),
+      "Marks Activation, Moogle, Divine, Fiend, and Classified intel in every region as completed. Expedition, Chocobo, Excavation, and Phenomenon (Protorelic) intel are left out, because marking them alone can block quests or cost you their rewards. Not tried in the game yet.",
+    risk: "guarded",
+    preview: () => previewFlagChanges(worldIntelRegions.flatMap(flagOnlyRegionFlags), true),
+    apply: (editor) => setAllFlags(editor, worldIntelRegions.flatMap(flagOnlyRegionFlags), true),
   },
 
   // ── Queen's Blood ──────────────────────────────────────────────────────────
   {
     id: "qb-all-player-flags",
-    label: "Queen's Blood: All Players Defeated (flags only)",
+    label: "Queen's Blood: All Players Defeated",
     description:
-      "Sets the per-player defeated flag for all 30 named Queen's Blood opponents. Does not modify the running total counter.",
+      "Marks all 30 named Queen's Blood opponents as defeated and sets the win counter to match.",
     risk: "safe",
-    apply: (editor) => setAllFlags(editor, queensBloodPlayerFlags, true),
+    apply: (editor) => setQueensBloodWins(editor, true),
   },
 
   // ── Piano ──────────────────────────────────────────────────────────────────
@@ -268,15 +277,23 @@ const presetDefinitions: Preset[] = [
   },
   {
     id: "piano-all-s-rank",
-    label: "Piano: All Pieces S Rank",
+    label: "Piano: All Pieces Top Rank (★)",
     description:
-      "Sets the rank for all 8 piano pieces to S rank (value 3). This is a guarded operation – the game may re-evaluate rank based on score history.",
+      "Gives all 8 piano pieces the top rank (★) with the lowest score for it. Pieces that already have it keep their score.",
     risk: "guarded",
-    apply: (editor) => {
-      for (let i = 0; i < pianoPieces.length; i++) {
-        editor.write(`pianoRank-${i}`, 3);
-      }
+    preview: (editor) => {
+      const pieces = piecesBelowTopRank(editor);
+
+      return {
+        alreadyApplied: pianoPieces.length - pieces.length,
+        changes: pieces.map((index) => ({
+          label: pianoPieces[index].name,
+          before: editor.read(`pianoRank-${index}`) === 0 ? 0 : Number(editor.read(`pianoScore-${index}`)),
+          after: pianoPieces[index].scores[PIANO_TOP_RANK - 1],
+        })),
+      };
     },
+    apply: (editor) => piecesBelowTopRank(editor).forEach((index) => editor.write(`pianoRank-${index}`, PIANO_TOP_RANK)),
   },
 
   // ── Challenges ─────────────────────────────────────────────────────────────
@@ -286,6 +303,7 @@ const presetDefinitions: Preset[] = [
     description:
       "Sets the headline progression flag for every mapped challenge. Guarded - completion times, difficulty records, rewards, and unlock requirements are not modified.",
     risk: "guarded",
+    preview: () => previewFlagChanges(allChallengeFlags(), true),
     apply: (editor) => setAllFlags(editor, allChallengeFlags(), true),
   },
 
@@ -318,10 +336,7 @@ const presetDefinitions: Preset[] = [
 
       return preview;
     },
-    apply: (editor) => {
-      setAllFlags(editor, queensBloodPlayerFlags, false);
-      writeQueensBloodDefeatedCounter(editor, 0);
-    },
+    apply: (editor) => setQueensBloodWins(editor, false),
   },
   // Blanket per-region reset. Deliberately scoped to categories that are safe to
   // clear with flags alone. Expedition, Chocobo, and Phenomenon (Protorelic) are
@@ -330,7 +345,7 @@ const presetDefinitions: Preset[] = [
   // reset (below) that also frees the dug Transmuter Chips. Regions with nothing
   // resettable (Meridian Ocean is Protorelic-only) get no reset preset.
   ...worldIntelRegions
-    .map((region) => ({ region, flags: resettableRegionFlags(region) }))
+    .map((region) => ({ region, flags: flagOnlyRegionFlags(region) }))
     .filter(({ flags }) => flags.length > 0)
     .map(({ region, flags }): Preset => ({
       id: `world-intel-reset-${worldIntelRegionSlug(region.label)}`,

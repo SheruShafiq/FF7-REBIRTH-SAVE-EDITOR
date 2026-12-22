@@ -13,6 +13,7 @@ import { localizeSectionLabel, localizeValue } from "../i18nUtils";
 import { playSfx } from "../sfx";
 import "./dialogs.css";
 import { Badge, DialogShell, EmptyState, GameButton, Icons, SectionTitle, Stat, VirtualList, type BadgeTone } from "./ui";
+import { UnnamedChangesNote } from "./UnnamedChangesNote";
 
 interface SaveDiffDialogProps {
   open: boolean;
@@ -110,6 +111,8 @@ export function SaveDiffDialog({ open, onClose }: SaveDiffDialogProps) {
           </div>
         )
       )}
+
+      {snapshotBytes && diff && <UnnamedChangesNote snapshot={snapshotBytes} />}
     </DialogShell>
   );
 }

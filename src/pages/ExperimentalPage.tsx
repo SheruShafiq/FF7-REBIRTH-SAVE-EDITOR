@@ -159,6 +159,7 @@ function CandidateBrowser({ progressReport, onCandidateChange }: {
     () => progressReport.candidates.filter((candidate) => candidate.category === activeCategory),
     [activeCategory, progressReport],
   );
+  const changed = progressReport.candidates.filter((candidate) => candidate.currentValue !== candidate.originalValue);
   const expanded = expandedCategories[activeCategory] === true;
   const visibleCandidates = expanded ? candidates : candidates.slice(0, INITIAL_CANDIDATE_ROWS);
   const hiddenCandidateCount = candidates.length - visibleCandidates.length;
@@ -195,6 +196,21 @@ function CandidateBrowser({ progressReport, onCandidateChange }: {
           </GameButton>
         )}
       </div>
+
+      {activeRange?.isCutOff && <p className="rb-note">{t("experimentalProgress.cutOff", { count: candidates.length })}</p>}
+
+      {changed.length > 0 && (
+        <>
+          <SectionTitle>{t("experimentalProgress.changedTitle")}</SectionTitle>
+          <div className="rb-cluster">
+            {changed.map((candidate) => (
+              <GameButton key={candidate.id} size="sm" icon={Icons.RotateCcw} onClick={() => onCandidateChange(candidate, candidate.originalValue)}>
+                {t("experimentalProgress.restore", { label: candidate.label })}
+              </GameButton>
+            ))}
+          </div>
+        </>
+      )}
 
       <div className="rb-rows">
         {visibleCandidates.map((candidate) => {

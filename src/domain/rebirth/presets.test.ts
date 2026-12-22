@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { getBitflag, getInt } from "../../core/byteOps";
@@ -8,27 +6,18 @@ import {
   EXCAVATION_CHIP_ITEM_TYPE,
   QUEENS_BLOOD_DEFEATED_OFFSET,
   RESETTABLE_WORLD_INTEL_CATEGORIES,
+  getTransferableSectionMasks,
   queensBloodPlayerFlags,
+  transferableSections,
   worldIntelCategory,
   worldIntelRegions,
 } from "./dashboardDefinitions";
 import { presets } from "./presets";
-import { RebirthSaveEditor } from "./RebirthSaveEditor";
-import { itemList } from "./resource";
+import { fixtureBytes, openFixture } from "../../test/saveFixtures";
+import type { RebirthSaveEditor } from "./RebirthSaveEditor";
+import { itemList, pianoPieces } from "./resource";
 
-const fixturePath = path.resolve(process.cwd(), "src/test/fixtures/ff7rebirth001.sav");
-
-function loadFixture(): RebirthSaveEditor {
-  const buffer = readFileSync(fixturePath);
-  const editor = new RebirthSaveEditor();
-
-  editor.loadArrayBuffer(
-    "ff7rebirth001.sav",
-    buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength),
-  );
-
-  return editor;
-}
+const loadFixture = () => openFixture("early");
 
 function getPreset(id: string) {
   const preset = presets.find((entry) => entry.id === id);
@@ -59,6 +48,97 @@ function resettableFlags(label: string) {
 
 function excavationFlags(label: string) {
   return regionFlags(label).filter((flag) => worldIntelCategory(flag.label) === "excavation");
+}
+
+/** Sets every completed flag of a region, as a finished game has them. */
+function completeRegion(editor: RebirthSaveEditor, label: string): void {
+  for (const flag of regionFlags(label)) {
+    editor.writeBitflag({ flags: [flag], type: "bitflags" }, flag, true);
+  }
+}
+
+describe("completion presets", () => {
+  it("keeps the Queen's Blood win counter equal to the beaten opponents", () => {
+    const editor = openFixture("early");
+
+    getPreset("qb-all-player-flags").apply(editor);
+    expect(getInt(0x32b18, "uint32")).toBe(30);
+
+    editor.importSection(fixtureBytes("early"), transferableSections.find((section) => section.id === "queens-blood-flags")!);
+    expect(queensBloodPlayerFlags.filter((flag) => getBitflag(flag.offset, flag.bit))).toHaveLength(getInt(0x32b18, "uint32"));
+    expect(getInt(0x32b18, "uint32")).toBe(0);
+  });
+
+  it.each(["early", "late"] as const)("gives every piano piece the top rank and lowers no score (%s)", (name) => {
+    const editor = openFixture(name);
+    const scores = () => pianoPieces.map((_, index) => editor.read(`pianoScore-${index}`) as number);
+    const before = scores();
+
+    getPreset("piano-all-s-rank").apply(editor);
+
+    expect(pianoPieces.map((_, index) => editor.read(`pianoRank-${index}`))).toEqual(Array(8).fill(4));
+    scores().forEach((score, index) => expect(score).toBeGreaterThanOrEqual(before[index]));
+    expect(getPreset("piano-all-s-rank").preview!(editor).changes).toEqual([]);
+  });
+
+  it("asks before every World Intel preset and leaves out what needs more than a flag", () => {
+    const worldIntel = presets.filter((preset) => /^world-intel-(completed-|all-completed)/.test(preset.id));
+
+    const original = new DataView(fixtureBytes("early"));
+    const editor = openFixture("early");
+
+    expect(worldIntel).toHaveLength(7);
+
+    for (const preset of worldIntel) {
+      editor.importSection(fixtureBytes("early"), [{ end: 0x44ef6, start: 0x449b6 }]);
+
+      expect(preset.risk).toBe("guarded");
+      expect(preset.preview!(editor).changes.length).toBeGreaterThan(0);
+      preset.apply(editor);
+
+      for (const flag of worldIntelRegions.flatMap((region) => region.completedFlags)) {
+        if (["expedition", "chocobo", "phenomenon", "excavation"].includes(worldIntelCategory(flag.label) ?? "")) {
+          expect(getBitflag(flag.offset, flag.bit), flag.label).toBe(((original.getUint8(flag.offset) >> flag.bit) & 1) === 1);
+        }
+      }
+    }
+  });
+});
+
+const IMPORT_REGIONS = ["Grasslands", "Junon", "Corel", "Gongaga", "Cosmo Canyon", "Nibel"];
+
+describe("World Intel import", () => {
+  it.each(IMPORT_REGIONS)("copies every %s flag the schema knows", (label) => {
+    const editor = openFixture("early");
+    const section = transferableSections.find((entry) => entry.id === `world-intel-${label.toLowerCase().replace(" ", "-")}`)!;
+    const masks = getTransferableSectionMasks(section);
+    const intel = worldIntelFlags(editor, label);
+    const missing = intel.filter((flag) => !((masks.get(flag.offset) ?? 0) & (1 << flag.bit)));
+
+    expect(intel.length).toBeGreaterThan(40);
+    expect(missing.map((flag) => `0x${flag.offset.toString(16)}.${flag.bit} ${flag.label}`)).toEqual([]);
+  });
+
+  it("copies the shared entry bytes bit by bit", () => {
+    const editor = openFixture("early");
+    const section = transferableSections.find((entry) => entry.id === "world-intel-junon")!;
+    const before = editor.getSaveFile().dataView.getUint8(0x44a1d);
+
+    editor.importSection(fixtureBytes("late"), section);
+
+    expect(editor.getSaveFile().dataView.getUint8(0x44a1d) & ~0b1100_0000).toBe(before & ~0b1100_0000);
+    expect(editor.getSaveFile().dataView.getUint8(0x44a1d) & 0b1100_0000).toBe(0b1100_0000);
+  });
+});
+
+/** All bitflags below the region's World Intel part of the schema. */
+function worldIntelFlags(editor: RebirthSaveEditor, label: string): { bit: number; label: string; offset: number }[] {
+  type Node = { flags?: { bit: number; hidden?: boolean; label: string; offset: number }[]; items?: Node[]; name?: string };
+  const flags = (node: Node): NonNullable<Node["flags"]> => [...(node.flags ?? []), ...(node.items ?? []).flatMap(flags)];
+  const find = (nodes: Node[], name: string): Node[] => nodes.flatMap((node) => [...(node.name === name ? [node] : []), ...find(node.items ?? [], name)]);
+
+  // The regions come in the same order in the schema.
+  return flags(find(editor.getGameJson().items as Node[], "World Intel")[IMPORT_REGIONS.indexOf(label)]);
 }
 
 describe("reset presets", () => {
@@ -103,8 +183,8 @@ describe("reset presets", () => {
   it("world-intel-reset-grasslands clears only resettable Grasslands categories", () => {
     const editor = loadFixture();
 
-    getPreset("world-intel-completed-grasslands").apply(editor);
-    getPreset("world-intel-completed-junon").apply(editor);
+    completeRegion(editor, "Grasslands");
+    completeRegion(editor, "Junon");
 
     const resettable = resettableFlags("Grasslands");
     const excluded = regionFlags("Grasslands").filter((flag) => !resettable.includes(flag));
@@ -138,7 +218,7 @@ describe("reset presets", () => {
       if (!reset) continue;
 
       const editor = loadFixture();
-      getPreset(`world-intel-completed-${slug}`).apply(editor);
+      completeRegion(editor, region.label);
       reset.apply(editor);
 
       for (const flag of region.completedFlags) {
@@ -189,7 +269,7 @@ describe("excavation reset presets", () => {
   it("clears Grasslands excavation flags and removes the dug chips", () => {
     const editor = loadFixture();
 
-    getPreset("world-intel-completed-grasslands").apply(editor);
+    completeRegion(editor, "Grasslands");
 
     const chipIndices = [
       ...EXCAVATION_CHIP_DROPS["Excavation 1: Bygone Settlement"],

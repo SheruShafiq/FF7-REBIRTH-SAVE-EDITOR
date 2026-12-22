@@ -119,7 +119,7 @@ const RAW_VALUE_RANGE: CandidateRange = {
   confidence: "medium",
 };
 
-const MAX_CANDIDATES_PER_RANGE = 48;
+const MAX_CANDIDATES_PER_RANGE = 400;
 
 const VALID_PARTY_IDS = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 0x10]);
 const GUEST_PARTY_IDS = new Set([7, 8]);
@@ -260,17 +260,23 @@ function getKnownSaveMap(items: Item[]): KnownSaveMap {
   return known;
 }
 
-export function scanExperimentalProgress(gameJson: GameJson, dataView: DataView): ExperimentalProgressReport {
+/**
+ * Lists what was set in the save as it was opened (`originalView`), so that a flag
+ * stays in the list, and can be switched on again, after it is switched off.
+ */
+export function scanExperimentalProgress(gameJson: GameJson, originalView: DataView): ExperimentalProgressReport {
   const known = getKnownSaveMap(gameJson.items);
-  const candidates = [
-    ...scanUnknownBits(dataView, known),
-    ...scanRawValues(dataView, known),
+  const lists = [
+    ...BIT_RANGES.map((range) => scanUnknownBits(originalView, known, range)),
+    scanRawValues(originalView, known),
   ];
-  const ranges = [...BIT_RANGES, RAW_VALUE_RANGE].map((range) => ({
-    candidateCount: candidates.filter((candidate) => candidate.category === range.id).length,
+  const candidates = lists.flat();
+  const ranges = [...BIT_RANGES, RAW_VALUE_RANGE].map((range, index) => ({
+    candidateCount: lists[index].length,
     id: range.id,
+    isCutOff: lists[index].length >= MAX_CANDIDATES_PER_RANGE,
     label: range.label,
-    nonZeroBytes: countNonZeroBytes(dataView, range.start, range.end),
+    nonZeroBytes: countNonZeroBytes(originalView, range.start, range.end),
     range: `${toHex(range.start)}-${toHex(range.end - 1)}`,
   }));
   const highConfidence = candidates.filter((candidate) => candidate.confidence === "high").length;
@@ -288,6 +294,19 @@ export function scanExperimentalProgress(gameJson: GameJson, dataView: DataView)
       rawValues,
       totalCandidates: candidates.length,
     },
+  };
+}
+
+/** The same list with the values the save holds now. */
+export function refreshExperimentalProgress(report: ExperimentalProgressReport, dataView: DataView): ExperimentalProgressReport {
+  return {
+    ...report,
+    candidates: report.candidates.map((candidate) => {
+      const byte = dataView.getUint8(candidate.offset);
+      const currentValue = candidate.dataType === "bit" ? (byte & (1 << (candidate.bit ?? 0))) !== 0 : byte;
+
+      return currentValue === candidate.currentValue ? candidate : { ...candidate, currentValue };
+    }),
   };
 }
 
@@ -604,44 +623,43 @@ function readMaskedByte(dataView: DataView, offset: number, mask: number): numbe
   return dataView.getUint8(offset) & mask;
 }
 
-function scanUnknownBits(dataView: DataView, known: KnownSaveMap): ExperimentalProgressCandidate[] {
-  return BIT_RANGES.flatMap((range) => {
-    const candidates: ExperimentalProgressCandidate[] = [];
+function scanUnknownBits(dataView: DataView, known: KnownSaveMap, range: CandidateRange): ExperimentalProgressCandidate[] {
+  const candidates: ExperimentalProgressCandidate[] = [];
 
-    for (let offset = range.start; offset < Math.min(range.end, dataView.byteLength); offset += 1) {
-      const byte = dataView.getUint8(offset);
+  for (let offset = range.start; offset < Math.min(range.end, dataView.byteLength); offset += 1) {
+    const byte = dataView.getUint8(offset);
 
-      if (byte === 0) {
+    if (byte === 0) {
+      continue;
+    }
+
+    for (let bit = 0; bit < 8; bit += 1) {
+      if ((byte & (1 << bit)) === 0 || known.bitKeys.has(bitKey(offset, bit))) {
         continue;
       }
 
-      for (let bit = 0; bit < 8; bit += 1) {
-        if ((byte & (1 << bit)) === 0 || known.bitKeys.has(bitKey(offset, bit))) {
-          continue;
-        }
+      candidates.push({
+        bit,
+        category: range.id,
+        confidence: range.confidence,
+        currentValue: true,
+        originalValue: true,
+        dataType: "bit",
+        editable: range.confidence === "high",
+        hexOffset: toHex(offset),
+        id: candidateId(range.id, offset, bit),
+        label: `${range.label.replace(/s$/, "")} ${toHex(offset)}.${bit}`,
+        nearbyLabels: nearbyLabels(known.fields, offset),
+        offset,
+      });
 
-        candidates.push({
-          bit,
-          category: range.id,
-          confidence: range.confidence,
-          currentValue: true,
-          dataType: "bit",
-          editable: range.confidence === "high",
-          hexOffset: toHex(offset),
-          id: candidateId(range.id, offset, bit),
-          label: `${range.label.replace(/s$/, "")} ${toHex(offset)}.${bit}`,
-          nearbyLabels: nearbyLabels(known.fields, offset),
-          offset,
-        });
-
-        if (candidates.length >= MAX_CANDIDATES_PER_RANGE) {
-          return candidates;
-        }
+      if (candidates.length >= MAX_CANDIDATES_PER_RANGE) {
+        return candidates;
       }
     }
+  }
 
-    return candidates;
-  });
+  return candidates;
 }
 
 function scanRawValues(dataView: DataView, known: KnownSaveMap): ExperimentalProgressCandidate[] {
@@ -659,8 +677,10 @@ function scanRawValues(dataView: DataView, known: KnownSaveMap): ExperimentalPro
       category: range.id,
       confidence: range.confidence,
       currentValue: value,
+      originalValue: value,
       dataType: "uint8",
-      editable: true,
+      // Where single bits are locked, writing the whole byte would get around that.
+      editable: BIT_RANGES.some((bits) => bits.confidence === "high" && offset >= bits.start && offset < bits.end),
       hexOffset: toHex(offset),
       id: candidateId(range.id, offset),
       label: `Raw Progress Value ${toHex(offset)}`,

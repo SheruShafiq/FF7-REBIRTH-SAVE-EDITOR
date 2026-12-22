@@ -444,7 +444,10 @@
     "showingCandidates": "Showing {{visible}} of {{total}} candidates",
     "showMore": "Show {{count}} more candidates",
     "title": "Experimental Progress",
-    "warning": "Unknown quest/story meanings are not asserted unless the surrounding save map is strong enough."
+    "warning": "Unknown quest/story meanings are not asserted unless the surrounding save map is strong enough.",
+    "cutOff": "This area holds more than fits here. The list shows the first {{count}}.",
+    "changedTitle": "Changed since you opened the save",
+    "restore": "Restore {{label}}"
   },
   "materiaLoadouts": {
     "accessory": "Accessory",
@@ -605,7 +608,7 @@
     "applyResetTitle": "Apply Reset Operation?",
     "dynamic": {
       "worldIntelCompleted": {
-        "description": "Sets mapped World Intel completed flags in the {{region}} region. Does not write Chadley Materia Development, combat simulator prerequisites, quests, discovery flags, or rewards.",
+        "description": "Marks Activation, Moogle, Divine, Fiend, and Classified intel in the {{region}} region as completed. Expedition, Chocobo, Excavation, and Phenomenon (Protorelic) intel are left out, because marking them alone can block quests or cost you their rewards. Not tried in the game yet.",
         "label": "World Intel Completed Flags: {{region}}"
       },
       "worldIntelExcavationReset": {
@@ -642,19 +645,19 @@
         "label": "Piano: All Rewards Claimed"
       },
       "piano-all-s-rank": {
-        "description": "Sets the rank for all 8 piano pieces to S rank (value 3). This is a guarded operation - the game may re-evaluate rank based on score history.",
-        "label": "Piano: All Pieces S Rank"
+        "description": "Gives all 8 piano pieces the top rank (★) with the lowest score for it. Pieces that already have it keep their score.",
+        "label": "Piano: All Pieces Top Rank (★)"
       },
       "qb-all-player-flags": {
-        "description": "Sets the per-player defeated flag for all 30 named Queen's Blood opponents. Does not modify the running total counter.",
-        "label": "Queen's Blood: All Players Defeated (flags only)"
+        "description": "Marks all 30 named Queen's Blood opponents as defeated and sets the win counter to match.",
+        "label": "Queen's Blood: All Players Defeated"
       },
       "qb-reset-all": {
         "description": "Clears the defeated flag for all 30 named Queen's Blood opponents and sets the defeated-players counter to 0. Cards, decks, and rewards are not modified.",
         "label": "Queen's Blood: Reset All Opponents"
       },
       "world-intel-all-completed": {
-        "description": "Sets every mapped World Intel completed flag across all regions. Does not write Chadley Materia Development, combat simulator prerequisites, quests, discovery flags, or rewards.",
+        "description": "Marks Activation, Moogle, Divine, Fiend, and Classified intel in every region as completed. Expedition, Chocobo, Excavation, and Phenomenon (Protorelic) intel are left out, because marking them alone can block quests or cost you their rewards. Not tried in the game yet.",
         "label": "All World Intel: Completed Flags"
       }
     },
@@ -677,7 +680,7 @@
     "current": "Current",
     "field": "Field",
     "loadSnapshot": "Load Snapshot from File...",
-    "noChanges": "No changes detected between snapshot and current state.",
+    "noChanges": "No changes in the fields the editor knows.",
     "noSnapshot": "Take or load a snapshot, then re-open the diff to compare changes.",
     "sectionsLabel": "Sections changed",
     "snapshot": "Snapshot",
@@ -690,7 +693,11 @@
     "typeDecreased": "Decreased",
     "typeIncreased": "Increased",
     "typeRemoved": "Removed",
-    "typeSet": "Set"
+    "typeSet": "Set",
+    "unnamed_one": "{{count}} more byte changed in an area without a name",
+    "unnamed_other": "{{count}} more bytes changed in areas without a name",
+    "unnamedDesc": "The editor does not know what these parts of the save mean, or a feature such as Active Party or the Gilgamesh replay wrote there. These are their places in the file:",
+    "unnamedNone": "Nothing changed in the rest of the file."
   },
   "sectionImport": {
     "browse": "Browse...",
@@ -709,7 +716,7 @@
         "label": "Piano Completion"
       },
       "queens-blood-flags": {
-        "description": "Copies the per-player defeated flags (not the running total counter).",
+        "description": "Copies which opponents are defeated and sets the win counter to match.",
         "label": "Queen's Blood Player Flags"
       },
       "world-intel-corel": {

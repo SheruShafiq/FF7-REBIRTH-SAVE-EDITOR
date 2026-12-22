@@ -520,6 +520,45 @@ export const queensBloodPlayerFlags: FlagRef[] = [
   { offset: 0x44fc7, bit: 3, label: "Vincent" },
 ];
 
+// ─── World Intel entries stored away from their region ───────────────────────
+// Excavation, Classified and some Protorelic entries of all regions share the bytes
+// 0x44a1a-0x44a27, so an import copies them bit by bit.
+
+const separateEntryFlags: Record<string, FlagRef[]> = {
+  Grasslands: [
+    { offset: 0x44a1b, bit: 5, label: "Excavation 1: Bygone Settlement" },
+    { offset: 0x44a1b, bit: 6, label: "Excavation 2: Pipeline Depository" },
+    { offset: 0x44a1a, bit: 1, label: "Classified: Winged Lacertilian of Yore" },
+    { offset: 0x44a1b, bit: 2, label: "Phenomenon 4: The Hideout" },
+  ],
+  Junon: [
+    { offset: 0x44a1d, bit: 7, label: "Excavation: The Scars of War" },
+    { offset: 0x44a1c, bit: 5, label: "Classified: The Whisperer in the Darkness" },
+    { offset: 0x44a1d, bit: 6, label: "Phenomenon 1: Wrack and Ruin" },
+  ],
+  Corel: [
+    { offset: 0x44a20, bit: 5, label: "Excavation 1: Valve Factory Ruins" },
+    { offset: 0x44a20, bit: 6, label: "Excavation 2: Deserted Village" },
+    { offset: 0x44a1f, bit: 1, label: "Classified: Heavy Lies the Crown" },
+    { offset: 0x44a20, bit: 2, label: "Phenomenon 1: Modular Reactor 1" },
+  ],
+  Gongaga: [
+    { offset: 0x44a22, bit: 7, label: "Excavation 1: Mako-Laden Canyon" },
+    { offset: 0x44a23, bit: 0, label: "Excavation 2: Wildgrove Ruins" },
+    { offset: 0x44a21, bit: 5, label: "Classified: The Sultan of Stench" },
+    { offset: 0x44a22, bit: 6, label: "Phenomenon 1: Training Facility V-B" },
+  ],
+  "Cosmo Canyon": [
+    { offset: 0x44a25, bit: 3, label: "Excavation 1: Dilapidated Ship" },
+    { offset: 0x44a25, bit: 4, label: "Excavation 2: Cosmo Range Ruins" },
+    { offset: 0x44a24, bit: 1, label: "Classified: The Wyvern Awoken" },
+  ],
+  Nibel: [
+    { offset: 0x44a27, bit: 7, label: "Excavation: Island Base" },
+    { offset: 0x44a26, bit: 5, label: "Classified: Avian Tyrant" },
+  ],
+};
+
 // ─── Section transfer byte ranges (Phase 4) ───────────────────────────────────
 // Only "safe" sections are listed – those containing purely flag data with no
 // ownership IDs, inventory indices, or linked cross-system state.
@@ -537,6 +576,8 @@ export interface TransferableSection {
    * repaired bits 1-7) only these bits are copied; see getTransferableSectionMasks.
    */
   flags?: readonly FlagRef[];
+  /** Flags outside `byteRanges`, in bytes that hold other data too; copied bit by bit. */
+  separateFlags?: readonly FlagRef[];
 }
 
 function regionCompletedFlags(label: string): FlagRef[] {
@@ -550,6 +591,7 @@ export const transferableSections: TransferableSection[] = [
     risk: "safe",
     description: "Copies all Grasslands World Intel completion, discovered, and entry flags.",
     flags: regionCompletedFlags("Grasslands"),
+    separateFlags: separateEntryFlags.Grasslands,
     byteRanges: [
       { start: 0x449b6, end: 0x449bb + 1 },
       { start: 0x44dbd, end: 0x44dc1 + 1 },
@@ -561,6 +603,7 @@ export const transferableSections: TransferableSection[] = [
     risk: "safe",
     description: "Copies all Junon World Intel flags.",
     flags: regionCompletedFlags("Junon"),
+    separateFlags: separateEntryFlags.Junon,
     byteRanges: [
       { start: 0x449bd, end: 0x449c1 + 1 },
       { start: 0x44df9, end: 0x44dfc + 1 },
@@ -572,6 +615,7 @@ export const transferableSections: TransferableSection[] = [
     risk: "safe",
     description: "Copies all Corel World Intel flags.",
     flags: regionCompletedFlags("Corel"),
+    separateFlags: separateEntryFlags.Corel,
     byteRanges: [
       { start: 0x449c5, end: 0x449ca + 1 },
       { start: 0x44e3a, end: 0x44e3e + 1 },
@@ -583,6 +627,7 @@ export const transferableSections: TransferableSection[] = [
     risk: "safe",
     description: "Copies all Gongaga World Intel flags.",
     flags: regionCompletedFlags("Gongaga"),
+    separateFlags: separateEntryFlags.Gongaga,
     byteRanges: [
       { start: 0x449cc, end: 0x449d2 + 1 },
       { start: 0x44e77, end: 0x44e7b + 1 },
@@ -594,6 +639,7 @@ export const transferableSections: TransferableSection[] = [
     risk: "safe",
     description: "Copies all Cosmo Canyon World Intel flags.",
     flags: regionCompletedFlags("Cosmo Canyon"),
+    separateFlags: separateEntryFlags["Cosmo Canyon"],
     byteRanges: [
       { start: 0x449d4, end: 0x449d8 + 1 },
       { start: 0x44eb7, end: 0x44ebb + 1 },
@@ -605,6 +651,7 @@ export const transferableSections: TransferableSection[] = [
     risk: "safe",
     description: "Copies all Nibel World Intel flags.",
     flags: regionCompletedFlags("Nibel"),
+    separateFlags: separateEntryFlags.Nibel,
     byteRanges: [
       { start: 0x449db, end: 0x449df + 1 },
       { start: 0x44ef2, end: 0x44ef5 + 1 },
@@ -645,7 +692,7 @@ export const transferableSections: TransferableSection[] = [
     id: "queens-blood-flags",
     label: "Queen's Blood Player Flags",
     risk: "safe",
-    description: "Copies the per-player defeated flags (not the running total counter).",
+    description: "Copies which opponents are defeated and sets the win counter to match.",
     flags: queensBloodPlayerFlags,
     byteRanges: [{ start: 0x44fc4, end: 0x44fc7 + 1 }],
   },
@@ -671,6 +718,10 @@ export function getTransferableSectionMasks(section: TransferableSection): Map<n
     for (let offset = range.start; offset < range.end; offset += 1) {
       masks.set(offset, sharedByteOwners(offset).length > 1 ? ownFlagMask(section, offset) : 0xff);
     }
+  }
+
+  for (const flag of section.separateFlags ?? []) {
+    masks.set(flag.offset, (masks.get(flag.offset) ?? 0) | (1 << flag.bit));
   }
 
   return masks;
