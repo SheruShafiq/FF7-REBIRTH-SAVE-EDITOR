@@ -16,6 +16,7 @@
     "dev:web": "vite --configLoader native",
     "dev:electron": "npm run build:electron && concurrently -k -n VITE,ELECTRON-BUILD,ELECTRON \"npm run dev:web -- --host 127.0.0.1:5173\" \"npm run build:electron -- --watch\" \"wait-on http://127.0.0.1:5173 dist-electron/main.cjs && electron .\"",
     "generate:assets": "node scripts/generateVisualAssets.mjs",
+    "generate:thumbnails": "node scripts/generateThumbnails.mjs",
     "import:rebirth-assets": "node scripts/importRebirthTextures.mjs",
     "sync:app-icon": "node scripts/syncAppIcon.mjs",
     "build": "npm run build:web",

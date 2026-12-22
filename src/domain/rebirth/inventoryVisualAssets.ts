@@ -271,11 +271,8 @@ export function getItemVisualByIndex(index: number): ResourceVisual | undefined 
     return visualFromImportedAsset(fallback, importedFallback);
   }
 
-  if (!fallback) {
-    return itemVisual("Item", "item.png", "#79d9ff", "item");
-  }
-
-  return visualFromImportedAsset(fallback, importedVisualAssetManifest.fallbacks.item || "icons/items/item.png");
+  // No picture of its own: lists show a neutral symbol instead.
+  return undefined;
 }
 
 export function getItemVisualByLabel(label: string): ResourceVisual | undefined {
@@ -292,13 +289,17 @@ export function getWeaponVisualByIndex(index: number): ResourceVisual | undefine
     return undefined;
   }
 
-  const imported = importedVisualAssetManifest.weaponsByIndex[String(weapon.index)] || importedVisualAssetManifest.fallbacks.weapon;
+  const imported = importedVisualAssetManifest.weaponsByIndex[String(weapon.index)];
+
+  if (!imported) {
+    return undefined;
+  }
 
   return {
     accent: "#9bd5ff",
     kind: "weapon",
     label: "Weapon",
-    src: importedAssetPath(imported || "icons/weapons/weapon.png"),
+    src: importedAssetPath(imported),
     tone: "weapon",
   };
 }
