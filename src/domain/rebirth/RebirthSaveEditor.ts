@@ -39,7 +39,6 @@ import {
   bulkAddCategories,
   deleteInventoryEntry,
   getInventorySnapshot,
-  prioritizeCategory,
   type AddInventoryEntryOptions,
   type DeleteInventoryEntryOptions,
   type InventoryMutationResult,
@@ -55,14 +54,11 @@ import {
   type TransferableSection,
 } from "./dashboardDefinitions";
 import {
-  applyGilgameshResetCandidate,
   scanGilgameshGauntletDiagnostics,
   scanExperimentalProgress,
   scanPartyFormationDiagnostics,
   type DiagnosticsReferenceSave,
   type GauntletDiagnosticsReport,
-  type GilgameshIslandState,
-  type GilgameshResetCandidateResult,
   type PartyFormationDiagnosticsReport,
   writeExperimentalCandidate,
 } from "./experimentalProgress";
@@ -432,12 +428,6 @@ export class RebirthSaveEditor {
     return result;
   }
 
-  prioritizeCategory(category: BulkAddOptions["category"]): { count: number } {
-    this.assertLoaded();
-
-    return prioritizeCategory(category);
-  }
-
   validateInventorySafety(): InventorySafetyReport {
     this.assertLoaded();
 
@@ -598,23 +588,6 @@ export class RebirthSaveEditor {
     const result = this.transaction(() => applyGilgameshPhaseRevert(this.saveFile!.dataView, targetIndex, options));
 
     if (result.bytesChanged > 0 || result.countersAdjusted > 0) {
-      this.saveFile!.dirty = true;
-      this.invalidateDerivedState();
-    }
-
-    return result;
-  }
-
-  applyGilgameshResetCandidate(state: GilgameshIslandState = "retry"): GilgameshResetCandidateResult {
-    this.assertLoaded();
-
-    if (state === "gauntlet") {
-      throw new Error("Full gauntlet reset is disabled pending diagnostics.");
-    }
-
-    const result = this.transaction(() => applyGilgameshResetCandidate(this.saveFile!.dataView, state));
-
-    if (result.changed > 0) {
       this.saveFile!.dirty = true;
       this.invalidateDerivedState();
     }

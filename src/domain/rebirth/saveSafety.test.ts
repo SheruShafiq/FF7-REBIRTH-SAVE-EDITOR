@@ -11,7 +11,6 @@ import {
   queensBloodPlayerFlags,
   transferableSections,
 } from "./dashboardDefinitions";
-import { GILGAMESH_REWARD_ITEM_GUARD, GILGAMESH_REWARD_MATERIA_GUARD } from "./experimentalProgress";
 import {
   GILGAMESH_OUT_OF_RANGE_MESSAGE,
   GILGAMESH_UNKNOWN_PHASE_MESSAGE,
@@ -678,28 +677,6 @@ describe("loadout gear validation", () => {
 });
 
 describe("gilgamesh safety", () => {
-  it("leaves unrelated items in the captured reward rows untouched", () => {
-    const editor = loadEditor();
-    const view = editor.getSaveFile().dataView;
-    const itemRow = itemSlotOffset(GILGAMESH_REWARD_ITEM_GUARD.slot);
-    const materiaRow = materiaDataOffset(GILGAMESH_REWARD_MATERIA_GUARD.slot);
-
-    // Something else (a QB card and a Wind materia) lives in those rows here.
-    setInt(itemRow + 0x2, "uint8", 0xd);
-    setInt(itemRow + 0x8, "uint32", 0x5687);
-    setInt(itemRow + 0xc, "uint32", 1);
-    setInt(materiaRow + 0x4, "uint32", 0x2717);
-    const itemBytes = new Uint8Array(view.buffer.slice(itemRow, itemRow + 0x20));
-    const materiaBytes = new Uint8Array(view.buffer.slice(materiaRow, materiaRow + 0x20));
-
-    const result = editor.applyGilgameshResetCandidate();
-
-    expect(result.skippedRewardSlots).toHaveLength(2);
-    expect(result.skippedPatches).toBeGreaterThan(0);
-    expect(new Uint8Array(view.buffer.slice(itemRow, itemRow + 0x20))).toEqual(itemBytes);
-    expect(new Uint8Array(view.buffer.slice(materiaRow, materiaRow + 0x20))).toEqual(materiaBytes);
-  });
-
   it("requires a confident phase detection unless explicitly allowed", () => {
     const view = new DataView(fixtureBuffer());
 

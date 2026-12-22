@@ -1,6 +1,6 @@
 import { getInt, setInt } from "../../core/byteOps";
 import { updateResources } from "../../core/editorContext";
-import type { BulkAddCategory, BulkAddCategoryDefinition, BulkAddOptions, BulkAddResult } from "../../core/model";
+import type { BulkAddCategoryDefinition, BulkAddOptions, BulkAddResult } from "../../core/model";
 import { invalidateInventoryCaches } from "./hooks";
 import { itemList, materiaList, weaponList } from "./resource";
 import {
@@ -617,14 +617,6 @@ function nextOrder(slots: number, offsetForSlot: (slot: number) => number): numb
   }
 
   return order + 1;
-}
-
-export function prioritizeCategory(category: BulkAddCategory): { count: number } {
-  void category;
-
-  // Disabled pending diagnostics: user testing confirmed this order field does
-  // not control the in-game battle or inventory presentation order.
-  return { count: 0 };
 }
 
 function refreshInventoryResources(): void {

@@ -358,7 +358,7 @@
       "applied": "Applied: {{bytes}} bytes patched, {{counters}} counters adjusted. Save the file and load it in game.",
       "apply": "Set Island to This Phase",
       "countersSkipped": "The current island phase could not be detected, so global completion counters will not be adjusted. Flags and actor state are still restored.",
-      "description": "Replay Gilgamesh Island on a completed save: redo the whole summon gauntlet or re-fight Gilgamesh himself. Both actions were verified in game on 2026-06-12 - still, back up your save first.",
+      "description": "Replay Gilgamesh Island on a completed save: redo the whole summon gauntlet or re-fight Gilgamesh himself. Both actions worked in the game in June 2026. Since then they leave your defeat counts and Party Level alone. Back up your save first.",
       "detected": "Detected phase: {{label}}",
       "detectedUnknown": "Current phase: unknown",
       "options": {
@@ -403,7 +403,7 @@
       },
       "previewLine": "Will patch {{bytes}} byte(s) and adjust {{counters}} counter(s).",
       "title": "Gilgamesh Island - Phase Revert",
-      "untouchedNote": "Party, inventory (incl. protorelics & rewards), materia, and enemy intel records are never modified.",
+      "untouchedNote": "Party, Party Level, inventory (incl. protorelics & rewards), materia, and Enemy Intel records with their defeat counts are never modified.",
       "applyFailed": "Gilgamesh revert failed: {{message}}",
       "confirmTitle": "Revert Gilgamesh progress?",
       "confirmUnknownApply": "Revert anyway",
@@ -845,7 +845,7 @@
   },
   "gilgamesh": {
     "title": "Gilgamesh Rebattle",
-    "verified": "Verified in game",
+    "verified": "Tried in game, June 2026",
     "open": "Open Gilgamesh Rebattle",
     "openLabs": "Diagnostics & Labs",
     "labsDesc": "Diagnostics and hidden-progress candidates",

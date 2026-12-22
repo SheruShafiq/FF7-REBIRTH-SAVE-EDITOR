@@ -8,7 +8,6 @@ import { RebirthSaveEditor, validateRebirthSave } from "./RebirthSaveEditor";
 import type { BulkAddOptions } from "../../core/model";
 import type { Item, ItemBitflags, ItemInt } from "../../core/types";
 import {
-  gilgameshResetCandidatePatches,
   scanGilgameshGauntletDiagnostics,
   scanPartyFormationDiagnostics,
 } from "./experimentalProgress";
@@ -167,21 +166,6 @@ function expectBuffersEqual(actual: ArrayBuffer, expected: ArrayBuffer): void {
       throw new Error(`Buffers differ at 0x${index.toString(16)}: ${actualBytes[index]} !== ${expectedBytes[index]}`);
     }
   }
-}
-
-/** Puts the Gilgamesh island rewards into the rows the reset candidate clears. */
-function placeGilgameshRewards(): void {
-  const itemRow = itemOffset(688);
-  const materiaDetail = 0x60a68 + 182 * 0x20;
-  const materiaData = materiaDataOffset(182);
-
-  setInt(itemRow + 0x2, "uint8", 0xa);
-  setInt(itemRow + 0x8, "uint32", 0x4e3f);
-  setInt(itemRow + 0xc, "uint32", 1);
-  setInt(materiaDetail + 0x2, "uint8", 0x6);
-  setInt(materiaDetail + 0x8, "uint32", 0x36c1);
-  setInt(materiaDetail + 0xc, "uint32", 1);
-  setInt(materiaData + 0x4, "uint32", 0x36c1);
 }
 
 function walkItems(items: Item[], callback: (item: Item) => void): void {
@@ -347,7 +331,7 @@ describe("RebirthSaveEditor", () => {
   });
 
   it("writes the verified party structures and marks the save dirty", () => {
-    const editor = loadFixture();
+    const editor = loadZeroQuantityRowsFixture();
 
     const result = editor.applyPartyFormation([7, 8, 0]);
 
@@ -393,7 +377,7 @@ describe("RebirthSaveEditor", () => {
   });
 
   it("benches members removed from the active party instead of deleting them", () => {
-    const editor = loadFixture();
+    const editor = loadZeroQuantityRowsFixture();
 
     editor.applyPartyFormation([0, 2, 5]);
     editor.applyPartyFormation([0, 3, 4]);
@@ -452,7 +436,7 @@ describe("RebirthSaveEditor", () => {
   });
 
   it("mirrors schema party slot edits into the verified structures", () => {
-    const editor = loadFixture();
+    const editor = loadZeroQuantityRowsFixture();
 
     editor.write("partySlot-0", 7);
     editor.write("partySlot-1", 8);
@@ -617,51 +601,6 @@ describe("RebirthSaveEditor", () => {
     expect(getInt(bitCandidate.offset, "bit", { bit: bitCandidate.bit })).toBe(0);
     expect(getInt(rawCandidate.offset, "uint8")).toBe(Number(rawCandidate.currentValue) + 1);
   }, 15_000);
-
-  it("applies the guarded Gilgamesh retry-state candidate bytes", () => {
-    const editor = loadFixture();
-    const patchOffsets = new Set(gilgameshResetCandidatePatches.map((patch) => patch.offset));
-
-    expect(patchOffsets.size).toBe(gilgameshResetCandidatePatches.length);
-
-    gilgameshResetCandidatePatches.forEach((patch) => {
-      setInt(patch.offset, "uint8", (patch.value ^ patch.mask) & 0xff);
-    });
-    // Reward rows are only cleared when they still hold the island rewards.
-    placeGilgameshRewards();
-
-    const result = editor.applyGilgameshResetCandidate();
-
-    expect(result.skippedPatches).toBe(0);
-    expect(result.changed + result.alreadyTarget).toBe(gilgameshResetCandidatePatches.length);
-    expect(result.changes.length).toBe(result.changed);
-    expect(result.total).toBe(gilgameshResetCandidatePatches.length);
-    expect(result.changes.map((change) => change.offset)).toEqual(
-      gilgameshResetCandidatePatches.map((patch) => patch.offset).filter((offset) => result.changes.some((change) => change.offset === offset)),
-    );
-
-    gilgameshResetCandidatePatches.forEach((patch) => {
-      expect(getInt(patch.offset, "uint8") & patch.mask).toBe(patch.value & patch.mask);
-    });
-
-    expect(getInt(0x44a41, "uint8") & 0xe0).toBe(0x00); // Genji unlock upper bits cleared
-    expect(getInt(0xe1f84, "uint8")).toBe(0x2b);
-    expect(getInt(0xe1f88, "uint8")).toBe(0x01);
-    expect(getInt(0xe3e78, "uint8")).toBe(0xdf);
-    expect(getInt(0xe3f71, "uint8")).toBe(0x00);
-    expect(getInt(0x628d34, "uint8")).toBe(0xcb);
-    expect(getInt(0x636863, "uint8")).toBe(0x01);
-    expect(editor.getSaveFile().dirty).toBe(true);
-  });
-
-  it("blocks the failed full-gauntlet write path without mutating the save", () => {
-    const editor = loadFixture();
-    const before = editor.snapshot();
-
-    expect(() => editor.applyGilgameshResetCandidate("gauntlet")).toThrow("Full gauntlet reset is disabled");
-    expectBuffersEqual(editor.snapshot(), before);
-    expect(editor.getSaveFile().dirty).toBe(false);
-  });
 
   it("creates read-only party and gauntlet diagnostics without mutating the save", () => {
     const editor = loadFixture();
@@ -881,17 +820,6 @@ describe("RebirthSaveEditor", () => {
 
     expect(refreshedReport).not.toBe(initialReport);
     expect(refreshedReport.summary.totalCandidates).toBe(initialReport.summary.totalCandidates);
-  });
-
-  it("leaves battle ordering untouched while prioritization is disabled", () => {
-    const editor = loadFixture();
-    const itemSlot = editor.getInventorySnapshot().items.find((slot) => slot.type === 0x0)!;
-    const beforeOrder = getInt(itemOffset(itemSlot.slot, 0x10), "uint32");
-
-    const result = editor.prioritizeCategory("items");
-
-    expect(result.count).toBe(0);
-    expect(getInt(itemOffset(itemSlot.slot, 0x10), "uint32")).toBe(beforeOrder);
   });
 
   it("bulk adds only real Queen's Blood cards and skips booster packs", () => {

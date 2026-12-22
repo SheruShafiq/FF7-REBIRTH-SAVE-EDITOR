@@ -105,7 +105,7 @@ export default function ExperimentalPage() {
       <Panel
         tone="featured"
         title={t("experimentalProgress.gilgameshPhases.title")}
-        aside={<Badge tone="success" icon={Icons.CircleCheck}>{t("gilgamesh.verified", "Verified in game")}</Badge>}
+        aside={<Badge tone="success" icon={Icons.CircleCheck}>{t("gilgamesh.verified")}</Badge>}
         actions={(
           <GameButton variant="primary" size="sm" onClick={() => { playSfx("nav"); navigate("/gilgamesh"); }}>
             {t("gilgamesh.open", "Open Gilgamesh Rebattle")}
