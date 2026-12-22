@@ -700,12 +700,6 @@ Relevant files:
 - `src/components/LanguageSwitcher.tsx`
 - `src/locales/en.json`
 - `src/locales/ja.json`
-- `src/locales/ar.json`
-- `LANGUAGE_SUPPORT_README.md`
-- `LANGUAGE_SWITCHER_GUIDE.md`
-- `MULTI_LANGUAGE_GUIDE.md`
-- `IMPLEMENTATION_SUMMARY.md`
-- `src/TRANSLATION_EXAMPLES.tsx`
 
 Suggested chunks:
 
