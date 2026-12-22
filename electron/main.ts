@@ -376,12 +376,14 @@ async function readLegacyStorage(): Promise<BrowserWindow | undefined> {
   const window = new BrowserWindow({ show: false, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
 
   try {
-    // Any file:// page shares the old settings. It has to be a real file: these pages cannot look inside app.asar.
+    // Any file:// page shares the old settings. Do not switch off the Electron fuse grantFileProtocolExtraPrivileges
+    // (package.json) while this is needed: file:// pages have no storage without it.
     writeFileSync(legacyStoragePage, "<!doctype html>");
     await window.loadURL(pathToFileURL(legacyStoragePage).href);
 
     const entries = JSON.parse(await window.webContents.executeJavaScript("JSON.stringify(Object.entries(localStorage))")) as [string, string][];
     legacyStorage = Object.fromEntries(entries);
+    log.info(`Read ${entries.length} settings of the previous version`); // scripts/smokeTestPackaged.mjs waits for this
   } catch (error) {
     legacyStorageFailed = true;
     log.warn(`Could not read the settings of the previous version: ${errorMessage(error)}`);

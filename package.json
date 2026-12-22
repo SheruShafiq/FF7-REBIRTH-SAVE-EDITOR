@@ -82,7 +82,6 @@
       "runAsNode": false,
       "enableNodeOptionsEnvironmentVariable": false,
       "enableNodeCliInspectArguments": false,
-      "grantFileProtocolExtraPrivileges": false,
       "onlyLoadAppFromAsar": true
     },
     "extraFiles": [
