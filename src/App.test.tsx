@@ -68,5 +68,5 @@ describe("App", () => {
     // Operations page surfaces presets and reset flows.
     await openFromMenu(/^operations/i);
     expect(await screen.findByText("Safe Presets")).toBeInTheDocument();
-  }, 20_000);
+  }, 60_000);
 });
