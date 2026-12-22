@@ -16,6 +16,7 @@ const conflicts: LoadoutGearConflict[] = [
   { ...base, reason: "missing" },
   { ...base, characterId: 2, currentOwner: 0, field: "armor", reason: "in-use" },
   { ...base, reason: "wrong-character" },
+  { ...base, characterId: 3, field: "accessory", itemName: "Power Wristguards", reason: "out-of-stock" },
 ];
 
 describe("gear conflict formatting", () => {
@@ -23,7 +24,9 @@ describe("gear conflict formatting", () => {
     expect(formatGearConflict(tEn, conflicts[0])).toBe("Skipped: Cloud's Weapon (0x1a) — not in this save");
     expect(formatGearConflict(tEn, conflicts[1])).toContain("already equipped by Cloud");
     expect(formatGearConflict(tEn, conflicts[2])).toContain("belongs to a different character");
+    expect(formatGearConflict(tEn, conflicts[3])).toBe("Skipped: Aerith's Accessory (Power Wristguards) — every owned copy is already equipped");
     expect(formatGearConflict(tJa, conflicts[1])).toContain("クラウド");
+    expect(formatGearConflict(tJa, conflicts[3])).toContain("Power Wristguards");
   });
 
   it("summarizes skipped gear for the toast", () => {

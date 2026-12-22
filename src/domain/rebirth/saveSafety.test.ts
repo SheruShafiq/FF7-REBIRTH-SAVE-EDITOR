@@ -24,6 +24,7 @@ import {
   SECTION_IMPORT_SIZE_MISMATCH_MESSAGE,
   validateRebirthSave,
 } from "./RebirthSaveEditor";
+import { itemList } from "./resource";
 import {
   CHARACTER_ACCESSORY_OFFSET,
   CHARACTER_ARMOR_OFFSET,
@@ -265,6 +266,57 @@ describe("module-level state across loads and clones", () => {
     expect(copy.read("gil")).toBe(111);
     expect(original.getSaveFile().dataView.buffer).not.toBe(copy.getSaveFile().dataView.buffer);
   });
+
+  it("restoreSnapshot restores working bytes, original baseline, and dirty flag", () => {
+    const editor = loadEditor();
+    const originalBytes = editor.getSaveFile().originalBytes;
+    const originalGil = Number(editor.read("gil"));
+
+    editor.write("gil", originalGil + 500);
+    const editedBytes = editor.export({ markClean: false });
+
+    // Simulate loading something else, then rolling back via restoreSnapshot.
+    editor.loadArrayBuffer("ff7rebirth002.sav", fixtureBuffer());
+    expect(editor.getSaveFile().dirty).toBe(false);
+
+    const restored = editor.restoreSnapshot("ff7rebirth001.sav", editedBytes, originalBytes, true);
+
+    expect(restored.filename).toBe("ff7rebirth001.sav");
+    expect(restored.dirty).toBe(true);
+    expect(editor.read("gil")).toBe(originalGil + 500);
+    expect(bytesEqual(restored.originalBytes, originalBytes)).toBe(true);
+    const diff = editor.diffAgainstBuffer(restored.originalBytes);
+    const gilDiff = diff.flatMap((section) => section.changes).find((change) => change.itemId === "gil");
+    expect(gilDiff).toEqual(expect.objectContaining({ newValue: originalGil + 500, oldValue: originalGil }));
+  });
+
+  it("refreshes equippableWeaponNames on weapon slot edits and resets summon/equippedBy on materia clear", () => {
+    const editor = loadEditor();
+    const view = editor.getSaveFile().dataView;
+
+    // Find an empty weapon slot and write a weapon through the schema write path.
+    let emptyWeaponSlot = -1;
+    for (let slot = 0; slot < WEAPON_SLOTS; slot += 1) {
+      if (u32(view, weaponDataOffset(slot) + 0x4) === EMPTY_SLOT) {
+        emptyWeaponSlot = slot;
+        break;
+      }
+    }
+    expect(emptyWeaponSlot).toBeGreaterThanOrEqual(0);
+    editor.setWeaponSlot(emptyWeaponSlot, 0x3ea); // Sleek Saber
+    const newWeaponId = u32(view, weaponDataOffset(emptyWeaponSlot));
+    const equippableWeapons = editor.getGameJson().resources?.equippableWeaponNames as Record<number, string>;
+    expect(equippableWeapons[newWeaponId]).toBe("Sleek Saber");
+
+    // Clear Cloud's summon materia slot through schema materia-N write and confirm equippedBy + summons resource update.
+    const summonId = u32(view, characterOffset(0, CHARACTER_SUMMON_OFFSET));
+    const summonSlot = findMateriaSlotById(view, summonId);
+    expect(summonSlot).toBeGreaterThanOrEqual(0);
+    editor.write(`materia-${summonSlot}`, EMPTY_SLOT);
+    expect(view.getUint8(materiaDataOffset(summonSlot) + 0x11)).toBe(0x10);
+    const summons = editor.getGameJson().resources?.summons as Record<number, string>;
+    expect(summons[summonId]).toBeUndefined();
+  });
 });
 
 describe("section import", () => {
@@ -467,6 +519,161 @@ describe("loadout gear validation", () => {
 
     expect(editor.previewApplyLoadout(profile, [0]).gearConflicts).toEqual([]);
     expect(editor.applyLoadout(profile, [0]).applied).toBe(4);
+  });
+
+  it("preserves summon materia equippedBy bytes when applying a loadout", () => {
+    const editor = loadEditor();
+    const view = editor.getSaveFile().dataView;
+    const cloudSummonId = u32(view, characterOffset(0, CHARACTER_SUMMON_OFFSET));
+    const aerithSummonId = u32(view, characterOffset(3, CHARACTER_SUMMON_OFFSET));
+    const redSummonId = u32(view, characterOffset(4, CHARACTER_SUMMON_OFFSET));
+
+    // Apply a loadout that does not touch summons at all; every summon's equippedBy must stay intact.
+    const untouched = gearProfile({
+      include: { accessory: false, armor: false, armorMateria: false, summon: false, weapon: false, weaponMateria: false },
+    });
+    editor.applyLoadout(untouched, [0]);
+
+    const afterUntouched = new Map(editor.getMateriaInventory().map((m) => [m.id, m.equippedBy]));
+    expect(afterUntouched.get(cloudSummonId)).toBe(0);
+    expect(afterUntouched.get(aerithSummonId)).toBe(3);
+    expect(afterUntouched.get(redSummonId)).toBe(4);
+
+    // Unequipping Cloud's summon clears its equippedBy back to 0x10 while keeping others intact.
+    const unequipSummon = gearProfile({
+      include: { accessory: false, armor: false, armorMateria: false, summon: true, weapon: false, weaponMateria: false },
+      summon: EMPTY_SLOT,
+    });
+    editor.applyLoadout(unequipSummon, [0]);
+
+    const afterUnequip = new Map(editor.getMateriaInventory().map((m) => [m.id, m.equippedBy]));
+    expect(afterUnequip.get(cloudSummonId)).toBe(0x10);
+    expect(afterUnequip.get(aerithSummonId)).toBe(3);
+    expect(afterUnequip.get(redSummonId)).toBe(4);
+  });
+
+  it("allows stacked armor/accessory sharing up to row quantity and blocks beyond stock", () => {
+    const editor = loadEditor();
+    const view = editor.getSaveFile().dataView;
+    // Add a stack of 2 Copper Bracers (0x7d4).
+    const added = editor.addInventoryEntry({ index: 0x7d4, kind: "generic", quantity: 2 });
+    const armorId = u32(view, itemSlotOffset(added.slot!) + 0x4);
+    const tifaBefore = u32(view, characterOffset(2, CHARACTER_ARMOR_OFFSET));
+    const profile = gearProfile({
+      armor: armorId,
+      armorIndex: 0x7d4,
+      include: { armor: true, armorMateria: false, summon: false, weaponMateria: false },
+    });
+
+    const plan = editor.previewApplyLoadout(profile, [0, 1, 2]);
+    expect(plan.gearConflicts).toEqual([
+      expect.objectContaining({ characterId: 2, field: "armor", itemName: "Copper Bracer", reason: "out-of-stock" }),
+    ]);
+
+    const result = editor.applyLoadout(profile, [0, 1, 2]);
+    expect(result.applied).toBe(2);
+    expect(result.skipped).toBe(1);
+    expect(u32(view, characterOffset(0, CHARACTER_ARMOR_OFFSET))).toBe(armorId);
+    expect(u32(view, characterOffset(1, CHARACTER_ARMOR_OFFSET))).toBe(armorId);
+    expect(u32(view, characterOffset(2, CHARACTER_ARMOR_OFFSET))).toBe(tifaBefore);
+  });
+
+  it("never duplicates a qty-1 item when the current wearer appears later in targets", () => {
+    const editor = loadEditor();
+    const view = editor.getSaveFile().dataView;
+    const added = editor.addInventoryEntry({ index: 0x7d4, kind: "generic", quantity: 1 });
+    const armorId = u32(view, itemSlotOffset(added.slot!) + 0x4);
+    const cloudBefore = u32(view, characterOffset(0, CHARACTER_ARMOR_OFFSET));
+
+    // Give Tifa (id 2) the single Copper Bracer first.
+    setInt(characterOffset(2, CHARACTER_ARMOR_OFFSET), "uint32", armorId);
+
+    // Apply that Copper Bracer to [Cloud (0), Tifa (2)] — Cloud must NOT steal or duplicate it.
+    const profile = gearProfile({
+      armor: armorId,
+      armorIndex: 0x7d4,
+      include: { armor: true, armorMateria: false, summon: false, weaponMateria: false },
+    });
+
+    const plan = editor.previewApplyLoadout(profile, [0, 2]);
+    expect(plan.gearConflicts).toEqual([
+      expect.objectContaining({ characterId: 0, currentOwner: 2, field: "armor", itemName: "Copper Bracer", reason: "in-use" }),
+    ]);
+
+    editor.applyLoadout(profile, [0, 2]);
+    expect(u32(view, characterOffset(0, CHARACTER_ARMOR_OFFSET))).toBe(cloudBefore);
+    expect(u32(view, characterOffset(2, CHARACTER_ARMOR_OFFSET))).toBe(armorId);
+  });
+
+  it("transfers armor, accessory, weapon, and summon cross-save using stable type indices", () => {
+    const editor = loadEditor();
+    const view = editor.getSaveFile().dataView;
+    const ownedAccessoryIndexes = new Set(
+      editor.getInventorySnapshot().items.filter((item) => item.type === 0x5).map((item) => item.index),
+    );
+    const accessoryIndex = itemList.find((item) => item.type === 0x5 && !ownedAccessoryIndexes.has(item.index))!.index;
+    const addedArmor = editor.addInventoryEntry({ index: 0x7d4, kind: "generic", quantity: 1 });
+    const addedAccessory = editor.addInventoryEntry({ index: accessoryIndex, kind: "generic", quantity: 1 });
+    const armorId = u32(view, itemSlotOffset(addedArmor.slot!) + 0x4);
+    const accessoryId = u32(view, itemSlotOffset(addedAccessory.slot!) + 0x4);
+    const cloudWeaponId = u32(view, characterOffset(0, CHARACTER_WEAPON_OFFSET));
+    const cloudSummonId = u32(view, characterOffset(0, CHARACTER_SUMMON_OFFSET));
+
+    // Pretend the profile came from another save with totally different instance IDs,
+    // but matching stable type indices.
+    const crossSave = gearProfile({
+      accessory: 0x7ffffff1,
+      accessoryIndex,
+      armor: 0x7ffffff2,
+      armorIndex: 0x7d4,
+      include: { accessory: true, armor: true, armorMateria: false, summon: true, weapon: true, weaponMateria: false },
+      summon: 0x7ffffff3,
+      summonIndex: 0x36b1, // Ifrit (already on Cloud in fixture)
+      weapon: 0x7ffffff4,
+      weaponIndex: 0x3e9, // Buster Sword
+    });
+
+    const plan = editor.previewApplyLoadout(crossSave, [0]);
+    expect(plan.gearConflicts).toEqual([]);
+
+    const result = editor.applyLoadout(crossSave, [0]);
+    expect(result.applied).toBe(4);
+    expect(u32(view, characterOffset(0, CHARACTER_ARMOR_OFFSET))).toBe(armorId);
+    expect(u32(view, characterOffset(0, CHARACTER_ACCESSORY_OFFSET))).toBe(accessoryId);
+    expect(u32(view, characterOffset(0, CHARACTER_WEAPON_OFFSET))).toBe(cloudWeaponId);
+    expect(u32(view, characterOffset(0, CHARACTER_SUMMON_OFFSET))).toBe(cloudSummonId);
+  });
+
+  it("checks materia capacity against the character's actual remaining armor when recipe armor is skipped", () => {
+    const editor = loadEditor();
+    const materia = editor.getMateriaInventory().find((entry) => entry.equippedBy === 0x10) ?? editor.getMateriaInventory()[0];
+    // Cloud wears Metal Bracer (1 slot: slot 0 only). The recipe asks for an 8-slot Cetran Bracer
+    // that is NOT in this save, plus armor materia in slot 3 (index 3). Because the armor swap will
+    // be skipped, Cloud keeps Metal Bracer (1 slot) and slot 3 must trigger overflow-capacity.
+    const profile = gearProfile({
+      armor: 0x7ffffff9,
+      armorIndex: 0x837, // Cetran Bracer (8 slots, missing from fixture)
+      armorMateria: [{
+        ap: materia.ap,
+        container: "armor",
+        level: materia.level,
+        materiaId: materia.id,
+        materiaIndex: materia.index,
+        name: materia.name,
+        slot: 3,
+      }],
+      include: { armor: true, armorMateria: true, armorMateriaSlots: [false, false, false, true, false, false, false, false], summon: false, weaponMateria: false },
+    });
+
+    const plan = editor.previewApplyLoadout(profile, [0]);
+    expect(plan.gearConflicts).toEqual([expect.objectContaining({ field: "armor", reason: "missing" })]);
+    const overflow = plan.conflicts.find((conflict) => conflict.type === "overflow-capacity");
+    expect(overflow).toBeDefined();
+    expect(overflow!.message).toContain("Metal Bracer");
+
+    const beforeSlot3 = editor.getCharacterLoadout(0).armorMateria[3].materiaId;
+    editor.applyLoadout(profile, [0], { [overflow!.id]: "skip" });
+    expect(editor.getCharacterLoadout(0).armorMateria[3].materiaId).toBe(beforeSlot3);
   });
 });
 

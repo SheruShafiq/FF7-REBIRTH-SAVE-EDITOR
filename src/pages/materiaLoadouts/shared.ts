@@ -54,8 +54,8 @@ export interface CharacterDraft {
 }
 
 export const defaultInclude: LoadoutFieldSelection = {
-  accessory: false,
-  armor: false,
+  accessory: true,
+  armor: true,
   armorMateria: true,
   armorMateriaSlots: Array.from({ length: SLOT_COUNT }, () => true),
   summon: true,

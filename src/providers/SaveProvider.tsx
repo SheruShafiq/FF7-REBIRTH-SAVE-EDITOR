@@ -180,6 +180,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
 
       const target = editorRef.current ?? new editorModule.RebirthSaveEditor();
       const previous = editorRef.current ? getRecoverySave() : null;
+      const previousOriginal = originalRef.current;
       const wasDirty = hasUnsavedEdits();
       try {
         const loaded = target.loadArrayBuffer(browserFile.name, buffer);
@@ -197,11 +198,10 @@ export function SaveProvider({ children }: { children: ReactNode }) {
         setSections(nextSections);
         setSnapshotBytes(loaded.originalBytes);
       } catch (swapError) {
-        // The editor already dropped the previous save; put it back.
+        // The editor already dropped the previous save; put it back with its original baseline and dirty flag.
         if (previous) {
           try {
-            target.loadArrayBuffer(previous.filename, previous.bytes);
-            if (wasDirty) target.importSection(previous.bytes, []);
+            target.restoreSnapshot(previous.filename, previous.bytes, previousOriginal?.bytes ?? previous.bytes, wasDirty);
           } catch {
             // Nothing more we can do; the error below is still reported.
           }

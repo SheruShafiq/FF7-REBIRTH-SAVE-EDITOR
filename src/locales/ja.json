@@ -481,6 +481,7 @@
         "wrongKind": "種類が一致しない装備です",
         "wrongCharacter": "別のキャラクター専用です",
         "inUse": "すでに {{owner}} が装備しています",
+        "outOfStock": "所持している分はすべて装備中です",
         "emptyWeapon": "武器なしの状態にはできません"
       }
     },
@@ -494,9 +495,14 @@
     "emptyBody": "ロードアウトは保存済みのマテリアビルドです。新規作成してキャラクターの現在のマテリアを取り込むか、ファイルからプロファイルをインポートしてください。",
     "targetsSelected": "{{count}} 件選択中",
     "targets": "適用先",
+    "includeAccessory": "アクセサリ",
+    "includeArmor": "防具",
+    "includeSummon": "召喚",
+    "includeWeapon": "武器",
+    "weaponTransferNote": "武器はキャラクター専用です。別キャラクターに適用すると武器スロットはスキップされます。バックアップを取り、ゲーム内で装備の反映を確認してください。",
     "sectionInclude": "ロードアウトに含める",
     "sectionMateria": "マテリアスロット",
-    "sectionGear": "アクセサリと召喚"
+    "sectionGear": "装備と召喚"
   },
   "presets": {
     "applied": "適用しました: {{label}}",

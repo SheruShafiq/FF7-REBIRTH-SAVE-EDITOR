@@ -48,4 +48,41 @@ describe("materia loadout store", () => {
     expect(profiles[0].id).toBe("a");
     expect(profiles[1].id).not.toBe("a");
   });
+
+  it("round-trips equipment and summon type indices through JSON and CSV", () => {
+    const [original] = parseProfilesJson(JSON.stringify({
+      profiles: [{
+        id: "gear-indexed",
+        name: "Indexed Build",
+        recipe: {
+          accessory: 0x186a5,
+          accessoryIndex: 0xbb8,
+          armor: 0x186a2,
+          armorIndex: 0x7d0,
+          armorMateria: [],
+          characterId: 0,
+          include: { accessory: true, armor: true, summon: true, weapon: true },
+          summon: 0x927cd,
+          summonIndex: 0x36b1,
+          weapon: 0x493e1,
+          weaponIndex: 0x3e9,
+          weaponMateria: [],
+        },
+      }],
+    }));
+
+    const fromJson = parseProfilesJson(serializeProfilesJson([original]))[0];
+    const fromCsv = parseProfilesImport(serializeProfilesCsv([original]))[0];
+
+    for (const copy of [fromJson, fromCsv]) {
+      expect(copy.recipe.weaponIndex).toBe(0x3e9);
+      expect(copy.recipe.armorIndex).toBe(0x7d0);
+      expect(copy.recipe.accessoryIndex).toBe(0xbb8);
+      expect(copy.recipe.summonIndex).toBe(0x36b1);
+      expect(copy.recipe.include.armor).toBe(true);
+      expect(copy.recipe.include.accessory).toBe(true);
+      expect(copy.recipe.include.weapon).toBe(true);
+      expect(copy.recipe.include.summon).toBe(true);
+    }
+  });
 });

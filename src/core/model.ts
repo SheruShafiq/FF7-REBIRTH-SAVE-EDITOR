@@ -111,14 +111,24 @@ export interface MateriaSlotRecipe {
   slot: number;
 }
 
+/**
+ * Equipment is stored as both save-local instance IDs (`accessory`/`armor`/`summon`/`weapon`)
+ * and stable catalogue type indices (`*Index`) so profiles survive cross-save apply:
+ * apply prefers the exact instance, then falls back to an available inventory copy of the
+ * same type (respecting item stack quantities and weapon character ownership).
+ */
 export interface CharacterLoadoutRecipe {
   accessory?: number;
+  accessoryIndex?: number;
   armor?: number;
+  armorIndex?: number;
   armorMateria: MateriaSlotRecipe[];
   characterId: number;
   include: LoadoutFieldSelection;
   summon?: number;
+  summonIndex?: number;
   weapon?: number;
+  weaponIndex?: number;
   weaponMateria: MateriaSlotRecipe[];
 }
 
@@ -146,10 +156,11 @@ export type LoadoutGearField = "accessory" | "armor" | "summon" | "weapon";
 
 /**
  * A weapon/armor/accessory/summon assignment that apply will skip:
- * - missing: the instance id is not in this save's inventory
- * - wrong-kind: the id exists but is not that kind of gear (e.g. a non-summon materia)
+ * - missing: neither the instance id nor a copy of its item type exists in this save
+ * - wrong-kind: the id/type is not that kind of gear (e.g. a non-summon materia)
  * - wrong-character: the weapon belongs to another character
- * - in-use: another character already has (or is about to get) that unique instance
+ * - in-use: a single other character already holds (or is planned for) the only available copy
+ * - out-of-stock: every copy across the owned stack(s) is already equipped
  * - empty-weapon: the recipe would leave the character without a weapon
  */
 export interface LoadoutGearConflict {
@@ -157,8 +168,10 @@ export interface LoadoutGearConflict {
   currentOwner?: number;
   field: LoadoutGearField;
   instanceId: number;
+  /** Resolved item/weapon/summon name when its type index is known, for localized UI display. */
+  itemName?: string;
   message: string;
-  reason: "empty-weapon" | "in-use" | "missing" | "wrong-character" | "wrong-kind";
+  reason: "empty-weapon" | "in-use" | "missing" | "out-of-stock" | "wrong-character" | "wrong-kind";
 }
 
 export interface LoadoutApplyPlan {

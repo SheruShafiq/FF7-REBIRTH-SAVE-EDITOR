@@ -132,9 +132,14 @@ export function parseProfilesCsv(contents: string, defaultProfileName = "Importe
     if (field === "weapon" || field === "armor" || field === "accessory" || field === "summon") {
       const rawValue = cell(row, indexes, "value");
       const value = rawValue === "" ? undefined : Number(rawValue);
+      const itemIndex = optionalNumber(cell(row, indexes, "itemIndex"));
 
       if (value !== undefined && Number.isFinite(value)) {
         profile.recipe[field] = value;
+      }
+      if (itemIndex !== undefined) {
+        const indexKey = `${field}Index` as "accessoryIndex" | "armorIndex" | "summonIndex" | "weaponIndex";
+        profile.recipe[indexKey] = itemIndex;
       }
       profile.recipe.include[field] = included ?? (value !== undefined && Number.isFinite(value));
       continue;
@@ -176,17 +181,17 @@ export function parseProfilesCsv(contents: string, defaultProfileName = "Importe
 
 export function serializeProfilesCsv(profiles: MateriaLoadoutProfile[]): string {
   const rows = [
-    ["profileId", "profileName", "characterId", "field", "container", "slot", "included", "value", "materiaIndex", "level", "ap", "name"],
+    ["profileId", "profileName", "characterId", "field", "container", "slot", "included", "value", "materiaIndex", "level", "ap", "name", "itemIndex"],
   ];
 
   for (const profile of profiles) {
     const recipe = profile.recipe;
     const include = normalizeInclude(recipe.include);
 
-    rows.push([profile.id, profile.name, String(recipe.characterId), "weapon", "", "", String(Boolean(include.weapon)), String(recipe.weapon ?? ""), "", "", "", ""]);
-    rows.push([profile.id, profile.name, String(recipe.characterId), "armor", "", "", String(Boolean(include.armor)), String(recipe.armor ?? ""), "", "", "", ""]);
-    rows.push([profile.id, profile.name, String(recipe.characterId), "accessory", "", "", String(Boolean(include.accessory)), String(recipe.accessory ?? ""), "", "", "", ""]);
-    rows.push([profile.id, profile.name, String(recipe.characterId), "summon", "", "", String(Boolean(include.summon)), String(recipe.summon ?? ""), "", "", "", ""]);
+    rows.push([profile.id, profile.name, String(recipe.characterId), "weapon", "", "", String(Boolean(include.weapon)), String(recipe.weapon ?? ""), "", "", "", "", String(recipe.weaponIndex ?? "")]);
+    rows.push([profile.id, profile.name, String(recipe.characterId), "armor", "", "", String(Boolean(include.armor)), String(recipe.armor ?? ""), "", "", "", "", String(recipe.armorIndex ?? "")]);
+    rows.push([profile.id, profile.name, String(recipe.characterId), "accessory", "", "", String(Boolean(include.accessory)), String(recipe.accessory ?? ""), "", "", "", "", String(recipe.accessoryIndex ?? "")]);
+    rows.push([profile.id, profile.name, String(recipe.characterId), "summon", "", "", String(Boolean(include.summon)), String(recipe.summon ?? ""), "", "", "", "", String(recipe.summonIndex ?? "")]);
 
     for (const materia of [...recipe.weaponMateria, ...recipe.armorMateria]) {
       const included = materia.container === "weapon"
@@ -206,6 +211,7 @@ export function serializeProfilesCsv(profiles: MateriaLoadoutProfile[]): string 
         String(materia.level ?? ""),
         String(materia.ap ?? ""),
         materia.name ?? "",
+        "",
       ]);
     }
   }
@@ -304,12 +310,16 @@ export function normalizeProfile(value: unknown): MateriaLoadoutProfile | null {
     name: value.name,
     recipe: {
       accessory: finiteNumber(recipe.accessory),
+      accessoryIndex: finiteNumber(recipe.accessoryIndex),
       armor: finiteNumber(recipe.armor),
+      armorIndex: finiteNumber(recipe.armorIndex),
       armorMateria: normalizeStoredSlots(recipe.armorMateria, "armor"),
       characterId: finiteNumber(recipe.characterId) ?? 0,
       include: normalizeStoredInclude(recipe.include),
       summon: finiteNumber(recipe.summon),
+      summonIndex: finiteNumber(recipe.summonIndex),
       weapon: finiteNumber(recipe.weapon),
+      weaponIndex: finiteNumber(recipe.weaponIndex),
       weaponMateria: normalizeStoredSlots(recipe.weaponMateria, "weapon"),
     },
     updatedAt: isoDate(value.updatedAt, createdAt),

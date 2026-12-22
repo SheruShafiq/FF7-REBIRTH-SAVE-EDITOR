@@ -176,8 +176,11 @@ export default function MateriaLoadoutsPage() {
     const now = new Date().toISOString();
     const directInclude = {
       ...defaultInclude,
+      accessory: false,
+      armor: false,
       armorMateriaSlots: Array.from({ length: 8 }, () => true),
       summon: false,
+      weapon: false,
       weaponMateriaSlots: Array.from({ length: 8 }, () => true),
     };
 
@@ -449,6 +452,7 @@ export default function MateriaLoadoutsPage() {
                 </div>
 
                 <RecipeEditor
+                  editor={editor}
                   equipmentOptions={equipmentOptions}
                   profile={activeProfile}
                   onRecipeChange={updateActiveProfile}

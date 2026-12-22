@@ -537,6 +537,7 @@
         "wrongKind": "not the right kind of gear",
         "wrongCharacter": "belongs to a different character",
         "inUse": "already equipped by {{owner}}",
+        "outOfStock": "every owned copy is already equipped",
         "emptyWeapon": "a character can't be left without a weapon"
       }
     },
@@ -548,9 +549,14 @@
     "emptyBody": "A loadout is a saved materia build. Create one, then capture a character's current materia into it, or import profiles from a file.",
     "targetsSelected": "{{count}} selected",
     "targets": "Apply to",
+    "includeAccessory": "Accessory",
+    "includeArmor": "Armor",
+    "includeSummon": "Summon",
+    "includeWeapon": "Weapon",
+    "weaponTransferNote": "Weapons are character-locked: applying to a different character skips the weapon slot. Back up your save and verify weapon swaps in game.",
     "sectionInclude": "Include in loadout",
     "sectionMateria": "Materia slots",
-    "sectionGear": "Accessory & summon",
+    "sectionGear": "Equipment & summon",
     "savedCount_one": "{{count}} saved loadout",
     "savedCount_other": "{{count}} saved loadouts"
   },

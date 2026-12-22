@@ -74,6 +74,7 @@ import {
   type GilgameshPhaseRevertPreview,
   type GilgameshPhaseRevertResult,
 } from "./gilgameshPhases";
+import { resolveEquipmentTypeIndex, type EquipmentInventoryKind } from "./equipmentInventory";
 import * as hooks from "./hooks";
 import { invalidateInventoryCaches } from "./hooks";
 import { validateInventorySafety as validateRebirthInventorySafety } from "./inventorySafety";
@@ -475,6 +476,16 @@ export class RebirthSaveEditor {
     return getCharacterLoadout(this.saveFile!.dataView, characterId);
   }
 
+  /**
+   * Equipment dropdowns are keyed by save-local instance ID; loadout recipes also store
+   * the stable item type index so they survive being applied to a different save.
+   */
+  getEquipmentTypeIndex(instanceId: number, kind: EquipmentInventoryKind): number | undefined {
+    this.assertLoaded();
+
+    return resolveEquipmentTypeIndex(this.saveFile!.dataView, kind, instanceId);
+  }
+
   getMateriaInventory(): MateriaInventoryRecord[] {
     this.assertLoaded();
 
@@ -794,6 +805,26 @@ export class RebirthSaveEditor {
     }
 
     this.saveFile!.dirty = false;
+
+    return this.getSaveFile();
+  }
+
+  /**
+   * Restores a previously captured working buffer alongside its original
+   * baseline and dirty flag (used when rolling back a failed save swap).
+   */
+  restoreSnapshot(
+    filename: string,
+    workingBytes: ArrayBuffer,
+    originalBytes: ArrayBuffer,
+    dirty: boolean,
+  ): SaveFile {
+    const loaded = this.loadArrayBuffer(filename, workingBytes);
+
+    if (this.saveFile && loaded.validation.isValid) {
+      this.saveFile.originalBytes = originalBytes.slice(0);
+      this.saveFile.dirty = dirty;
+    }
 
     return this.getSaveFile();
   }
@@ -1184,21 +1215,22 @@ export class RebirthSaveEditor {
     this.assertLoaded();
 
     const myView = this.saveFile!.dataView;
-    const otherView = new DataView(other.slice(0));
-
+    const otherView = new DataView(other);
     const result: DiffResult = [];
     const sections = this.getFeatureSections();
 
-    for (const section of sections) {
-      if (section.kind !== "schema" || !section.items?.length) continue;
-      const changes = diffWalkItems(section.items, myView, otherView);
-      if (changes.length > 0) {
-        result.push({ sectionId: section.id, sectionLabel: section.label, changes });
+    try {
+      for (const section of sections) {
+        if (section.kind !== "schema" || !section.items?.length) continue;
+        const changes = diffWalkItems(section.items, myView, otherView);
+        if (changes.length > 0) {
+          result.push({ sectionId: section.id, sectionLabel: section.label, changes });
+        }
       }
+    } finally {
+      // Restore this editor's DataView as active after any hooked reads.
+      setActiveDataView(myView);
     }
-
-    // Restore this editor's DataView as active after any reads
-    setActiveDataView(myView);
 
     return result;
   }
@@ -1353,31 +1385,32 @@ function isNumericVariableItem(item: Item): item is ItemInt {
   return item.type === "variable" && item.dataType !== "boolean" && item.dataType !== "string";
 }
 
-/** Read a raw integer from a DataView without going through the hook chain. */
-function readRawInt(view: DataView, item: ItemInt): number {
-  const { offset, dataType, bigEndian } = item;
-  const le = !bigEndian;
-  switch (dataType) {
-    case "bit":
-    case "uint8":
-    case "lower4":
-    case "upper4":
-      return view.getUint8(offset);
-    case "int8":
-      return view.getInt8(offset);
-    case "uint16":
-      return view.getUint16(offset, le);
-    case "int16":
-      return view.getInt16(offset, le);
-    case "uint32":
-      return view.getUint32(offset, le);
-    case "int32":
-      return view.getInt32(offset, le);
-    case "float32":
-      return view.getFloat32(offset, le);
-    default:
-      return 0;
+/**
+ * Reads a numeric schema item from `view`, honoring bit/nibble/bitfield
+ * extraction, operations, and `overrideGetInt` hooks (e.g. `gil`, `outfit-*`).
+ */
+function readDiffInt(view: DataView, item: ItemInt): number {
+  if (item.id && utilsExists("overrideGetInt")) {
+    setActiveDataView(view);
+    const overridden = runHook<[boolean, number | undefined]>("overrideGetInt", item);
+
+    if (overridden?.[0]) {
+      return Number(overridden[1] ?? 0);
+    }
   }
+
+  return getInt(
+    item.offset,
+    item.dataType as Exclude<ItemInt["dataType"], "int64" | "uint64" | "string">,
+    {
+      bigEndian: item.bigEndian,
+      binary: item.binary,
+      binaryCodedDecimal: item.binaryCodedDecimal,
+      bit: item.bit,
+      operations: item.operations,
+    },
+    view,
+  );
 }
 
 /** Recursively walk schema items and collect diffs between two DataViews. */
@@ -1409,8 +1442,8 @@ function diffWalkItems(
         continue;
       }
       try {
-        const myVal = readRawInt(myView, vi);
-        const otherVal = readRawInt(otherView, vi);
+        const myVal = readDiffInt(myView, vi);
+        const otherVal = readDiffInt(otherView, vi);
         if (myVal !== otherVal) {
           changes.push({
             label: (vi as unknown as { name?: string }).name ?? `int@0x${vi.offset.toString(16)}`,

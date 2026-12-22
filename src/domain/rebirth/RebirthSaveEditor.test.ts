@@ -1412,6 +1412,7 @@ describe("RebirthSaveEditor", () => {
 
   it("diffAgainstBuffer() detects a scalar change after writing gil", () => {
     const editor = loadFixture();
+    const beforeGil = Number(editor.read("gil"));
     const snap = editor.snapshot(); // save state BEFORE edit
 
     editor.write("gil", 999999);
@@ -1419,12 +1420,13 @@ describe("RebirthSaveEditor", () => {
     const diff = editor.diffAgainstBuffer(snap);
     expect(diff.length).toBeGreaterThan(0);
 
-    const allChanges = diff.flatMap((s) => s.changes);
-    // Look for the gil change either by label or by its known new value
-    const gilChange =
-      allChanges.find((c) => (c.label as string).toLowerCase().includes("gil")) ??
-      allChanges.find((c) => c.newValue === 999999);
-    expect(gilChange, `changes found: ${allChanges.map((c) => `${c.label}=${c.newValue}`).join(", ")}`).toBeDefined();
+    const generalSection = diff.find((section) => section.sectionId === "general");
+    const gilChange = generalSection?.changes.find((c) => c.itemId === "gil");
+    expect(gilChange).toEqual(expect.objectContaining({
+      itemId: "gil",
+      newValue: 999999,
+      oldValue: beforeGil,
+    }));
   });
 
   it("diffAgainstBuffer() detects a bitflag change after toggling a flag", () => {

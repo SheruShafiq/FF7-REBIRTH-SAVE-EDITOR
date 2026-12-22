@@ -761,6 +761,50 @@ Acceptance criteria:
 - The deleted loadout stays deleted after reload.
 - Deleting the active profile does not crash the panel.
 
+## Tickets From The 2026-08-11 Feedback Round
+
+### 15. Loadouts Must Transfer Accessory, Armor, and Weapon
+
+Difficulty: 4/5
+
+STATUS: IMPLEMENTED ON v1.3.0 — NEEDS IN-GAME VERIFICATION.
+
+- `CharacterLoadoutRecipe` stores stable catalogue type indices alongside instance IDs (`accessoryIndex`, `armorIndex`, `weaponIndex`, `summonIndex` in `src/core/model.ts`), round-tripped through JSON and CSV (`src/adapters/materiaLoadoutStore.ts`).
+- `equipmentInventory.ts` models item rows as quantity-bearing stacks (`equipped count <= row.quantity`) and weapon rows as single character-locked instances, backed by `saveLayout.ts`.
+- `planGearAssignments` (`materiaLoadouts.ts`) budgets against actual equipped state (releasing a target's old gear only when its replacement commits so skipped targets never cause stack over-allocation), supports cross-save type-index matching for all four gear fields, and preserves summon `equippedBy` bytes in `recomputeMateriaEquippedBy`.
+- `RecipeEditor` (`src/pages/materiaLoadouts/RecipeEditor.tsx`) exposes include toggles for Armor, Accessory, Summon, and Weapon plus Weapon/Armor pickers and a character-lock warning.
+- REMAINING: load an edited save in game and confirm transferred accessory, armor, and weapon survive load and game-resave.
+
+### 16. Equipment Capacity Lookup Passes Instance IDs Where Type Indices Are Expected
+
+Difficulty: 2/5
+
+STATUS: DONE.
+
+- Capacity checks resolve instance IDs to catalogue type indices via `equipmentInventory.ts` and evaluate against the *actually planned* post-apply gear (`getPlannedEquipmentSlotInfo`), falling back to existing gear when a recipe gear write is skipped and treating unequipped armor as 0 slots.
+
+### 17. Show Real Materia Slot Capacity Instead of a Flat 8 Slots
+
+Difficulty: 2/5
+
+STATUS: PARTIALLY DONE — `RecipeEditor` now passes `slotInfo` to both `MateriaBar`s. Schema Equipment tab capacity awareness and a stranded-materia repair diagnostic remain open.
+
+### 18. Affinity: Surface the Existing Score, Then Investigate Event Flags
+
+Difficulty: 3/5 — Open. "Affinity Score" at character offset `0xa8` is already editable in Party → Status; surface it more clearly before considering risky event-flag replays.
+
+### 19. Explain Why Derived Stats Are Read-Only
+
+Difficulty: 1/5 — Open. Add an inline section note explaining that the game recalculates derived stats (and max HP/MP) on load instead of relying on hover/focus hints.
+
+### 20. Per-Field "Revert to Original" Control
+
+Difficulty: 2/5 — Open. `originalBytes` is already retained at load; add per-field / section revert affordances that respect write hooks.
+
+### 21. Scene-Actor Reset for Expedition, Chocobo, and Protorelic Intel
+
+Difficulty: 5/5 — Open. Requires phase-capture reverse engineering like Gilgamesh Island before re-enabling those excluded World Intel reset categories.
+
 ## Shared Save-Research Workflow
 
 Use this workflow for any feature that edits unknown save data:

@@ -9,6 +9,7 @@ const REASON_KEYS: Record<LoadoutGearConflict["reason"], string> = {
   "empty-weapon": "emptyWeapon",
   "in-use": "inUse",
   missing: "missing",
+  "out-of-stock": "outOfStock",
   "wrong-character": "wrongCharacter",
   "wrong-kind": "wrongKind",
 };
@@ -27,7 +28,8 @@ export function formatGearConflict(t: TFunction, conflict: LoadoutGearConflict):
     : localizeCharacterName(t, conflict.currentOwner, characterName(conflict.currentOwner));
   return t("materiaLoadouts.gearConflict.line", {
     ...parts(t, conflict),
-    item: conflict.instanceId === 0xffffffff ? t("common.empty") : `0x${conflict.instanceId.toString(16)}`,
+    item: conflict.itemName
+      ?? (conflict.instanceId === 0xffffffff ? t("common.empty") : `0x${conflict.instanceId.toString(16)}`),
     reason: t(`materiaLoadouts.gearConflict.reason.${REASON_KEYS[conflict.reason]}`, { owner }),
   });
 }

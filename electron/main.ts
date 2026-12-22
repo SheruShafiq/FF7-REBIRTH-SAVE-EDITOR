@@ -81,6 +81,27 @@ function createWindow(): void {
     mainWindow?.show();
   });
 
+  // SaveProvider cancels `beforeunload` while edits are unsaved. Without this
+  // handler Electron silently ignores window close/quit with no prompt.
+  mainWindow.webContents.on("will-prevent-unload", (event) => {
+    const choice = mainWindow
+      ? dialog.showMessageBoxSync(mainWindow, {
+          buttons: ["Keep Editing", "Discard & Close"],
+          cancelId: 0,
+          defaultId: 0,
+          detail: "Your changes to the open save file have not been written to disk.",
+          message: "Close without saving?",
+          noLink: true,
+          title: "Unsaved Changes",
+          type: "warning",
+        })
+      : 1;
+
+    if (choice === 1) {
+      event.preventDefault();
+    }
+  });
+
   if (isDev) {
     void mainWindow.loadURL(DEV_SERVER_URL);
 
@@ -482,9 +503,9 @@ async function atomicWriteFile(targetPath: string, data: string | Uint8Array): P
   }
 }
 
-// Saves already backed up this session (path -> backup path); only the first
-// overwrite of a file per session creates a backup.
-const sessionBackups = new Map<string, string | undefined>();
+// Paths already backed up this session; only the first overwrite of a file per
+// session creates a `.bak` copy (and reports its `backupPath`).
+const sessionBackups = new Set<string>();
 
 function backupKey(targetPath: string): string {
   const resolved = path.resolve(targetPath);
@@ -496,7 +517,7 @@ async function backupBeforeOverwrite(targetPath: string): Promise<string | undef
   const key = backupKey(targetPath);
 
   if (sessionBackups.has(key)) {
-    return sessionBackups.get(key);
+    return undefined;
   }
 
   const directory = path.dirname(targetPath);
@@ -521,7 +542,7 @@ async function backupBeforeOverwrite(targetPath: string): Promise<string | undef
     }
   }
 
-  sessionBackups.set(key, backupPath);
+  sessionBackups.add(key);
 
   if (backupPath) {
     try {

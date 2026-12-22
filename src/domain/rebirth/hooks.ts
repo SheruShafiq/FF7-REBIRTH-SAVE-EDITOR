@@ -428,11 +428,13 @@ export function afterSetInt(item: Item, flag: ItemBitflag): void {
     let type = ITEM_TYPE_MATERIA;
     let id = getInt(detailsOffset + ITEM_ID_SHIFT, "uint32");
     let quantity = 1;
+    let level = 1;
 
     if (materiaIndex === EMPTY_SLOT) {
       type = 0xff;
       id = EMPTY_SLOT;
       quantity = 0;
+      level = 0;
     }
 
     setInt(detailsOffset + ITEM_TYPE_SHIFT, "uint8", type);
@@ -440,10 +442,15 @@ export function afterSetInt(item: Item, flag: ItemBitflag): void {
     setInt(detailsOffset + ITEM_QUANTITY_SHIFT, "uint32", quantity);
     setInt(rowOffset + MATERIA_DATA_ID_SHIFT, "uint32", id);
     setInt(itemInt.offset + 0x4, "uint32", 0);
-    setInt(itemInt.offset + 0xc, "uint8", 1);
+    setInt(itemInt.offset + 0xc, "uint8", level);
+
+    if (materiaIndex === EMPTY_SLOT) {
+      setInt(rowOffset + MATERIA_DATA_EQUIPPED_BY_SHIFT, "uint8", MATERIA_UNEQUIPPED);
+    }
 
     updateResources("equippableMateriaNames");
     updateResources("inventoryMateriaNames");
+    updateResources("summons");
   } else if ("id" in item && item.id === "materiaLevel") {
     const itemInt = item as ItemInt;
 
@@ -506,7 +513,7 @@ export function afterSetInt(item: Item, flag: ItemBitflag): void {
     setInt(detailsOffset + ITEM_QUANTITY_SHIFT, "uint32", quantity);
     setInt(rowOffset + WEAPON_DATA_ID_SHIFT, "uint32", id);
 
-    updateResources("equippedWeaponNames");
+    updateResources("equippableWeaponNames");
     updateResources("inventoryWeaponNames");
   } else if ("id" in item && item.id?.match(/item-/)) {
     const itemInt = item as ItemInt;

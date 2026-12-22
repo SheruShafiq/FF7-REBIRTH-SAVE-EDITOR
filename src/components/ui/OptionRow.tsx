@@ -3,7 +3,7 @@
  * The row itself is the focusable navigation unit (data-nav); left/right
  * arrows or `game-adjust` events change the value in place.
  */
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
@@ -336,9 +336,15 @@ export function SelectPopup<T>({ anchor, options, selectedIndex, groupOf, onSele
   const [filter, setFilter] = useState("");
   const searchable = options.length > SEARCHABLE_THRESHOLD;
 
-  const visible = filter
-    ? options.filter((option) => option.label.toLowerCase().includes(filter.toLowerCase()))
-    : options;
+  const indexed = useMemo(
+    () => options.map((option, realIndex) => ({ option, realIndex })),
+    [options],
+  );
+  const visible = useMemo(() => {
+    if (!filter) return indexed;
+    const needle = filter.toLowerCase();
+    return indexed.filter(({ option }) => option.label.toLowerCase().includes(needle));
+  }, [filter, indexed]);
   const shown = visible.slice(0, 200);
 
   useEffect(() => {
@@ -387,11 +393,10 @@ export function SelectPopup<T>({ anchor, options, selectedIndex, groupOf, onSele
             />
           </div>
         )}
-        {shown.map((option, optionIndex) => {
+        {shown.map(({ option, realIndex }, optionIndex) => {
           const group = groupOf?.(option);
-          const prevGroup = optionIndex > 0 ? groupOf?.(shown[optionIndex - 1]) : undefined;
+          const prevGroup = optionIndex > 0 ? groupOf?.(shown[optionIndex - 1].option) : undefined;
           const showGroup = group && group !== prevGroup;
-          const realIndex = options.indexOf(option);
           return (
             <div key={`${realIndex}-${optionIndex}`}>
               {showGroup && <div className="rb-popup__group">{group}</div>}
