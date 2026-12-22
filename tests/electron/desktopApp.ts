@@ -1,4 +1,7 @@
-/** Starts the real desktop app on throw-away folders: its own profile, Documents folder and saves. */
+/**
+ * Starts the real desktop app on throw-away folders: its own profile, Documents folder and saves.
+ * FF7_TEST_WINDOW=1000x700 runs every test in a window of that size.
+ */
 import { expect, test as base, _electron as electron, type ElectronApplication, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
@@ -64,6 +67,8 @@ export const test = base.extend<{ desktop: DesktopApp }>({
     const app = await electron.launch({ args: [path.resolve(".")], env: testEnvironment(root) });
     const pid = await app.evaluate(() => process.pid);
     const page = await app.firstWindow();
+    const [width, height] = (process.env.FF7_TEST_WINDOW ?? "").split("x").map(Number);
+    if (width && height) await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setSize(size[0], size[1]), [width, height]);
 
     await expect(page.getByRole("button", { name: "Select Save File" })).toBeVisible();
     await provide({ app, folder, page, slot1: path.join(folder, "ff7rebirth001.sav"), slot2: path.join(folder, "ff7rebirth002.sav") });
@@ -116,6 +121,10 @@ export async function dropFile(page: Page, file: string): Promise<void> {
 }
 
 export async function typeGil(page: Page, value: number, commit = true): Promise<void> {
+  await expect(saveButton(page)).toBeVisible();
+  // Up to 1024 px wide, as on GitHub's machines, the menu is behind a button.
+  const openMenu = page.getByRole("button", { name: "Open menu" });
+  if (await openMenu.isVisible()) await openMenu.click();
   await page.getByRole("navigation", { name: "Navigation" }).getByRole("link", { name: /^general$/i }).click();
   const field = page.getByRole("textbox", { name: "Gil" }).first();
   await field.fill(String(value));

@@ -182,3 +182,20 @@ test("opening another save asks before unsaved edits are thrown away", async ({ 
   expect(gilIn(slot1)).toBe(333_333);
   expect(sameFile(slot2, SAVE_B)).toBe(true);
 });
+
+test("the smallest window can put a backup back, too", async ({ desktop }) => {
+  const { app, page, slot1 } = desktop;
+
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(800, 560));
+  await openWithDialog(desktop, slot1);
+  await typeGil(page, 111_111);
+  await saveAndExpect(page, slot1, 111_111);
+
+  await page.getByRole("button", { exact: true, name: "More" }).click();
+  await page.getByRole("dialog", { name: "ff7rebirth001.sav" }).getByRole("button", { name: "Restore Backup" }).click();
+  const dialog = page.getByRole("dialog", { name: "Backups of ff7rebirth001.sav" });
+  await dialog.getByRole("button", { name: "Restore" }).click();
+  await dialog.getByRole("button", { name: "Restore" }).click();
+  await expect(dialog).toBeHidden();
+  expect(sameFile(slot1, SAVE_A)).toBe(true);
+});

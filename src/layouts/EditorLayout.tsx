@@ -310,6 +310,7 @@ export function EditorLayout() {
         <div className="rb-more">
           <GameButton icon={Icons.SaveAll} onClick={() => { setMoreOpen(false); void exportSave(true); }}>{t("shell.saveAs")}</GameButton>
           <GameButton icon={Icons.Archive} onClick={() => { setMoreOpen(false); void createBackup(); }}>{t("shell.backup")}</GameButton>
+          {currentSlot && <GameButton icon={Icons.History} onClick={() => { setMoreOpen(false); showBackups(currentSlot); }}>{t("backups.open")}</GameButton>}
           <GameButton icon={soundEnabled ? Icons.Volume2 : Icons.VolumeX} sfx={null} onClick={toggleSound}>{soundLabel}</GameButton>
           <LanguageSwitcher />
           <PrivacyButton />

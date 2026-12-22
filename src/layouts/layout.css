@@ -356,7 +356,7 @@
   .rb-topbar__divider,
   .rb-topbar__brandtext { display: none; }
   /* Everything else is in the "More" dialog */
-  .rb-topbar__actions > :not(.rb-topbar__save, .rb-topbar__more) { display: none; }
+  .rb-topbar__actions > :not(.rb-topbar__save, .rb-topbar__more, .rb-update-button) { display: none; }
   .rb-topbar .rb-topbar__more { display: inline-flex; }
   .rb-row__label-text {
     white-space: normal;
