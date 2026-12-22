@@ -26,10 +26,18 @@ import {
   backupsToPrune,
   parseBackupFilename,
 } from "../src/desktop/desktopSecurity";
-import { REBIRTH_SAVE_HEADER, REBIRTH_SAVE_SIZE } from "../src/domain/rebirth/saveLayout";
+import {
+  GIL_ITEM_INDEX,
+  GIL_SCAN_SLOTS,
+  ITEM_INDEX_SHIFT,
+  ITEM_QUANTITY_SHIFT,
+  ITEM_RECORD_LENGTH,
+  ITEM_TABLE_BASE,
+  REBIRTH_SAVE_HEADER,
+  REBIRTH_SAVE_SIZE,
+} from "../src/domain/rebirth/saveLayout";
 
 const PLAYTIME_OFFSET = 0x3c30;
-const GIL_OFFSET = 0x4fa70;
 const LOCK_CODES = new Set(["EPERM", "EBUSY", "EACCES"]);
 const STALE_TEMP_FILE = /^\.ff7rebirth\d+\.sav\.\d+\.\d+\.tmp$/i;
 const STALE_TEMP_AGE_MS = 10 * 60 * 1000;
@@ -491,6 +499,17 @@ interface SaveSummary {
   playtimeSeconds: number;
 }
 
+/** Gil is an ordinary item row, so its place differs from save to save. */
+function findGil(items: Buffer): number {
+  for (let row = 0; row < items.length; row += ITEM_RECORD_LENGTH) {
+    if (items.readUInt32LE(row + ITEM_INDEX_SHIFT) === GIL_ITEM_INDEX) {
+      return items.readInt32LE(row + ITEM_QUANTITY_SHIFT);
+    }
+  }
+
+  return 0;
+}
+
 /** Playtime and Gil of a file that really is a Rebirth save; undefined for anything else. */
 async function readSummary(filePath: string): Promise<SaveSummary | undefined> {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
@@ -513,9 +532,12 @@ async function readSummary(filePath: string): Promise<SaveSummary | undefined> {
     }
 
     await handle.read(buffer, 0, 4, PLAYTIME_OFFSET);
-    await handle.read(buffer, 4, 4, GIL_OFFSET);
 
-    return { gil: buffer.readInt32LE(4), modifiedAt: stats.mtime, playtimeSeconds: buffer.readUInt32LE(0) };
+    const items = Buffer.alloc(GIL_SCAN_SLOTS * ITEM_RECORD_LENGTH);
+
+    await handle.read(items, 0, items.length, ITEM_TABLE_BASE);
+
+    return { gil: findGil(items), modifiedAt: stats.mtime, playtimeSeconds: buffer.readUInt32LE(0) };
   } catch {
     return undefined;
   } finally {

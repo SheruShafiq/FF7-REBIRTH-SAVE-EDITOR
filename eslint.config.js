@@ -20,7 +20,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['electron/**/*.ts', 'playwright.config.ts', 'vite.config.ts', 'tests/**/*.ts'],
+    files: ['electron/**/*.ts', 'playwright.config.ts', 'playwright.electron.config.ts', 'vite.config.ts', 'tests/**/*.ts'],
     languageOptions: {
       globals: globals.node,
     },

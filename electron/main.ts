@@ -255,8 +255,8 @@ async function askBeforeClosing(): Promise<void> {
       // The page saves (it may still have a question of its own) and then closes the window.
       window.webContents.send("desktop:request-save-and-close");
     } else if (response === 1) {
-      closeConfirmed = true;
-      window.close();
+      // Not close(): the page would be asked once more and refuse.
+      window.destroy();
     }
   } finally {
     askingToClose = false;
@@ -355,10 +355,13 @@ function configureSession(): void {
 let legacyStorage: Record<string, string> = {};
 let legacyStorageFailed = false;
 const legacyStorageMarker = path.join(app.getPath("userData"), "settings-moved");
+// Checked before Chromium starts, because it creates the folder in a new profile.
+const hasLegacyStorage = !usesDevServer && !existsSync(legacyStorageMarker) && existsSync(path.join(app.getPath("userData"), "Local Storage"));
 
-async function readLegacyStorage(): Promise<void> {
-  if (usesDevServer || existsSync(legacyStorageMarker) || !existsSync(path.join(app.getPath("userData"), "Local Storage"))) {
-    return;
+/** Returns the hidden window it used. Close it after the real one exists, or the app quits with its last window. */
+async function readLegacyStorage(): Promise<BrowserWindow | undefined> {
+  if (!hasLegacyStorage) {
+    return undefined;
   }
 
   const window = new BrowserWindow({ show: false, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
@@ -371,9 +374,9 @@ async function readLegacyStorage(): Promise<void> {
   } catch (error) {
     legacyStorageFailed = true;
     log.warn(`Could not read the settings of the previous version: ${errorMessage(error)}`);
-  } finally {
-    window.destroy();
   }
+
+  return window;
 }
 
 // Synchronous on purpose: the settings must be in place before the page reads them.
@@ -980,8 +983,11 @@ if (!hasLock) {
     log.info(`Started version ${app.getVersion()} (Electron ${process.versions.electron})`);
     configureSession();
     buildApplicationMenu();
-    await readLegacyStorage();
+
+    const legacyWindow = await readLegacyStorage();
+
     createWindow();
+    legacyWindow?.destroy();
   });
 }
 

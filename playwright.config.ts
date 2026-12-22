@@ -1,25 +1,26 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const port = Number(process.env.E2E_PORT ?? 4173);
+
+/** Browser tests against the production web build. The desktop app has playwright.electron.config.ts. */
 export default defineConfig({
-  testDir: "./tests",
-  webServer: {
-    command: "npm run build:electron && npm run dev:web -- --host 127.0.0.1",
-    url: "http://127.0.0.1:5173",
-    reuseExistingServer: !process.env.CI,
-  },
+  expect: { timeout: 10_000 },
+  forbidOnly: Boolean(process.env.CI),
+  reporter: process.env.CI ? [["github"], ["list"]] : "list",
+  retries: process.env.CI ? 1 : 0,
+  testDir: "./tests/e2e",
+  timeout: 60_000,
   use: {
-    baseURL: "http://127.0.0.1:5173",
+    ...devices["Desktop Chrome"],
+    baseURL: `http://127.0.0.1:${port}`,
+    serviceWorkers: "block",
     trace: "on-first-retry",
   },
-  projects: [
-    {
-      name: "web",
-      testMatch: /e2e\/.*\.spec\.ts/,
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      name: "electron",
-      testMatch: /electron\/.*\.spec\.ts/,
-    },
-  ],
+  webServer: {
+    command: `npm run build:web && npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
+    url: `http://127.0.0.1:${port}`,
+  },
+  workers: 2,
 });

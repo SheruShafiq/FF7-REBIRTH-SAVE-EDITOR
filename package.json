@@ -14,7 +14,7 @@
   "scripts": {
     "dev": "vite --configLoader native",
     "dev:web": "vite --configLoader native",
-    "dev:electron": "npm run build:electron && concurrently -k -n VITE,ELECTRON-BUILD,ELECTRON \"npm run dev:web -- --host 127.0.0.1:5173\" \"npm run build:electron -- --watch\" \"wait-on http://127.0.0.1:5173 dist-electron/main.cjs && electron .\"",
+    "dev:electron": "npm run build:electron && concurrently -k -n VITE,ELECTRON-BUILD,ELECTRON \"npm run dev:web -- --host 127.0.0.1 --port 5173 --strictPort\" \"npm run build:electron -- --watch\" \"wait-on http://127.0.0.1:5173 dist-electron/main.cjs && electron .\"",
     "generate:assets": "node scripts/generateVisualAssets.mjs",
     "import:rebirth-assets": "node scripts/importRebirthTextures.mjs",
     "sync:app-icon": "node scripts/syncAppIcon.mjs",
@@ -28,7 +28,8 @@
     "lint": "eslint .",
     "preview": "vite preview --configLoader native",
     "test": "vitest run --configLoader native",
-    "test:e2e": "npm run build:electron && playwright test"
+    "test:e2e": "playwright test",
+    "test:electron": "npm run build:renderer:desktop && npm run build:electron && playwright test --config playwright.electron.config.ts"
   },
   "build": {
     "appId": "com.sherushafiq.ff7rebirthsaveeditor",

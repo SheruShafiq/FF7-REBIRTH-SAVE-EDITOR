@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { DesktopOpenSaveResult } from "../src/desktop/desktopBridge";
+import { RebirthSaveEditor } from "../src/domain/rebirth/RebirthSaveEditor";
 import { SaveStore } from "./saveStore";
 
 const FIXTURE = path.resolve("src/test/fixtures/ff7rebirth001.sav");
@@ -162,7 +163,10 @@ describe("backups", () => {
     const [backup, ...others] = await store.listBackups(target);
 
     expect(others).toEqual([]);
-    expect(backup).toMatchObject({ edited: false });
+    const editor = new RebirthSaveEditor();
+
+    editor.loadArrayBuffer("ff7rebirth001.sav", new Uint8Array(original).buffer);
+    expect(backup).toMatchObject({ edited: false, gil: Number(editor.read("gil")) });
     expect(backup.playtimeSeconds).toBeGreaterThan(0);
 
     const restored = await store.restoreBackup(target, backup.filename);
