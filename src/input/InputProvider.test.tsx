@@ -118,3 +118,62 @@ describe("InputProvider key handling", () => {
     dispose();
   });
 });
+
+describe("controller", () => {
+  const buttons = Array.from({ length: 17 }, () => ({ pressed: false }));
+  const pad = { axes: [0, 0, 0, 0], buttons, id: "Xbox 360 Controller (XInput STANDARD GAMEPAD)" };
+  const frames = (count = 3) => new Promise<void>((resolve) => {
+    const step = (left: number) => (left ? requestAnimationFrame(() => step(left - 1)) : resolve());
+    step(count);
+  });
+
+  afterEach(() => {
+    buttons.forEach((button) => { button.pressed = false; });
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(navigator, "getGamepads");
+  });
+
+  async function press(index: number): Promise<void> {
+    buttons[index].pressed = true;
+    await frames();
+    buttons[index].pressed = false;
+    await frames();
+  }
+
+  function mount(dialog = false) {
+    Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => [pad] });
+    const onSave = vi.fn();
+    window.addEventListener("game-save", onSave);
+    const view = render(<InputProvider><div {...(dialog ? { "data-nav-scope": "" } : {})}><button type="button" data-nav="">Other</button></div></InputProvider>);
+    return { onSave, dispose: () => { window.removeEventListener("game-save", onSave); view.unmount(); } };
+  }
+
+  it("saves with the button the hint bar shows, but not through a dialog", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const page = mount();
+    await press(3);
+    expect(page.onSave).toHaveBeenCalledTimes(1);
+    page.dispose();
+
+    const dialog = mount(true);
+    await press(3);
+    expect(dialog.onSave).not.toHaveBeenCalled();
+    dialog.dispose();
+  });
+
+  it("ignores buttons pressed for the game, until they are released", async () => {
+    const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    const page = mount();
+    buttons[3].pressed = true;
+    await frames();
+    hasFocus.mockReturnValue(true);
+    await frames();
+    expect(page.onSave).not.toHaveBeenCalled();
+
+    buttons[3].pressed = false;
+    await frames();
+    await press(3);
+    expect(page.onSave).toHaveBeenCalledTimes(1);
+    page.dispose();
+  });
+});
