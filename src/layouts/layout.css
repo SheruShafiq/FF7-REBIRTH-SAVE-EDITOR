@@ -391,11 +391,6 @@
   backdrop-filter: blur(6px);
   transition: border-color var(--speed), background var(--speed), box-shadow var(--speed);
 }
-.rb-load__dropzone--over {
-  border-color: var(--value);
-  background: rgba(20, 50, 96, 0.6);
-  box-shadow: 0 0 0 4px rgba(59, 139, 255, 0.18), 0 0 32px rgba(59, 139, 255, 0.3);
-}
 .rb-load__drop-icon { color: var(--value); }
 .rb-load__title { font-size: var(--fs-lg); font-weight: 700; color: var(--text-1); }
 .rb-load__hint { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.5; }

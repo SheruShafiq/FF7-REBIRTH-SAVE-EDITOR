@@ -4,6 +4,6 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
     "types": ["vite/client", "node", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/test", "src/vite-env.d.ts", "src/desktop/global.d.ts", "tests", "playwright.config.ts"],
+  "include": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/test", "electron/**/*.test.ts", "src/vite-env.d.ts", "src/desktop/global.d.ts", "tests", "playwright.config.ts"],
   "exclude": []
 }

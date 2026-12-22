@@ -797,14 +797,18 @@ export class RebirthSaveEditor {
     return bytes.buffer;
   }
 
-  markClean(filename?: string): SaveFile {
+  /**
+   * Marks the save as written. With `savedBytes` (what was actually written),
+   * an edit made while the file was being written keeps the save dirty.
+   */
+  markClean(filename?: string, savedBytes?: ArrayBuffer): SaveFile {
     this.assertLoaded();
 
     if (filename) {
       this.saveFile!.filename = filename;
     }
 
-    this.saveFile!.dirty = false;
+    this.saveFile!.dirty = savedBytes !== undefined && !sameBytes(savedBytes, this.saveFile!.dataView);
 
     return this.getSaveFile();
   }
@@ -1281,6 +1285,13 @@ function fullByteMasks(ranges: readonly { end: number; start: number }[]): Map<n
   }
 
   return masks;
+}
+
+function sameBytes(buffer: ArrayBuffer, view: DataView): boolean {
+  const left = new Uint8Array(buffer);
+  const right = new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+
+  return left.length === right.length && left.every((byte, index) => byte === right[index]);
 }
 
 function slugify(value: string): string {

@@ -8,7 +8,10 @@ export const MAX_SAVE_BYTES = 64 * 1024 * 1024;
 export const MIN_SAVE_BYTES = 1024;
 export const MAX_LOADOUT_PROFILES_BYTES = 10 * 1024 * 1024;
 export const MAX_FILENAME_LENGTH = 255;
-export const BACKUPS_TO_KEEP = 5;
+/** Backups of versions that came from the game or another program. */
+export const BACKUPS_TO_KEEP = 10;
+/** Backups of versions this app wrote itself between two saves. */
+export const EDITED_BACKUPS_TO_KEEP = 5;
 
 /** Hosts the renderer is allowed to open in the user's browser (https only). */
 export const ALLOWED_EXTERNAL_HOSTS: readonly string[] = [
@@ -42,22 +45,9 @@ export function isAllowedExternalUrl(raw: unknown): boolean {
   );
 }
 
-function comparablePath(pathname: string): string {
-  let decoded = pathname;
-
-  try {
-    decoded = decodeURIComponent(pathname);
-  } catch {
-    // keep the raw pathname
-  }
-
-  // Windows drive letters are case-insensitive (file:///C:/ vs file:///c:/).
-  return /^\/[a-zA-Z]:/.test(decoded) ? decoded.toLowerCase() : decoded;
-}
-
 /**
- * True when `raw` is the app itself: the exact packaged index file for file://
- * apps, or any URL on the dev server origin for http(s) apps.
+ * True when `raw` is the app itself: exactly the packaged page (app://), or any
+ * URL on the dev server origin for http(s) apps.
  */
 export function isAppUrl(raw: unknown, appUrl: string): boolean {
   if (typeof raw !== "string" || !raw) {
@@ -74,11 +64,12 @@ export function isAppUrl(raw: unknown, appUrl: string): boolean {
     return false;
   }
 
-  if (app.protocol === "file:") {
-    return url.protocol === "file:" && comparablePath(url.pathname) === comparablePath(app.pathname);
+  if (app.protocol === "http:" || app.protocol === "https:") {
+    return url.origin === app.origin;
   }
 
-  return url.origin === app.origin;
+  // Custom schemes have no origin in Node, so compare the parts.
+  return url.protocol === app.protocol && url.host === app.host && url.pathname === app.pathname;
 }
 
 /**
@@ -106,7 +97,7 @@ export function serializeContentSecurityPolicy(directives: ReadonlyArray<readonl
 }
 
 /**
- * Content-Security-Policy applied to the packaged (file://) renderer by the
+ * Content-Security-Policy applied to the packaged (app://) renderer by the
  * main process, and written into the desktop build's index.html. Not used in
  * dev: Vite's React-refresh preamble is an inline script, which
  * `script-src 'self'` would block.
@@ -156,26 +147,69 @@ function pad(value: number, length = 2): string {
   return String(value).padStart(length, "0");
 }
 
-/** `ff7rebirth001.sav` -> `ff7rebirth001.sav.20261012-101530.bak` (UTC). */
-export function backupFilename(saveFilename: string, now: Date): string {
+/**
+ * `ff7rebirth001.sav` -> `ff7rebirth001.sav.2026-10-12_10-15-30.bak`, in the
+ * PC's own time. `edited` marks a version this app wrote itself; `copy` keeps
+ * two backups made in the same second apart.
+ */
+export function backupFilename(saveFilename: string, now: Date, { copy = 1, edited = false }: { copy?: number; edited?: boolean } = {}): string {
   const stamp =
-    `${pad(now.getUTCFullYear(), 4)}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}` +
-    `-${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}`;
+    `${pad(now.getFullYear(), 4)}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}` +
+    `_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
 
-  return `${saveFilename}.${stamp}.bak`;
+  return `${saveFilename}.${stamp}${copy > 1 ? `-${copy}` : ""}${edited ? ".edited" : ""}.bak`;
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export interface ParsedBackupFilename {
+  copy: number;
+  date: Date;
+  edited: boolean;
+  saveFilename: string;
 }
 
-/** Given directory entries, returns the timestamped backups of `saveFilename` beyond the newest `keep`. */
-export function backupsToPrune(entries: readonly string[], saveFilename: string, keep = BACKUPS_TO_KEEP): string[] {
-  const pattern = new RegExp(`^${escapeRegExp(saveFilename)}\\.\\d{8}-\\d{6}\\.bak$`);
+/** Reads the names above, and the UTC names (`….sav.20261012-101530.bak`) that versions up to 1.3 wrote. */
+export function parseBackupFilename(filename: string): ParsedBackupFilename | undefined {
+  const current = /^(.+\.sav)\.(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})(?:-(\d+))?(\.edited)?\.bak$/i.exec(filename);
 
-  return entries
-    .filter((entry) => pattern.test(entry))
-    .sort()
-    .reverse()
-    .slice(keep);
+  if (current) {
+    const [year, month, day, hour, minute, second] = current.slice(2, 8).map(Number);
+
+    return {
+      copy: Number(current[8] ?? 1),
+      date: new Date(year, month - 1, day, hour, minute, second),
+      edited: Boolean(current[9]),
+      saveFilename: current[1],
+    };
+  }
+
+  const old = /^(.+\.sav)\.(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})\.bak$/i.exec(filename);
+
+  if (old) {
+    const [year, month, day, hour, minute, second] = old.slice(2, 8).map(Number);
+
+    return { copy: 1, date: new Date(Date.UTC(year, month - 1, day, hour, minute, second)), edited: false, saveFilename: old[1] };
+  }
+
+  return undefined;
+}
+
+/**
+ * Given directory entries, returns the automatic backups of `saveFilename` that
+ * may be deleted. The oldest one (the save before this app ever touched it) is
+ * never deleted. The app's own intermediate versions are counted separately, so
+ * pressing Save many times cannot push out a version that came from the game.
+ */
+export function backupsToPrune(entries: readonly string[], saveFilename: string, keep = BACKUPS_TO_KEEP, keepEdited = EDITED_BACKUPS_TO_KEEP): string[] {
+  const backups = entries
+    .map((entry) => ({ entry, parsed: parseBackupFilename(entry) }))
+    .filter((backup): backup is { entry: string; parsed: ParsedBackupFilename } => (
+      backup.parsed?.saveFilename.toLowerCase() === saveFilename.toLowerCase()
+    ))
+    .sort((a, b) => b.parsed.date.getTime() - a.parsed.date.getTime() || b.parsed.copy - a.parsed.copy);
+  const removable = backups.slice(0, -1);
+
+  return [
+    ...removable.filter(({ parsed }) => !parsed.edited).slice(keep),
+    ...removable.filter(({ parsed }) => parsed.edited).slice(keepEdited),
+  ].map(({ entry }) => entry);
 }

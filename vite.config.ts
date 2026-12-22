@@ -148,7 +148,7 @@ export default defineConfig(({ mode }) => {
     ],
     test: {
       environment: 'jsdom',
-      include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+      include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'electron/**/*.test.ts'],
       setupFiles: './src/test/setup.ts',
       // The fixture save is 23 MB and some scans walk all of it.
       testTimeout: 20_000,

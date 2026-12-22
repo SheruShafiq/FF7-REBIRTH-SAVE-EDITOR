@@ -7,6 +7,7 @@ import { BrowserRouter, HashRouter, Navigate, Route, Routes } from "react-router
 
 import { hasDesktopBridge } from "./adapters/fileAdapter";
 import { RouteTracker } from "./analytics/RouteTracker";
+import { DropLayer } from "./components/DropLayer";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PrivacyHost } from "./components/privacy/PrivacyHost";
 import { RowsSkeleton } from "./components/ui";
@@ -19,6 +20,7 @@ import { ToastProvider } from "./providers/ToastProvider";
 
 import LoadPage from "./pages/LoadPage";
 
+const DesktopHost = lazy(async () => import("./components/DesktopHost").then((m) => ({ default: m.DesktopHost })));
 const HomePage = lazy(async () => import("./pages/HomePage"));
 const SchemaSectionPage = lazy(async () => import("./pages/SchemaSectionPage"));
 const PartyPage = lazy(async () => import("./pages/PartyPage"));
@@ -44,9 +46,9 @@ const SCHEMA_ROUTES: Array<{ path: string; sectionId: string }> = [
 ];
 
 function Router({ children }: { children: ReactNode }) {
-  // file:// (Electron production) cannot serve history-API routes; the web
-  // build uses real paths so links are shareable and SPA rewrites apply.
-  if (hasDesktopBridge() || window.location.protocol === "file:") {
+  // The desktop app cannot serve history-API routes; the web build uses real
+  // paths so links are shareable and SPA rewrites apply.
+  if (hasDesktopBridge()) {
     return <HashRouter>{children}</HashRouter>;
   }
   return <BrowserRouter>{children}</BrowserRouter>;
@@ -103,6 +105,8 @@ function App() {
                     </Routes>
                   </Suspense>
                   <PrivacyHost />
+                  <DropLayer />
+                  {hasDesktopBridge() && <Suspense fallback={null}><DesktopHost /></Suspense>}
                 </AppErrorBoundary>
               </SaveProvider>
             </Router>

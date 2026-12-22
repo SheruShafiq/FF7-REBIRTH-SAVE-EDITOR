@@ -3,10 +3,10 @@
  * promo and language switcher; redirects into the editor once a valid save
  * is loaded.
  */
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 
+import { FoundSaves } from "../components/FoundSaves";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { PrivacyButton } from "../components/privacy/PrivacyButton";
 import { SceneBackdrop } from "../components/SceneBackdrop";
@@ -18,8 +18,7 @@ import { useSave } from "../providers/SaveProvider";
 
 export default function LoadPage() {
   const { t } = useTranslation();
-  const { isValidSave, isLoading, openFile, loadFile } = useSave();
-  const [dragOver, setDragOver] = useState(false);
+  const { isValidSave, isLoading, openFile } = useSave();
 
   useHints([
     { action: "confirm", label: t("hints.confirm", "Confirm") },
@@ -31,16 +30,7 @@ export default function LoadPage() {
   }
 
   return (
-    <div
-      className="rb-app rb-load-screen"
-      onDragOver={(event) => { event.preventDefault(); setDragOver(true); }}
-      onDragLeave={() => setDragOver(false)}
-      onDrop={(event) => {
-        event.preventDefault();
-        setDragOver(false);
-        void loadFile(event.dataTransfer.files[0], "drop");
-      }}
-    >
+    <div className="rb-app rb-load-screen">
       <SceneBackdrop mode="vivid" />
       <header className="rb-load-screen__top">
         <PrivacyButton />
@@ -51,7 +41,7 @@ export default function LoadPage() {
         <div className="rb-load__stack">
           <img className="rb-load__logo" src={assetPath("game-assets/rebirth-logo.png")} alt="Final Fantasy VII Rebirth" />
 
-          <div className={`rb-load__dropzone${dragOver ? " rb-load__dropzone--over" : ""}`}>
+          <div className="rb-load__dropzone">
             <Icons.Upload className="rb-load__drop-icon" size={30} strokeWidth={1.8} aria-hidden />
             <span className="rb-load__title">{t("file.dropTitle", "Drop your save here")}</span>
             <span className="rb-load__hint">{t("app.saveNameHint")}</span>
@@ -65,6 +55,8 @@ export default function LoadPage() {
               {isLoading ? t("file.loading", "Loading…") : t("file.selectFile")}
             </GameButton>
           </div>
+
+          <FoundSaves />
 
           <PromoCard />
         </div>
