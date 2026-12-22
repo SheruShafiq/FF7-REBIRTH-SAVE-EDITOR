@@ -821,7 +821,7 @@ Acceptance criteria:
   with one click.
 - [x] Changing armor through a loadout frees what no longer fits, and the review names it.
 - [ ] Weapon slots per weapon level. The table describes level 9; the numbers for lower
-  levels, and for Warmage's Armband, Midgar Bangle Mk. II, Shinra Bangle Mk. II and
+  levels, and for Warmage's Armband, Shinra Bangle Mk. II and
   Masamune, have to be read in the game.
 
 ### 18. Affinity: Surface the Existing Score, Then Investigate Event Flags
