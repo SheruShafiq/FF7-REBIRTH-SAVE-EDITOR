@@ -347,7 +347,7 @@
   .rb-topbar__file .rb-badge { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); }
   .rb-hintbar { display: none; }
 }
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   :root { --topbar-h: 52px; }
   .rb-topbar { gap: var(--sp-1); padding: 0 var(--sp-2); }
   .rb-topbar__crumbs { flex: 1 1 0; padding-left: var(--sp-2); }
