@@ -30,7 +30,11 @@ export function createTestFolders(): string {
 }
 
 export function removeTestFolders(root: string): void {
-  rmSync(root, { force: true, maxRetries: 10, recursive: true, retryDelay: 200 });
+  try {
+    rmSync(root, { force: true, maxRetries: 5, recursive: true, retryDelay: 200 });
+  } catch {
+    // Windows can hold the profile a little longer; the system cleans up its temp folder.
+  }
 }
 
 function endProcess(pid: number): void {
