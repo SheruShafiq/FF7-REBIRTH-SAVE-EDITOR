@@ -232,8 +232,8 @@ export function applyLoadout(
   const warnings: string[] = [];
   const recipe = normalizeRecipe(profile.recipe);
   const reserved = new Set<number>();
-  const bytes = new Uint8Array(dataView.buffer, dataView.byteOffset, LOADOUT_BYTES);
-  const before = bytes.slice();
+  const words = new Uint32Array(dataView.buffer, dataView.byteOffset, LOADOUT_BYTES / 4);
+  const before = words.slice();
 
   // Validate everything that could throw before the first write.
   targets.forEach(assertCharacterId);
@@ -241,9 +241,10 @@ export function applyLoadout(
 
   const wornBefore = wornMateria(dataView);
   const gearPlan = planGearAssignments(dataView, recipe, targets, resolutions);
+  const inventory = scanMateriaInventory(dataView);
   const wanted = new Set(
     MATERIA_CONTAINERS.flatMap((container) => includedMateriaSlots(recipe, container))
-      .map((materia) => findRequestedMateria(scanMateriaInventory(dataView), materia)?.id)
+      .map((materia) => findRequestedMateria(inventory, materia)?.id)
       .filter((id) => id !== undefined),
   );
   const uncertain = targets.some((characterId) => MATERIA_CONTAINERS.some((container) =>
@@ -317,7 +318,7 @@ export function applyLoadout(
 
   return {
     applied,
-    changed: before.some((byte, offset) => byte !== bytes[offset]),
+    changed: !words.every((word, index) => word === before[index]),
     created,
     gearConflicts: gearPlan.conflicts,
     skipped,

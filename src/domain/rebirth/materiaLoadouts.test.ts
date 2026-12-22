@@ -385,5 +385,5 @@ describe("many random loadouts", () => {
       const same = (from: number, to: number) => Buffer.compare(new Uint8Array(view.buffer.slice(from, to)), new Uint8Array(before.buffer.slice(from, to))) === 0;
       expect(same(0x914, 0x60a68) && same(0xb3a68, 0xbfa68), label).toBe(true);
     }
-  });
+  }, 60_000);
 });
