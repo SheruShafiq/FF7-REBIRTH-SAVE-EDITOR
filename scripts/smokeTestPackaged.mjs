@@ -1,10 +1,12 @@
 /**
- * Starts the packaged app (release/win-unpacked) once with an empty profile and
- * checks that its page comes up and that Windows sees the right name on the exe.
+ * Starts the packaged app (release/win-unpacked) once with a throw-away profile and
+ * checks that its page comes up, that Windows sees the right name on the exe, and
+ * that settings of version 1.3 are read (only the packaged app can show that).
  * It installs nothing.
  */
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 
@@ -37,10 +39,12 @@ if (!existsSync(path.join(folder, "THIRD_PARTY_NOTICES.md"))) {
   fail("THIRD_PARTY_NOTICES.md is missing next to the exe.");
 }
 
-const app = spawn(executable, [], {
-  env: { ...process.env, FF7_TEST_DOCUMENTS: profile, FF7_TEST_USER_DATA: profile, PLAYWRIGHT_ELECTRON: "1" },
-  stdio: "ignore",
-});
+const env = { ...process.env, FF7_TEST_DOCUMENTS: profile, FF7_TEST_USER_DATA: profile, PLAYWRIGHT_ELECTRON: "1" };
+const electron = createRequire(import.meta.url)("electron");
+
+execFileSync(electron, [path.join(root, "tests", "electron", "writeOldSettings.cjs")], { env, timeout: 120_000 });
+
+const app = spawn(executable, [], { env, stdio: "ignore" });
 const readLog = () => (existsSync(logFile) ? readFileSync(logFile, "utf8") : "");
 // Windows checks a freshly built exe on its first start, which can take a while.
 const deadline = Date.now() + 120_000;
@@ -57,6 +61,7 @@ console.log(log);
 
 if (app.exitCode !== null) fail(`The app ended by itself with code ${app.exitCode}.`);
 if (!log.includes("Window shown")) fail("The window did not appear within two minutes.");
+if (!/Read [1-9]\d* settings/.test(log)) fail("The settings of version 1.3 were not read.");
 if (/ error /.test(log)) fail("The app logged an error while starting.");
 
 try {
