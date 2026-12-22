@@ -133,7 +133,9 @@
     "storySafeDesc": "クラウド / バレット / ティファ - ストーリー進行用の標準トリオ",
     "twoMember": "2人編成",
     "twoMemberDesc": "最初の2枠を維持し、3枠目を空にします",
-    "verifiedWriter": "検証済みのパーティ書き込み"
+    "verifiedWriter": "検証済みのパーティ書き込み",
+    "moved": "{{name}} をスロット {{slot}} に移動しました。",
+    "swapped": "{{first}} と {{second}} を入れ替えました。"
   },
   "weapons": {
     "emptyPlaceholder": "空 - 追加する武器を選択",
@@ -141,12 +143,18 @@
     "noMatches": "条件に一致する武器スロットがありません。",
     "occupiedSlots": "{{occupied}} / {{total}} スロット使用中",
     "removeFromInventory": "インベントリから削除",
-    "removeWeaponFromSlot": "スロットから武器を削除",
     "showEmptyDesc": "未使用のインベントリスロットを表示して、埋められるようにします。",
     "showEmptySlots": "空スロットを表示",
     "shownSlots": "{{count}} 件表示中",
     "slotsTitle": "武器スロット",
-    "usage": "各行はインベントリスロットです。ドロップダウンで武器を割り当てるか、x で削除できます。"
+    "usage": "1行に1つの武器が入ります。行を選ぶと武器を変更でき、ごみ箱で削除できます。キャラクターが装備中の武器は削除できません。",
+    "removeNamed": "{{row}} 行目の {{name}} を削除",
+    "row": "{{row}} 行目: {{name}}",
+    "rowWorn": "{{row}} 行目: {{name}}、{{characters}} が装備中",
+    "rowEmpty": "{{row}} 行目: 空",
+    "wornBy": "{{characters}} が装備中",
+    "pickFor": "{{row}} 行目の武器",
+    "deleteBody": "このセーブから {{name}} を削除しますか?"
   },
   "materia": {
     "loadouts": "ロードアウト",
@@ -187,7 +195,10 @@
     "specificLevel": "指定レベル",
     "title": "一括インベントリ",
     "treasureBlocked": "トレジャートローブの一括追加はブロックされています。",
-    "treasureDisabledReason": "トレジャートローブのトロフィーはミニゲームやチャレンジ進行と照合されるため、依存関係が判明するまで一括作成はブロックされています。"
+    "treasureDisabledReason": "トレジャートローブのトロフィーはミニゲームやチャレンジ進行と照合されるため、依存関係が判明するまで一括作成はブロックされています。",
+    "preview": "{{added}} 件を追加、{{updated}} 件を更新します。所持済み: {{skippedExisting}} 件。追加後の空き: {{free}} / {{total}} 行。",
+    "previewNoSpace": "空きがないため、{{count}} 件は追加できません。",
+    "previewNothing": "追加するものはありません。"
   },
   "dashboard": {
     "chocoboStops": "チョコボストップ",
@@ -569,14 +580,16 @@
       "alreadyApplied": "{{count}} 件の値はすでに目標の状態のため変更されません。",
       "noChanges": "変更はありません - このセーブはすでに目標の状態です。",
       "qbCounter": "撃破プレイヤーカウンター",
-      "title": "変更内容 ({{count}})"
+      "title": "変更内容 ({{count}})",
+      "failed": "変更内容を確認できないため、このプリセットは適用できません: {{message}}"
     },
     "resetChip": "リセット",
     "resetDisabledNote": "現象(プロトレリック)・踏破・チョコボレポートのリセットは意図的に無効化しています。これらの再挑戦にはセーブフラグだけでなくシーンアクターの編集が必要で、フラグのみの解除では再挑戦時にゲームがソフトロックするため、各項目が解析されるまで無効のままにしています。発掘レポートのリセットは、そこで発掘したトランスミューターチップも削除します。チップを所持している間はゲームが発掘地点を表示しないためです。",
     "resetNotice": "リセット操作はコンテンツを再挑戦できるように進行状況を解除します。ゲーム内で検証されるまでは実験的な機能です - 先にセーブのバックアップを書き出してください。",
     "resetOperations": "リセット操作 (実験的)",
     "resetOperationsDescription": "恒久的なオーバーワールドコンテンツを再挑戦できるように進行フラグを解除します。ゲーム内では未検証です - 適用前にセーブをバックアップしてください。",
-    "safePresets": "安全プリセット"
+    "safePresets": "安全プリセット",
+    "applyNamed": "適用: {{label}}"
   },
   "saveDiff": {
     "changeCount": "{{count}} 件の変更",

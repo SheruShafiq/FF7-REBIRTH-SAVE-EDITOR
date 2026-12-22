@@ -133,7 +133,9 @@
     "storySafeDesc": "Cloud / Barret / Tifa — the default story trio",
     "twoMember": "Two-member",
     "twoMemberDesc": "Keep the first two slots, clear the third",
-    "verifiedWriter": "Verified party writer"
+    "verifiedWriter": "Verified party writer",
+    "moved": "{{name}} moved to slot {{slot}}.",
+    "swapped": "{{first}} and {{second}} changed places."
   },
   "weapons": {
     "emptyPlaceholder": "Empty - pick a weapon to add",
@@ -141,12 +143,18 @@
     "noMatches": "No weapon slots match your filter.",
     "occupiedSlots": "{{occupied}} / {{total}} slots occupied",
     "removeFromInventory": "Remove from inventory",
-    "removeWeaponFromSlot": "Remove weapon from slot",
     "showEmptyDesc": "Show unoccupied inventory slots so you can fill them.",
     "showEmptySlots": "Show empty slots",
     "shownSlots": "{{count}} shown",
     "slotsTitle": "Weapon slots",
-    "usage": "Each row is an inventory slot. Use the dropdown to assign a weapon to that slot, or x to remove it."
+    "usage": "Each row holds one weapon. Choose a row to change its weapon, or the bin to delete it. A weapon that a character carries cannot be deleted.",
+    "removeNamed": "Delete {{name}}, row {{row}}",
+    "row": "Row {{row}}: {{name}}",
+    "rowWorn": "Row {{row}}: {{name}}, equipped by {{characters}}",
+    "rowEmpty": "Row {{row}}: empty",
+    "wornBy": "Equipped by {{characters}}",
+    "pickFor": "Weapon for row {{row}}",
+    "deleteBody": "Delete {{name}} from this save?"
   },
   "materia": {
     "loadouts": "Loadouts",
@@ -187,7 +195,10 @@
     "specificLevel": "Specific level",
     "title": "Bulk Inventory",
     "treasureBlocked": "Treasure Trove bulk add is blocked.",
-    "treasureDisabledReason": "Treasure Trove trophies are cross-checked by minigame and challenge progression, so bulk creation is blocked until trophy dependencies are mapped."
+    "treasureDisabledReason": "Treasure Trove trophies are cross-checked by minigame and challenge progression, so bulk creation is blocked until trophy dependencies are mapped.",
+    "preview": "Adds {{added}} and updates {{updated}}. Already owned: {{skippedExisting}}. Free rows afterwards: {{free}} of {{total}}.",
+    "previewNoSpace": "{{count}} do not fit, because the inventory is full.",
+    "previewNothing": "Nothing to add. You already own everything in this category."
   },
   "dashboard": {
     "chocoboStops": "Chocobo Stops",
@@ -625,14 +636,16 @@
       "alreadyApplied": "{{count}} value(s) are already in the target state and will not change.",
       "noChanges": "Nothing to change - this save is already in the target state.",
       "qbCounter": "Defeated players counter",
-      "title": "Exact changes ({{count}})"
+      "title": "Exact changes ({{count}})",
+      "failed": "The changes could not be worked out, so this preset cannot be applied: {{message}}"
     },
     "resetChip": "Reset",
     "resetDisabledNote": "Protorelic (Phenomenon), Expedition, and Chocobo intel resets are intentionally disabled. Replaying them needs scene-actor editing, not just save flags — clearing the flags alone softlocks the game on replay, so they stay off until each is mapped. Excavation Intel resets also delete the Transmuter Chips you dug there, because the game hides the dig sites while you still own the chips.",
     "resetNotice": "Reset operations clear progress so content can be replayed. They are experimental until verified in game - export a backup of your save first.",
     "resetOperations": "Reset Operations (Experimental)",
     "resetOperationsDescription": "Clears progress flags so permanent overworld content can be replayed. Not yet verified in game - back up your save before applying.",
-    "safePresets": "Safe Presets"
+    "safePresets": "Safe Presets",
+    "applyNamed": "Apply: {{label}}"
   },
   "saveDiff": {
     "changeCount": "{{count}} change{{plural}}",

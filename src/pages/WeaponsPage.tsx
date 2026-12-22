@@ -8,12 +8,18 @@ import { useNavigate } from "react-router-dom";
 
 import { track } from "../analytics";
 import { InventoryManagerDialog } from "../components/InventoryManagerDialog";
-import { EmptyState, GameButton, IconButton, Icons, PageHeader, Panel, SearchField, SelectPopup, Toolbar, VirtualList } from "../components/ui";
+import { DialogShell, EmptyState, GameButton, IconButton, Icons, PageHeader, Panel, SearchField, SelectPopup, Thumb, Toolbar, VirtualList } from "../components/ui";
+import { EquippedGearDeleteError } from "../domain/rebirth/bulkInventory";
 import { getWeaponVisualByIndex } from "../domain/rebirth/inventoryVisualAssets";
+import { characterName } from "../domain/rebirth/materiaLoadouts";
+import { readWeaponWearers } from "../domain/rebirth/weaponWearers";
+import { localizeDomainError } from "../domainErrors";
+import { localizeCharacterName } from "../i18nUtils";
 import { useDescriptionHandlers } from "../input/description";
 import { useHints } from "../input/hints";
 import { BULK_PARAM } from "../layouts/EditorLayout";
 import { useSave } from "../providers/SaveProvider";
+import { useToast } from "../providers/toastContext";
 import { playSfx, useTypingSfx } from "../sfx";
 import "./pages-a.css";
 
@@ -29,16 +35,20 @@ interface WeaponSlot {
   slotIndex: number;
   weaponIndex: number;
   weaponName: string;
+  /** Characters who carry this weapon right now. */
+  wearers: string[];
 }
 
 export default function WeaponsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const toast = useToast();
   const { editor, notifyChange, revision } = useSave();
   const [query, setQuery] = useState("");
   const [showEmpty, setShowEmpty] = useState(false);
   const [inventoryManagerOpen, setInventoryManagerOpen] = useState(false);
-  const [pickerSlot, setPickerSlot] = useState<number | null>(null);
+  const [picker, setPicker] = useState<{ slot: number; anchor: HTMLElement } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<WeaponSlot | null>(null);
   const playTyping = useTypingSfx();
   const showEmptyHandlers = useDescriptionHandlers(t("weapons.showEmptyDesc", "Show unoccupied inventory slots so you can fill them."));
 
@@ -68,15 +78,17 @@ export default function WeaponsPage() {
   const slots: WeaponSlot[] = useMemo(() => {
     void revision;
     const resource = editor.getWeaponsResourceMap();
+    const wearers = readWeaponWearers(editor.getSaveFile().dataView);
     return Array.from({ length: 128 }, (_, i) => {
       const weaponIndex = editor.getWeaponSlotIndex(i);
       return {
         slotIndex: i,
         weaponIndex,
-        weaponName: weaponIndex === EMPTY_INDEX ? "" : ((resource[weaponIndex] as string) ?? "Unknown"),
+        weaponName: weaponIndex === EMPTY_INDEX ? "" : ((resource[weaponIndex] as string) ?? t("common.unknown")),
+        wearers: (wearers.get(i) ?? []).map((id) => localizeCharacterName(t, id, characterName(id))),
       };
     });
-  }, [editor, revision]);
+  }, [editor, revision, t]);
 
   const visibleSlots = useMemo(
     () => slots.filter((slot) => {
@@ -89,12 +101,57 @@ export default function WeaponsPage() {
 
   const occupiedCount = useMemo(() => slots.filter((s) => s.weaponIndex !== EMPTY_INDEX).length, [slots]);
 
-  function setSlot(slotIndex: number, weaponIndex: number): void {
-    playSfx(weaponIndex === EMPTY_INDEX ? "clear" : "select");
-    editor.setWeaponSlot(slotIndex, weaponIndex);
+  function commitEdit(): void {
     track("feature_used", { feature: "weapon_slot" });
     notifyChange();
   }
+
+  function setSlot(slotIndex: number, weaponIndex: number): void {
+    playSfx("select");
+    editor.setWeaponSlot(slotIndex, weaponIndex);
+    commitEdit();
+  }
+
+  function explainWorn(name: string, characters: string[]): void {
+    toast.error(t("inventoryTools.equippedGearDeleteBy", { characters: characters.join(", "), name }));
+  }
+
+  function requestDelete(slot: WeaponSlot): void {
+    if (slot.wearers.length > 0) {
+      explainWorn(slot.weaponName, slot.wearers);
+      return;
+    }
+    playSfx("modal_open");
+    setPendingDelete(slot);
+  }
+
+  function confirmDelete(): void {
+    if (!pendingDelete) return;
+    const { slotIndex, weaponName } = pendingDelete;
+    setPendingDelete(null);
+    try {
+      editor.deleteInventoryEntry({ kind: "weapon", slot: slotIndex });
+    } catch (error) {
+      if (error instanceof EquippedGearDeleteError) {
+        explainWorn(weaponName, error.characterIds.map((id) => localizeCharacterName(t, id, characterName(id))));
+      } else {
+        toast.error(localizeDomainError(error, t));
+      }
+      return;
+    }
+    playSfx("clear");
+    commitEdit();
+    toast.success(t("inventoryTools.deleted", { name: weaponName }));
+  }
+
+  const pickerRow = picker ? slots[picker.slot] : undefined;
+  const pickerOptions = useMemo(() => {
+    // A carried weapon can only become another weapon of the same character.
+    const group = pickerRow?.wearers.length ? weaponOptions.find((option) => option.key === pickerRow.weaponIndex)?.group : undefined;
+    return weaponOptions
+      .filter((option) => !group || option.group === group)
+      .map((option) => ({ value: option.key, label: option.label, group: option.group, icon: getWeaponVisualByIndex(option.key)?.src }));
+  }, [pickerRow, weaponOptions]);
 
   const showEmptyDesc = t("weapons.showEmptyDesc", "Show unoccupied inventory slots so you can fill them.");
 
@@ -172,25 +229,30 @@ export default function WeaponsPage() {
                     type="button"
                     className="rb-list-row"
                     data-nav=""
-                    onClick={() => { playSfx("modal_open"); setPickerSlot(slot.slotIndex); }}
+                    aria-haspopup="listbox"
+                    aria-label={isEmpty
+                      ? t("weapons.rowEmpty", { row: slot.slotIndex + 1 })
+                      : t(slot.wearers.length ? "weapons.rowWorn" : "weapons.row", { row: slot.slotIndex + 1, name: slot.weaponName, characters: slot.wearers.join(", ") })}
+                    onClick={(event) => { playSfx("modal_open"); setPicker({ slot: slot.slotIndex, anchor: event.currentTarget }); }}
                   >
                     {visual?.src ? (
-                      <img className="rb-list-row__icon" src={visual.src} alt="" loading="lazy" />
+                      <Thumb className="rb-list-row__icon" src={visual.src} />
                     ) : (
                       <span className="rb-list-row__icon--placeholder"><Icons.Swords size={13} aria-hidden /></span>
                     )}
                     <span className={`rb-list-row__name${isEmpty ? " weapon-slot__name--empty" : ""}`}>
                       {isEmpty ? t("weapons.emptyPlaceholder") : slot.weaponName}
                     </span>
+                    {slot.wearers.length > 0 && <span className="rb-list-row__meta">{t("weapons.wornBy", { characters: slot.wearers.join(", ") })}</span>}
                   </button>
                   {!isEmpty && (
                     <IconButton
                       icon={Icons.Trash2}
-                      label={t("weapons.removeWeaponFromSlot")}
+                      label={t("weapons.removeNamed", { name: slot.weaponName, row: slot.slotIndex + 1 })}
                       description={t("weapons.removeFromInventory")}
                       className="weapon-slot__delete"
                       sfx={null}
-                      onClick={() => setSlot(slot.slotIndex, EMPTY_INDEX)}
+                      onClick={() => requestDelete(slot)}
                     />
                   )}
                 </div>
@@ -200,24 +262,33 @@ export default function WeaponsPage() {
         )}
       </Panel>
 
-      {pickerSlot !== null && (
+      {picker && (
         <SelectPopup
-          anchor={document.querySelector(`[data-weapon-slot="${pickerSlot}"] .rb-list-row`)}
-          options={weaponOptions.map((option) => ({
-            value: option.key,
-            label: option.label,
-            icon: getWeaponVisualByIndex(option.key)?.src,
-          }))}
-          selectedIndex={weaponOptions.findIndex((option) => option.key === slots[pickerSlot]?.weaponIndex)}
-          groupOf={(option) => weaponOptions.find((o) => o.key === option.value)?.group}
+          anchor={picker.anchor}
+          label={t("weapons.pickFor", { row: picker.slot + 1 })}
+          options={pickerOptions}
+          selectedIndex={pickerOptions.findIndex((option) => option.value === pickerRow?.weaponIndex)}
+          groupOf={(option) => option.group}
           onSelect={(option) => {
-            const slot = pickerSlot;
-            setPickerSlot(null);
-            if (slot !== null) setSlot(slot, option.value as number);
+            setPicker(null);
+            setSlot(picker.slot, option.value);
           }}
-          onClose={() => { playSfx("modal_close"); setPickerSlot(null); }}
+          onClose={() => { playSfx("modal_close"); setPicker(null); }}
         />
       )}
+      <DialogShell
+        open={!!pendingDelete}
+        title={t("inventoryTools.deleteTitle")}
+        onClose={() => setPendingDelete(null)}
+        actions={(
+          <>
+            <GameButton sfx="cancel" onClick={() => setPendingDelete(null)}>{t("common.cancel")}</GameButton>
+            <GameButton variant="danger" icon={Icons.Trash2} sfx={null} onClick={confirmDelete}>{t("common.delete")}</GameButton>
+          </>
+        )}
+      >
+        <p className="rb-note">{t("weapons.deleteBody", { name: pendingDelete?.weaponName ?? "" })}</p>
+      </DialogShell>
       {inventoryManagerOpen && (
         <InventoryManagerDialog
           defaultKind="weapon"
