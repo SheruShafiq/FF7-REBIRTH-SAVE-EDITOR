@@ -161,7 +161,7 @@ export class SaveStore {
   private async read(filePath: string): Promise<DesktopOpenSaveResult> {
     const filename = path.basename(filePath);
 
-    if (!isValidDesktopSaveFilename(filename)) {
+    if (!/\.(sav|bak)$/i.test(filename)) {
       return openFailure("invalid-name");
     }
 
@@ -172,13 +172,20 @@ export class SaveStore {
 
       await this.removeStaleTempFiles(path.dirname(filePath));
 
-      const bytes = await this.retryWhileLocked(() => fs.readFile(filePath));
+      const file = await this.retryWhileLocked(() => fs.readFile(filePath));
+      const bytes = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer;
+
+      // A backup or renamed copy gets no target, so Save can only ask for another place.
+      if (!isValidDesktopSaveFilename(filename)) {
+        return { bytes, canceled: false, filename };
+      }
+
       const target = randomUUID();
 
-      this.targets.set(target, { hash: sha256(bytes), path: filePath });
+      this.targets.set(target, { hash: sha256(file), path: filePath });
 
       return {
-        bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+        bytes,
         canceled: false,
         filename,
         path: filePath,

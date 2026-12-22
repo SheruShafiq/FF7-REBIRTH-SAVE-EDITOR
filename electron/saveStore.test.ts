@@ -65,6 +65,17 @@ describe("where Save writes", () => {
     expect(await store.saveTo(path.join(folder, "notes.txt"), bytes("x"))).toMatchObject({ errorCode: "invalid-name", saved: false });
     expect(await store.open(path.join(folder, "notes.txt"))).toMatchObject({ errorCode: "invalid-name" });
   });
+
+  it.each(["ff7rebirth001.backup.sav", "ff7rebirth001 (1).sav", "ff7rebirth001.sav.2026-12-22_10-15-30.bak"])("opens %s, but gives no way to save over it", async (name) => {
+    const file = path.join(folder, name);
+    await fs.copyFile(slot1, file);
+
+    const opened = await store.open(file);
+
+    expect(opened).toMatchObject({ canceled: false, filename: name });
+    expect(new Uint8Array(opened.bytes!)).toEqual(new Uint8Array(await fs.readFile(slot1)));
+    expect(opened.target).toBeUndefined();
+  });
 });
 
 describe("a file that changed on disk", () => {
