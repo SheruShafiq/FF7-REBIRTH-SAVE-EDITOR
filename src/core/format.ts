@@ -9,6 +9,16 @@ export function clone<T>(obj: T): T {
   return JSON.parse(JSON.stringify(obj)) as T;
 }
 
+/** Fills `{0}`, `{1}`, ... in schema names such as "Slot {0}". */
+export function fillPlaceholders(text: string, ...args: (number | string)[]): string {
+  return text.replace(/\{(\d+)\}/g, (_match, index) => `${args[index] ?? ""}`);
+}
+
+/** Every whole number in a schema id: "abilities-2-7" -> [2, 7]. */
+export function numbersInId(id: string): number[] {
+  return Array.from(id.matchAll(/\d+/g), (match) => parseInt(match[0], 10));
+}
+
 export function getObjKey(obj: object, index: number): string {
   return Object.keys(obj)[index] ?? "";
 }
@@ -63,7 +73,8 @@ export function isPartial(operations: IntOperation[] = []): boolean {
 export function getPartialValue(oldValue: number, newValue: number, operations: IntOperation[]): number {
   const calcValue = makeOperations(makeOperations(oldValue, operations), operations, true);
 
-  return oldValue - calcValue + newValue;
+  // Removes floating point noise, which would otherwise be cut to one unit less.
+  return round(oldValue - calcValue + newValue, 6);
 }
 
 export function makeOperations(value: number, operations: IntOperation[] = [], reversed = false): number {
@@ -148,7 +159,8 @@ function toMilliseconds(value: number, unit: TimeUnit): number {
 }
 
 export function timestampToUnitValue(timestamp: number, entry: TimeUnit, output: TimeUnit): number {
-  const totalMs = toMilliseconds(timestamp, entry);
+  // Rounding first: 2.01 s is 2009.9999999999998 ms in floating point.
+  const totalMs = Math.round(toMilliseconds(timestamp, entry));
 
   switch (output) {
     case "hours":

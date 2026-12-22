@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { getItem } from "../../core/editorContext";
 import { getInt, setBitflag, setInt } from "../../core/byteOps";
+import { numbersInId } from "../../core/format";
 import { RebirthSaveEditor, validateRebirthSave } from "./RebirthSaveEditor";
 import type { BulkAddOptions } from "../../core/model";
 import type { Item, ItemBitflags, ItemInt } from "../../core/types";
@@ -78,7 +79,7 @@ function bulkOptions(options: Partial<BulkAddOptions>): BulkAddOptions {
 const TEST_EMPTY = 0xffffffff;
 const TEST_ITEM_BASE = 0x4fa68;
 const TEST_ITEM_LENGTH = 0x20;
-const TEST_ITEM_SLOTS = 0x3e8;
+const TEST_ITEM_SLOTS = 0x800;
 const TEST_MATERIA_DATA_BASE = 0xbfa68;
 const TEST_MATERIA_DATA_LENGTH = 0x20;
 const TEST_CHALLENGE_PROGRESS_BASE = 0x44f79;
@@ -486,8 +487,8 @@ describe("RebirthSaveEditor", () => {
 
   it("safely writes representative editable behavior families", () => {
     const editor = loadFixture();
-    const itemSlot = getItem("item-0") as ItemInt;
-    const weaponSlot = getItem("weapon-0") as ItemInt;
+    const itemSlot = getItem("item-900") as ItemInt;
+    const weaponSlot = getItem("weapon-50") as ItemInt;
     const materiaSlot = getItem("materia-0") as ItemInt;
     const materiaLevel = getItem("materiaLevel") as ItemInt;
     const hiddenEvents = getItem("hiddenEvents") as ItemBitflags;
@@ -501,7 +502,7 @@ describe("RebirthSaveEditor", () => {
 
       const itemInt = item as ItemInt;
       if (!completionTime && itemInt.id?.startsWith("completionTime-") && itemInt.operations?.some((operation) => "convert" in operation)) {
-        const [recordIndex] = itemInt.id.splitInt();
+        const [recordIndex] = numbersInId(itemInt.id);
 
         if (!getItem(`challengeProgression-${recordIndex}`)) {
           return;
@@ -913,9 +914,10 @@ describe("RebirthSaveEditor", () => {
     const result = editor.bulkAdd(bulkOptions({ allowDuplicates: true, category: "weapons", copiesPerEntry: 3 }));
     const weapons = editor.getInventorySnapshot().weapons;
 
-    expect(result.added).toBe(119);
-    expect(result.skippedNoSpace).toBe(weaponList.length * 3 - 119);
-    expect(weapons.length).toBe(128);
+    // 16 rows stay free, so the game can still hand out weapons.
+    expect(result.added).toBe(103);
+    expect(result.skippedNoSpace).toBe(weaponList.length * 3 - 103);
+    expect(weapons.length).toBe(112);
   });
 
   it("captures and applies a partial materia loadout with equipped-by recomputation", () => {

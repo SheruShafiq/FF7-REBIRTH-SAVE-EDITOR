@@ -53,9 +53,9 @@ export function changedOffsets(before: ArrayBuffer, after: ArrayBuffer): number[
     throw new Error("Both buffers must have the same size.");
   }
 
-  const words = Math.floor(before.byteLength / 8);
-  const beforeWords = new BigUint64Array(before, 0, words);
-  const afterWords = new BigUint64Array(after, 0, words);
+  const words = Math.floor(before.byteLength / 4);
+  const beforeWords = new Uint32Array(before, 0, words);
+  const afterWords = new Uint32Array(after, 0, words);
   const beforeBytes = new Uint8Array(before);
   const afterBytes = new Uint8Array(after);
   const offsets: number[] = [];
@@ -66,9 +66,9 @@ export function changedOffsets(before: ArrayBuffer, after: ArrayBuffer): number[
   };
 
   for (let word = 0; word < words; word += 1) {
-    if (beforeWords[word] !== afterWords[word]) compareBytes(word * 8, word * 8 + 8);
+    if (beforeWords[word] !== afterWords[word]) compareBytes(word * 4, word * 4 + 4);
   }
-  compareBytes(words * 8, before.byteLength);
+  compareBytes(words * 4, before.byteLength);
 
   return offsets;
 }
@@ -77,13 +77,30 @@ export function hexOffsets(offsets: readonly number[]): string[] {
   return offsets.map((offset) => `0x${offset.toString(16)}`);
 }
 
-/** Runs `operation` and returns the offsets of every byte it changed. */
-export function trackChanges(editor: RebirthSaveEditor, operation: () => void): number[] {
-  const before = editor.snapshot();
+/** The save as it was at the last look, so that many small edits can be followed quickly. */
+const lastSeen = new WeakMap<DataView, Uint32Array>();
 
+/** Runs `operation` and returns the offsets of every byte it changed, in ascending order. */
+export function trackChanges(editor: RebirthSaveEditor, operation: () => void): number[] {
+  const { dataView } = editor.getSaveFile();
+  const live = new Uint32Array(dataView.buffer);
+  const before = lastSeen.get(dataView) ?? new Uint32Array(live.length);
+
+  before.set(live);
+  lastSeen.set(dataView, before);
   operation();
 
-  return changedOffsets(before, editor.snapshot());
+  const offsets: number[] = [];
+
+  for (let word = 0; word < live.length; word += 1) {
+    if (live[word] === before[word]) continue;
+
+    for (let byte = 0; byte < 4; byte += 1) {
+      if ((((live[word] ^ before[word]) >>> (byte * 8)) & 0xff) !== 0) offsets.push(word * 4 + byte);
+    }
+  }
+
+  return offsets;
 }
 
 /**

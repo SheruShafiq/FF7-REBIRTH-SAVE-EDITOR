@@ -13,7 +13,7 @@ import { createContext, memo, useContext, useMemo, useState, type ReactNode } fr
 import { useTranslation } from "react-i18next";
 
 import { getCurrentGameJson, readCondition } from "../../core/editorContext";
-import { getIntMax, getIntMin, objToArrayKeyValue, round } from "../../core/format";
+import { fillPlaceholders, getIntMax, getIntMin, objToArrayKeyValue, round } from "../../core/format";
 import type {
   Item,
   ItemBitflags,
@@ -544,7 +544,7 @@ function getTabLabel(parent: ItemTabs, name: string | undefined, index: number, 
   }
 
   if (parent.enumeration) {
-    return parent.enumeration.format(index + 1);
+    return fillPlaceholders(parent.enumeration, index + 1);
   }
 
   return parent.indexes

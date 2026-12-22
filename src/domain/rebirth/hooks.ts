@@ -1,5 +1,6 @@
 import { bitToOffset, getActiveDataView, getInt, setInt } from "../../core/byteOps";
-import { getItem, getResource, updateResources } from "../../core/editorContext";
+import { getItem, getOriginalDataView, getResource, setFieldResource, updateResources } from "../../core/editorContext";
+import { numbersInId } from "../../core/format";
 
 import type {
   Item,
@@ -23,38 +24,37 @@ import {
   partyLevels,
   pianoPieces,
 } from "./resource";
+import { equip, equipChoices, parseEquipField, type EquipField } from "./equipment";
+import { isStackable, maxQuantity } from "./inventoryRules";
 import { PARTY_FORMATION_EMPTY_ID, readActivePartyFormation, writeActivePartyFormation } from "./partyFormation";
+import { syncQueensBloodCounter } from "./queensBlood";
+import { changeItemRow, changeMateriaRow, changeWeaponRow, itemRowWearers, materiaLevelForAp } from "./rowEdits";
 import {
   EMPTY_SLOT,
   GIL_ITEM_INDEX,
-  GIL_SCAN_SLOTS,
   ITEM_ID_SHIFT,
   ITEM_INDEX_SHIFT,
   ITEM_QUANTITY_SHIFT,
   ITEM_RECORD_LENGTH,
   ITEM_SLOTS,
-  ITEM_TYPE_MATERIA,
+  ITEM_TABLE_BASE,
+  ITEM_TYPE_KEY_ITEM,
   ITEM_TYPE_SHIFT,
   ITEM_TYPE_TRADING_TOKEN,
-  ITEM_TYPE_WEAPON,
-  MATERIA_DATA_BASE,
   MATERIA_DATA_EQUIPPED_BY_SHIFT,
   MATERIA_DATA_ID_SHIFT,
   MATERIA_DATA_INDEX_SHIFT,
   MATERIA_DATA_LENGTH,
   MATERIA_SLOTS,
   MATERIA_UNEQUIPPED,
-  WEAPON_DATA_BASE,
   WEAPON_DATA_ID_SHIFT,
   WEAPON_DATA_INDEX_SHIFT,
   WEAPON_DATA_LENGTH,
   WEAPON_SLOTS,
   isSummonMateriaIndex,
-  materiaDetailOffset,
-  weaponDetailOffset,
 } from "./saveLayout";
 
-// Cache for the gil row so reads avoid an O(0x800) scan on every access. The
+// Cache for the gil row so reads avoid scanning the whole table on every access. The
 // cache is keyed to the DataView it was computed for and re-verified on every
 // use, so a new load, a cloned editor, or a deleted/moved gil row never serves
 // a stale slot. `invalidateInventoryCaches` drops it explicitly.
@@ -92,7 +92,7 @@ function findGilSlot(gilIndexOffset: number): number {
 
   gilSlotCache = undefined;
 
-  for (let slot = 0; slot < GIL_SCAN_SLOTS; slot += 1) {
+  for (let slot = 0; slot < ITEM_SLOTS; slot += 1) {
     if (getInt(gilIndexOffset + slot * ITEM_RECORD_LENGTH, "uint32") === GIL_ITEM_INDEX) {
       gilSlotCache = { slot, view };
       return slot;
@@ -100,6 +100,24 @@ function findGilSlot(gilIndexOffset: number): number {
   }
 
   return -1;
+}
+
+/** 1-based level that this much experience gives. */
+function levelForExperience(steps: readonly number[], experience: number): number {
+  return Math.max(1, steps.filter((step) => experience >= step).length);
+}
+
+/** Start of the level, or the experience the opened save had if that already was this level. */
+function experienceForLevel(steps: readonly number[], level: number, offset: number): number {
+  const original = originalUint32(offset);
+
+  return original !== undefined && levelForExperience(steps, original) === level
+    ? original
+    : steps[level - 1] || steps[0];
+}
+
+function originalUint32(offset: number): number | undefined {
+  return getOriginalDataView()?.getUint32(offset, true);
 }
 
 /** Offset of a schema `item-N` / `materia-N` / `weapon-N` row's index field relative to its row start. */
@@ -111,7 +129,7 @@ export function overrideParseItem(item: Item): Item {
   if ("id" in item && item.id?.match(/relationship-/)) {
     const itemInt = item as ItemInt;
 
-    const [index] = item.id.splitInt();
+    const [index] = numbersInId(item.id);
 
     itemInt.hidden = ![1, 2, 3, 4, 5].includes(index);
 
@@ -133,7 +151,7 @@ export function overrideItem(item: Item): Item {
   if ("id" in item && item.id?.match(/abilities-/)) {
     const itemSection = item as ItemSection;
 
-    const [targetedCharacter, characterIndex] = item.id.splitInt();
+    const [targetedCharacter, characterIndex] = numbersInId(item.id);
 
     itemSection.hidden = targetedCharacter !== characterIndex;
 
@@ -162,9 +180,29 @@ export function overrideItem(item: Item): Item {
 
     if (type === ITEM_TYPE_TRADING_TOKEN) {
       itemInt.max = undefined;
+    } else {
+      // A stack that is already larger (raised by a mod) can still go up to where it is and down from there.
+      const stackMax = isStackable(type) || type === ITEM_TYPE_KEY_ITEM ? 99 : maxQuantity(type);
+      itemInt.max = Math.max(stackMax, getInt(itemInt.offset, "uint32"));
     }
 
     return itemInt;
+  } else if ("id" in item && item.id?.startsWith("equip-")) {
+    const field = parseEquipField(item.id);
+
+    return field ? withChoices(item as ItemInt, equipResourceKey(field.kind), equipChoices(field)) : item;
+  } else if ("id" in item && item.id?.match(/^item-\d+$/)) {
+    const itemInt = item as ItemInt;
+    const type = getInt(itemInt.offset - ITEM_ROW_INDEX_TO_TYPE, "uint8");
+
+    // Worn armor can only turn into other armor, and a worn accessory into another accessory.
+    if (itemRowWearers((itemInt.offset - ITEM_INDEX_SHIFT - ITEM_TABLE_BASE) / ITEM_RECORD_LENGTH).length) {
+      return withChoices(itemInt, "wornItem", Object.fromEntries(
+        itemList.filter((entry) => entry.type === type).map((entry) => [entry.index, entry.name]),
+      ));
+    }
+
+    return item;
   } else if ("id" in item && item.id?.match(/pianoScore-/)) {
     const itemInt = item as ItemInt;
 
@@ -178,9 +216,23 @@ export function overrideItem(item: Item): Item {
   return item;
 }
 
+function equipResourceKey(kind: EquipField["kind"]): string {
+  if (kind === "weapon") return "equipWeapon";
+  return kind === "armor" || kind === "accessory" ? "equipItem" : "equipMateria";
+}
+
+/** Gives one field its own dropdown list; `kind` decides which icons the list shows. */
+function withChoices(item: ItemInt, kind: string, choices: Resource): ItemInt {
+  const resource = `${kind}@${item.offset}`;
+
+  setFieldResource(resource, choices);
+
+  return { ...item, resource };
+}
+
 export function overrideGetInt(item: Item): [boolean, number | undefined] {
   if ("id" in item && item.id?.startsWith("partySlot-")) {
-    const [slot] = item.id.splitInt();
+    const [slot] = numbersInId(item.id);
     const formation = readActivePartyFormation();
 
     return [true, formation.active[slot] ?? 0x10];
@@ -195,20 +247,7 @@ export function overrideGetInt(item: Item): [boolean, number | undefined] {
   } else if ("id" in item && item.id === "partyLevel") {
     const itemInt = item as ItemInt;
 
-    const experience = getInt(itemInt.offset, "uint32");
-
-    let level = 1;
-
-    for (let i = 0; i < partyLevels.length; i += 1) {
-      if (
-        experience >= partyLevels[i] &&
-        (!partyLevels[i + 1] || experience < partyLevels[i + 1])
-      ) {
-        level += i;
-      }
-    }
-
-    return [true, level];
+    return [true, levelForExperience(partyLevels, getInt(itemInt.offset, "uint32"))];
   } else if ("id" in item && item.id?.match(/outfit-/)) {
     const [, character] = item.id.split("-");
 
@@ -227,32 +266,19 @@ export function overrideGetInt(item: Item): [boolean, number | undefined] {
   } else if ("id" in item && item.id === "craftmanshipLevel") {
     const itemInt = item as ItemInt;
 
-    const experience = getInt(itemInt.offset, "uint32");
-
-    let level = 1;
-
-    for (let i = 0; i < craftmanshipLevels.length; i += 1) {
-      if (
-        experience >= craftmanshipLevels[i] &&
-        (!craftmanshipLevels[i + 1] || experience < craftmanshipLevels[i + 1])
-      ) {
-        level += i;
-      }
-    }
-
-    return [true, level];
+    return [true, levelForExperience(craftmanshipLevels, getInt(itemInt.offset, "uint32"))];
   } else if ("id" in item && item.id?.match(/completionTime-/)) {
     const itemInt = item as ItemInt;
 
     const int = getInt(itemInt.offset, "uint32");
 
-    if (int === 0x7fffffff) {
+    if (int === CHALLENGE_UNSET_TIME) {
       return [true, 0x0];
     }
   } else if ("id" in item && item.id?.match(/pianoRank-/)) {
     const itemInt = item as ItemInt;
 
-    const [index] = item.id.splitInt();
+    const [index] = numbersInId(item.id);
 
     const scores = pianoPieces[index]?.scores;
 
@@ -267,15 +293,7 @@ export function overrideGetInt(item: Item): [boolean, number | undefined] {
       return [true, 0x0];
     }
 
-    let rank = 1;
-
-    for (let i = 0; i < scores.length; i += 1) {
-      if (score >= scores[i] && (!scores[i + 1] || score < scores[i + 1])) {
-        rank += i;
-      }
-    }
-
-    return [true, rank];
+    return [true, levelForExperience(scores, score)];
   }
 
   return [false, undefined];
@@ -283,7 +301,7 @@ export function overrideGetInt(item: Item): [boolean, number | undefined] {
 
 export function overrideSetInt(item: Item, value: string): boolean {
   if ("id" in item && item.id?.startsWith("partySlot-")) {
-    const [slot] = item.id.splitInt();
+    const [slot] = numbersInId(item.id);
     const formation = [...readActivePartyFormation().active];
 
     const character = parsePartyCharacterValue(value);
@@ -299,6 +317,26 @@ export function overrideSetInt(item: Item, value: string): boolean {
     writeActivePartyFormation(formation);
 
     return true;
+  } else if ("id" in item && item.id?.startsWith("equip-")) {
+    const field = parseEquipField(item.id);
+
+    if (!field) return false;
+
+    equip(field, Number(value));
+    refreshGearNames();
+
+    return true;
+  } else if ("id" in item && item.id?.match(/^(materia|weapon|item)-\d+$/)) {
+    const [kind] = item.id.split("-");
+    const [slot] = numbersInId(item.id);
+    const change = { item: changeItemRow, materia: changeMateriaRow, weapon: changeWeaponRow }[kind]!;
+
+    change(slot, Number(value));
+    invalidateInventoryCaches();
+    refreshGearNames();
+    updateResources({ item: "inventoryItemNames", materia: "inventoryMateriaNames", weapon: "inventoryWeaponNames" }[kind]);
+
+    return true;
   } else if ("id" in item && item.id === "gil") {
     const itemInt = item as ItemInt;
     const slotIndex = findGilSlot(itemInt.offset);
@@ -311,11 +349,7 @@ export function overrideSetInt(item: Item, value: string): boolean {
   } else if ("id" in item && item.id === "partyLevel") {
     const itemInt = item as ItemInt;
 
-    const level = parseInt(value);
-
-    const experience = partyLevels[level - 1] || partyLevels[0];
-
-    setInt(itemInt.offset, "uint32", experience);
+    setInt(itemInt.offset, "uint32", experienceForLevel(partyLevels, parseInt(value), itemInt.offset));
 
     return true;
   } else if ("id" in item && item.id?.match(/outfit-/)) {
@@ -337,25 +371,25 @@ export function overrideSetInt(item: Item, value: string): boolean {
   } else if ("id" in item && item.id === "craftmanshipLevel") {
     const itemInt = item as ItemInt;
 
-    const level = parseInt(value);
-
-    const experience = craftmanshipLevels[level - 1] || craftmanshipLevels[0];
-
-    setInt(itemInt.offset, "uint32", experience);
+    setInt(itemInt.offset, "uint32", experienceForLevel(craftmanshipLevels, parseInt(value), itemInt.offset));
 
     return true;
   } else if ("id" in item && item.id?.match(/completionTime-/)) {
     const itemInt = item as ItemInt;
 
-    const int = getInt(itemInt.offset, "uint32");
+    const [, index] = numbersInId(item.id);
+    const record = itemInt.offset - 0x4 * (index + 1);
 
-    if (int === 0x7fffffff) {
+    challengeBeforeEdit = readChallengeTimes(getActiveDataView()!, record);
+
+    // Unset is written as a very large time; start from zero so that one typed part counts alone.
+    if (getInt(itemInt.offset, "uint32") === CHALLENGE_UNSET_TIME) {
       setInt(itemInt.offset, "uint32", 0x0);
     }
   } else if ("id" in item && item.id?.match(/pianoRank-/)) {
     const itemInt = item as ItemInt;
 
-    const [index] = item.id.splitInt();
+    const [index] = numbersInId(item.id);
 
     const scores = pianoPieces[index]?.scores;
 
@@ -365,7 +399,7 @@ export function overrideSetInt(item: Item, value: string): boolean {
 
     const rank = parseInt(value);
 
-    const score = scores[rank - 1] || scores[0];
+    const score = experienceForLevel(scores, rank, itemInt.offset);
 
     setInt(itemInt.offset - 0x7, "bit", rank === 0x0 ? 0 : 1, { bit: 7 });
     setInt(itemInt.offset, "uint32", score);
@@ -376,6 +410,84 @@ export function overrideSetInt(item: Item, value: string): boolean {
   }
 
   return false;
+}
+
+const CHALLENGE_UNSET_TIME = 0x7fffffff;
+const CHALLENGE_DIFFICULTIES = 5;
+
+interface ChallengeTimes {
+  difficulty: number;
+  /** Difficulty with the best time, which is what the game nearly always shows. */
+  fastest: number;
+  times: number[];
+}
+
+let challengeBeforeEdit: ChallengeTimes | undefined;
+
+const isTime = (time: number) => time > 0 && time < CHALLENGE_UNSET_TIME;
+
+function readChallengeTimes(view: DataView, record: number): ChallengeTimes {
+  const times = Array.from({ length: CHALLENGE_DIFFICULTIES }, (_, index) => view.getUint32(record + 0x4 * (index + 1), true));
+  const best = Math.min(...times.filter(isTime));
+
+  return { difficulty: view.getUint8(record + 0x1), fastest: best === Infinity ? 0x5 : times.indexOf(best), times };
+}
+
+/**
+ * Completion follows a time that is added or removed, not one that is only changed: the
+ * game itself completes some challenges without a time, and keeps one without the mark.
+ */
+function updateChallengeRecord(record: number, recordIndex: number, index: number): void {
+  const before = challengeBeforeEdit;
+  const now = readChallengeTimes(getActiveDataView()!, record);
+
+  challengeBeforeEdit = undefined;
+
+  if (!before) return;
+
+  if (before.difficulty === before.fastest && now.fastest !== now.difficulty) {
+    setInt(record + 0x1, "uint8", now.fastest);
+  }
+
+  const added = !isTime(before.times[index]) && isTime(now.times[index]);
+  const removed = isTime(before.times[index]) && !isTime(now.times[index]);
+
+  if (!added && !removed) return;
+
+  const originalView = getOriginalDataView();
+  const originalTimes = originalView && readChallengeTimes(originalView, record).times;
+  const originalDone = originalView && originalTimes && !isTime(originalTimes[index])
+    ? (originalView.getUint8(record) >> (index + 2)) & 1
+    : 0;
+
+  setInt(record, "bit", added ? 1 : originalDone, { bit: index + 2 });
+
+  const progression = getItem(`challengeProgression-${recordIndex}`) as ItemInt | undefined;
+
+  if (!progression) return;
+
+  const anyDifficulty = getInt(record, "uint8", { binary: { bitStart: 1, bitLength: 5 } }) > 0;
+  const originalComplete = originalView && originalTimes && !originalTimes.some(isTime)
+    ? (originalView.getUint8(progression.offset) >> progression.bit!) & 1
+    : 0;
+  const completed = added || anyDifficulty ? 1 : originalComplete;
+
+  setInt(progression.offset, "bit", completed, { bit: progression.bit });
+
+  // Challenges that belong to a quest are also counted there.
+  if ([0x3, 0x2c, 0x39, 0x30, 0x58].includes(recordIndex)) {
+    setInt(progression.offset - 0x285, "bit", completed, { bit: progression.bit }); // Gus's Party
+  }
+
+  if (recordIndex === 0x5e) {
+    setInt(progression.offset - 0x288, "bit", completed, { bit: 3 }); // UPA Challenge
+  }
+}
+
+/** Dropdown lists whose names or stock depend on who wears what. */
+function refreshGearNames(): void {
+  ["accessories", "armors", "equippableMateriaNames", "equippableWeaponNames", "inventoryMateriaNames", "summons"]
+    .forEach((resource) => updateResources(resource));
 }
 
 function parsePartyCharacterValue(value: string): number {
@@ -395,62 +507,15 @@ export function afterSetInt(item: Item, flag: ItemBitflag): void {
     const itemInt = item as ItemInt;
 
     const level = getInt(itemInt.offset, "uint8");
-    const experience = characterLevels[level - 15] || characterLevels[0];
 
-    setInt(itemInt.offset + 0x20, "uint32", experience);
+    setInt(itemInt.offset + 0x20, "uint32", experienceForLevel(characterLevels, level - 14, itemInt.offset + 0x20));
   } else if ("id" in item && item.id === "characterExperience") {
     const itemInt = item as ItemInt;
 
     const experience = getInt(itemInt.offset, "uint32");
 
-    let level = 15;
 
-    for (let i = 0; i < characterLevels.length; i += 1) {
-      if (
-        experience >= characterLevels[i] &&
-        (!characterLevels[i + 1] || experience < characterLevels[i + 1])
-      ) {
-        level += i;
-      }
-    }
-
-    setInt(itemInt.offset - 0x20, "uint8", level);
-  } else if ("id" in item && item.id?.match(/materia-/)) {
-    const itemInt = item as ItemInt;
-
-    const materiaIndex = getInt(itemInt.offset, "uint32");
-
-    // materia-N points at the data row's index field (data row + 0x4).
-    const rowOffset = itemInt.offset - MATERIA_DATA_INDEX_SHIFT;
-    const slot = (rowOffset - MATERIA_DATA_BASE) / MATERIA_DATA_LENGTH;
-    const detailsOffset = materiaDetailOffset(slot);
-
-    let type = ITEM_TYPE_MATERIA;
-    let id = getInt(detailsOffset + ITEM_ID_SHIFT, "uint32");
-    let quantity = 1;
-    let level = 1;
-
-    if (materiaIndex === EMPTY_SLOT) {
-      type = 0xff;
-      id = EMPTY_SLOT;
-      quantity = 0;
-      level = 0;
-    }
-
-    setInt(detailsOffset + ITEM_TYPE_SHIFT, "uint8", type);
-    setInt(detailsOffset + ITEM_INDEX_SHIFT, "uint32", materiaIndex);
-    setInt(detailsOffset + ITEM_QUANTITY_SHIFT, "uint32", quantity);
-    setInt(rowOffset + MATERIA_DATA_ID_SHIFT, "uint32", id);
-    setInt(itemInt.offset + 0x4, "uint32", 0);
-    setInt(itemInt.offset + 0xc, "uint8", level);
-
-    if (materiaIndex === EMPTY_SLOT) {
-      setInt(rowOffset + MATERIA_DATA_EQUIPPED_BY_SHIFT, "uint8", MATERIA_UNEQUIPPED);
-    }
-
-    updateResources("equippableMateriaNames");
-    updateResources("inventoryMateriaNames");
-    updateResources("summons");
+    setInt(itemInt.offset - 0x20, "uint8", levelForExperience(characterLevels, experience) + 14);
   } else if ("id" in item && item.id === "materiaLevel") {
     const itemInt = item as ItemInt;
 
@@ -472,145 +537,29 @@ export function afterSetInt(item: Item, flag: ItemBitflag): void {
     const index = getInt(itemInt.offset - 0x4, "uint32");
     const ap = getInt(itemInt.offset, "uint32");
 
-    const materia = materiaList.find((materia) => materia.index === index);
-
-    let level = 1;
-
-    if (materia) {
-      for (let i = 0; i < materia.ap.length; i += 1) {
-        if (
-          ap >= materia.ap[i] &&
-          (!materia.ap[i + 1] || ap < materia.ap[i + 1])
-        ) {
-          level = i + 1;
-        }
-      }
-    }
+    const level = materiaLevelForAp(index, ap);
 
     setInt(itemInt.offset + 0x8, "uint8", level);
-  } else if ("id" in item && item.id?.match(/weapon-/)) {
-    const itemInt = item as ItemInt;
-
-    const weaponIndex = getInt(itemInt.offset, "uint32");
-
-    // weapon-N points at the data row's index field (data row + 0x4).
-    const rowOffset = itemInt.offset - WEAPON_DATA_INDEX_SHIFT;
-    const slot = (rowOffset - WEAPON_DATA_BASE) / WEAPON_DATA_LENGTH;
-    const detailsOffset = weaponDetailOffset(slot);
-
-    let type = ITEM_TYPE_WEAPON;
-    let id = getInt(detailsOffset + ITEM_ID_SHIFT, "uint32");
-    let quantity = 1;
-
-    if (weaponIndex === EMPTY_SLOT) {
-      type = 0xff;
-      id = EMPTY_SLOT;
-      quantity = 0;
-    }
-
-    setInt(detailsOffset + ITEM_TYPE_SHIFT, "uint8", type);
-    setInt(detailsOffset + ITEM_INDEX_SHIFT, "uint32", weaponIndex);
-    setInt(detailsOffset + ITEM_QUANTITY_SHIFT, "uint32", quantity);
-    setInt(rowOffset + WEAPON_DATA_ID_SHIFT, "uint32", id);
-
-    updateResources("equippableWeaponNames");
-    updateResources("inventoryWeaponNames");
-  } else if ("id" in item && item.id?.match(/item-/)) {
-    const itemInt = item as ItemInt;
-
-    const itemIndex = getInt(itemInt.offset, "uint32");
-
-    let quantity = getInt(itemInt.offset + ITEM_ROW_INDEX_TO_QUANTITY, "uint32");
-
-    if (itemIndex !== EMPTY_SLOT && quantity === 0) {
-      quantity = 1;
-    } else if (itemIndex === EMPTY_SLOT) {
-      quantity = 0;
-    }
-
-    const type = itemList.find((item) => item.index === itemIndex)?.type;
-
-    setInt(itemInt.offset + ITEM_ROW_INDEX_TO_QUANTITY, "uint32", quantity);
-    setInt(itemInt.offset - ITEM_ROW_INDEX_TO_TYPE, "uint8", type !== undefined ? type : 0xff);
-    invalidateInventoryCaches();
-
+  } else if ("id" in item && item.id === "itemQuantity") {
     updateResources("accessories");
     updateResources("armors");
-    updateResources("inventoryItemNames");
   } else if ("id" in item && item.id?.match(/completionTime-/)) {
     const itemInt = item as ItemInt;
 
-    const [recordIndex, index] = item.id.splitInt();
+    const [recordIndex, index] = numbersInId(item.id);
 
-    const int = getInt(itemInt.offset, "uint32");
+    const record = itemInt.offset - 0x4 * (index + 1);
 
-    // Set negative Completion Time if needed
-
-    if (int === 0x0) {
-      setInt(itemInt.offset, "uint32", 0x7fffffff);
+    if (getInt(itemInt.offset, "uint32") === 0x0) {
+      setInt(itemInt.offset, "uint32", CHALLENGE_UNSET_TIME);
     }
 
-    // Set Difficulty Progression
-
-    let offset = itemInt.offset;
-
-    offset -= 0x4 * (index + 1);
-
-    setInt(offset, "bit", int > 0 ? 1 : 0, { bit: index + 2 });
-
-    // Set Challenge Progression
-
-    const progressionItem = getItem(
-      `challengeProgression-${recordIndex}`,
-    ) as ItemInt;
-
-    const challengeCompleted = getInt(offset, "uint8", {
-      binary: { bitStart: 1, bitLength: 5 },
-    });
-
-    if (progressionItem) {
-      setInt(progressionItem.offset, "bit", challengeCompleted, {
-        bit: progressionItem.bit,
-      });
-
-      // Quests related challenges are also counted somewhere else
-
-      // Gus's Party
-      if ([0x3, 0x2c, 0x39, 0x30, 0x58].includes(recordIndex)) {
-        setInt(progressionItem.offset - 0x285, "bit", challengeCompleted, {
-          bit: progressionItem.bit,
-        });
-      }
-
-      // UPA Challenge
-      if (recordIndex === 0x5e) {
-        setInt(progressionItem.offset - 0x288, "bit", challengeCompleted, {
-          bit: 3,
-        });
-      }
-    }
-
-    // Set Completed Difficulty
-
-    let completedDifficulty = 0x5;
-    let bestTime = 0x7fffffff;
-
-    for (let i = 0x0; i < 0x5; i += 0x1) {
-      const timeOffset = offset + 0x4 * (i + 1);
-      const time = getInt(timeOffset, "uint32");
-
-      if (time < bestTime) {
-        completedDifficulty = i;
-        bestTime = time;
-      }
-    }
-
-    setInt(offset + 0x1, "uint8", completedDifficulty);
+    updateChallengeRecord(record, recordIndex, index);
   } else if ("id" in item && item.id?.match(/chocoboRace-/)) {
     const itemInt = item as ItemInt;
 
     const [, type] = item.id.split("-");
-    const [index] = item.id.splitInt();
+    const [index] = numbersInId(item.id);
 
     let offset = itemInt.offset - (index ? index * 0x4 : 0x0);
     let bit = 0;
@@ -642,7 +591,7 @@ export function afterSetInt(item: Item, flag: ItemBitflag): void {
   } else if ("id" in item && item.id?.match(/gearsAndGambits-/)) {
     const itemInt = item as ItemInt;
 
-    const [index] = item.id.splitInt();
+    const [index] = numbersInId(item.id);
 
     const int = getInt(itemInt.offset, "uint32");
 
@@ -667,7 +616,7 @@ export function afterSetInt(item: Item, flag: ItemBitflag): void {
   } else if ("id" in item && item.id?.match(/pianoScore-/)) {
     const itemInt = item as ItemInt;
 
-    const [index] = item.id.splitInt();
+    const [index] = numbersInId(item.id);
 
     const score = getInt(itemInt.offset, "uint32");
 
@@ -694,15 +643,7 @@ export function afterSetInt(item: Item, flag: ItemBitflag): void {
     setInt(rewardItem.offset + 0x1, "bit", checked ? 1 : 0, { bit: 6 }); // Aerith can play Piano
     setInt(rewardItem.offset + 0x1, "bit", checked ? 1 : 0, { bit: 7 }); // Yuffie can play Piano
   } else if ("id" in item && item.id?.match(/queensBlood-/)) {
-    const itemBitflags = item as ItemBitflags;
-
-    const [shift] = item.id.splitInt();
-
-    const offset = itemBitflags.flags[0].offset - shift;
-
-    const count = (getInt(offset, "uint32") & 0x7ffffffe).toBitCount();
-
-    setInt(offset - 0x124ac, "uint32", count);
+    syncQueensBloodCounter();
   } else if ("id" in item && item.id === "hiddenEvents") {
     const itemBitflags = item as ItemBitflags;
 
@@ -780,8 +721,10 @@ export function getInventoryNames(itemType: number): Resource {
     const index = getInt(itemItem.offset + i * ITEM_RECORD_LENGTH, "uint32");
 
     const type = itemTypeByIndex().get(index);
+    const quantity = getInt(itemItem.offset + i * ITEM_RECORD_LENGTH + ITEM_ROW_INDEX_TO_QUANTITY, "uint32");
 
-    if (type === itemType) {
+    // Rows with quantity 0 stay in the save after the last copy is gone.
+    if (type === itemType && (quantity > 0 || itemRowWearers(i).length > 0)) {
       names[id] = items[index];
     }
   }
@@ -829,7 +772,7 @@ export function getInventoryMateriaNames(
     const character = getInt(materiaItem.offset + i * MATERIA_DATA_LENGTH + indexToEquippedBy, "uint8");
     const isSummon = isSummonMateriaIndex(materia);
 
-    if (materia !== EMPTY_SLOT && (!type || (type === "summons" && isSummon))) {
+    if (materia !== EMPTY_SLOT && (type === "all" || isSummon === (type === "summons"))) {
       const owner = character !== MATERIA_UNEQUIPPED ? characters[character]?.[0] : undefined;
       names[idAsKey ? id : i] = `${materias[materia]}${owner ? ` (${owner})` : ""}`;
     }

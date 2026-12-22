@@ -1,5 +1,3 @@
-import "../../core/prototype";
-
 import { assertInBounds, dataTypeToLength, getBitflag, getInt, setActiveDataView, setBitflag, setInt } from "../../core/byteOps";
 import {
   activateEditorContext,
@@ -680,11 +678,16 @@ export class RebirthSaveEditor {
     this.activate();
 
     const prepared = this.prepareItem(item);
-    const normalized = typeof value === "boolean" ? (value ? 1 : 0) : value;
-    let isOverriden = false;
 
     // Single-field write: validate the target before any hook or byte write.
     this.assertItemInBounds(prepared);
+
+    const normalized = this.valueForField(prepared, value);
+    let isOverriden = false;
+
+    if (normalized === undefined) {
+      return;
+    }
 
     if (utilsExists("overrideSetInt")) {
       isOverriden = Boolean(runHook("overrideSetInt", prepared, `${normalized}`));
@@ -708,6 +711,37 @@ export class RebirthSaveEditor {
 
     notifyAfterSet(prepared);
     this.invalidateDerivedState();
+  }
+
+  /**
+   * The value to store, within the field's own limits, or undefined when there is
+   * nothing to write: the text is empty or no number, or the field already shows it.
+   * A stored value beyond the limits is only moved toward them, never pushed there.
+   */
+  private valueForField(item: ItemInt, value: number | string | boolean): number | string | undefined {
+    const number = typeof value === "string" && !value.trim() ? NaN : Number(value);
+
+    if (!Number.isFinite(number)) {
+      // An emptied party slot is a choice ("nobody"), not a typing mistake.
+      return item.id?.startsWith("partySlot-") ? String(value) : undefined;
+    }
+
+    const current = this.readInt(item);
+
+    if (number === current) {
+      return undefined;
+    }
+
+    if (item.resource || item.dataType === "bit") {
+      return number;
+    }
+
+    const isTimePart = item.operations?.some((operation) => "convert" in operation);
+    const min = item.min ?? (isTimePart ? 0 : -Infinity);
+    const max = item.max ?? Infinity;
+    const limited = Math.min(Math.max(number, Math.min(min, current)), Math.max(max, current));
+
+    return limited === current ? undefined : limited;
   }
 
   readBitflags(item: ItemBitflags): ItemBitflagChecked[] {

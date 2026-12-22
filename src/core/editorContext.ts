@@ -1,7 +1,5 @@
-import "./prototype";
-
 import { getInt, setActiveDataView, setDirtyCallback } from "./byteOps";
-import { clone, getObjKey } from "./format";
+import { clone, fillPlaceholders, getObjKey } from "./format";
 
 import type {
   GameJson,
@@ -287,7 +285,7 @@ export function parseItem(
   }
 
   if (newItem.name !== undefined) {
-    newItem.name = newItem.name.format(instanceIndex + 1);
+    newItem.name = fillPlaceholders(newItem.name, instanceIndex + 1);
   }
 
   if (utilsExists("overrideShift")) {
@@ -440,7 +438,7 @@ function parseContainer(
 
     if (item.instanceType === "section") {
       if (item.enumeration) {
-        parsedSubitem.name = item.enumeration.format(i + 1);
+        parsedSubitem.name = fillPlaceholders(item.enumeration, i + 1);
       }
 
       parsedSubitem.type = "section";
@@ -549,6 +547,13 @@ export function updateResources(resource = "", overrideValues?: Resource): void 
     ...state.gameJson,
     resources,
   };
+}
+
+/** Sets the list of one single field, which the shared lists cannot express. */
+export function setFieldResource(resource: string, values: Resource): void {
+  if (state.gameJson.resources) {
+    state.gameJson.resources[resource] = values;
+  }
 }
 
 export function updateResourcesGroups(resource = "", overrideValues?: ResourceGroups): void {

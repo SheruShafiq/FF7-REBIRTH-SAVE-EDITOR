@@ -35,6 +35,9 @@ function* walkItems(
   breadcrumb: string[],
 ): Generator<SchemaIndexEntry> {
   for (const item of items) {
+    // The pages hide these (children included), so a search hit would lead nowhere.
+    if ("hidden" in item && item.hidden) continue;
+
     const currentName = (item as unknown as { name?: string }).name;
 
     if (item.type === "bitflags") {

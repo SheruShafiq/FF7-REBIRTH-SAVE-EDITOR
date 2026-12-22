@@ -52,17 +52,21 @@ export function characterMateriaSlotOffset(characterId: number, container: "armo
 }
 
 // ─── Generic item table ──────────────────────────────────────────────────────
-// 0x3e8 rows of 0x20 bytes: [+0x2 uint8 type][+0x4 uint32 id][+0x8 uint32 index]
+// 0x800 rows of 0x20 bytes: [+0x2 uint8 type][+0x4 uint32 id][+0x8 uint32 index]
 // [+0xc uint32 quantity][+0x10 uint32 order]. Armor and accessories live here.
+// Row ids run without a gap from 100000 to 102047 in every save seen so far.
 
 export const ITEM_TABLE_BASE = 0x4fa68;
 export const ITEM_RECORD_LENGTH = 0x20;
-export const ITEM_SLOTS = 0x3e8;
+export const ITEM_SLOTS = 0x800;
 export const ITEM_TYPE_SHIFT = 0x2;
 export const ITEM_ID_SHIFT = 0x4;
 export const ITEM_INDEX_SHIFT = 0x8;
 export const ITEM_QUANTITY_SHIFT = 0xc;
 export const ITEM_ORDER_SHIFT = 0x10;
+/** Type byte of a row that holds nothing. */
+export const ITEM_TYPE_EMPTY = 0xff;
+export const ITEM_TYPE_KEY_ITEM = 0x2;
 export const ITEM_TYPE_ARMOR = 0x4;
 export const ITEM_TYPE_ACCESSORY = 0x5;
 export const ITEM_TYPE_TRADING_TOKEN = 0x8;
@@ -70,11 +74,6 @@ export const ITEM_TYPE_QUEENS_BLOOD = 0xd;
 export const ITEM_TYPE_TREASURE_TROVE = 0xe;
 /** Catalogue index of gil inside the generic item table. */
 export const GIL_ITEM_INDEX = 0x1;
-/**
- * The schema's gil lookup historically scans 0x800 rows from the item table
- * (the 0x3e8 item rows plus the unmapped gap up to the weapon detail table).
- */
-export const GIL_SCAN_SLOTS = 0x800;
 
 export function itemSlotOffset(slot: number): number {
   return ITEM_TABLE_BASE + slot * ITEM_RECORD_LENGTH;
@@ -82,7 +81,8 @@ export function itemSlotOffset(slot: number): number {
 
 // ─── Weapon tables ───────────────────────────────────────────────────────────
 // Detail rows mirror the generic item row layout; data rows are 0x60 bytes:
-// [+0x0 uint32 id][+0x4 uint32 weapon index].
+// [+0x0 uint32 id][+0x4 uint32 weapon index][+0xa uint16 learned ability]
+// [+0x10 8 x uint32 chosen skill ids, EMPTY_SLOT when none].
 
 export const WEAPON_DETAIL_BASE = 0x5fa68;
 export const WEAPON_DETAIL_LENGTH = 0x20;
@@ -90,6 +90,8 @@ export const WEAPON_DATA_BASE = 0xb3a68;
 export const WEAPON_DATA_LENGTH = 0x60;
 export const WEAPON_DATA_ID_SHIFT = 0x0;
 export const WEAPON_DATA_INDEX_SHIFT = 0x4;
+export const WEAPON_DATA_SKILLS_SHIFT = 0x10;
+export const WEAPON_SKILL_COUNT = 8;
 export const WEAPON_SLOTS = 0x80;
 export const ITEM_TYPE_WEAPON = 0x3;
 
@@ -115,7 +117,7 @@ export const MATERIA_DATA_INDEX_SHIFT = 0x4;
 export const MATERIA_DATA_AP_SHIFT = 0x8;
 export const MATERIA_DATA_LEVEL_SHIFT = 0x10;
 export const MATERIA_DATA_EQUIPPED_BY_SHIFT = 0x11;
-export const MATERIA_SLOTS = 0x3e8;
+export const MATERIA_SLOTS = 0x400;
 export const ITEM_TYPE_MATERIA = 0x6;
 /** Summon materia catalogue indexes are contiguous. */
 export const SUMMON_MATERIA_INDEX_MIN = 0x36b1;
