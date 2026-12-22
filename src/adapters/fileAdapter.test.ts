@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { hasDesktopBridge, openDesktopSaveFile, saveEditedFile } from "./fileAdapter";
+import { hasDesktopBridge, saveEditedFile } from "./fileAdapter";
 import type { DesktopBridge } from "../desktop/desktopBridge";
 
 const originalBridge = window.ff7Desktop;
@@ -17,19 +17,17 @@ describe("fileAdapter", () => {
     expect(hasDesktopBridge()).toBe(true);
   });
 
-  it("opens desktop files through the preload bridge", async () => {
-    window.ff7Desktop = createDesktopBridge({
-      openSaveFile: vi.fn().mockResolvedValue({
-        bytes: new Uint8Array([1, 2, 3]).buffer,
-        canceled: false,
-        filename: "ff7rebirth001.sav",
-      }),
-    });
+  it("saves to the opened file's target and to no other", async () => {
+    const bridge = createDesktopBridge();
+    window.ff7Desktop = bridge;
+    const bytes = new ArrayBuffer(1);
 
-    const file = await openDesktopSaveFile();
+    await saveEditedFile("ff7rebirth001.sav", bytes, false, { target: "slot-1" });
+    expect(bridge.saveSaveFile).toHaveBeenLastCalledWith(bytes, "ff7rebirth001.sav", "slot-1", false);
 
-    expect(file?.name).toBe("ff7rebirth001.sav");
-    expect(await file?.arrayBuffer()).toEqual(new Uint8Array([1, 2, 3]).buffer);
+    // A save that was not opened from a file has no target; the main process then asks where to save.
+    await saveEditedFile("ff7rebirth002.sav", bytes);
+    expect(bridge.saveSaveFile).toHaveBeenLastCalledWith(bytes, "ff7rebirth002.sav", undefined, false);
   });
 
   it("keeps dirty state available to callers when desktop save is canceled", async () => {

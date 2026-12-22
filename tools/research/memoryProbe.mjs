@@ -10,7 +10,8 @@
 // This script NEVER writes to the game. It only opens the process for reading.
 //
 // Usage (Administrator PowerShell, from the repo root, with the game running):
-//   node scripts/memoryProbe.mjs
+//   npm install --prefix tools/research   (once)
+//   node tools/research/memoryProbe.mjs
 //
 // "OpenProcess failed (error 5 = access denied)" => run the terminal elevated.
 
@@ -497,7 +498,8 @@ function main() {
   if (mode === "dump") {
     const raw = process.argv[3];
     if (!raw) {
-      fail("usage: node scripts/memoryProbe.mjs dump <Current-HP-address-from-CE, e.g. 0x1A2B3C4D500>");
+      fail("usage: npm install --prefix tools/research   (once)
+//   node tools/research/memoryProbe.mjs dump <Current-HP-address-from-CE, e.g. 0x1A2B3C4D500>");
     }
     const known = parseKnownValues(process.argv.slice(4));
     try {
@@ -517,7 +519,8 @@ function main() {
     const raw = process.argv[3];
     const known = parseKnownValues(process.argv.slice(4));
     if (!raw || known.length === 0) {
-      fail("usage: node scripts/memoryProbe.mjs find 0x<HP-address> maxhp=1234 curmp=56 maxmp=78 atk=200 def=180 ...");
+      fail("usage: npm install --prefix tools/research   (once)
+//   node tools/research/memoryProbe.mjs find 0x<HP-address> maxhp=1234 curmp=56 maxmp=78 atk=200 def=180 ...");
     }
     try {
       findFields(handle, BigInt(raw), known);
@@ -530,7 +533,8 @@ function main() {
   if (mode === "findstruct") {
     const currentHp = Number.parseInt(process.argv[3] ?? "", 10);
     if (!Number.isInteger(currentHp) || currentHp <= 0) {
-      fail("usage: node scripts/memoryProbe.mjs findstruct <current-HP-shown-in-menu-right-now>");
+      fail("usage: npm install --prefix tools/research   (once)
+//   node tools/research/memoryProbe.mjs findstruct <current-HP-shown-in-menu-right-now>");
     }
     try {
       findStruct(handle, currentHp);
@@ -551,13 +555,15 @@ function main() {
   }
 
   if (mode === "chain") {
-    // usage: node scripts/memoryProbe.mjs chain <baseRVA> <off0> <off1> ...
+    // usage: npm install --prefix tools/research   (once)
+//   node tools/research/memoryProbe.mjs chain <baseRVA> <off0> <off1> ...
     // baseRVA and offsets are hex (CE's "ff7rebirth_.exe+ABC" => ABC), listed
     // top-to-bottom exactly as CE shows them.
     const rawBase = process.argv[3];
     const offsets = process.argv.slice(4).map((value) => Number.parseInt(value.replace(/^0x/i, ""), 16));
     if (!rawBase || offsets.some((value) => Number.isNaN(value))) {
-      fail("usage: node scripts/memoryProbe.mjs chain <baseRVAhex> <offset0hex> <offset1hex> ...  (CE order, top offset first)");
+      fail("usage: npm install --prefix tools/research   (once)
+//   node tools/research/memoryProbe.mjs chain <baseRVAhex> <offset0hex> <offset1hex> ...  (CE order, top offset first)");
     }
     try {
       resolveChain(handle, proc.base, Number.parseInt(rawBase.replace(/^(0x|ff7rebirth_\.exe\+)/i, ""), 16), offsets);

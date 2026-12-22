@@ -61,6 +61,7 @@ const env: AnalyticsEnv = {
   appVersion: typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "unknown",
   hasDesktopBridge,
   protocol: () => window.location.protocol,
+  hostname: () => window.location.hostname,
   isAutomated: () => navigator.webdriver === true,
   locale: () => ((i18next.resolvedLanguage ?? i18next.language ?? "").startsWith("ja") ? "ja" : "en"),
   initialPath: () => window.location.pathname,

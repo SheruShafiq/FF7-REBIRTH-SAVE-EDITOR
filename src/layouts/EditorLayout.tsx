@@ -30,7 +30,7 @@ const CommandPalette = lazy(async () => import("../components/CommandPalette").t
 const BulkInventoryDialog = lazy(async () => import("../components/BulkInventoryDialog").then((m) => ({ default: m.BulkInventoryDialog })));
 const SectionImportDialog = lazy(async () => import("../components/SectionImportDialog").then((m) => ({ default: m.SectionImportDialog })));
 const SaveDiffDialog = lazy(async () => import("../components/SaveDiffDialog").then((m) => ({ default: m.SaveDiffDialog })));
-const DesktopUpdatePrompt = lazy(async () => import("../components/DesktopUpdatePrompt").then((m) => ({ default: m.DesktopUpdatePrompt })));
+const RestartToUpdateButton = lazy(async () => import("../components/DesktopUpdatePrompt").then((m) => ({ default: m.RestartToUpdateButton })));
 
 export const BULK_PARAM = "bulk";
 export const IMPORT_PARAM = "import";
@@ -40,7 +40,7 @@ export function EditorLayout() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { isValidSave, saveFile, playtime, gil, exportSave, createBackup, ejectSave, getRecoverySave, pendingSafetyExport, resolveSafetyExport, setSnapshotBytes } = useSave();
+  const { isValidSave, saveFile, playtime, gil, exportSave, createBackup, currentSlot, desktopRuntime, showBackups, ejectSave, getRecoverySave, pendingSafetyExport, resolveSafetyExport, setSnapshotBytes } = useSave();
   const description = useDescriptionText();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => isSfxEnabled());
@@ -251,7 +251,9 @@ export function EditorLayout() {
         </div>
 
         <div className="rb-topbar__actions">
+          {desktopRuntime && <Suspense fallback={null}><RestartToUpdateButton /></Suspense>}
           <IconButton icon={Icons.Archive} label={t("shell.backup", "Backup")} description={t("shell.backupOriginalDesc", "Write a timestamped backup copy of the original, unedited save file")} onClick={() => void createBackup()} />
+          {currentSlot && <IconButton icon={Icons.History} label={t("backups.open")} description={t("backups.description")} onClick={() => showBackups(currentSlot)} />}
           <IconButton icon={Icons.SaveAll} label={t("shell.saveAs", "Save As")} description={t("shell.saveAsDesc", "Write the edited save to a new file")} onClick={() => void exportSave(true)} />
           <GameButton size="sm" variant="primary" icon={Icons.Save} className={`rb-topbar__save${unsaved ? " rb-topbar__save--unsaved" : ""}`} description={t("shell.saveDesc", "Write changes to the save file (Ctrl+S)")} onClick={() => void exportSave(false)}>
             {t("shell.save", "Save")}
@@ -294,7 +296,6 @@ export function EditorLayout() {
         {bulkCategory && <BulkInventoryDialog open category={bulkCategory} onClose={() => closeParam(BULK_PARAM)} />}
         {importOpen && <SectionImportDialog open onClose={() => closeParam(IMPORT_PARAM)} />}
         {diffOpen && <SaveDiffDialog open onClose={() => closeParam(DIFF_PARAM)} />}
-        <DesktopUpdatePrompt />
       </Suspense>
       </ErrorBoundary>
 

@@ -1,0 +1,9 @@
+{
+  "name": "ff7-rebirth-save-research",
+  "private": true,
+  "type": "module",
+  "description": "Packages only the research scripts need. Run `npm install` here before using memoryProbe.mjs.",
+  "dependencies": {
+    "koffi": "^2.16.2"
+  }
+}

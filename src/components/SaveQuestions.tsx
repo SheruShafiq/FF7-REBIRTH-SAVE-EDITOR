@@ -11,7 +11,10 @@ import { DialogShell, GameButton, Icons } from "./ui";
 
 /** Where each problem can be fixed. */
 function pageFor(issue: InventorySafetyIssue): { path: string; labelKey: string } {
-  return issue.type === "dangling-equipment"
+  if (issue.type === "equipment" && /materia|ownerMark/i.test(issue.messageKey?.split(".").at(-1) ?? "")) {
+    return { path: "/materia/loadouts", labelKey: "sections.materiaLoadouts" };
+  }
+  return issue.type === "dangling-equipment" || issue.type === "equipment"
     ? { path: "/characters", labelKey: "sections.characters" }
     : { path: "/inventory", labelKey: "sections.inventory" };
 }

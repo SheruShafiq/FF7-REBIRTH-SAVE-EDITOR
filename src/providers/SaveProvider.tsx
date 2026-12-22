@@ -3,18 +3,22 @@
  * Owns the RebirthSaveEditor instance and the loaded save lifecycle:
  * open (browser picker / desktop bridge / drag-drop), export with inventory
  * safety rails, backups, dirty tracking, and the diff snapshot.
+ * On desktop the save keeps the target id of the file it was opened from, and
+ * only that file is ever written to.
  * Extracted from the old monolithic App.tsx.
  */
 import type { TFunction } from "i18next";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { clearRequestedPath, requestedPath } from "../app/requestedPath";
-import { hasDesktopBridge, openBrowserFile, openDesktopSaveFile, saveBackupFile, saveEditedFile } from "../adapters/fileAdapter";
+import { hasDesktopBridge, openBrowserFile, saveBackupFile, saveEditedFile } from "../adapters/fileAdapter";
 import { toSaveLoadFailureCode, track, type SaveLoadInput } from "../analytics";
 import { offerPutBackHelp } from "../components/putBackStore";
 import type { FeatureSection, InventorySafetyIssue, SaveFile } from "../core/model";
+import type { DesktopOpenSaveResult, DesktopSaveErrorCode } from "../desktop/desktopBridge";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
 import { localizeCharacterNameByEnglishName } from "../i18nUtils";
 import { playSfx } from "../sfx";
@@ -23,6 +27,20 @@ import { useToast } from "./toastContext";
 export interface PendingSafetyExport {
   forceSaveAs: boolean;
   warnings: InventorySafetyIssue[];
+}
+
+/** Desktop: what to do when the file on disk changed since it was opened or last saved. */
+export type ConflictChoice = "cancel" | "overwrite" | "reload" | "save-as";
+
+export interface PendingConflict {
+  changedAt?: string;
+  filename: string;
+}
+
+/** Desktop: the slot whose backups are shown in the restore dialog. */
+export interface BackupSlot {
+  filename: string;
+  target: string;
 }
 
 interface SaveContextValue {
@@ -43,7 +61,10 @@ interface SaveContextValue {
   openFile: () => Promise<void>;
   /** `input` only says how the file was chosen (file picker by default, or drag-and-drop). */
   loadFile: (file: File | undefined, input?: SaveLoadInput) => Promise<void>;
-  exportSave: (forceSaveAs?: boolean, skipSafety?: boolean) => Promise<void>;
+  /** Desktop: opens a slot from the found-saves list. */
+  openTarget: (target: string) => Promise<void>;
+  /** Resolves true once the save is written and nothing is left unsaved. */
+  exportSave: (forceSaveAs?: boolean) => Promise<boolean>;
   createBackup: () => Promise<void>;
   setSnapshotBytes: (bytes: ArrayBuffer | null) => void;
   resolveSafetyExport: (proceed: boolean) => void;
@@ -53,6 +74,13 @@ interface SaveContextValue {
   /** True while the player is asked whether unsaved edits may be thrown away. */
   pendingDiscard: boolean;
   resolveDiscard: (discard: boolean) => void;
+  pendingConflict: PendingConflict | null;
+  resolveConflict: (choice: ConflictChoice) => void;
+  /** Desktop: the open save as a backup slot; undefined when it was not opened from a file. */
+  currentSlot: BackupSlot | undefined;
+  backupSlot: BackupSlot | null;
+  showBackups: (slot: BackupSlot | null) => void;
+  restoreBackup: (slot: BackupSlot, backupFilename: string) => Promise<boolean>;
   ejectSave: () => Promise<void>;
   /**
    * The in-memory edited save as bytes, for crash recovery. Never throws;
@@ -89,6 +117,24 @@ const UNLOADED_EDITOR = new Proxy({}, {
   },
 }) as RebirthSaveEditor;
 
+/**
+ * Number fields keep a draft until they lose focus. Commit it before the save
+ * is written or compared, then give the field its focus back.
+ */
+function commitActiveField(): void {
+  const field = document.activeElement;
+  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
+  flushSync(() => field.blur());
+  if (field.isConnected && document.activeElement === document.body) {
+    field.focus({ preventScroll: true });
+    try {
+      field.setSelectionRange(field.value.length, field.value.length);
+    } catch {
+      // Not a text field (checkbox, range, ...).
+    }
+  }
+}
+
 const SaveContext = createContext<SaveContextValue | null>(null);
 
 export function useSave(): SaveContextValue {
@@ -108,8 +154,15 @@ export function SaveProvider({ children }: { children: ReactNode }) {
   const loadingRef = useRef(false);
   /** Untouched bytes of the file as it was opened, used by "Backup". */
   const originalRef = useRef<{ bytes: ArrayBuffer; filename: string } | null>(null);
-  /** Desktop only: the bridge may now point "Save" at a file we rejected, so force Save As. */
+  /** The opened file is a backup or a renamed copy, so Save asks where to write. */
   const forceSaveAsRef = useRef(false);
+  /** Desktop only: id of the file this save was opened from; the only file Save writes to. */
+  const targetRef = useRef<string | undefined>(undefined);
+  /** Goes up when another save is loaded or this one is closed, so a finished write can tell. */
+  const documentRef = useRef(0);
+  const savingRef = useRef(false);
+  const safetyAnswerRef = useRef<((proceed: boolean) => void) | null>(null);
+  const conflictAnswerRef = useRef<((choice: ConflictChoice) => void) | null>(null);
   const [saveFile, setSaveFile] = useState<SaveFile | undefined>();
   const [sections, setSections] = useState<FeatureSection[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -118,6 +171,9 @@ export function SaveProvider({ children }: { children: ReactNode }) {
   const [blockingIssues, setBlockingIssues] = useState<InventorySafetyIssue[]>([]);
   const [pendingDiscard, setPendingDiscard] = useState(false);
   const discardAnswerRef = useRef<((discard: boolean) => void) | null>(null);
+  const [pendingConflict, setPendingConflict] = useState<PendingConflict | null>(null);
+  const [currentTarget, setCurrentTarget] = useState<string | undefined>();
+  const [backupSlot, showBackups] = useState<BackupSlot | null>(null);
   const [revision, setRevision] = useState(0);
   const desktopRuntime = hasDesktopBridge();
 
@@ -152,6 +208,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
 
   /** Asks in a dialog, because a controller cannot answer the browser's own question. */
   const confirmDiscardUnsaved = useCallback(async (): Promise<boolean> => {
+    commitActiveField();
     if (!hasUnsavedEdits()) return true;
     discardAnswerRef.current?.(false);
     return new Promise((resolve) => {
@@ -172,8 +229,39 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const setTarget = useCallback((target: string | undefined): void => {
+    const previous = targetRef.current;
+    if (previous && previous !== target) void window.ff7Desktop?.releaseTarget(previous);
+    targetRef.current = target;
+    setCurrentTarget(target);
+  }, []);
+
+  const resolveSafetyExport = useCallback((proceed: boolean): void => {
+    setPendingSafetyExport(null);
+    if (!proceed && safetyAnswerRef.current) playSfx("cancel");
+    safetyAnswerRef.current?.(proceed);
+    safetyAnswerRef.current = null;
+  }, []);
+
+  const resolveConflict = useCallback((choice: ConflictChoice): void => {
+    setPendingConflict(null);
+    conflictAnswerRef.current?.(choice);
+    conflictAnswerRef.current = null;
+  }, []);
+
+  /** Called whenever the open save is replaced or closed: questions about the old one are void. */
+  const startNewDocument = useCallback((target: string | undefined): void => {
+    documentRef.current += 1;
+    resolveSafetyExport(false);
+    resolveConflict("cancel");
+    resolveDiscard(false);
+    setBlockingIssues([]);
+    showBackups(null);
+    setTarget(target);
+  }, [resolveConflict, resolveDiscard, resolveSafetyExport, setTarget]);
+
   /** Returns true when the file replaced the current save. */
-  const loadFileInternal = useCallback(async (file: File | undefined, confirmed: boolean, input: SaveLoadInput): Promise<boolean> => {
+  const loadFileInternal = useCallback(async (file: File | undefined, confirmed: boolean, input: SaveLoadInput, saveTarget?: string): Promise<boolean> => {
     if (!file || loadingRef.current) return false;
     loadingRef.current = true;
     setIsLoading(true);
@@ -210,6 +298,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
         // The editor keeps an untouched copy of the opened bytes; share it (read-only)
         // for "Backup" and the diff baseline instead of cloning a ~23 MB buffer again.
         originalRef.current = { bytes: loaded.originalBytes, filename: browserFile.name };
+        startNewDocument(saveTarget);
         // A backup or renamed copy is never saved over; Save asks for a place instead.
         forceSaveAsRef.current = loaded.filename.toLowerCase() !== browserFile.name.toLowerCase();
         setLoadedEditor(target);
@@ -242,22 +331,38 @@ export function SaveProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
-  }, [confirmDiscardUnsaved, getRecoverySave, hasUnsavedEdits, navigate, t, toast]);
+  }, [confirmDiscardUnsaved, getRecoverySave, hasUnsavedEdits, navigate, startNewDocument, t, toast]);
+
+  /** Loads what the desktop bridge opened. An id that ends up unused is given back. */
+  const loadDesktopResult = useCallback(async (result: DesktopOpenSaveResult, confirmed: boolean, input: SaveLoadInput): Promise<boolean> => {
+    if (result.canceled) return false;
+    if (!result.bytes || !result.filename) {
+      track("save_load_failed", { code: "other" });
+      toast.error(localizeDesktopError(result.errorCode, t, "validation.openFailed"));
+      return false;
+    }
+    const loaded = await loadFileInternal(new File([result.bytes], result.filename), confirmed, input, result.target);
+    if (!loaded && result.target) void window.ff7Desktop!.releaseTarget(result.target);
+    return loaded;
+  }, [loadFileInternal, t, toast]);
 
   const loadFile = useCallback(async (file: File | undefined, input: SaveLoadInput = "picker"): Promise<void> => {
+    if (file && desktopRuntime) {
+      // Only the desktop app knows where a dropped file is, and Save has to write back there.
+      const result = await window.ff7Desktop!.openDroppedFile(file).catch((): DesktopOpenSaveResult => ({ canceled: true }));
+      if (!result.canceled) {
+        await loadDesktopResult(result, false, input);
+        return;
+      }
+    }
     await loadFileInternal(file, false, input);
-  }, [loadFileInternal]);
+  }, [desktopRuntime, loadDesktopResult, loadFileInternal]);
 
   const openFile = useCallback(async (): Promise<void> => {
     if (desktopRuntime) {
-      // Ask before the native dialog: picking a file makes the desktop bridge
-      // target it for "Save", so a late "no" would be too late.
       if (!(await confirmDiscardUnsaved())) return;
       try {
-        const file = await openDesktopSaveFile();
-        const hadSave = originalRef.current !== null;
-        const replaced = await loadFileInternal(file, true, "native");
-        if (file && !replaced && hadSave) forceSaveAsRef.current = true;
+        await loadDesktopResult(await window.ff7Desktop!.openSaveFile(), true, "native");
       } catch (openError) {
         track("save_load_failed", { code: "other" });
         toast.error(localizeKnownError(openError, t, "validation.openFailed"));
@@ -265,10 +370,50 @@ export function SaveProvider({ children }: { children: ReactNode }) {
       return;
     }
     fileInputRef.current?.click();
-  }, [confirmDiscardUnsaved, desktopRuntime, loadFileInternal, t, toast]);
+  }, [confirmDiscardUnsaved, desktopRuntime, loadDesktopResult, t, toast]);
 
-  const exportSave = useCallback(async (forceSaveAs = false, skipSafety = false): Promise<void> => {
+  const openTarget = useCallback(async (target: string): Promise<void> => {
+    if (!(await confirmDiscardUnsaved())) return;
     try {
+      await loadDesktopResult(await window.ff7Desktop!.openTarget(target), true, "native");
+    } catch (openError) {
+      track("save_load_failed", { code: "other" });
+      toast.error(localizeKnownError(openError, t, "validation.openFailed"));
+    }
+  }, [confirmDiscardUnsaved, loadDesktopResult, t, toast]);
+
+  const restoreBackup = useCallback(async (slot: BackupSlot, backupFilename: string): Promise<boolean> => {
+    if (!(await confirmDiscardUnsaved())) return false;
+    try {
+      const result = await window.ff7Desktop!.restoreBackup(slot.target, backupFilename);
+      if (!(await loadDesktopResult(result, true, "native"))) return false;
+      toast.success(t("backups.restored", { filename: slot.filename }));
+      return true;
+    } catch (restoreError) {
+      toast.error(localizeKnownError(restoreError, t, "validation.selectedSaveReadFailed"));
+      return false;
+    }
+  }, [confirmDiscardUnsaved, loadDesktopResult, t, toast]);
+
+  /** Desktop: the file on disk is newer than the open save. Returns what a chosen save did, or undefined. */
+  const settleConflict = useCallback(async (filename: string, bytes: ArrayBuffer, changedAt: string | undefined) => {
+    const target = targetRef.current;
+    const choice = await new Promise<ConflictChoice>((resolve) => {
+      conflictAnswerRef.current = resolve;
+      setPendingConflict({ changedAt, filename });
+      playSfx("modal_open");
+    });
+    if (choice === "save-as") return saveEditedFile(filename, bytes, true, { target });
+    if (choice === "overwrite") return saveEditedFile(filename, bytes, false, { overwriteChanged: true, target });
+    if (choice === "reload" && target) await loadDesktopResult(await window.ff7Desktop!.openTarget(target), true, "native");
+    return undefined;
+  }, [loadDesktopResult]);
+
+  const exportSave = useCallback(async (forceSaveAs = false): Promise<boolean> => {
+    if (savingRef.current) return false;
+    savingRef.current = true;
+    try {
+      commitActiveField();
       const active = editorRef.current;
       let current: SaveFile;
       try {
@@ -276,43 +421,62 @@ export function SaveProvider({ children }: { children: ReactNode }) {
         current = active.getSaveFile();
       } catch {
         toast.info(t("app.nothingToSave", { defaultValue: "Open a save file before saving." }));
-        return;
+        return false;
       }
-      if (!skipSafety) {
-        const safety = active.validateInventorySafety();
-        if (safety.errors.length > 0) {
-          playSfx("cancel");
-          setBlockingIssues(safety.errors);
-          return;
-        }
-        if (safety.warnings.length > 0) {
+      const savedDocument = documentRef.current;
+      const safety = active.validateInventorySafety();
+      if (safety.errors.length > 0) {
+        playSfx("cancel");
+        setBlockingIssues(safety.errors);
+        return false;
+      }
+      const warned = safety.warnings.length > 0;
+      if (warned) {
+        const proceed = await new Promise<boolean>((resolve) => {
+          safetyAnswerRef.current = resolve;
           setPendingSafetyExport({ forceSaveAs, warnings: safety.warnings });
           playSfx("modal_open");
-          return;
-        }
+        });
+        if (!proceed || documentRef.current !== savedDocument) return false;
       }
+      const bytes = active.export({ markClean: false });
       const saveAs = forceSaveAs || forceSaveAsRef.current;
-      const result = await saveEditedFile(current.filename, active.export({ markClean: false }), saveAs);
-      if (result.error) {
-        toast.error(localizeKnownMessage(result.error, t, "validation.saveWriteFailed"));
-        return;
+      let result = await saveEditedFile(current.filename, bytes, saveAs, { target: targetRef.current });
+      if (result.conflict) {
+        const settled = await settleConflict(current.filename, bytes, result.changedAt);
+        if (!settled) return false;
+        result = settled;
       }
-      if (!result.canceled && result.saved) {
-        forceSaveAsRef.current = false;
-        playSfx("file_save");
-        if (!desktopRuntime) offerPutBackHelp();
-        // `warned`: the inventory-safety dialog was shown and the user chose to save anyway.
-        track("save_export", { mode: saveAs ? "save_as" : "save", warned: skipSafety });
-        toast.success(t("app.saveFileWritten", { filename: result.filename ?? current.filename }));
-        if (result.backupPath) {
-          toast.info(t("app.previousSaveBackedUp", { defaultValue: "The previous file was backed up to {{path}}", path: result.backupPath }));
-        }
-        setSaveFile(active.markClean(result.filename));
+      if (result.error || result.errorCode) {
+        toast.error(localizeDesktopError(result.errorCode, t, "validation.saveWriteFailed"));
+        return false;
       }
+      if (result.canceled || !result.saved) return false;
+      playSfx("file_save");
+      if (!desktopRuntime) offerPutBackHelp();
+      // `warned`: the inventory-safety dialog was shown and the user chose to save anyway.
+      track("save_export", { mode: saveAs ? "save_as" : "save", warned });
+      toast.success(t("app.saveFileWritten", { filename: result.filename ?? current.filename }));
+      if (result.backupPath) {
+        toast.info(t("app.previousSaveBackedUp", { defaultValue: "The previous file was backed up to {{path}}", path: result.backupPath }));
+      }
+      if (documentRef.current !== savedDocument) {
+        // Another save was opened while this one was being written; leave that one alone.
+        if (result.target) void window.ff7Desktop?.releaseTarget(result.target);
+        return false;
+      }
+      forceSaveAsRef.current = false;
+      if (result.target) setTarget(result.target);
+      const written = active.markClean(result.filename, bytes);
+      setSaveFile(written);
+      return !written.dirty;
     } catch (saveError) {
       toast.error(localizeKnownError(saveError, t, "validation.saveWriteFailed"));
+      return false;
+    } finally {
+      savingRef.current = false;
     }
-  }, [desktopRuntime, t, toast]);
+  }, [desktopRuntime, setTarget, settleConflict, t, toast]);
 
   /** Writes the file exactly as it was opened (not the edited bytes). */
   const createBackup = useCallback(async (): Promise<void> => {
@@ -323,9 +487,9 @@ export function SaveProvider({ children }: { children: ReactNode }) {
         return;
       }
       const filename = backupFilename(original.filename);
-      const result = await saveBackupFile(filename, original.bytes.slice(0));
-      if (result.error) {
-        toast.error(localizeKnownMessage(result.error, t, "validation.saveWriteFailed"));
+      const result = await saveBackupFile(filename, original.bytes.slice(0), targetRef.current);
+      if (result.error || result.errorCode) {
+        toast.error(localizeDesktopError(result.errorCode, t, "validation.saveWriteFailed"));
         return;
       }
       if (!result.canceled && result.saved) {
@@ -337,16 +501,6 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     }
   }, [t, toast]);
 
-  const resolveSafetyExport = useCallback((proceed: boolean): void => {
-    const pending = pendingSafetyExport;
-    setPendingSafetyExport(null);
-    if (proceed && pending) {
-      void exportSave(pending.forceSaveAs, true);
-    } else {
-      playSfx("cancel");
-    }
-  }, [exportSave, pendingSafetyExport]);
-
   const ejectSave = useCallback(async (): Promise<void> => {
     if (!(await confirmDiscardUnsaved())) return;
     playSfx("eject");
@@ -355,13 +509,13 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     editorRef.current?.reset();
     originalRef.current = null;
     forceSaveAsRef.current = false;
+    startNewDocument(undefined);
     setSaveFile(undefined);
     setSections([]);
     setSnapshotBytes(null);
-    setPendingSafetyExport(null);
     clearRequestedPath();
     navigate("/");
-  }, [confirmDiscardUnsaved, navigate]);
+  }, [confirmDiscardUnsaved, navigate, startNewDocument]);
 
   // Fetch the editor chunk right after first paint (never blocks the initial
   // render or bundle) so choosing a file does not wait on the network.
@@ -381,16 +535,35 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     if (!desktopRuntime) return undefined;
     const unsubOpen = window.ff7Desktop!.onOpenRequest(() => { void openFile(); });
     const unsubSave = window.ff7Desktop!.onSaveRequest(() => { void exportSave(false); });
-    return () => { unsubOpen(); unsubSave(); };
+    const unsubSaveAndClose = window.ff7Desktop!.onSaveAndCloseRequest(() => {
+      void exportSave(false).then((clean) => { if (clean) void window.ff7Desktop!.closeWindow(); });
+    });
+    return () => { unsubOpen(); unsubSave(); unsubSaveAndClose(); };
   }, [desktopRuntime, openFile, exportSave]);
 
-  // Warn before losing unsaved edits on tab close / refresh.
+  // The desktop shell asks before closing, signing out or updating while edits are unsaved.
+  const unsaved = saveFile?.dirty === true;
   useEffect(() => {
-    if (!saveFile?.dirty) return undefined;
-    const handler = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    if (desktopRuntime) void window.ff7Desktop!.setUnsavedEdits(unsaved);
+  }, [desktopRuntime, unsaved]);
+
+  // Warn before losing unsaved edits on tab close / refresh, including a number still being typed.
+  const saveOpen = saveFile !== undefined;
+  useEffect(() => {
+    if (!saveOpen) return undefined;
+    const handler = (event: BeforeUnloadEvent) => {
+      commitActiveField();
+      if (hasUnsavedEdits()) event.preventDefault();
+    };
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
-  }, [saveFile?.dirty]);
+  }, [hasUnsavedEdits, saveOpen]);
+
+  const currentFilename = saveFile?.filename;
+  const currentSlot = useMemo<BackupSlot | undefined>(
+    () => (currentTarget && currentFilename ? { filename: currentFilename, target: currentTarget } : undefined),
+    [currentFilename, currentTarget],
+  );
 
   const value = useMemo<SaveContextValue>(() => ({
     editor,
@@ -407,6 +580,7 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     notifyChange,
     openFile,
     loadFile,
+    openTarget,
     exportSave,
     createBackup,
     setSnapshotBytes,
@@ -415,12 +589,19 @@ export function SaveProvider({ children }: { children: ReactNode }) {
     clearBlockingIssues,
     pendingDiscard,
     resolveDiscard,
+    pendingConflict,
+    resolveConflict,
+    currentSlot,
+    backupSlot,
+    showBackups,
+    restoreBackup,
     ejectSave,
     getRecoverySave,
   }), [
     editor, saveFile, sections, isValidSave, isLoading, desktopRuntime, gil, playtime,
-    snapshotBytes, pendingSafetyExport, revision, notifyChange, openFile, loadFile, exportSave,
-    createBackup, resolveSafetyExport, blockingIssues, clearBlockingIssues, pendingDiscard, resolveDiscard, ejectSave, getRecoverySave,
+    snapshotBytes, pendingSafetyExport, revision, notifyChange, openFile, loadFile, openTarget, exportSave,
+    createBackup, resolveSafetyExport, pendingConflict, resolveConflict, currentSlot, backupSlot, restoreBackup,
+    blockingIssues, clearBlockingIssues, pendingDiscard, resolveDiscard, ejectSave, getRecoverySave,
   ]);
 
   return (
@@ -460,7 +641,9 @@ function formatDuration(totalSeconds: number): string {
 }
 
 function backupFilename(filename: string): string {
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-");
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const now = new Date();
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
   return filename.replace(/\.sav$/i, `.original-backup-${stamp}.sav`);
 }
 
@@ -489,10 +672,21 @@ export function localizeKnownError(error: unknown, t: TFunction, fallbackKey: st
 }
 
 export function localizeKnownMessage(message: string | undefined, t: TFunction, fallbackKey: string): string {
-  if (message === 'Works with "ff7rebirth{xxx}.sav" files.') return t("validation.wrongFilename");
-  if (message === 'Save files must be named like "ff7rebirth001.sav".') return t("validation.saveNameRequired");
-  if (message === "The selected save file could not be read.") return t("validation.selectedSaveReadFailed");
   return message || t(fallbackKey);
+}
+
+const DESKTOP_ERROR_KEYS: Record<DesktopSaveErrorCode, string> = {
+  "backup-failed": "saveErrors.backupFailed",
+  "invalid-backup-name": "saveErrors.invalidBackupName",
+  "invalid-name": "validation.saveNameRequired",
+  locked: "saveErrors.locked",
+  "read-failed": "validation.selectedSaveReadFailed",
+  "too-large": "validation.saveOversized",
+  "write-failed": "saveErrors.writeFailed",
+};
+
+export function localizeDesktopError(code: DesktopSaveErrorCode | undefined, t: TFunction, fallbackKey: string): string {
+  return t(code ? DESKTOP_ERROR_KEYS[code] : fallbackKey);
 }
 
 export function formatInventorySafetyIssue(issue: InventorySafetyIssue, t: TFunction): string {
