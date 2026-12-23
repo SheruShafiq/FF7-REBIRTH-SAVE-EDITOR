@@ -198,6 +198,26 @@ describe("guests and locked members", () => {
     expect(editor.getPartyFormation().locked).toEqual([6]);
   });
 
+  it("gives a leaving member the status the preset had for them, not the one of the whole save", () => {
+    const presetStatusOfYuffie = 0xe0000 + 0x186 + 5;
+    // Late saves of chapters without Yuffie: locked in the save, absent in the preset.
+    const editor = openFixture("late", (view) => {
+      writePartyFormation(view, [0, 1, 2]);
+      view.setUint8(GLOBAL_STATUS + 5, 3);
+      view.setUint8(0x122f08 + 5, 0xff);
+      view.setUint8(presetStatusOfYuffie, 0);
+    });
+    const { active, presetIndex } = editor.getPartyFormation();
+    expect(presetIndex).toBe(0);
+
+    editor.applyPartyFormation([0, 1, 5]);
+    expect(editor.getSaveFile().dataView.getUint8(presetStatusOfYuffie)).toBe(1);
+    editor.applyPartyFormation(active);
+
+    expect(editor.getSaveFile().dataView.getUint8(presetStatusOfYuffie)).toBe(0);
+    expect(editor.getPartyFormation().locked).toContain(5);
+  });
+
   it("does the same through the Active Party fields", () => {
     const editor = openFixture("late");
     const { status } = editor.getPartyFormation();

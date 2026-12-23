@@ -510,7 +510,7 @@ interface SaveSummary {
 function findGil(items: Buffer): number {
   for (let row = 0; row < items.length; row += ITEM_RECORD_LENGTH) {
     if (items.readUInt32LE(row + ITEM_INDEX_SHIFT) === GIL_ITEM_INDEX) {
-      return items.readInt32LE(row + ITEM_QUANTITY_SHIFT);
+      return items.readUInt32LE(row + ITEM_QUANTITY_SHIFT);
     }
   }
 

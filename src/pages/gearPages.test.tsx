@@ -93,6 +93,23 @@ describe("Weapons page", () => {
 });
 
 describe("Active Party page", () => {
+  it("says who moves to the reserve when a party mod put more than three in the party", async () => {
+    const view = store.editor.getSaveFile().dataView;
+    // Everyone from Cloud to Yuffie fights, in slots 0 to 5.
+    for (let character = 0; character < 6; character += 1) {
+      view.setUint8(0x10e21c + character, 1);
+      view.setUint8(0x122ef8 + character, character);
+    }
+    render(<PartyPage />);
+
+    const notice = screen.getByText(/This save has 6 party members/);
+    expect(notice.textContent).toMatch(/Aerith.*Red XIII.*Yuffie.*will move to the reserve/);
+
+    await userEvent.click(screen.getByRole("button", { name: /Story-safe/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Solo leader/ }));
+    expect(screen.queryByText(/party members, probably/)).toBeNull();
+  });
+
   it("swaps two members only when one is chosen, and says so", async () => {
     const user = userEvent.setup();
     store.editor.applyPartyFormation([0, 1, 2]);

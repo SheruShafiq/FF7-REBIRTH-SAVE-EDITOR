@@ -49,6 +49,9 @@ export default function PartyPage() {
   ]);
 
   const active = snapshot.active.slice(0, PARTY_FORMATION_ACTIVE_SLOTS);
+  // Party mods let more than three fight; the editor writes the three slots the game has.
+  const extraMembers = snapshot.active.slice(PARTY_FORMATION_ACTIVE_SLOTS)
+    .filter((character) => character !== PARTY_FORMATION_EMPTY_ID);
   const reserve = snapshot.reserve;
   const experimentalMembers = active.filter((character) => (
     character !== PARTY_FORMATION_EMPTY_ID &&
@@ -125,6 +128,13 @@ export default function PartyPage() {
         <div className="rb-callout-box rb-callout-box--warning" role="note">
           <Icons.AlertTriangle size={16} aria-hidden />
           <span>{t("activeParty.storySplitNotice")}</span>
+        </div>
+      )}
+
+      {extraMembers.length > 0 && (
+        <div className="rb-callout-box rb-callout-box--warning" role="note">
+          <Icons.AlertTriangle size={16} aria-hidden />
+          <span>{t("activeParty.extraMembersNotice", { count: active.length + extraMembers.length, names: extraMembers.map(characterLabel).join(", ") })}</span>
         </div>
       )}
 

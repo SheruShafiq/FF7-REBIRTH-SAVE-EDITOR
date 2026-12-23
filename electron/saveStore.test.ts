@@ -180,6 +180,11 @@ describe("backups", () => {
     expect(backup).toMatchObject({ edited: false, gil: Number(editor.read("gil")) });
     expect(backup.playtimeSeconds).toBeGreaterThan(0);
 
+    // A modded amount beyond 2,147,483,647 is shown as the editor shows it, not as a negative number.
+    editor.write("gil", 3_000_000_000);
+    await fs.writeFile(path.join(folder, "ff7rebirth001.sav.2020-01-02_00-00-00.bak"), Buffer.from(editor.export()));
+    expect((await store.listBackups(target)).map(({ gil }) => gil)).toContain(3_000_000_000);
+
     const restored = await store.restoreBackup(target, backup.filename);
 
     expect(Buffer.from(restored.bytes!).equals(original)).toBe(true);

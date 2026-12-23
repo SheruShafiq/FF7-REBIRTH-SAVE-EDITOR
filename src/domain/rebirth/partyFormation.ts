@@ -293,9 +293,8 @@ function writePartyFormationToAccess(
   //    opened, or reserve when they were active then. Everyone else stays
   //    untouched.
   const previousStatus = current.status;
-  const originalStatus = originalView
-    ? readPartyFormation(originalView).status
-    : previousStatus;
+  const original = originalView ? readPartyFormation(originalView) : undefined;
+  const originalStatus = original?.status ?? previousStatus;
   const benchedStatus = (character: number): number => (
     originalStatus[character] === PARTY_CHAR_STATUS_ACTIVE ? PARTY_CHAR_STATUS_RESERVE : originalStatus[character]
   );
@@ -360,15 +359,21 @@ function writePartyFormationToAccess(
   //    with the new formation, but only when it described the party before this
   //    edit. When it did not (a story split, or a party the story put together)
   //    it holds the player's own line-up and stays as it is. Within the block
-  //    only characters whose status changed are written.
+  //    only characters whose status changed are written; the block has its own
+  //    idea of who is locked or absent, so whoever leaves gets that one back.
   const preset = current.presets[current.presetIndex];
   const presetFollowsParty = !current.storySplit
     && sameMembers(preset.active, current.active.filter((character) => character !== PARTY_FORMATION_EMPTY_ID));
 
   if (presetFollowsParty) {
-    const presetStatus = preset.status.map((value, character) => (
-      status[character] === previousStatus[character] ? value : status[character]
-    ));
+    const originalPresetStatus = original?.presets[current.presetIndex].status;
+    const presetStatus = preset.status.map((value, character) => {
+      if (status[character] === previousStatus[character]) return value;
+
+      const before = originalPresetStatus?.[character] ?? PARTY_CHAR_STATUS_ACTIVE;
+      const leaves = status[character] !== PARTY_CHAR_STATUS_ACTIVE;
+      return leaves && before !== PARTY_CHAR_STATUS_ACTIVE ? before : status[character];
+    });
     const presetReserve = charactersWithStatus(presetStatus, PARTY_CHAR_STATUS_RESERVE);
     const presetBench = orderByList(presetReserve, [...bench, ...preset.reserveList]);
 

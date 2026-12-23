@@ -33,6 +33,7 @@ If you use the Windows app, please update: this version fixes problems that coul
 - **Loadouts carry weapons, armor, accessories and summons**, and the review lists every change for every character before you apply it.
 - Party, weapons, bulk add and presets show what they will change first. Deleting a weapon asks first.
 - Dropdowns, number fields and the search window work with the keyboard and a controller. Esc cancels a number you are typing.
+- Active Party tells you when a save has more than three members (party mods), before a change moves the others to the reserve.
 - Item limits, stacks and equipment rules of the game are kept, so a normal edit can no longer make a save that contradicts itself.
 - Better on phones and small windows, clearer text, and more complete Japanese.
 - The website starts faster: English readers no longer download the Japanese font.
