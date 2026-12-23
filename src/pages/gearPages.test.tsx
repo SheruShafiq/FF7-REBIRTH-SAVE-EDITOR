@@ -106,8 +106,8 @@ describe("Active Party page", () => {
     expect(notice.textContent).toMatch(/Aerith.*Red XIII.*Yuffie.*will move to the reserve/);
 
     await userEvent.click(screen.getByRole("button", { name: /Story-safe/ }));
-    await userEvent.click(screen.getByRole("button", { name: /Solo leader/ }));
     expect(screen.queryByText(/party members, probably/)).toBeNull();
+    expect(party()).toEqual([0, 1, 2]);
   });
 
   it("swaps two members only when one is chosen, and says so", async () => {

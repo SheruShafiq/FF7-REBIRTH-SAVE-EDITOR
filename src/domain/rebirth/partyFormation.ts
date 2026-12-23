@@ -276,7 +276,8 @@ function writePartyFormationToAccess(
   const memberSet = new Set(members);
   const current = readPartyFormationFromAccess(access);
 
-  if (formation.every((character, slot) => character === current.active[slot])) {
+  // A party mod can have more members than the formation has slots; they are a difference, too.
+  if (current.active.every((character, slot) => character === (formation[slot] ?? PARTY_FORMATION_EMPTY_ID))) {
     return {
       changed: 0,
       formation,
@@ -362,17 +363,20 @@ function writePartyFormationToAccess(
   //    only characters whose status changed are written; the block has its own
   //    idea of who is locked or absent, so whoever leaves gets that one back.
   const preset = current.presets[current.presetIndex];
-  const presetFollowsParty = !current.storySplit
-    && sameMembers(preset.active, current.active.filter((character) => character !== PARTY_FORMATION_EMPTY_ID));
+  //    The opened file decides: an edit can make the party look like the preset,
+  //    or hide a story split, and the next one must still leave the preset alone.
+  const presetFollowsParty = followsParty(current, current.presetIndex)
+    && (!original || followsParty(original, current.presetIndex));
 
   if (presetFollowsParty) {
     const originalPresetStatus = original?.presets[current.presetIndex].status;
     const presetStatus = preset.status.map((value, character) => {
       if (status[character] === previousStatus[character]) return value;
 
-      const before = originalPresetStatus?.[character] ?? PARTY_CHAR_STATUS_ACTIVE;
-      const leaves = status[character] !== PARTY_CHAR_STATUS_ACTIVE;
-      return leaves && before !== PARTY_CHAR_STATUS_ACTIVE ? before : status[character];
+      if (status[character] === PARTY_CHAR_STATUS_ACTIVE) return PARTY_CHAR_STATUS_ACTIVE;
+
+      const before = originalPresetStatus?.[character] ?? status[character];
+      return before === PARTY_CHAR_STATUS_ACTIVE ? PARTY_CHAR_STATUS_RESERVE : before;
     });
     const presetReserve = charactersWithStatus(presetStatus, PARTY_CHAR_STATUS_RESERVE);
     const presetBench = orderByList(presetReserve, [...bench, ...preset.reserveList]);
@@ -405,6 +409,14 @@ function writePartyFormationToAccess(
 
 function isStorySplit(status: readonly number[]): boolean {
   return status.some((value) => !KNOWN_STATUS.includes(value));
+}
+
+/** Whether the preset describes the party the save is played with. */
+function followsParty(snapshot: PartyFormationSnapshot, presetIndex: number): boolean {
+  return !snapshot.storySplit && sameMembers(
+    snapshot.presets[presetIndex].active,
+    snapshot.active.filter((character) => character !== PARTY_FORMATION_EMPTY_ID),
+  );
 }
 
 function sameMembers(left: readonly number[], right: readonly number[]): boolean {

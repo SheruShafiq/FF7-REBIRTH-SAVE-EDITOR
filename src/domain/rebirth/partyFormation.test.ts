@@ -218,6 +218,39 @@ describe("guests and locked members", () => {
     expect(editor.getPartyFormation().locked).toContain(5);
   });
 
+  it.each([
+    { name: "the story split the group", global: [1, 5, 5, 2, 2, 5, 3, 0, 0], active: [0], preset: [1, 5, 5, 1, 1, 5, 3, 0, 0], edits: [[0, 3, 4], [0, 1, 2], [0]] },
+    { name: "the story put the party together", global: [1, 1, 1, 3, 5, 5, 3, 0, 0], active: [0, 1, 2], preset: [1, 1, 5, 1, 5, 5, 3, 0, 0], edits: [[0, 1, 3], [0, 1, 4], [7, 8, 0]] },
+  ])("never touches the preset, however many edits follow, when $name", ({ active, edits, global, preset }) => {
+    const editor = openFixture("late", (view) => {
+      global.forEach((value, character) => {
+        view.setUint8(GLOBAL_STATUS + character, value);
+        view.setUint8(SLOT_MAP + character, active.includes(character) ? active.indexOf(character) : 0xff);
+      });
+      preset.forEach((value, character) => view.setUint8(PRESET_BASES[0] + 0x186 + character, value));
+    });
+    expect(editor.getPartyFormation().presetIndex).toBe(0);
+
+    // Presets are outside the allowed ranges on purpose.
+    onlyChanges(editor, GLOBAL_PARTY_RANGES, () => edits.forEach((formation) => editor.applyPartyFormation(formation)));
+    expect(editor.getPartyFormation().active.filter((character) => character !== PARTY_FORMATION_EMPTY_ID)).toEqual(edits.at(-1));
+  });
+
+  it("sends members above three to the reserve even when the first three stay", () => {
+    const editor = openFixture("late", (view) => {
+      for (let character = 0; character < 6; character += 1) {
+        view.setUint8(GLOBAL_STATUS + character, 1);
+        view.setUint8(SLOT_MAP + character, character);
+      }
+    });
+    expect(editor.getPartyFormation().active).toEqual([0, 1, 2, 3, 4, 5]);
+
+    editor.applyPartyFormation([0, 1, 2]);
+
+    expect(editor.getPartyFormation().active).toEqual([0, 1, 2]);
+    expect(sorted(editor.getPartyFormation().reserve)).toEqual([3, 4, 5]);
+  });
+
   it("does the same through the Active Party fields", () => {
     const editor = openFixture("late");
     const { status } = editor.getPartyFormation();
