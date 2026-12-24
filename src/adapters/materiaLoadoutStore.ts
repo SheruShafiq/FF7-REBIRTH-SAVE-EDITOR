@@ -87,15 +87,25 @@ export function parseProfilesImport(contents: string, defaultProfileName = "Impo
   return trimmed.startsWith("{") ? parseProfilesJson(trimmed) : parseProfilesCsv(trimmed, defaultProfileName);
 }
 
-export function parseProfilesCsv(contents: string, defaultProfileName = "Imported Loadout"): MateriaLoadoutProfile[] {
-  const rows = parseCsv(contents);
-  const [header, ...data] = rows;
+/** Thrown for a text file that is not a loadout CSV. */
+export const LOADOUT_CSV_INVALID_MESSAGE = "The CSV file does not have the columns of a loadout export.";
+const REQUIRED_COLUMNS = ["profileId", "characterId", "field"];
 
-  if (!header) {
-    return [];
+export function parseProfilesCsv(contents: string, defaultProfileName = "Imported Loadout"): MateriaLoadoutProfile[] {
+  const text = contents.replace(/^\ufeff/u, "");
+  const firstLine = text.split("\n", 1)[0];
+  // Excel saves CSV with semicolons in many countries.
+  const delimiter = [",", ";", "\t"].find((candidate) => {
+    const columns = parseCsv(firstLine, candidate)[0]?.map((name) => name.trim()) ?? [];
+    return REQUIRED_COLUMNS.every((column) => columns.includes(column));
+  });
+
+  if (!delimiter) {
+    throw new Error(LOADOUT_CSV_INVALID_MESSAGE);
   }
 
-  const indexes = new Map(header.map((name, index) => [name, index]));
+  const [header, ...data] = parseCsv(text, delimiter);
+  const indexes = new Map(header.map((name, index) => [name.trim(), index]));
   const profiles = new Map<string, MateriaLoadoutProfile>();
   const now = new Date().toISOString();
 
@@ -130,13 +140,17 @@ export function parseProfilesCsv(contents: string, defaultProfileName = "Importe
     profiles.set(profileId, profile);
 
     if (field === "weapon" || field === "armor" || field === "accessory" || field === "summon") {
-      const rawValue = cell(row, indexes, "value");
-      const value = rawValue === "" ? undefined : Number(rawValue);
+      const value = saveNumber(optionalNumber(cell(row, indexes, "value")));
+      const itemIndex = saveNumber(optionalNumber(cell(row, indexes, "itemIndex")));
 
-      if (value !== undefined && Number.isFinite(value)) {
+      if (value !== undefined) {
         profile.recipe[field] = value;
       }
-      profile.recipe.include[field] = included ?? (value !== undefined && Number.isFinite(value));
+      if (itemIndex !== undefined) {
+        const indexKey = `${field}Index` as "accessoryIndex" | "armorIndex" | "summonIndex" | "weaponIndex";
+        profile.recipe[indexKey] = itemIndex;
+      }
+      profile.recipe.include[field] = included ?? (value !== undefined || itemIndex !== undefined);
       continue;
     }
 
@@ -148,7 +162,7 @@ export function parseProfilesCsv(contents: string, defaultProfileName = "Importe
         ap: optionalNumber(cell(row, indexes, "ap")),
         container,
         level: optionalNumber(cell(row, indexes, "level")),
-        materiaId: Number(cell(row, indexes, "value") || 0xffffffff),
+        materiaId: optionalNumber(cell(row, indexes, "value")) ?? 0xffffffff,
         materiaIndex: optionalNumber(cell(row, indexes, "materiaIndex")),
         name: cell(row, indexes, "name") || undefined,
         slot,
@@ -176,17 +190,17 @@ export function parseProfilesCsv(contents: string, defaultProfileName = "Importe
 
 export function serializeProfilesCsv(profiles: MateriaLoadoutProfile[]): string {
   const rows = [
-    ["profileId", "profileName", "characterId", "field", "container", "slot", "included", "value", "materiaIndex", "level", "ap", "name"],
+    ["profileId", "profileName", "characterId", "field", "container", "slot", "included", "value", "materiaIndex", "level", "ap", "name", "itemIndex"],
   ];
 
   for (const profile of profiles) {
     const recipe = profile.recipe;
     const include = normalizeInclude(recipe.include);
 
-    rows.push([profile.id, profile.name, String(recipe.characterId), "weapon", "", "", String(Boolean(include.weapon)), String(recipe.weapon ?? ""), "", "", "", ""]);
-    rows.push([profile.id, profile.name, String(recipe.characterId), "armor", "", "", String(Boolean(include.armor)), String(recipe.armor ?? ""), "", "", "", ""]);
-    rows.push([profile.id, profile.name, String(recipe.characterId), "accessory", "", "", String(Boolean(include.accessory)), String(recipe.accessory ?? ""), "", "", "", ""]);
-    rows.push([profile.id, profile.name, String(recipe.characterId), "summon", "", "", String(Boolean(include.summon)), String(recipe.summon ?? ""), "", "", "", ""]);
+    rows.push([profile.id, profile.name, String(recipe.characterId), "weapon", "", "", String(Boolean(include.weapon)), String(recipe.weapon ?? ""), "", "", "", "", String(recipe.weaponIndex ?? "")]);
+    rows.push([profile.id, profile.name, String(recipe.characterId), "armor", "", "", String(Boolean(include.armor)), String(recipe.armor ?? ""), "", "", "", "", String(recipe.armorIndex ?? "")]);
+    rows.push([profile.id, profile.name, String(recipe.characterId), "accessory", "", "", String(Boolean(include.accessory)), String(recipe.accessory ?? ""), "", "", "", "", String(recipe.accessoryIndex ?? "")]);
+    rows.push([profile.id, profile.name, String(recipe.characterId), "summon", "", "", String(Boolean(include.summon)), String(recipe.summon ?? ""), "", "", "", "", String(recipe.summonIndex ?? "")]);
 
     for (const materia of [...recipe.weaponMateria, ...recipe.armorMateria]) {
       const included = materia.container === "weapon"
@@ -206,6 +220,7 @@ export function serializeProfilesCsv(profiles: MateriaLoadoutProfile[]): string 
         String(materia.level ?? ""),
         String(materia.ap ?? ""),
         materia.name ?? "",
+        "",
       ]);
     }
   }
@@ -229,6 +244,13 @@ function finiteNumber(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
+/** Ids, item types and AP are whole 32-bit numbers in the save; anything else is not one. */
+function saveNumber(value: unknown): number | undefined {
+  const number = finiteNumber(value);
+
+  return number !== undefined && Number.isInteger(number) && number >= 0 && number <= 0xffffffff ? number : undefined;
+}
+
 function isoDate(value: unknown, fallback: string): string {
   return typeof value === "string" && !Number.isNaN(Date.parse(value)) ? value : fallback;
 }
@@ -243,18 +265,18 @@ function normalizeStoredSlots(value: unknown, container: LoadoutMateriaContainer
   for (const entry of value) {
     if (!isRecord(entry)) continue;
     const slot = finiteNumber(entry.slot);
-    const materiaId = finiteNumber(entry.materiaId);
+    const materiaId = saveNumber(entry.materiaId);
 
     if (slot === undefined || materiaId === undefined || !Number.isInteger(slot) || slot < 0 || slot >= SLOT_COUNT) {
       continue;
     }
 
     bySlot.set(slot, {
-      ap: finiteNumber(entry.ap),
+      ap: saveNumber(entry.ap),
       container,
-      level: finiteNumber(entry.level),
+      level: saveNumber(entry.level),
       materiaId,
-      materiaIndex: finiteNumber(entry.materiaIndex),
+      materiaIndex: saveNumber(entry.materiaIndex),
       name: typeof entry.name === "string" ? entry.name : undefined,
       slot,
     });
@@ -303,13 +325,17 @@ export function normalizeProfile(value: unknown): MateriaLoadoutProfile | null {
     id: value.id,
     name: value.name,
     recipe: {
-      accessory: finiteNumber(recipe.accessory),
-      armor: finiteNumber(recipe.armor),
+      accessory: saveNumber(recipe.accessory),
+      accessoryIndex: saveNumber(recipe.accessoryIndex),
+      armor: saveNumber(recipe.armor),
+      armorIndex: saveNumber(recipe.armorIndex),
       armorMateria: normalizeStoredSlots(recipe.armorMateria, "armor"),
-      characterId: finiteNumber(recipe.characterId) ?? 0,
+      characterId: saveNumber(recipe.characterId) ?? 0,
       include: normalizeStoredInclude(recipe.include),
-      summon: finiteNumber(recipe.summon),
-      weapon: finiteNumber(recipe.weapon),
+      summon: saveNumber(recipe.summon),
+      summonIndex: saveNumber(recipe.summonIndex),
+      weapon: saveNumber(recipe.weapon),
+      weaponIndex: saveNumber(recipe.weaponIndex),
       weaponMateria: normalizeStoredSlots(recipe.weaponMateria, "weapon"),
     },
     updatedAt: isoDate(value.updatedAt, createdAt),
@@ -324,7 +350,7 @@ function csvCell(value: string): string {
   return `"${value.replace(/"/gu, '""')}"`;
 }
 
-function parseCsv(contents: string): string[][] {
+function parseCsv(contents: string, delimiter: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
@@ -348,7 +374,7 @@ function parseCsv(contents: string): string[][] {
 
     if (char === '"') {
       quoted = true;
-    } else if (char === ",") {
+    } else if (char === delimiter) {
       row.push(cell);
       cell = "";
     } else if (char === "\n") {
@@ -383,6 +409,10 @@ function optionalNumber(value: string): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
+// Excel translates TRUE and FALSE when it saves: Dutch, German, French, Spanish, Italian, Portuguese.
+const TRUE_WORDS = new Set(["true", "yes", "1", "waar", "wahr", "vrai", "verdadero", "vero", "verdadeiro"]);
+const FALSE_WORDS = new Set(["false", "no", "0", "onwaar", "falsch", "faux", "falso"]);
+
 function optionalBoolean(value: string): boolean | undefined {
   if (!value) {
     return undefined;
@@ -390,11 +420,11 @@ function optionalBoolean(value: string): boolean | undefined {
 
   const normalized = value.trim().toLowerCase();
 
-  if (normalized === "true" || normalized === "yes" || normalized === "1") {
+  if (TRUE_WORDS.has(normalized)) {
     return true;
   }
 
-  if (normalized === "false" || normalized === "no" || normalized === "0") {
+  if (FALSE_WORDS.has(normalized)) {
     return false;
   }
 

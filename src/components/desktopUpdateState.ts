@@ -23,12 +23,16 @@ export function isUpdateBusy(status: DesktopUpdateState["status"]): boolean {
   return status === "downloading" || status === "downloaded";
 }
 
-export function desktopUpdateReducer(state: DesktopUpdateState, event: DesktopUpdateEvent | { type: "dismiss" }): DesktopUpdateState {
+export function desktopUpdateReducer(state: DesktopUpdateState, event: DesktopUpdateEvent | { type: "dismiss" } | { type: "reopen" }): DesktopUpdateState {
   if (event.type === "dismiss") {
     // Return the same reference when already closed so a redundant dismiss
     // (e.g. notistack calling onClose on a programmatic close) can't churn state
     // identity and re-trigger the show/hide effect in a loop.
     return state.open ? { ...state, open: false } : state;
+  }
+
+  if (event.type === "reopen") {
+    return state.status === "downloaded" ? { ...state, open: true } : state;
   }
 
   // A re-check (periodic or from the menu) must never reset a download in
@@ -42,6 +46,11 @@ export function desktopUpdateReducer(state: DesktopUpdateState, event: DesktopUp
     // A late progress tick after the download finished must not demote it.
     if (state.status === "downloaded" && event.type === "downloading") {
       return state;
+    }
+
+    // Reported again (the download call and the updater both do): keep the user's "Later".
+    if (state.status === "downloaded" && event.type === "downloaded" && !event.manual) {
+      return event.info?.version ? { ...state, info: event.info } : state;
     }
   }
 
@@ -89,7 +98,7 @@ export function desktopUpdateReducer(state: DesktopUpdateState, event: DesktopUp
 
   return {
     ...state,
-    info: event.info,
+    info: event.info ?? state.info,
     installable: event.installable ?? state.installable,
     manual: Boolean(event.manual),
     open: true,

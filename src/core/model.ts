@@ -75,9 +75,12 @@ export interface InventorySafetyIssue {
   details?: string[];
   itemIndex?: number;
   message: string;
+  /** Translation key and values for the message, when it has its own. */
+  messageKey?: string;
+  messageParams?: Record<string, number | string>;
   severity: "error" | "warning";
   slot?: number;
-  type: "capacity" | "dangling-equipment" | "invalid-entry" | "qb-booster" | "treasure-trove" | "zero-quantity";
+  type: "capacity" | "dangling-equipment" | "equipment" | "invalid-entry" | "qb-booster" | "treasure-trove" | "zero-quantity";
 }
 
 export interface InventorySafetyReport {
@@ -88,7 +91,7 @@ export interface InventorySafetyReport {
 }
 
 export type LoadoutMateriaContainer = "armor" | "weapon";
-export type LoadoutConflictResolution = "auto-create" | "best-match" | "replace" | "skip";
+export type LoadoutConflictResolution = "auto-create" | "best-match" | "replace" | "skip" | "swap";
 
 export interface LoadoutFieldSelection {
   accessory?: boolean;
@@ -111,14 +114,24 @@ export interface MateriaSlotRecipe {
   slot: number;
 }
 
+/**
+ * Equipment is stored as both save-local instance IDs (`accessory`/`armor`/`summon`/`weapon`)
+ * and stable catalogue type indices (`*Index`) so profiles survive cross-save apply:
+ * apply prefers the exact instance, then falls back to an available inventory copy of the
+ * same type (respecting item stack quantities and weapon character ownership).
+ */
 export interface CharacterLoadoutRecipe {
   accessory?: number;
+  accessoryIndex?: number;
   armor?: number;
+  armorIndex?: number;
   armorMateria: MateriaSlotRecipe[];
   characterId: number;
   include: LoadoutFieldSelection;
   summon?: number;
+  summonIndex?: number;
   weapon?: number;
+  weaponIndex?: number;
   weaponMateria: MateriaSlotRecipe[];
 }
 
@@ -134,34 +147,57 @@ export interface LoadoutApplyConflict {
   characterId: number;
   container?: LoadoutMateriaContainer;
   currentOwner?: number;
+  /** For "overflow-capacity": the gear, and the materia that does not fit on it. */
+  gearName?: string;
   id: string;
+  leftOut?: string[];
+  /** Most slots the gear can have, for the two capacity types. */
+  limit?: number;
   message: string;
   materia?: MateriaSlotRecipe;
   severity: "blocking" | "warning";
   slot?: number;
-  type: "materia-in-use" | "missing-materia" | "overflow-capacity" | "unverified-capacity";
+  type: "materia-in-use" | "missing-materia" | "overflow-capacity" | "summon-materia" | "unverified-capacity";
 }
 
 export type LoadoutGearField = "accessory" | "armor" | "summon" | "weapon";
 
 /**
  * A weapon/armor/accessory/summon assignment that apply will skip:
- * - missing: the instance id is not in this save's inventory
- * - wrong-kind: the id exists but is not that kind of gear (e.g. a non-summon materia)
+ * - missing: neither the instance id nor a copy of its item type exists in this save
+ * - wrong-kind: the id/type is not that kind of gear (e.g. a non-summon materia)
  * - wrong-character: the weapon belongs to another character
- * - in-use: another character already has (or is about to get) that unique instance
- * - empty-weapon: the recipe would leave the character without a weapon
+ * - in-use: a single other character already holds (or is planned for) the only available copy
+ * - out-of-stock: every copy across the owned stack(s) is already equipped
+ * - empty-weapon, empty-armor: the recipe would leave the character without one
+ * - needs-recapture: a loadout from version 1.3.0 or older knows only the row number, not the item
  */
 export interface LoadoutGearConflict {
+  /** The current owner can take the target's item in return (resolution "swap"). */
+  canSwap?: boolean;
   characterId: number;
   currentOwner?: number;
   field: LoadoutGearField;
+  id: string;
   instanceId: number;
+  /** Resolved item/weapon/summon name when its type index is known, for localized UI display. */
+  itemName?: string;
   message: string;
-  reason: "empty-weapon" | "in-use" | "missing" | "wrong-character" | "wrong-kind";
+  reason: "empty-armor" | "empty-weapon" | "in-use" | "missing" | "needs-recapture" | "out-of-stock" | "wrong-character" | "wrong-kind";
+}
+
+export interface LoadoutCharacterChange {
+  characterId: number;
+  gained: { level?: number; name: string }[];
+  /** Names; undefined means nothing equipped. */
+  gear: { field: LoadoutGearField; from?: string; to?: string }[];
+  isTarget: boolean;
+  lost: { level?: number; name: string }[];
 }
 
 export interface LoadoutApplyPlan {
+  /** What applying with the chosen resolutions changes, for targets first and then for others. */
+  changes: LoadoutCharacterChange[];
   conflicts: LoadoutApplyConflict[];
   /** Gear assignments that apply will skip; empty or absent when all gear is valid. */
   gearConflicts?: LoadoutGearConflict[];
@@ -172,6 +208,8 @@ export interface LoadoutApplyPlan {
 
 export interface LoadoutApplyResult {
   applied: number;
+  /** Whether any byte of the save changed. */
+  changed: boolean;
   created: number;
   /** Gear assignments that were skipped (also counted in `skipped`). */
   gearConflicts?: LoadoutGearConflict[];
@@ -209,11 +247,15 @@ export interface ExperimentalProgressCandidate {
   label: string;
   nearbyLabels: string[];
   offset: number;
+  /** Value in the save as it was opened. */
+  originalValue: boolean | number;
 }
 
 export interface ExperimentalProgressRangeSummary {
   candidateCount: number;
   id: ExperimentalProgressCategory;
+  /** The range holds more than the list shows. */
+  isCutOff: boolean;
   label: string;
   nonZeroBytes: number;
   range: string;
@@ -263,6 +305,13 @@ export interface SectionDiff {
   sectionLabel: string;
   sectionId?: string;
   changes: FieldDiff[];
+}
+
+/** Changed bytes the editor has no name for. */
+export interface UnnamedChanges {
+  bytes: number;
+  /** `[start, end)` offsets; changes less than 16 bytes apart share a range. */
+  ranges: { end: number; start: number }[];
 }
 
 export type DiffResult = SectionDiff[];

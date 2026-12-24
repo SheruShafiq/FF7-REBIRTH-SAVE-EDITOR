@@ -5,6 +5,7 @@
  */
 import type { TFunction } from "i18next";
 
+import { LOADOUT_CSV_INVALID_MESSAGE } from "../../adapters/materiaLoadoutStore";
 import type {
   CharacterLoadoutRecipe,
   LoadoutApplyPlan,
@@ -18,12 +19,19 @@ import type {
 import type { Resource } from "../../core/types";
 import type { EquipmentMateriaSlotInfo } from "../../domain/rebirth/equipmentMateriaSlots";
 import { characterName, materiaName, normalizeInclude } from "../../domain/rebirth/materiaLoadouts";
+import { isSummonMateriaIndex } from "../../domain/rebirth/saveLayout";
 import type { RebirthSaveEditor } from "../../domain/rebirth/RebirthSaveEditor";
 
 export const EMPTY = 0xffffffff;
 export const SLOT_COUNT = 8;
 
+/** Picker values that are not an item of this save. */
+export const NOT_SET = -1;
+export const NOT_IN_SAVE = -2;
+
 export interface Option {
+  /** Item type, the same in every save (`key` is only a row number). */
+  index?: number;
   key: number;
   label: string;
 }
@@ -31,7 +39,6 @@ export interface Option {
 export interface MateriaOption extends Option {
   ap?: number;
   equippedBy?: number;
-  index?: number;
   level?: number;
 }
 
@@ -54,8 +61,8 @@ export interface CharacterDraft {
 }
 
 export const defaultInclude: LoadoutFieldSelection = {
-  accessory: false,
-  armor: false,
+  accessory: true,
+  armor: true,
   armorMateria: true,
   armorMateriaSlots: Array.from({ length: SLOT_COUNT }, () => true),
   summon: true,
@@ -139,17 +146,27 @@ export function normalizeSlots(slots: MateriaSlotRecipe[] | undefined, container
   });
 }
 
-export function resourceOptions(resource: unknown): Option[] {
+/** The entry this save has for what a loadout stores: the same row if it still is that item, else any of the type. */
+export function findOption<T extends Option>(options: readonly T[], id: number | undefined, index: number | undefined): T | undefined {
+  if (id === EMPTY || (id === undefined && index === undefined)) return undefined;
+
+  const exact = options.find((option) => option.key === id);
+
+  return index === undefined || exact?.index === index ? exact : options.find((option) => option.index === index);
+}
+
+export function resourceOptions(resource: unknown, typeIndexes?: ReadonlyMap<number, number>): Option[] {
   if (!resource || typeof resource === "string" || Array.isArray(resource)) return [];
   return Object.entries(resource as Resource)
-    .map(([key, label]) => ({ key: Number(key), label: String(label) }))
+    .map(([key, label]) => ({ index: typeIndexes?.get(Number(key)), key: Number(key), label: String(label) }))
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 export function materiaOptions(records: MateriaInventoryRecord[]): MateriaOption[] {
   return [
     { key: EMPTY, label: "-" },
-    ...records.map((record) => ({
+    // Summons have a slot of their own.
+    ...records.filter((record) => !isSummonMateriaIndex(record.index)).map((record) => ({
       ap: record.ap,
       equippedBy: record.equippedBy,
       index: record.index,
@@ -162,6 +179,7 @@ export function materiaOptions(records: MateriaInventoryRecord[]): MateriaOption
 
 export function localizeLoadoutStoreError(error: unknown, t: TFunction, fallbackKey: string): string {
   const message = error instanceof Error ? error.message : undefined;
+  if (message === LOADOUT_CSV_INVALID_MESSAGE) return t("materiaLoadouts.csvInvalid");
   if (message === "The loadout profile file does not contain a profiles array." || error instanceof SyntaxError) {
     return t("materiaLoadouts.profileFileInvalid");
   }

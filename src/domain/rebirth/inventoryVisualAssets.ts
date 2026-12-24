@@ -121,20 +121,6 @@ const itemIconByName: Record<string, string> = {
   "Shinra-8 Tournament Trophy": "queens-blood-trophy.png",
 };
 
-const materialIconByIndex = new Map<number, string>([
-  ...rangeMap(0x12c, "material_grass", 5),
-  ...rangeMap(0x141, "material_rock", 13),
-  ...rangeMap(0x155, "material_wood", 11),
-  ...rangeMap(0x169, "material_leather", 2),
-  ...rangeMap(0x17d, "material_bone", 2),
-  ...rangeMap(0x191, "material_other", 7),
-  ...rangeMap(0x1a5, "material_jewelry", 3),
-  ...rangeMap(0x1af, "material_enemy", 2),
-  ...rangeMap(0x1eb, "material_senemy", 6),
-  ...rangeMap(0x1f1, "material_senemy", 6, 101),
-  ...rangeMap(0x1f7, "material_unique", 8, 1),
-]);
-
 const itemTypeVisuals: Record<number, { accent: string; fallback: string; kind: ResourceVisualKind; label: string; tone: string }> = {
   0x0: { accent: "#79d9ff", fallback: "item", kind: "item", label: "Item", tone: "item" },
   0x1: { accent: "#a9f7b0", fallback: "material", kind: "material", label: "Material", tone: "material" },
@@ -253,29 +239,14 @@ export function getItemVisualByIndex(index: number): ResourceVisual | undefined 
     return itemVisual(item.name, directIcon, "#d9f7ff", "named-item");
   }
 
-  const materialIcon = materialIconByIndex.get(item.index);
-
-  if (materialIcon) {
-    return {
-      accent: "#a9f7b0",
-      kind: "material",
-      label: "Material",
-      src: assetPath(`game-assets/icons/materials/${materialIcon}`),
-      tone: "material",
-    };
-  }
-
   const importedFallback = importedVisualAssetManifest.fallbacks[fallback.fallback];
 
   if (importedFallback) {
     return visualFromImportedAsset(fallback, importedFallback);
   }
 
-  if (!fallback) {
-    return itemVisual("Item", "item.png", "#79d9ff", "item");
-  }
-
-  return visualFromImportedAsset(fallback, importedVisualAssetManifest.fallbacks.item || "icons/items/item.png");
+  // No picture of its own: lists show a neutral symbol instead.
+  return undefined;
 }
 
 export function getItemVisualByLabel(label: string): ResourceVisual | undefined {
@@ -292,13 +263,17 @@ export function getWeaponVisualByIndex(index: number): ResourceVisual | undefine
     return undefined;
   }
 
-  const imported = importedVisualAssetManifest.weaponsByIndex[String(weapon.index)] || importedVisualAssetManifest.fallbacks.weapon;
+  const imported = importedVisualAssetManifest.weaponsByIndex[String(weapon.index)];
+
+  if (!imported) {
+    return undefined;
+  }
 
   return {
     accent: "#9bd5ff",
     kind: "weapon",
     label: "Weapon",
-    src: importedAssetPath(imported || "icons/weapons/weapon.png"),
+    src: importedAssetPath(imported),
     tone: "weapon",
   };
 }
@@ -383,11 +358,4 @@ function importedAssetPath(path: string): string {
 
 function cleanInventoryLabel(label: string): string {
   return label.replace(/\s+\([^)]+\)$/u, "").trim();
-}
-
-function rangeMap(startIndex: number, prefix: string, count: number, startSuffix = 1): [number, string][] {
-  return Array.from({ length: count }, (_, index) => [
-    startIndex + index,
-    `${prefix}_${String(startSuffix + index).padStart(3, "0")}.png`,
-  ]);
 }

@@ -27,7 +27,7 @@ export default function GilgameshPage() {
     <div className="rb-page" data-section="gilgamesh">
       <PageHeader
         title={t("gilgamesh.title", "Gilgamesh Rebattle")}
-        badges={<Badge tone="success" icon={Icons.CircleCheck}>{t("gilgamesh.verified", "Verified in game")}</Badge>}
+        badges={<Badge tone="success" icon={Icons.CircleCheck}>{t("gilgamesh.verified")}</Badge>}
         description={t("gilgamesh.intro", "Replay the Gilgamesh summon gauntlet. Revert to the verified phase that lets you redo the gauntlet or refight Gilgamesh himself. Always keep a backup before applying.")}
         actions={(
           <>

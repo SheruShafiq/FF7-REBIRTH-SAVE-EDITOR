@@ -50,7 +50,17 @@
     "dropHint": "Drop a .sav file anywhere",
     "loading": "Loading…",
     "selectFileDesc": "Pick a ff7rebirth save file from disk",
-    "dropTitle": "Drop your save here"
+    "dropTitle": "Drop your save here",
+    "where": "Steam keeps your saves in the folder below, inside a folder with a long number:",
+    "staysHere": "Your save stays on this device. Nothing is uploaded.",
+    "copyFirst": "Keep a copy of the file before you edit it.",
+    "afterSaving": "Save gives you a new file in your downloads. You then copy it back to that folder; the editor shows you how.",
+    "copyFolder": "Copy",
+    "copyFolderNamed": "Copy the folder path",
+    "copied": "Copied",
+    "folderCopied": "Folder path copied",
+    "dropOnlyOne": "Only one save can be open at a time. Opening {{filename}}.",
+    "dropToOpen": "Drop to open this save"
   },
   "editor": {
     "fieldsCount_one": "{{count}} field",
@@ -65,7 +75,17 @@
     "entryCount_other": "{{count}} entries",
     "testedField": "Verified field",
     "sectionMissing": "This section is not available in the loaded save.",
-    "showHiddenDesc": "Reveal unmapped/raw fields. Edit these with care."
+    "showHiddenDesc": "Reveal unmapped/raw fields. Edit these with care.",
+    "noMatches": "Nothing here matches “{{query}}”.",
+    "clearSearch": "Clear search",
+    "parts": {
+      "current": "current",
+      "maximum": "maximum",
+      "hours": "hours",
+      "minutes": "minutes",
+      "seconds": "seconds",
+      "milliseconds": "milliseconds"
+    }
   },
   "app": {
     "inventoryRiskDialog": {
@@ -81,16 +101,41 @@
       "unknownItem": "Inventory slot {{slot}} contains an unknown item index {{index}}.",
       "wrongType": "Inventory slot {{slot}} has {{item}} stored as type {{actual}}, expected {{expected}}.",
       "zeroQuantity": "Inventory slot {{slot}} contains {{item}} with zero quantity.",
-      "danglingEquipment": "{{character}}'s {{where}} points at {{item}}, which is no longer in the inventory. Re-equip that slot before saving.",
-      "danglingSlot": "{{field}} slot {{slot}}"
+      "danglingEquipment": "{{character}} carries something as {{where}} that is no longer in the inventory ({{item}}). Choose another one for that slot.",
+      "danglingSlot": "{{field}} slot {{slot}}",
+      "unknownMateria": "The materia list contains an unknown materia ({{index}}).",
+      "crowded": {
+        "weapons": "Only {{free}} weapon slots are free. The game may have no room for the next weapon you get.",
+        "materia": "Only {{free}} materia slots are free. The game may have no room for the next materia you get."
+      },
+      "equipment": {
+        "materiaTwice": "{{character}}: {{item}} is equipped in two places at once. Take it out of one of them before saving.",
+        "noArmor": "{{character}} has no armor. It is not known whether the game accepts that.",
+        "noWeapon": "{{character}} has no weapon. Equip one before saving.",
+        "ownerMark": "{{item}} is recorded as equipped by the wrong character ({{character}}). You can repair this on Materia Loadouts.",
+        "strandedMateria": "{{character}}: {{item}} sits in a slot that the equipped armor does not have. Take it out, or let Materia Loadouts do it.",
+        "tooFewCopies": "More characters wear {{item}} than you own copies of it.",
+        "wrongMateriaKind": "{{character}}: {{item}} is in the wrong kind of slot. Summoning materia belongs in the summon slot, other materia in weapons and armor.",
+        "wrongWeapon": "{{character}} holds {{item}}, which belongs to another character. Equip one of their own weapons before saving."
+      }
     },
     "saveFileWritten": "Saved: {{filename}}",
     "saveNameHint": "Steam saves named ff7rebirth001.sav, ff7rebirth002.sav, and so on",
     "saveLoaded": "Save loaded: {{filename}}",
     "backupWritten": "Backup written: {{filename}}",
-    "discardUnsavedConfirm": "You have unsaved changes to the current save. Discard them and continue?",
     "nothingToSave": "Open a save file before saving.",
-    "previousSaveBackedUp": "The previous file was backed up to {{path}}"
+    "previousSaveBackedUp": "The previous file was backed up to {{path}}",
+    "discardDialog": {
+      "title": "Discard Unsaved Changes?",
+      "body": "Your changes to {{filename}} are not saved yet. If you continue, they are lost.",
+      "keep": "Keep Editing",
+      "discard": "Discard Changes"
+    },
+    "blockedDialog": {
+      "title": "Not Saved Yet",
+      "body": "The game could have trouble with this save, so nothing was written. Fix the points below and save again.",
+      "open": "Open {{page}}"
+    }
   },
   "validation": {
     "invalidSave": "Not a valid save file.",
@@ -99,7 +144,7 @@
     "saveNameRequired": "Save files must be named like \"ff7rebirth001.sav\".",
     "saveWriteFailed": "The save file could not be written.",
     "selectedSaveReadFailed": "The selected save file could not be read.",
-    "wrongFilename": "Works with \"ff7rebirth{xxx}.sav\" files.",
+    "wrongFilename": "The editor cannot use this file name. Rename the file to ff7rebirth001.sav and try again.",
     "saveTruncated": "This file is smaller than a FF7 Rebirth PC save, so it may be truncated or come from another game or platform. Copy the original save again and retry.",
     "saveOversized": "This file is larger than a FF7 Rebirth PC save, so it may be damaged or come from another game or platform.",
     "invalidHeader": "This doesn't look like a FF7 Rebirth save: the file header doesn't match. It may be damaged or from another game."
@@ -108,13 +153,14 @@
     "builtBy": "Built by Sheru",
     "message": "This editor is free :))) Feel free to buy me coffee if you feel like it tho!",
     "paypalAlt": "PayPal QR code",
-    "paypalAria": "Open PayPal QR code",
-    "paypalLabel": "PayPal QR",
+    "paypalLabel": "Scan with your phone for PayPal",
     "pitch": "Want an app built like this one? Contact me on X or LinkedIn."
   },
   "activeParty": {
     "activeSlots": "Active Slots",
     "backupHint": "Keep a backup before saving unusual guest formations.",
+    "storySplitNotice": "The story has split the group in this save, so some characters are elsewhere right now. Changing the party here can put someone in a scene that does not expect them. Your saved party presets stay as they are.",
+    "extraMembersNotice": "This save has {{count}} party members, probably from a party mod. The editor can only set three. If you change the party here, {{names}} will move to the reserve.",
     "guestNotice": "{{names}} would not normally be available here. Guest parties (including Zack/Sephiroth, custom leaders, and short parties) were verified in game on 2026-06-12 - still, keep a backup of saves you care about.",
     "guestPair": "Guest pair",
     "guestPairDesc": "Zack + Sephiroth guests with your current leader",
@@ -133,7 +179,9 @@
     "storySafeDesc": "Cloud / Barret / Tifa — the default story trio",
     "twoMember": "Two-member",
     "twoMemberDesc": "Keep the first two slots, clear the third",
-    "verifiedWriter": "Verified party writer"
+    "verifiedWriter": "Verified party writer",
+    "moved": "{{name}} moved to slot {{slot}}.",
+    "swapped": "{{first}} and {{second}} changed places."
   },
   "weapons": {
     "emptyPlaceholder": "Empty - pick a weapon to add",
@@ -141,12 +189,18 @@
     "noMatches": "No weapon slots match your filter.",
     "occupiedSlots": "{{occupied}} / {{total}} slots occupied",
     "removeFromInventory": "Remove from inventory",
-    "removeWeaponFromSlot": "Remove weapon from slot",
     "showEmptyDesc": "Show unoccupied inventory slots so you can fill them.",
     "showEmptySlots": "Show empty slots",
     "shownSlots": "{{count}} shown",
     "slotsTitle": "Weapon slots",
-    "usage": "Each row is an inventory slot. Use the dropdown to assign a weapon to that slot, or x to remove it."
+    "usage": "Each row holds one weapon. Choose a row to change its weapon, or the bin to delete it. A weapon that a character carries cannot be deleted.",
+    "removeNamed": "Delete {{name}}, row {{row}}",
+    "row": "Row {{row}}: {{name}}",
+    "rowWorn": "Row {{row}}: {{name}}, equipped by {{characters}}",
+    "rowEmpty": "Row {{row}}: empty",
+    "wornBy": "Equipped by {{characters}}",
+    "pickFor": "Weapon for row {{row}}",
+    "deleteBody": "Delete {{name}} from this save?"
   },
   "materia": {
     "loadouts": "Loadouts",
@@ -158,7 +212,7 @@
   "bulkInventory": {
     "addAll": "Add All",
     "allowDuplicates": "Allow duplicates",
-    "allowDuplicatesDesc": "Add extra copies of entries you already own.",
+    "allowDuplicatesDesc": "Add extra copies of entries you already own. Outfits, key items, cards and other single pieces are never added twice.",
     "categories": {
       "accessories": "Accessories",
       "armor": "Armor",
@@ -177,17 +231,21 @@
     },
     "category": "Category",
     "copies": "Copies",
-    "intro": "Adds every safe entry in the selected category, optionally with duplicate copies. Use Add / Delete on the inventory pages when you only want one specific item, materia, or weapon.",
+    "intro": "Adds every safe entry in the selected category, optionally with duplicate copies. Use Add / Delete on the inventory pages when you only want one specific item, materia, or weapon. 16 weapon and materia slots always stay free, so the game has room for new ones.",
     "level": "Level",
     "materiaLevel": "Materia level",
     "maxLevelAp": "Max level/AP",
     "options": "Options",
-    "queensBloodInfo": "Queen's Blood cards are tied to defeating NPC opponents. Bulk add now creates only real cards, skips booster packs, and syncs NPC defeat records.",
+    "queensBloodInfo": "Adds only real cards and skips booster packs. Which opponents you have beaten does not change.",
     "result": "{{label}}: {{added}} added, {{updated}} updated, {{skippedExisting}} already owned, {{skippedNoSpace}} skipped for space.",
     "specificLevel": "Specific level",
     "title": "Bulk Inventory",
     "treasureBlocked": "Treasure Trove bulk add is blocked.",
-    "treasureDisabledReason": "Treasure Trove trophies are cross-checked by minigame and challenge progression, so bulk creation is blocked until trophy dependencies are mapped."
+    "treasureDisabledReason": "Treasure Trove trophies are cross-checked by minigame and challenge progression, so bulk creation is blocked until trophy dependencies are mapped.",
+    "keyItemsWarning": "This adds quest items from the whole story, also ones that rule each other out. Quests may skip steps or stop. Add single key items with Add / Delete instead.",
+    "preview": "Adds {{added}} and updates {{updated}}. Already owned: {{skippedExisting}}. Free rows afterwards: {{free}} of {{total}}.",
+    "previewNoSpace": "{{count}} do not fit, because the inventory is full.",
+    "previewNothing": "Nothing to add. You already own everything in this category."
   },
   "dashboard": {
     "chocoboStops": "Chocobo Stops",
@@ -286,7 +344,11 @@
     "openReleases": "Open Releases",
     "readyTitle": "Update Ready",
     "unavailable": "No desktop updates are available.",
-    "unknownError": "Unable to check for updates."
+    "unknownError": "Unable to check for updates.",
+    "discardAndRestart": "Discard and restart",
+    "restartToUpdate": "Restart to update",
+    "saveAndRestart": "Save and restart",
+    "unsavedEdits": "You have unsaved changes. Installing the update closes the editor."
   },
   "globalSearch": {
     "noMatches": "No matching fields found."
@@ -357,7 +419,7 @@
       "applied": "Applied: {{bytes}} bytes patched, {{counters}} counters adjusted. Save the file and load it in game.",
       "apply": "Set Island to This Phase",
       "countersSkipped": "The current island phase could not be detected, so global completion counters will not be adjusted. Flags and actor state are still restored.",
-      "description": "Replay Gilgamesh Island on a completed save: redo the whole summon gauntlet or re-fight Gilgamesh himself. Both actions were verified in game on 2026-06-12 - still, back up your save first.",
+      "description": "Replay Gilgamesh Island on a completed save: redo the whole summon gauntlet or re-fight Gilgamesh himself. Both actions worked in the game in June 2026. Since then they leave your defeat counts and Party Level alone. Back up your save first.",
       "detected": "Detected phase: {{label}}",
       "detectedUnknown": "Current phase: unknown",
       "options": {
@@ -402,7 +464,7 @@
       },
       "previewLine": "Will patch {{bytes}} byte(s) and adjust {{counters}} counter(s).",
       "title": "Gilgamesh Island - Phase Revert",
-      "untouchedNote": "Party, inventory (incl. protorelics & rewards), materia, and enemy intel records are never modified.",
+      "untouchedNote": "Party, Party Level, inventory (incl. protorelics & rewards), materia, and Enemy Intel records with their defeat counts are never modified.",
       "applyFailed": "Gilgamesh revert failed: {{message}}",
       "confirmTitle": "Revert Gilgamesh progress?",
       "confirmUnknownApply": "Revert anyway",
@@ -428,7 +490,10 @@
     "showingCandidates": "Showing {{visible}} of {{total}} candidates",
     "showMore": "Show {{count}} more candidates",
     "title": "Experimental Progress",
-    "warning": "Unknown quest/story meanings are not asserted unless the surrounding save map is strong enough."
+    "warning": "Unknown quest/story meanings are not asserted unless the surrounding save map is strong enough.",
+    "cutOff": "This area holds more than fits here. The list shows the first {{count}}.",
+    "changedTitle": "Changed since you opened the save",
+    "restore": "Restore {{label}}"
   },
   "materiaLoadouts": {
     "accessory": "Accessory",
@@ -448,18 +513,17 @@
       "autoCreate": "Create Copy [cheat]",
       "autoCreateShort": "Create Copies",
       "bestMatch": "Best Match",
-      "continue": "Continue - fill as many slots as possible",
       "createTooltip": "Create new copies of missing materia [cheat]",
       "equippedBy": "{{slotLabel}} uses {{materia}}, currently equipped by {{owner}}.",
       "inUsePlanned": "{{slotLabel}} uses {{materia}}, already planned for {{owner}} {{container}} slot {{slot}}.",
-      "missing": "{{slotLabel}} needs {{materia}}, but that exact materia instance is not in this save.",
-      "noConflicts": "No conflicts - loadout can be applied directly.",
-      "overflow": "{{character}} {{container}} gear ({{gear}}) has {{totalSlots}} materia slot{{plural}} ({{pattern}}). Recipe slot{{slotPlural}} {{slots}} would overflow.",
+      "missing": "{{slotLabel}} needs {{materia}}, but this save does not have it in the same place.",
+      "noConflicts": "No conflicts. Everything in the loadout fits.",
+      "overflow": "{{character}}: {{gear}} has room for {{totalSlots}} materia, so these are left out: {{materia}}.",
       "replace": "Exchange",
       "skip": "Skip",
-      "skipOverflow": "Skip overflow - leave extra slots empty",
       "skipTooltip": "Leave conflicted slots empty",
-      "unverifiedCapacity": "{{character}} {{container}} materia capacity is not verified for the selected gear. Overflow slots may be ignored by the game."
+      "unverifiedCapacity": "{{character}}'s {{container}} may have fewer than {{limit}} materia slots. Check this build in the game.",
+      "summonMateria": "{{slotLabel}}: {{materia}} is a summoning materia and only fits in the summon slot, so it is left out."
     },
     "container": {
       "armor": "armor",
@@ -470,7 +534,6 @@
     "created": "Created {{name}}.",
     "currentBuild": "{{character}}'s Current Build",
     "deleteBody": "Delete \"{{name}}\"? This removes the saved loadout permanently. Your save file and equipped materia are not affected.",
-    "deleteProfile": "Delete profile",
     "deleteTitle": "Delete Loadout Profile?",
     "deleted": "Deleted \"{{name}}\".",
     "directEdit": "{{character}} Direct Edit",
@@ -491,7 +554,6 @@
     "noMateriaFound": "No materia found.",
     "noProfiles": "No profiles yet.",
     "noProfilesImported": "No loadout profiles were found in that file.",
-    "overflowHandling": "Overflow handling",
     "overwriteTooltip": "Overwrite this profile's materia with the selected character's current build",
     "override": "override",
     "perSlotOverrides": "Per-slot overrides",
@@ -537,7 +599,10 @@
         "wrongKind": "not the right kind of gear",
         "wrongCharacter": "belongs to a different character",
         "inUse": "already equipped by {{owner}}",
-        "emptyWeapon": "a character can't be left without a weapon"
+        "outOfStock": "every owned copy is already equipped",
+        "emptyWeapon": "a character can't be left without a weapon",
+        "emptyArmor": "a character can't go without armor",
+        "needsRecapture": "this loadout was made with an older version. Pick the item again, or capture the character again"
       }
     },
     "pageDescription": "Save materia builds as loadouts, edit them, and re-apply them to any character. Every apply is previewed for conflicts first.",
@@ -548,11 +613,42 @@
     "emptyBody": "A loadout is a saved materia build. Create one, then capture a character's current materia into it, or import profiles from a file.",
     "targetsSelected": "{{count}} selected",
     "targets": "Apply to",
+    "includeAccessory": "Accessory",
+    "includeArmor": "Armor",
+    "includeSummon": "Summon",
+    "includeWeapon": "Weapon",
+    "weaponTransferNote": "Weapons are character-locked: applying to a different character skips the weapon slot. Back up your save and verify weapon swaps in game.",
     "sectionInclude": "Include in loadout",
     "sectionMateria": "Materia slots",
-    "sectionGear": "Accessory & summon",
+    "sectionGear": "Equipment & summon",
     "savedCount_one": "{{count}} saved loadout",
-    "savedCount_other": "{{count}} saved loadouts"
+    "savedCount_other": "{{count}} saved loadouts",
+    "changes": {
+      "title": "What will change",
+      "others": "Also affected",
+      "none": "Nothing. The selected characters already look like this, or nothing in the loadout can be applied.",
+      "gear": "{{field}}: {{from}} → {{to}}",
+      "gained": "Gets: {{materia}}",
+      "lost": "Loses: {{materia}}",
+      "materia": "{{name}} Lv {{level}}"
+    },
+    "swap": {
+      "title": "Worn by someone else",
+      "line": "{{character}}: {{item}} is worn by {{owner}}",
+      "skip": "Skip",
+      "swap": "Swap"
+    },
+    "gearNotSet": "Not set, keeps current",
+    "gearRemove": "Remove",
+    "gearPickAgain": "Pick again (made with an older version)",
+    "notInSave": "{{name}} (not in this save)",
+    "doesNotFit": "{{name}} (does not fit this gear)",
+    "weaponSlotsNote": "Weapons start with fewer materia slots and gain more as the weapon level rises. The slots shown are the most a weapon can have.",
+    "csvInvalid": "This CSV file is not a loadout export: it needs the columns profileId, characterId and field.",
+    "draftKept": "Your materia changes for {{characters}} are not in the save yet. They are waiting on the Materia Loadouts page.",
+    "notApplied": "Not applied yet",
+    "discardEdits": "Discard",
+    "deleteNamed": "Delete loadout {{name}}"
   },
   "presets": {
     "applied": "Applied: {{label}}",
@@ -562,7 +658,7 @@
     "applyResetTitle": "Apply Reset Operation?",
     "dynamic": {
       "worldIntelCompleted": {
-        "description": "Sets mapped World Intel completed flags in the {{region}} region. Does not write Chadley Materia Development, combat simulator prerequisites, quests, discovery flags, or rewards.",
+        "description": "Marks Activation, Moogle, Divine, Fiend, and Classified intel in the {{region}} region as completed. Expedition, Chocobo, Excavation, and Phenomenon (Protorelic) intel are left out, because marking them alone can block quests or cost you their rewards. Not tried in the game yet.",
         "label": "World Intel Completed Flags: {{region}}"
       },
       "worldIntelExcavationReset": {
@@ -599,19 +695,19 @@
         "label": "Piano: All Rewards Claimed"
       },
       "piano-all-s-rank": {
-        "description": "Sets the rank for all 8 piano pieces to S rank (value 3). This is a guarded operation - the game may re-evaluate rank based on score history.",
-        "label": "Piano: All Pieces S Rank"
+        "description": "Gives all 8 piano pieces the top rank (★) with the lowest score for it. Pieces that already have it keep their score.",
+        "label": "Piano: All Pieces Top Rank (★)"
       },
       "qb-all-player-flags": {
-        "description": "Sets the per-player defeated flag for all 30 named Queen's Blood opponents. Does not modify the running total counter.",
-        "label": "Queen's Blood: All Players Defeated (flags only)"
+        "description": "Marks all 30 named Queen's Blood opponents as defeated and sets the win counter to match.",
+        "label": "Queen's Blood: All Players Defeated"
       },
       "qb-reset-all": {
         "description": "Clears the defeated flag for all 30 named Queen's Blood opponents and sets the defeated-players counter to 0. Cards, decks, and rewards are not modified.",
         "label": "Queen's Blood: Reset All Opponents"
       },
       "world-intel-all-completed": {
-        "description": "Sets every mapped World Intel completed flag across all regions. Does not write Chadley Materia Development, combat simulator prerequisites, quests, discovery flags, or rewards.",
+        "description": "Marks Activation, Moogle, Divine, Fiend, and Classified intel in every region as completed. Expedition, Chocobo, Excavation, and Phenomenon (Protorelic) intel are left out, because marking them alone can block quests or cost you their rewards. Not tried in the game yet.",
         "label": "All World Intel: Completed Flags"
       }
     },
@@ -619,14 +715,16 @@
       "alreadyApplied": "{{count}} value(s) are already in the target state and will not change.",
       "noChanges": "Nothing to change - this save is already in the target state.",
       "qbCounter": "Defeated players counter",
-      "title": "Exact changes ({{count}})"
+      "title": "Exact changes ({{count}})",
+      "failed": "The changes could not be worked out, so this preset cannot be applied: {{message}}"
     },
     "resetChip": "Reset",
     "resetDisabledNote": "Protorelic (Phenomenon), Expedition, and Chocobo intel resets are intentionally disabled. Replaying them needs scene-actor editing, not just save flags — clearing the flags alone softlocks the game on replay, so they stay off until each is mapped. Excavation Intel resets also delete the Transmuter Chips you dug there, because the game hides the dig sites while you still own the chips.",
     "resetNotice": "Reset operations clear progress so content can be replayed. They are experimental until verified in game - export a backup of your save first.",
     "resetOperations": "Reset Operations (Experimental)",
     "resetOperationsDescription": "Clears progress flags so permanent overworld content can be replayed. Not yet verified in game - back up your save before applying.",
-    "safePresets": "Safe Presets"
+    "safePresets": "Safe Presets",
+    "applyNamed": "Apply: {{label}}"
   },
   "saveDiff": {
     "changeCount": "{{count}} change{{plural}}",
@@ -634,7 +732,7 @@
     "current": "Current",
     "field": "Field",
     "loadSnapshot": "Load Snapshot from File...",
-    "noChanges": "No changes detected between snapshot and current state.",
+    "noChanges": "No changes in the fields the editor knows.",
     "noSnapshot": "Take or load a snapshot, then re-open the diff to compare changes.",
     "sectionsLabel": "Sections changed",
     "snapshot": "Snapshot",
@@ -647,7 +745,11 @@
     "typeDecreased": "Decreased",
     "typeIncreased": "Increased",
     "typeRemoved": "Removed",
-    "typeSet": "Set"
+    "typeSet": "Set",
+    "unnamed_one": "{{count}} more byte changed in an area without a name",
+    "unnamed_other": "{{count}} more bytes changed in areas without a name",
+    "unnamedDesc": "The editor does not know what these parts of the save mean, or a feature such as Active Party or the Gilgamesh replay wrote there. These are their places in the file:",
+    "unnamedNone": "Nothing changed in the rest of the file."
   },
   "sectionImport": {
     "browse": "Browse...",
@@ -666,7 +768,7 @@
         "label": "Piano Completion"
       },
       "queens-blood-flags": {
-        "description": "Copies the per-player defeated flags (not the running total counter).",
+        "description": "Copies which opponents are defeated and sets the win counter to match.",
         "label": "Queen's Blood Player Flags"
       },
       "world-intel-corel": {
@@ -697,11 +799,23 @@
     "title": "Import Section from Another Save",
     "importFailed": "Could not import {{label}}: {{message}}",
     "sizeMismatch": "The source save is not the same size as the open save, so nothing was imported.",
-    "importedBytes": "Imported: {{label}} ({{changed}} bytes changed)"
+    "importedBytes": "Imported: {{label}} ({{changed}} bytes changed)",
+    "importNamed": "Import: {{label}}"
   },
   "ui": {
     "on": "On",
-    "off": "Off"
+    "off": "Off",
+    "clearSearch": "Clear search",
+    "numberTooHigh": "The highest value here is {{value}}.",
+    "numberTooLow": "The lowest value here is {{value}}.",
+    "numberInvalid": "Not changed: type a number, for example 1000.",
+    "previousChoice": "Previous choice: {{label}}",
+    "nextChoice": "Next choice: {{label}}",
+    "decrease": "Decrease {{label}}",
+    "increase": "Increase {{label}}",
+    "search": "Search",
+    "searchIn": "Search in {{label}}",
+    "noMatches": "Nothing found."
   },
   "hints": {
     "navigate": "Navigate",
@@ -733,7 +847,8 @@
     "overview": "Overview",
     "badge": {
       "experimental": "Experimental",
-      "guarded": "Preview before apply"
+      "guarded": "Preview before apply",
+      "verified": "Verified"
     }
   },
   "shell": {
@@ -757,7 +872,11 @@
     "searchPlaceholder": "Search tools and fields",
     "saved": "Saved",
     "playtime": "Playtime",
-    "gil": "Gil"
+    "gil": "Gil",
+    "language": "Language",
+    "languageNamed": "Language: {{language}}",
+    "appName": "FF7 Rebirth Save Editor",
+    "more": "More"
   },
   "inventoryTools": {
     "addFailed": "Could not add that entry.",
@@ -781,7 +900,9 @@
     "weapons": "Weapons",
     "equippedGearDelete": "This gear is equipped by a character. Unequip it in game (or equip something else) before deleting it.",
     "equippedGearDeleteBy": "{{name}} is equipped by {{characters}} and can't be deleted. Unequip it (or equip something else) first.",
-    "add": "Add Entry"
+    "add": "Add Entry",
+    "levelShort": "Lv {{level}}",
+    "deleteNamed": "Delete {{name}}, slot {{slot}}"
   },
   "home": {
     "gil": "Gil",
@@ -838,7 +959,7 @@
   },
   "gilgamesh": {
     "title": "Gilgamesh Rebattle",
-    "verified": "Verified in game",
+    "verified": "Tried in game, June 2026",
     "open": "Open Gilgamesh Rebattle",
     "openLabs": "Diagnostics & Labs",
     "labsDesc": "Diagnostics and hidden-progress candidates",
@@ -947,7 +1068,7 @@
       },
       "storage": {
         "title": "What is stored on your device",
-        "body": "Your analytics choice, interface language, sound setting and materia loadouts are stored on this device only, so they survive a restart. They are not cookies and are not sent anywhere."
+        "body": "Your analytics choice, interface language, sound setting, materia loadouts, and whether you hid the steps shown after saving are stored on this device only, so they survive a restart. They are not cookies and are not sent anywhere."
       },
       "withdraw": {
         "title": "Changing your mind",
@@ -958,5 +1079,95 @@
         "body": "Analytics is based on your consent, which you can withdraw at any time. Under the GDPR you can also ask for access to your data, for its correction or deletion, for restriction of its use, or object to it. The editor has no accounts, so the statistics cannot be linked to your name; deleting the analytics cookies (declining does that) breaks the link to your browser. You may also complain to your data protection authority, in the Netherlands the Autoriteit Persoonsgegevens."
       }
     }
+  },
+  "equipmentRepair": {
+    "entry": "{{item}} ({{character}})",
+    "more": "and {{count}} more",
+    "action": "Repair",
+    "done": "Repaired {{count}} entries. Save the file to keep this.",
+    "ownerMark": {
+      "title": "Some materia is recorded with the wrong owner",
+      "body": "Your characters have this materia equipped, but the inventory says something else. Version 1.3.0 of this editor caused that whenever a loadout was applied. Repairing only corrects the owner of these entries. Nothing changes until you press Repair and save."
+    },
+    "strandedMateria": {
+      "title": "Some materia sits in slots the armor does not have",
+      "body": "Repairing takes this materia out. It stays in your inventory, free to equip."
+    }
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "body": "This page hit an unexpected error. Your edits are still in memory. Download the current save before doing anything else, then try again.",
+    "download": "Download current save",
+    "downloaded": "Save downloaded.",
+    "downloadFailed": "The save could not be downloaded.",
+    "noSave": "There is no save in memory to download.",
+    "retry": "Try again"
+  },
+  "putBack": {
+    "title": "Put the Save Back into the Game",
+    "intro": "Your browser saved {{filename}} to your downloads folder. The game does not see it until you copy it back.",
+    "closeGame": "Close the game.",
+    "openFolder": "Open the save folder in the Windows file explorer, then the folder with the long number:",
+    "keepOld": "Copy the old file somewhere safe.",
+    "move": "Move the new file into this folder and replace the old one. It has to be named {{filename}}; remove a \"(1)\" your browser added.",
+    "cloud": "Start the game. If Steam asks which save to keep, choose the one on this PC.",
+    "done": "Got it",
+    "never": "Don't show again"
+  },
+  "saveErrors": {
+    "backupFailed": "The existing save could not be backed up, so nothing was written. Check that the disk is not full, or use Save As.",
+    "invalidBackupName": "Give the backup a name like \"ff7rebirth001.backup.sav\", so it is not mistaken for a save slot.",
+    "locked": "Another program is using this file, or it is read-only. Close the game or pause cloud sync, then try again, or use Save As.",
+    "writeFailed": "The save file could not be written. Your original file is unchanged. Check that the disk is not full, or use Save As."
+  },
+  "saveConflict": {
+    "body": "{{filename}} was changed by another program, probably the game, after you opened it here. Nothing has been written yet.",
+    "bodyWithTime": "{{filename}} was changed on {{time}} by another program, probably the game, after you opened it here. Nothing has been written yet.",
+    "choices": "Save your version to another slot, open the newer file and lose your changes, or replace it with your version. If you replace it, the newer file is backed up first.",
+    "overwrite": "Replace anyway",
+    "reload": "Open newer file",
+    "saveAs": "Save As",
+    "title": "The Save Changed on Disk"
+  },
+  "backups": {
+    "confirm": "Put this backup ({{backup}}) back as {{filename}}? The current file is backed up first.",
+    "description": "Older versions of this save, kept in the same folder",
+    "fromEditor": "Saved by this editor",
+    "fromGame": "Before editing",
+    "none": "There are no backups of this save yet. The editor makes one every time it replaces a file.",
+    "open": "Restore Backup",
+    "openFor": "Restore a backup of {{filename}}",
+    "restore": "Restore",
+    "restored": "Backup restored to {{filename}}",
+    "title": "Backups of {{filename}}"
+  },
+  "foundSaves": {
+    "title": "Saves found on this PC"
+  },
+  "desktopNative": {
+    "actualSize": "Actual Size",
+    "cancel": "Cancel",
+    "checkForUpdates": "Check for Updates",
+    "closeDetail": "Your changes to the open save file have not been written to disk.",
+    "closeMessage": "Save your changes before closing?",
+    "crashMessage": "The editor stopped working and has to be reloaded. Changes that were not saved are lost.",
+    "devTools": "Toggle Developer Tools",
+    "dontSave": "Don't Save",
+    "file": "File",
+    "fullScreen": "Full Screen",
+    "hangMessage": "The editor is not responding. You can wait, or reload it. Reloading loses changes that were not saved.",
+    "help": "Help",
+    "open": "Open Save",
+    "openLogs": "Open Log Folder",
+    "openReleases": "Open GitHub Releases",
+    "quit": "Exit",
+    "reload": "Reload",
+    "reloadMessage": "Reload and lose your unsaved changes?",
+    "save": "Save",
+    "saveFileType": "FF7 Rebirth Save",
+    "view": "View",
+    "wait": "Wait",
+    "zoomIn": "Zoom In",
+    "zoomOut": "Zoom Out"
   }
 }

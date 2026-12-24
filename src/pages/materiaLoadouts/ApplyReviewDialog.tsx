@@ -4,28 +4,31 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DialogShell, GameButton, Icons, SectionTitle, SelectRow } from "../../components/ui";
-import type { LoadoutApplyConflict, LoadoutConflictResolution, LoadoutGearConflict, LoadoutMateriaContainer } from "../../core/model";
+import type { LoadoutApplyConflict, LoadoutCharacterChange, LoadoutConflictResolution, LoadoutGearConflict } from "../../core/model";
 import { characterName } from "../../domain/rebirth/materiaLoadouts";
 import { localizeCharacterName, localizeContainer } from "../../i18nUtils";
 import { playSfx } from "../../sfx";
 import { formatGearConflict } from "./gearConflicts";
 import "../pages-c.css";
 
-export function ApplyReviewDialog({ conflicts, gearConflicts = [], onApply, onClose, open, resolutions, setResolutions }: {
+export function ApplyReviewDialog({ changes, conflicts, gearConflicts = [], onApply, onClose, open, resolutions, setResolutions, warnings }: {
+  /** Every change applying makes with the current choices. */
+  changes: LoadoutCharacterChange[];
+  /** Materia that needs a choice. */
   conflicts: LoadoutApplyConflict[];
-  /** Gear (weapon/armor/accessory/summon) assignments the apply will skip. */
+  /** Gear (weapon/armor/accessory/summon) that is skipped unless a swap is chosen. */
   gearConflicts?: LoadoutGearConflict[];
   onApply: () => void;
   onClose: () => void;
   open: boolean;
   resolutions: Record<string, LoadoutConflictResolution>;
   setResolutions: (value: Record<string, LoadoutConflictResolution>) => void;
+  warnings: LoadoutApplyConflict[];
 }) {
-  const { t } = useTranslation();
-  const blocking = conflicts.filter((conflict) => conflict.severity === "blocking");
-  const warnings = conflicts.filter((conflict) => conflict.severity === "warning");
-  const passiveWarnings = warnings.filter((conflict) => conflict.type !== "overflow-capacity");
-  const overflowWarnings = warnings.filter((conflict) => conflict.type === "overflow-capacity");
+  const { i18n, t } = useTranslation();
+  const blocking = conflicts;
+  const swappable = gearConflicts.filter((conflict) => conflict.canSwap);
+  const skipped = gearConflicts.filter((conflict) => !conflict.canSwap);
 
   const globalStrategy = useMemo((): LoadoutConflictResolution | "mixed" => {
     if (!blocking.length) return "best-match";
@@ -40,13 +43,6 @@ export function ApplyReviewDialog({ conflicts, gearConflicts = [], onApply, onCl
     setResolutions(next);
   }
 
-  function setOverflowResolution(conflictId: string, value: "continue" | "skip"): void {
-    const next = { ...resolutions };
-    if (value === "skip") next[conflictId] = "skip";
-    else delete next[conflictId];
-    setResolutions(next);
-  }
-
   const strategyOptions: Array<{ value: LoadoutConflictResolution; label: string }> = [
     { value: "best-match", label: t("materiaLoadouts.conflict.bestMatch") },
     { value: "replace", label: t("materiaLoadouts.conflict.replace") },
@@ -57,7 +53,7 @@ export function ApplyReviewDialog({ conflicts, gearConflicts = [], onApply, onCl
   return (
     <DialogShell
       open={open}
-      width={620}
+      width={680}
       title={t("materiaLoadouts.applyReview")}
       sfx={false}
       onClose={onClose}
@@ -69,45 +65,69 @@ export function ApplyReviewDialog({ conflicts, gearConflicts = [], onApply, onCl
       )}
     >
       <div className="rb-stack">
-        {passiveWarnings.length > 0 && (
+        <div className="rb-stack rb-stack--sm">
+          <SectionTitle>{t("materiaLoadouts.changes.title")}</SectionTitle>
+          {changes.length === 0 && <p className="rb-note">{t("materiaLoadouts.changes.none")}</p>}
+          <ChangeList changes={changes.filter((change) => change.isTarget)} />
+          {changes.some((change) => !change.isTarget) && (
+            <>
+              <SectionTitle>{t("materiaLoadouts.changes.others")}</SectionTitle>
+              <ChangeList changes={changes.filter((change) => !change.isTarget)} />
+            </>
+          )}
+        </div>
+
+        {warnings.length > 0 && (
           <div className="rb-callout-box rb-callout-box--warning">
             <Icons.AlertTriangle size={16} aria-hidden />
-            <span>{passiveWarnings.map((warning) => formatConflictMessage(t, warning)).join(" ")}</span>
+            <ul className="pc-bullets">
+              {warnings.map((warning) => (
+                <li key={`${warning.id}-${warning.type}`}>{formatConflictMessage(t, i18n.language, warning)}</li>
+              ))}
+            </ul>
           </div>
         )}
 
-        {gearConflicts.length > 0 && (
+        {skipped.length > 0 && (
           <div className="rb-callout-box rb-callout-box--warning">
             <Icons.AlertTriangle size={16} aria-hidden />
             <div className="pc-callout-body">
               <span className="pc-callout-title">{t("materiaLoadouts.gearConflict.title")}</span>
               <span>{t("materiaLoadouts.gearConflict.intro")}</span>
               <ul className="pc-bullets">
-                {gearConflicts.map((conflict) => (
-                  <li key={`${conflict.characterId}-${conflict.field}-${conflict.instanceId}`}>{formatGearConflict(t, conflict)}</li>
+                {skipped.map((conflict) => (
+                  <li key={conflict.id}>{formatGearConflict(t, conflict)}</li>
                 ))}
               </ul>
             </div>
           </div>
         )}
 
-        {overflowWarnings.map((conflict) => (
-          <div key={conflict.id} className="rb-stack rb-stack--sm">
-            <div className="rb-callout-box rb-callout-box--warning">
-              <Icons.AlertTriangle size={16} aria-hidden />
-              <span>{formatConflictMessage(t, conflict)}</span>
-            </div>
-            <SelectRow
-              label={t("materiaLoadouts.overflowHandling")}
-              value={resolutions[conflict.id] === "skip" ? "skip" : "continue"}
-              options={[
-                { value: "continue", label: t("materiaLoadouts.conflict.continue") },
-                { value: "skip", label: t("materiaLoadouts.conflict.skipOverflow") },
-              ]}
-              onChange={(value) => setOverflowResolution(conflict.id, value as "continue" | "skip")}
-            />
+        {swappable.length > 0 && (
+          <div className="rb-stack rb-stack--sm">
+            <SectionTitle>{t("materiaLoadouts.swap.title")}</SectionTitle>
+            {swappable.map((conflict) => (
+              <div key={conflict.id} className="rb-stack rb-stack--sm">
+                <p className="rb-note">
+                  {t("materiaLoadouts.swap.line", {
+                    character: localizeCharacterName(t, conflict.characterId, characterName(conflict.characterId)),
+                    item: conflict.itemName ?? t(`materiaLoadouts.${conflict.field}`),
+                    owner: localizeCharacterName(t, conflict.currentOwner!, characterName(conflict.currentOwner!)),
+                  })}
+                </p>
+                <SelectRow
+                  label={t(`materiaLoadouts.${conflict.field}`)}
+                  value={resolutions[conflict.id] === "swap" ? "swap" : "skip"}
+                  options={[
+                    { value: "skip", label: t("materiaLoadouts.swap.skip") },
+                    { value: "swap", label: t("materiaLoadouts.swap.swap") },
+                  ]}
+                  onChange={(value) => setResolutions({ ...resolutions, [conflict.id]: value as LoadoutConflictResolution })}
+                />
+              </div>
+            ))}
           </div>
-        ))}
+        )}
 
         {blocking.length > 0 && (
           <div className="rb-stack rb-stack--sm">
@@ -137,7 +157,7 @@ export function ApplyReviewDialog({ conflicts, gearConflicts = [], onApply, onCl
                 return (
                   <SelectRow
                     key={conflict.id}
-                    label={formatConflictMessage(t, conflict)}
+                    label={formatConflictMessage(t, i18n.language, conflict)}
                     value={resolution}
                     options={strategyOptions}
                     onChange={(value) => setResolutions({ ...resolutions, [conflict.id]: value })}
@@ -148,7 +168,7 @@ export function ApplyReviewDialog({ conflicts, gearConflicts = [], onApply, onCl
           </div>
         )}
 
-        {!conflicts.length && !gearConflicts.length && (
+        {!conflicts.length && !gearConflicts.length && !warnings.length && changes.length > 0 && (
           <p className="pc-inline-ok">
             <Icons.CircleCheck size={16} aria-hidden />
             {t("materiaLoadouts.conflict.noConflicts")}
@@ -159,7 +179,38 @@ export function ApplyReviewDialog({ conflicts, gearConflicts = [], onApply, onCl
   );
 }
 
-function formatConflictMessage(t: TFunction, conflict: LoadoutApplyConflict): string {
+function ChangeList({ changes }: { changes: LoadoutCharacterChange[] }) {
+  const { i18n, t } = useTranslation();
+  const list = new Intl.ListFormat(i18n.language, { style: "long", type: "conjunction" });
+  const names = (entries: LoadoutCharacterChange["gained"]) => list.format(entries.map((entry) => (entry.level === undefined ? entry.name : t("materiaLoadouts.changes.materia", { level: entry.level, name: entry.name }))));
+
+  return (
+    <div className="pc-changes">
+      {changes.map((change) => (
+        <div key={change.characterId} className="pc-change">
+          <span className="pc-change__name">{localizeCharacterName(t, change.characterId, characterName(change.characterId))}</span>
+          {change.gear.map((gear) => (
+            <span key={gear.field} className="pc-change__line">
+              {t("materiaLoadouts.changes.gear", {
+                field: t(`materiaLoadouts.${gear.field}`),
+                from: gear.from ?? t("common.empty"),
+                to: gear.to ?? t("common.empty"),
+              })}
+            </span>
+          ))}
+          {change.gained.length > 0 && (
+            <span className="pc-change__line">{t("materiaLoadouts.changes.gained", { materia: names(change.gained) })}</span>
+          )}
+          {change.lost.length > 0 && (
+            <span className="pc-change__line">{t("materiaLoadouts.changes.lost", { materia: names(change.lost) })}</span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function formatConflictMessage(t: TFunction, language: string, conflict: LoadoutApplyConflict): string {
   const container = conflict.container ? localizeContainer(t, conflict.container) : "";
   const character = localizeCharacterName(t, conflict.characterId, characterName(conflict.characterId));
   const materia = conflict.materia?.name || t("materia.title");
@@ -186,23 +237,20 @@ function formatConflictMessage(t: TFunction, conflict: LoadoutApplyConflict): st
   }
 
   if (conflict.type === "unverified-capacity") {
-    return t("materiaLoadouts.conflict.unverifiedCapacity", { character, container });
+    return t("materiaLoadouts.conflict.unverifiedCapacity", { character, container, limit: conflict.limit });
   }
 
   if (conflict.type === "overflow-capacity") {
-    const match = conflict.message.match(/^(.+) (weapon|armor) gear \((.+)\) has (\d+) materia slots? \((.+)\)\. Recipe slots? ([\d, ]+) would overflow\.$/u);
-    if (match) {
-      return t("materiaLoadouts.conflict.overflow", {
-        character: localizeCharacterName(t, conflict.characterId, match[1]),
-        container: localizeContainer(t, match[2] as LoadoutMateriaContainer),
-        gear: match[3],
-        pattern: match[5],
-        plural: Number(match[4]) === 1 ? "" : "s",
-        slotPlural: match[6].includes(",") ? "s" : "",
-        slots: match[6],
-        totalSlots: match[4],
-      });
-    }
+    return t("materiaLoadouts.conflict.overflow", {
+      character,
+      gear: conflict.gearName,
+      materia: new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(conflict.leftOut ?? []),
+      totalSlots: conflict.limit,
+    });
+  }
+
+  if (conflict.type === "summon-materia") {
+    return t("materiaLoadouts.conflict.summonMateria", { materia, slotLabel });
   }
 
   return conflict.message;

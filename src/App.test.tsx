@@ -1,10 +1,13 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, configure, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import App from "./App";
+
+// Pages load on demand, and their first import is slow while other tests run.
+configure({ asyncUtilTimeout: 10_000 });
 
 afterEach(() => {
   cleanup();
@@ -19,7 +22,9 @@ describe("App", () => {
     expect(screen.getByRole("img", { name: /final fantasy vii rebirth/i })).toBeInTheDocument();
     expect(screen.getByText(/want an app built like this one/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /github/i })).toHaveAttribute("href", "https://github.com/SheruShafiq");
-    expect(screen.getByRole("link", { name: /open paypal qr code/i })).toHaveAttribute("href", "/qrcode.png");
+    // What a new player needs to know before choosing a file.
+    expect(screen.getByText(/FINAL FANTASY VII REBIRTH.Steam/)).toBeInTheDocument();
+    expect(screen.getByText(/nothing is uploaded/i)).toBeInTheDocument();
   });
 
   it("loads a save into the overview and reaches party, experimental, and operations pages", async () => {
@@ -68,5 +73,5 @@ describe("App", () => {
     // Operations page surfaces presets and reset flows.
     await openFromMenu(/^operations/i);
     expect(await screen.findByText("Safe Presets")).toBeInTheDocument();
-  }, 20_000);
+  }, 60_000);
 });

@@ -33,9 +33,6 @@
 .schema-detail .rb-detail__art { min-height: 200px; }
 
 /* Resource select value (icon + name) */
-.schema-select-value { display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 0; }
-.schema-select-value__icon { width: 22px; height: 22px; flex-shrink: 0; object-fit: contain; }
-.schema-select-value__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Multi-part values (playtime 0 : 3 : 22, HP 1026 / 1026): one compact,
    right-aligned group of small boxed inputs inside the row's value cell. */
@@ -95,7 +92,7 @@
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
-.weapon-slot .rb-list-row { grid-template-columns: 32px minmax(0, 1fr); }
+.weapon-slot .rb-list-row { grid-template-columns: 32px minmax(0, 1fr) auto; }
 .weapon-slot__name--empty { color: var(--text-3); font-weight: 400; }
 .weapon-slot__delete:hover,
 .weapon-slot__delete:focus-visible,

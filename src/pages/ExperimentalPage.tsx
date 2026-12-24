@@ -78,7 +78,7 @@ export default function ExperimentalPage() {
   return (
     <div className="rb-page">
       <PageHeader
-        title={t("experimentalProgress.title")}
+        title={t("sections.experimentalProgress")}
         badges={(
           <>
             <Badge tone="labs" icon={Icons.FlaskConical}>{t("nav.badge.experimental", "Experimental")}</Badge>
@@ -105,7 +105,7 @@ export default function ExperimentalPage() {
       <Panel
         tone="featured"
         title={t("experimentalProgress.gilgameshPhases.title")}
-        aside={<Badge tone="success" icon={Icons.CircleCheck}>{t("gilgamesh.verified", "Verified in game")}</Badge>}
+        aside={<Badge tone="success" icon={Icons.CircleCheck}>{t("gilgamesh.verified")}</Badge>}
         actions={(
           <GameButton variant="primary" size="sm" onClick={() => { playSfx("nav"); navigate("/gilgamesh"); }}>
             {t("gilgamesh.open", "Open Gilgamesh Rebattle")}
@@ -159,6 +159,7 @@ function CandidateBrowser({ progressReport, onCandidateChange }: {
     () => progressReport.candidates.filter((candidate) => candidate.category === activeCategory),
     [activeCategory, progressReport],
   );
+  const changed = progressReport.candidates.filter((candidate) => candidate.currentValue !== candidate.originalValue);
   const expanded = expandedCategories[activeCategory] === true;
   const visibleCandidates = expanded ? candidates : candidates.slice(0, INITIAL_CANDIDATE_ROWS);
   const hiddenCandidateCount = candidates.length - visibleCandidates.length;
@@ -195,6 +196,21 @@ function CandidateBrowser({ progressReport, onCandidateChange }: {
           </GameButton>
         )}
       </div>
+
+      {activeRange?.isCutOff && <p className="rb-note">{t("experimentalProgress.cutOff", { count: candidates.length })}</p>}
+
+      {changed.length > 0 && (
+        <>
+          <SectionTitle>{t("experimentalProgress.changedTitle")}</SectionTitle>
+          <div className="rb-cluster">
+            {changed.map((candidate) => (
+              <GameButton key={candidate.id} size="sm" icon={Icons.RotateCcw} onClick={() => onCandidateChange(candidate, candidate.originalValue)}>
+                {t("experimentalProgress.restore", { label: candidate.label })}
+              </GameButton>
+            ))}
+          </div>
+        </>
+      )}
 
       <div className="rb-rows">
         {visibleCandidates.map((candidate) => {

@@ -4,9 +4,9 @@
  * SchemaEditor rows; sections with bulk-add support surface it as a real
  * button instead of a buried drawer.
  */
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { InventoryManagerDialog } from "../components/InventoryManagerDialog";
 import { routeForSection } from "../app/routes";
@@ -28,11 +28,13 @@ const BULK_CATEGORY_BY_SECTION: Partial<Record<string, BulkAddCategory>> = {
   "item-transmuter": "transmuterChips",
 };
 
-export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectionId?: string }) {
-  const params = useParams();
-  const sectionId = sectionIdProp ?? params.sectionId ?? "";
+export default function SchemaSectionPage({ sectionId }: { sectionId: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
+  /** Field chosen in the search window. */
+  const target = (location.state as { field?: string } | null)?.field;
+  const fieldsRef = useRef<HTMLDivElement>(null);
   const { editor, sections, notifyChange, revision } = useSave();
   const [query, setQuery] = useState("");
   const [showHidden, setShowHidden] = useState(false);
@@ -46,6 +48,14 @@ export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectio
   const hasInventoryManager = sectionId === "inventory" || sectionId === "materia" || sectionId === "item-transmuter";
   const inventoryManagerKind = sectionId === "materia" ? "materia" : "generic";
   const inventoryManagerItemType = sectionId === "item-transmuter" ? 0xa : undefined;
+
+  // Runs again when another field is chosen while this page is already open.
+  useEffect(() => {
+    if (!target) return;
+    const row = fieldsRef.current?.querySelector<HTMLElement>(`[data-field="${CSS.escape(target)}"]`);
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView?.({ block: "center" });
+  }, [target, location.key]);
 
   useHints([
     { action: "navigate", label: t("hints.navigate", "Navigate") },
@@ -145,14 +155,19 @@ export default function SchemaSectionPage({ sectionId: sectionIdProp }: { sectio
         </button>
       </Toolbar>
 
-      <SchemaEditor
-        editor={editor}
-        items={section.items}
-        query={deferredQuery}
-        showHidden={showHidden}
-        onChange={notifyChange}
-        rev={revision}
-      />
+      <div ref={fieldsRef}>
+        <SchemaEditor
+          key={target ? location.key : ""}
+          editor={editor}
+          items={section.items}
+          query={deferredQuery}
+          showHidden={showHidden}
+          onChange={notifyChange}
+          rev={revision}
+          target={target}
+          onClearQuery={() => setQuery("")}
+        />
+      </div>
       {inventoryManagerOpen && (
         <InventoryManagerDialog
           key={sectionId}

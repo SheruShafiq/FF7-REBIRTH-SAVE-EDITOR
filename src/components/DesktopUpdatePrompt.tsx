@@ -5,13 +5,15 @@
  */
 import { closeSnackbar, enqueueSnackbar } from "notistack";
 import type { TFunction } from "i18next";
-import { forwardRef, useEffect, useReducer, useRef, useSyncExternalStore } from "react";
+import { forwardRef, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
 import { hasDesktopBridge } from "../adapters/fileAdapter";
 import { track } from "../analytics";
+import { useSave } from "../providers/SaveProvider";
 import { playSfx } from "../sfx";
 import { desktopUpdateReducer, initialUpdateState, isUpdateBusy, type DesktopUpdateState } from "./desktopUpdateState";
+import "./desktop.css";
 import "./dialogs.css";
 import { DialogShell, GameButton, Icons, ProgressBar } from "./ui";
 
@@ -24,6 +26,9 @@ const PROGRESS_ANNOUNCE_STEP = 25;
 // (download progress) without re-enqueueing.
 let storeState: DesktopUpdateState = initialUpdateState;
 const listeners = new Set<() => void>();
+
+// Set while the prompt is mounted, so the "Restart to update" button can reopen the dialog.
+let showReadyDialog: (() => void) | undefined;
 
 function publish(state: DesktopUpdateState): void {
   storeState = state;
@@ -83,8 +88,24 @@ export const UpdateToastContent = forwardRef<HTMLDivElement>((_props, ref) => {
 });
 UpdateToastContent.displayName = "UpdateToastContent";
 
+/** Stays in the top bar after "Later", so a downloaded update can still be installed. */
+export function RestartToUpdateButton() {
+  const { t } = useTranslation();
+  const state = useSyncExternalStore(subscribe, () => storeState);
+
+  if (state.status !== "downloaded") return null;
+
+  return (
+    <GameButton size="sm" className="rb-update-button" title={t("desktopUpdate.restartToUpdate")} icon={Icons.RotateCcw} onClick={() => showReadyDialog?.()}>
+      <span className="rb-update-button__text">{t("desktopUpdate.restartToUpdate")}</span>
+    </GameButton>
+  );
+}
+
 export function DesktopUpdatePrompt() {
   const { t } = useTranslation();
+  const { exportSave, saveFile } = useSave();
+  const [restarting, setRestarting] = useState(false);
   const [state, dispatch] = useReducer(desktopUpdateReducer, initialUpdateState);
   const statusRef = useRef(state.status);
 
@@ -96,21 +117,31 @@ export function DesktopUpdatePrompt() {
     if (!hasDesktopBridge()) return undefined;
 
     const unsubscribe = window.ff7Desktop!.onUpdateEvent((event) => dispatch(event));
-    void window.ff7Desktop!.checkForUpdates(false);
+    showReadyDialog = () => dispatch({ type: "reopen" });
+    const check = (): void => {
+      // The answer matters when an update was already downloaded before this page listened.
+      window.ff7Desktop!.checkForUpdates(false).then(
+        (result) => { if (result?.type === "downloaded") dispatch(result); },
+        () => undefined,
+      );
+    };
+    check();
     const updateCheckInterval = window.setInterval(() => {
       // Don't re-check while a download is running or an update is waiting to be installed.
       if (isUpdateBusy(statusRef.current)) return;
-      void window.ff7Desktop!.checkForUpdates(false);
+      check();
     }, UPDATE_CHECK_INTERVAL_MS);
 
     return () => {
       window.clearInterval(updateCheckInterval);
+      showReadyDialog = undefined;
       unsubscribe();
     };
   }, []);
 
-  const showDialog = state.status === "downloaded";
-  const showToast = state.open && !showDialog;
+  const downloaded = state.status === "downloaded";
+  const showDialog = downloaded && state.open;
+  const showToast = state.open && !downloaded;
   const persistToast = state.status === "available" || state.status === "downloading";
 
   // Push the latest state to the external store so the persistent snackbar
@@ -148,6 +179,20 @@ export function DesktopUpdatePrompt() {
 
   if (!hasDesktopBridge()) return null;
 
+  // The installer closes the app by force, so unsaved edits are settled before it starts.
+  const unsaved = saveFile?.dirty === true;
+
+  async function restart(save: boolean): Promise<void> {
+    setRestarting(true);
+    try {
+      if (save && !(await exportSave())) return;
+      track("update_prompt", { action: "restart" });
+      await window.ff7Desktop!.installUpdate(true);
+    } finally {
+      setRestarting(false);
+    }
+  }
+
   return (
     <DialogShell
       open={showDialog}
@@ -156,8 +201,11 @@ export function DesktopUpdatePrompt() {
       actions={(
         <>
           <GameButton sfx="cancel" onClick={() => dispatch({ type: "dismiss" })}>{t("common.later")}</GameButton>
-          <GameButton variant="primary" icon={Icons.RotateCcw} onClick={() => { track("update_prompt", { action: "restart" }); void window.ff7Desktop!.installUpdate(); }}>
-            {t("common.restart")}
+          {unsaved && (
+            <GameButton variant="warn" disabled={restarting} onClick={() => void restart(false)}>{t("desktopUpdate.discardAndRestart")}</GameButton>
+          )}
+          <GameButton variant="primary" icon={Icons.RotateCcw} disabled={restarting} onClick={() => void restart(unsaved)}>
+            {unsaved ? t("desktopUpdate.saveAndRestart") : t("common.restart")}
           </GameButton>
         </>
       )}
@@ -167,6 +215,7 @@ export function DesktopUpdatePrompt() {
           ? t("desktopUpdate.downloadedWithVersion", { version: state.info.version })
           : t("desktopUpdate.downloadedWithoutVersion")}
       </p>
+      {unsaved && <p className="rb-note">{t("desktopUpdate.unsavedEdits")}</p>}
     </DialogShell>
   );
 }

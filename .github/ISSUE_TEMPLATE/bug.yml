@@ -1,0 +1,40 @@
+name: Something does not work
+description: Report a problem with the editor or with an edited save
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach your save file here unless you want it to be public. Found a security problem? Please see [SECURITY.md](https://github.com/SheruShafiq/FF7-REBIRTH-SAVE-EDITOR/blob/main/SECURITY.md) instead.
+  - type: input
+    id: version
+    attributes:
+      label: Version of the editor
+      placeholder: 1.4.0
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where do you use it?
+      options: ["Windows app", "Website"]
+    validations:
+      required: true
+  - type: dropdown
+    id: store
+    attributes:
+      label: Where did you buy the game?
+      options: ["Steam", "Epic Games Store"]
+    validations:
+      required: true
+  - type: input
+    id: slot
+    attributes:
+      label: Save file
+      placeholder: ff7rebirth001.sav
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      description: In the Windows app, Help > Open Log Folder shows a log file that helps a lot. It contains no save data.
+    validations:
+      required: true

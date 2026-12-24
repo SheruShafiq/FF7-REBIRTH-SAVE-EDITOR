@@ -4,7 +4,7 @@
  * edit, and the conflict-review apply flow. Persistence lives in
  * useLoadoutProfiles; the editor widgets live in ./materiaLoadouts.
  */
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { downloadProfilesCsv, downloadProfilesJson, newProfileId } from "../adapters/materiaLoadoutStore";
@@ -25,7 +25,9 @@ import { useSave } from "../providers/SaveProvider";
 import { useToast } from "../providers/toastContext";
 import { playSfx } from "../sfx";
 import { ApplyReviewDialog } from "./materiaLoadouts/ApplyReviewDialog";
+import { dropDraft, keepDraft, keptDraft, keptDrafts, sameMateria } from "./materiaLoadouts/characterDrafts";
 import { summarizeGearConflicts } from "./materiaLoadouts/gearConflicts";
+import { EquipmentRepairNotice } from "./materiaLoadouts/EquipmentRepairNotice";
 import { MateriaBar } from "./materiaLoadouts/MateriaBar";
 import { RecipeEditor } from "./materiaLoadouts/RecipeEditor";
 import {
@@ -50,18 +52,18 @@ function errorMessage(error: unknown, fallback: string): string {
 export default function MateriaLoadoutsPage() {
   const { i18n, t } = useTranslation();
   const toast = useToast();
-  const { editor, notifyChange, revision } = useSave();
+  const { editor, notifyChange, revision, sections } = useSave();
   const library = useLoadoutProfiles();
   const { profiles, activeProfile } = library;
   const [sourceCharacterId, setSourceCharacterId] = useState(0);
-  const [targets, setTargets] = useState<number[]>([0]);
+  const [targets, setTargets] = useState<number[]>(() => [keptDrafts(sections)[0]?.characterId ?? 0]);
   const [nameDraft, setNameDraft] = useState<{ id: string; value: string } | null>(null);
   const [applyPlan, setApplyPlan] = useState<LoadoutApplyPlan | null>(null);
   const [pendingImport, setPendingImport] = useState<MateriaLoadoutProfile[] | null>(null);
   const [pendingDelete, setPendingDelete] = useState<MateriaLoadoutProfile | null>(null);
   const [resolutions, setResolutions] = useState<Record<string, LoadoutConflictResolution>>({});
   const [pendingApplyProfile, setPendingApplyProfile] = useState<MateriaLoadoutProfile | null>(null);
-  const [characterDraft, setCharacterDraft] = useState<CharacterDraft | null>(null);
+  const [characterDraft, setCharacterDraft] = useState<CharacterDraft | null>(() => keptDrafts(sections)[0] ?? null);
   const importInputRef = useRef<HTMLInputElement>(null);
 
   useHints([
@@ -84,13 +86,26 @@ export default function MateriaLoadoutsPage() {
     void revision;
     return editor.getMateriaInventory();
   }, [editor, revision]);
-  const equipmentOptions = useMemo(() => ({
-    accessories: resourceOptions(resources.accessories),
-    armors: resourceOptions(resources.armors),
-    materia: materiaOptions(materiaInventory),
-    summons: resourceOptions(resources.summons),
-    weapons: resourceOptions(resources.equippableWeaponNames),
-  }), [materiaInventory, resources.accessories, resources.armors, resources.equippableWeaponNames, resources.summons]);
+  const equipmentOptions = useMemo(() => {
+    const items = editor.getEquipmentTypeIndexes("item");
+
+    return {
+      accessories: resourceOptions(resources.accessories, items),
+      armors: resourceOptions(resources.armors, items),
+      materia: materiaOptions(materiaInventory),
+      summons: resourceOptions(resources.summons, new Map(materiaInventory.map((entry) => [entry.id, entry.index]))),
+      weapons: resourceOptions(resources.equippableWeaponNames, editor.getEquipmentTypeIndexes("weapon")),
+    };
+  }, [editor, materiaInventory, resources.accessories, resources.armors, resources.equippableWeaponNames, resources.summons]);
+
+  const draftIsUnapplied = Boolean(characterDraft && keptDraft(sections, characterDraft.characterId));
+
+  // Leaving is fine, the edits stay here; but the player should know they are not in the save.
+  useEffect(() => () => {
+    const names = keptDrafts(sections).map((draft) => localizeCharacterName(t, draft.characterId, characterName(draft.characterId)));
+    if (names.length) toast.info(t("materiaLoadouts.draftKept", { characters: names.join(", ") }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the page closes
+  }, []);
 
   function captureProfile(mode: "new" | "update"): void {
     const now = new Date().toISOString();
@@ -138,6 +153,13 @@ export default function MateriaLoadoutsPage() {
     playSfx("confirm");
   }
 
+  function saveProfileName(): void {
+    const name = nameDraft?.value.trim();
+    setNameDraft(null);
+    if (!nameDraft || !name || name === activeProfile?.name) return;
+    library.updateProfile(nameDraft.id, (profile) => ({ ...profile, name, updatedAt: new Date().toISOString() }));
+  }
+
   function handleProfileSelect(profileId: string): void {
     playSfx("select");
     library.setActiveProfileId(profileId);
@@ -176,8 +198,11 @@ export default function MateriaLoadoutsPage() {
     const now = new Date().toISOString();
     const directInclude = {
       ...defaultInclude,
+      accessory: false,
+      armor: false,
       armorMateriaSlots: Array.from({ length: 8 }, () => true),
       summon: false,
+      weapon: false,
       weaponMateriaSlots: Array.from({ length: 8 }, () => true),
     };
 
@@ -204,7 +229,7 @@ export default function MateriaLoadoutsPage() {
       return;
     }
     try {
-      setCharacterDraft(buildCharacterDraft(editor, next[0]));
+      setCharacterDraft(keptDraft(sections, next[0]) ?? buildCharacterDraft(editor, next[0]));
     } catch (error) {
       setCharacterDraft(null);
       toast.error(errorMessage(error, t("materiaLoadouts.captureFailed", { defaultValue: "Unable to read that character's loadout." })));
@@ -212,13 +237,21 @@ export default function MateriaLoadoutsPage() {
   }
 
   function updateDraftSlot(container: LoadoutMateriaContainer, slot: number, option: MateriaOption): void {
-    setCharacterDraft((current) => {
-      if (!current) return null;
-      const key = container === "weapon" ? "weaponMateria" : "armorMateria";
-      const slots = [...current[key]];
-      slots[slot] = slotFromOption(container, slot, option);
-      return { ...current, [key]: slots };
-    });
+    if (!characterDraft) return;
+    const key = container === "weapon" ? "weaponMateria" : "armorMateria";
+    const slots = [...characterDraft[key]];
+    slots[slot] = slotFromOption(container, slot, option);
+    const draft = { ...characterDraft, [key]: slots };
+    if (sameMateria(draft, buildCharacterDraft(editor, draft.characterId))) dropDraft(sections, draft.characterId);
+    else keepDraft(sections, draft);
+    setCharacterDraft(draft);
+  }
+
+  function discardCharacterDraft(): void {
+    if (!characterDraft) return;
+    dropDraft(sections, characterDraft.characterId);
+    setCharacterDraft(buildCharacterDraft(editor, characterDraft.characterId));
+    playSfx("cancel");
   }
 
   function applyResolvedPlan(): void {
@@ -228,6 +261,7 @@ export default function MateriaLoadoutsPage() {
     try {
       const result = editor.applyLoadout(profile, applyPlan.targets, resolutions);
       if (applyPlan.targets.length === 1 && characterDraft?.characterId === applyPlan.targets[0]) {
+        dropDraft(sections, applyPlan.targets[0]);
         setCharacterDraft(buildCharacterDraft(editor, applyPlan.targets[0]));
       }
       setApplyPlan(null);
@@ -299,6 +333,12 @@ export default function MateriaLoadoutsPage() {
     playSfx("confirm");
   }
 
+  // Tried on a copy again after every choice, so the list always shows what Apply will do.
+  const applyOutcome = useMemo(() => {
+    if (!applyPlan || !pendingApplyProfile) return null;
+    return editor.previewApplyLoadout(pendingApplyProfile, applyPlan.targets, resolutions);
+  }, [applyPlan, editor, pendingApplyProfile, resolutions]);
+
   const pageTitle = t("sections.materiaLoadouts", "Materia Loadouts");
 
   if (library.status !== "ready") {
@@ -369,6 +409,8 @@ export default function MateriaLoadoutsPage() {
         )}
       />
 
+      <EquipmentRepairNotice />
+
       <div className="rb-split pc-split">
         {/* Profile library */}
         <Panel
@@ -389,7 +431,7 @@ export default function MateriaLoadoutsPage() {
                   />
                   <IconButton
                     icon={Icons.Trash2}
-                    label={t("materiaLoadouts.deleteProfile")}
+                    label={t("materiaLoadouts.deleteNamed", { name: profile.name })}
                     sfx="modal_open"
                     onClick={() => setPendingDelete(profile)}
                   />
@@ -429,6 +471,7 @@ export default function MateriaLoadoutsPage() {
                       data-nav=""
                       value={profileName}
                       onChange={(event) => setNameDraft({ id: activeProfile.id, value: event.target.value })}
+                      onBlur={saveProfileName}
                     />
                   </label>
                   <div className="rb-field pc-field pc-field--wide">
@@ -537,7 +580,11 @@ export default function MateriaLoadoutsPage() {
                 <>
                   <SectionTitle
                     aside={(
-                      <GameButton size="sm" sfx={null} onClick={commitCharacterDraft}>{t("materiaLoadouts.commitEdits")}</GameButton>
+                      <span className="rb-cluster">
+                        {draftIsUnapplied && <Badge tone="warning">{t("materiaLoadouts.notApplied")}</Badge>}
+                        {draftIsUnapplied && <GameButton size="sm" variant="ghost" sfx={null} onClick={discardCharacterDraft}>{t("materiaLoadouts.discardEdits")}</GameButton>}
+                        <GameButton size="sm" variant={draftIsUnapplied ? "primary" : "default"} sfx={null} onClick={commitCharacterDraft}>{t("materiaLoadouts.commitEdits")}</GameButton>
+                      </span>
                     )}
                   >
                     {t("materiaLoadouts.currentBuild", { character: localizeCharacterName(t, characterDraft.characterId, characterName(characterDraft.characterId)) })}
@@ -583,8 +630,10 @@ export default function MateriaLoadoutsPage() {
 
       {/* Apply review dialog */}
       <ApplyReviewDialog
-        conflicts={applyPlan?.conflicts || []}
-        gearConflicts={applyPlan?.gearConflicts || []}
+        changes={applyOutcome?.changes ?? []}
+        conflicts={applyPlan?.conflicts.filter((conflict) => conflict.severity === "blocking") ?? []}
+        gearConflicts={applyPlan?.gearConflicts ?? []}
+        warnings={applyOutcome?.warnings ?? []}
         onApply={applyResolvedPlan}
         onClose={() => setApplyPlan(null)}
         open={!!applyPlan}

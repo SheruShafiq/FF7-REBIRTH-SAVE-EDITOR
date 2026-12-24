@@ -52,6 +52,21 @@ function desktopNoRemoteAnalyticsPlugin(): Plugin {
   }
 }
 
+// The licences of the code in the bundle travel with it, on the website and in the desktop app.
+function noticesPlugin(): Plugin {
+  return {
+    name: 'third-party-notices',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        fileName: 'THIRD_PARTY_NOTICES.txt',
+        source: readFileSync(new URL('./THIRD_PARTY_NOTICES.md', import.meta.url), 'utf8'),
+        type: 'asset',
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const isWebBuild = mode === 'web'
@@ -65,7 +80,8 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (!id.includes('node_modules')) return undefined
+            // Font styles stay with their importer, so the Japanese ones load on demand.
+            if (!id.includes('node_modules') || id.includes('@fontsource')) return undefined
             if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {
               return 'react-vendor'
             }
@@ -77,6 +93,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       strictCspPlugin(mode),
+      noticesPlugin(),
       ...(mode === 'desktop' ? [desktopNoRemoteAnalyticsPlugin()] : []),
       ...(isWebBuild
         ? [
@@ -105,11 +122,14 @@ export default defineConfig(({ mode }) => {
               registerType: 'prompt',
               workbox: {
                 cleanupOutdatedCaches: true,
-                globPatterns: ['**/*.{js,css,html,ico,svg,png,webmanifest}'],
+                globPatterns: ['**/*.{js,css,html,ico,png,webmanifest}'],
+                globIgnores: ['**/japaneseFont-*'],
                 navigateFallback: 'index.html',
                 runtimeCaching: [
                   {
-                    handler: 'CacheFirst',
+                    // Art has no hash in its name: show the stored copy at once and fetch a
+                    // replacement for the next time.
+                    handler: 'StaleWhileRevalidate',
                     options: {
                       cacheName: 'rebirth-game-assets',
                       cacheableResponse: {
@@ -125,8 +145,8 @@ export default defineConfig(({ mode }) => {
                     urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.includes('/game-assets/'),
                   },
                   {
-                    // Font subsets are fetched on demand by unicode-range, so cache them
-                    // as they are used instead of precaching every Japanese subset.
+                    // Font subsets are fetched on demand by unicode-range, and the Japanese
+                    // font styles only for Japanese, so cache them as they are used.
                     handler: 'CacheFirst',
                     options: {
                       cacheName: 'rebirth-fonts',
@@ -138,7 +158,7 @@ export default defineConfig(({ mode }) => {
                         maxEntries: 300,
                       },
                     },
-                    urlPattern: ({ sameOrigin, url }) => sameOrigin && (url.pathname.endsWith('.woff2') || url.pathname.endsWith('.woff')),
+                    urlPattern: ({ sameOrigin, url }) => sameOrigin && /\.woff2?$|\/japaneseFont-/.test(url.pathname),
                   },
                 ],
               },
@@ -148,7 +168,7 @@ export default defineConfig(({ mode }) => {
     ],
     test: {
       environment: 'jsdom',
-      include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+      include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'electron/**/*.test.ts'],
       setupFiles: './src/test/setup.ts',
       // The fixture save is 23 MB and some scans walk all of it.
       testTimeout: 20_000,

@@ -1,7 +1,10 @@
 import { useEffect, useRef, type InputHTMLAttributes, type ReactNode } from "react";
 
+import { useTranslation } from "react-i18next";
+
 import { playSfx } from "../../sfx";
 import { Search, X } from "./icons";
+import { Thumb } from "./Thumb";
 
 /* --- SearchField ------------------------------------------------------------ */
 interface SearchFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChange"> {
@@ -11,6 +14,7 @@ interface SearchFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "
 }
 
 export function SearchField({ value, onValueChange, autoFocusField, style, className, ...rest }: SearchFieldProps) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -24,6 +28,7 @@ export function SearchField({ value, onValueChange, autoFocusField, style, class
         ref={inputRef}
         data-nav=""
         value={value}
+        aria-label={rest.placeholder}
         onChange={(event) => onValueChange(event.target.value)}
         {...rest}
       />
@@ -31,7 +36,7 @@ export function SearchField({ value, onValueChange, autoFocusField, style, class
         <button
           type="button"
           tabIndex={-1}
-          aria-label="clear"
+          aria-label={t("ui.clearSearch", "Clear search")}
           className="rb-search__clear"
           onClick={() => { playSfx("clear"); onValueChange(""); inputRef.current?.focus(); }}
         >
@@ -63,16 +68,16 @@ export function ListRow({ icon, iconFallback, name, meta, selected, onClick, ...
       type="button"
       className="rb-list-row rb-list-row--pick"
       data-nav=""
-      aria-selected={selected || undefined}
+      aria-current={selected || undefined}
       onClick={onClick}
       {...handlers}
     >
       <span className="rb-list-row__bullet" aria-hidden />
       <span className="rb-list-row__name">{name}</span>
       {icon ? (
-        <img className="rb-list-row__icon" src={icon} alt="" loading="lazy" />
+        <Thumb className="rb-list-row__icon" src={icon} />
       ) : (
-        <span className="rb-list-row__icon--placeholder">{iconFallback ?? "◆"}</span>
+        <span className="rb-list-row__icon--placeholder" aria-hidden>{iconFallback ?? "◆"}</span>
       )}
       {meta !== undefined && <span className="rb-list-row__meta">{meta}</span>}
     </button>

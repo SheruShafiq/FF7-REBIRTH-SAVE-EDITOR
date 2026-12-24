@@ -580,6 +580,18 @@
       "displayPattern": "◯-◯"
     },
     {
+      "id": "midgar-bangle-mk-ii",
+      "name": "Midgar Bangle Mk. II",
+      "equipmentType": "armor",
+      "totalSlots": 1,
+      "linkedPairs": 0,
+      "unlinkedSlots": 1,
+      "groupPattern": [
+        "S"
+      ],
+      "displayPattern": "◯"
+    },
+    {
       "id": "commanders-bracer",
       "name": "Commander's Bracer",
       "equipmentType": "armor",
@@ -596,7 +608,7 @@
     },
     {
       "id": "spiritbound-armlet",
-      "name": "Spiritbound Armlet",
+      "name": "Spirithound Armlet",
       "equipmentType": "armor",
       "totalSlots": 6,
       "linkedPairs": 2,
@@ -654,7 +666,7 @@
     },
     {
       "id": "enhanced-spiritbound-armlet",
-      "name": "Enhanced Spiritbound Armlet",
+      "name": "Enhanced Spirithound Armlet",
       "equipmentType": "armor",
       "totalSlots": 6,
       "linkedPairs": 2,

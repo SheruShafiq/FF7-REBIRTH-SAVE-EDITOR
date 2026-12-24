@@ -1,20 +1,20 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell, type IpcMainInvokeEvent } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, screen, session, shell, type IpcMainInvokeEvent } from "electron";
 import { autoUpdater, type UpdateInfo } from "electron-updater";
-import { constants as fsConstants, promises as fs } from "node:fs";
+import { existsSync, promises as fs, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import {
+  DEFAULT_NATIVE_TEXTS,
   isValidDesktopBackupFilename,
   isValidDesktopSaveFilename,
+  readNativeTexts,
+  type DesktopNativeTexts,
   type DesktopOpenSaveResult,
   type DesktopSaveResult,
   type DesktopUpdateEvent,
 } from "../src/desktop/desktopBridge";
 import {
-  MAX_SAVE_BYTES,
-  backupFilename,
-  backupsToPrune,
   buildContentSecurityPolicy,
   isAllowedExternalUrl,
   isAppUrl,
@@ -22,9 +22,31 @@ import {
   validateSaveBytes,
   validateSuggestedName,
 } from "../src/desktop/desktopSecurity";
+import { APP_INDEX_URL, APP_SCHEME, serveAppFile } from "./appProtocol";
+import { createLog } from "./log";
+import { SaveStore } from "./saveStore";
+
+// Automated tests run with their own profile (and Documents folder) instead of the user's.
+if (process.env.PLAYWRIGHT_ELECTRON) {
+  app.setPath("userData", process.env.FF7_TEST_USER_DATA ?? path.join(app.getPath("temp"), "ff7-rebirth-save-editor-playwright"));
+
+  if (process.env.FF7_TEST_DOCUMENTS) {
+    app.setPath("documents", process.env.FF7_TEST_DOCUMENTS);
+  }
+}
 
 let mainWindow: BrowserWindow | undefined;
-let currentSavePath: string | undefined;
+let nativeTexts: DesktopNativeTexts = DEFAULT_NATIVE_TEXTS;
+const saves = new SaveStore();
+const logPath = path.join(app.getPath("userData"), "logs", "editor.log");
+const log = createLog(logPath);
+
+// Closing with unsaved edits. The page reports whether there are any.
+let unsavedEdits = false;
+let closeRequested = false;
+let closeConfirmed = false;
+let askingToClose = false;
+let restartingPage = false;
 
 // Update flow state. `updaterOperations` counts check/download calls that
 // report their own failure, so the autoUpdater "error" listener can stay quiet
@@ -35,10 +57,14 @@ let updaterOperations = 0;
 
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = false;
+autoUpdater.logger = log;
 
 const isDev = !app.isPackaged;
+/** Tests can run the built page (dist/) in the unpackaged app; normal development uses the Vite server. */
+const usesDevServer = isDev && process.env.FF7_DESKTOP_DIST !== "1";
 const DEV_SERVER_URL = "http://127.0.0.1:5173";
-const APP_URL = isDev ? DEV_SERVER_URL : pathToFileURL(path.join(__dirname, "../dist/index.html")).href;
+const DIST_DIRECTORY = path.join(__dirname, "../dist");
+const APP_URL = usesDevServer ? DEV_SERVER_URL : APP_INDEX_URL;
 const GITHUB_OWNER = "SheruShafiq";
 const GITHUB_REPO = "FF7-REBIRTH-SAVE-EDITOR";
 const GITHUB_RELEASES_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases`;
@@ -53,17 +79,20 @@ interface GitHubLatestRelease {
   tag_name?: unknown;
 }
 
-if (process.env.PLAYWRIGHT_ELECTRON) {
-  app.setPath("userData", path.join(app.getPath("temp"), "ff7-rebirth-save-editor-playwright"));
+if (!usesDevServer) {
+  protocol.registerSchemesAsPrivileged([
+    { privileges: { secure: true, standard: true, stream: true, supportFetchAPI: true }, scheme: APP_SCHEME },
+  ]);
 }
 
 function createWindow(): void {
-  mainWindow = new BrowserWindow({
+  const workArea = screen.getPrimaryDisplay().workAreaSize;
+  const window = new BrowserWindow({
     backgroundColor: "#04070f",
-    height: 900,
+    height: Math.min(900, workArea.height),
     icon: path.join(__dirname, "../build/icon.ico"),
-    minHeight: 720,
-    minWidth: 1180,
+    minHeight: Math.min(560, workArea.height),
+    minWidth: Math.min(800, workArea.width),
     show: false,
     title: "FF7 Rebirth Save Editor",
     webPreferences: {
@@ -74,22 +103,205 @@ function createWindow(): void {
       webSecurity: true,
       webviewTag: false,
     },
-    width: 1440,
+    width: Math.min(1440, workArea.width),
+  });
+  mainWindow = window;
+  unsavedEdits = false;
+  closeRequested = false;
+  closeConfirmed = false;
+
+  window.once("ready-to-show", () => {
+    window.show();
+    log.info("Window shown"); // scripts/smokeTestPackaged.mjs waits for this
   });
 
-  mainWindow.once("ready-to-show", () => {
-    mainWindow?.show();
-  });
-
-  if (isDev) {
-    void mainWindow.loadURL(DEV_SERVER_URL);
-
-    if (!process.env.PLAYWRIGHT_ELECTRON) {
-      mainWindow.webContents.openDevTools({ mode: "detach" });
+  window.on("closed", () => {
+    if (mainWindow === window) {
+      mainWindow = undefined;
     }
-  } else {
-    void mainWindow.loadFile(path.join(__dirname, "../dist/index.html"));
+  });
+
+  window.on("close", (event) => {
+    if (closeConfirmed) {
+      return;
+    }
+
+    if (unsavedEdits) {
+      event.preventDefault();
+      void askBeforeClosing();
+
+      return;
+    }
+
+    closeRequested = true;
+  });
+
+  // The page also refuses to unload while edits are unsaved, for example when a
+  // number was typed but not committed yet. Electron shows no question for that.
+  window.webContents.on("will-prevent-unload", (event) => {
+    if (closeConfirmed) {
+      event.preventDefault();
+
+      return;
+    }
+
+    if (closeRequested) {
+      closeRequested = false;
+      void askBeforeClosing();
+
+      return;
+    }
+
+    const choice = dialog.showMessageBoxSync(window, {
+      buttons: [nativeTexts.reload, nativeTexts.cancel],
+      cancelId: 1,
+      defaultId: 1,
+      detail: nativeTexts.closeDetail,
+      message: nativeTexts.reloadMessage,
+      noLink: true,
+      type: "warning",
+    });
+
+    if (choice === 0) {
+      event.preventDefault();
+    }
+  });
+
+  // Windows is shutting down, restarting or signing out.
+  window.on("query-session-end", (event) => {
+    if (unsavedEdits && !closeConfirmed) {
+      event.preventDefault();
+      void askBeforeClosing();
+    }
+  });
+
+  window.webContents.on("did-start-navigation", (details) => {
+    if (details.isMainFrame && !details.isSameDocument) {
+      unsavedEdits = false;
+    }
+  });
+
+  window.webContents.once("did-finish-load", rememberSettingsMoved);
+
+  window.webContents.on("render-process-gone", (_event, details) => {
+    if (details.reason === "clean-exit") {
+      return;
+    }
+
+    log.error(`Page process gone: ${details.reason} (exit code ${details.exitCode})`);
+    unsavedEdits = false;
+
+    if (restartingPage) {
+      restartingPage = false;
+      window.webContents.reload();
+
+      return;
+    }
+
+    void askAfterCrash(window);
+  });
+
+  window.on("unresponsive", () => {
+    // Windows can hold up the first start of a new version for half a minute while it checks the files.
+    if (!window.isVisible()) {
+      return;
+    }
+
+    log.error("Page is not responding");
+    void dialog.showMessageBox(window, {
+      buttons: [nativeTexts.wait, nativeTexts.reload],
+      cancelId: 0,
+      defaultId: 0,
+      message: nativeTexts.hangMessage,
+      noLink: true,
+      type: "warning",
+    }).then(({ response }) => {
+      if (response === 1 && !window.isDestroyed()) {
+        restartingPage = true;
+        window.webContents.forcefullyCrashRenderer();
+      }
+    });
+  });
+
+  window.webContents.on("console-message", (details) => {
+    if (details.level === "error") {
+      log.error(`Page: ${details.message}`);
+    }
+  });
+
+  void window.loadURL(APP_URL);
+
+  if (usesDevServer && !process.env.PLAYWRIGHT_ELECTRON) {
+    window.webContents.openDevTools({ mode: "detach" });
   }
+}
+
+async function askBeforeClosing(): Promise<void> {
+  if (askingToClose || !mainWindow) {
+    return;
+  }
+
+  askingToClose = true;
+
+  try {
+    const window = mainWindow;
+    const { response } = await dialog.showMessageBox(window, {
+      buttons: [nativeTexts.save, nativeTexts.dontSave, nativeTexts.cancel],
+      cancelId: 2,
+      defaultId: 0,
+      detail: nativeTexts.closeDetail,
+      message: nativeTexts.closeMessage,
+      noLink: true,
+      type: "warning",
+    });
+
+    if (window.isDestroyed()) {
+      return;
+    }
+
+    if (response === 0) {
+      // The page saves (it may still have a question of its own) and then closes the window.
+      window.webContents.send("desktop:request-save-and-close");
+    } else if (response === 1) {
+      // Not close(): the page would be asked once more and refuse.
+      window.destroy();
+    }
+  } finally {
+    askingToClose = false;
+  }
+}
+
+async function askAfterCrash(window: BrowserWindow): Promise<void> {
+  for (;;) {
+    const { response } = await dialog.showMessageBox(window, {
+      buttons: [nativeTexts.reload, nativeTexts.openLogs],
+      cancelId: 0,
+      defaultId: 0,
+      message: nativeTexts.crashMessage,
+      noLink: true,
+      type: "error",
+    });
+
+    if (window.isDestroyed()) {
+      return;
+    }
+
+    if (response === 0) {
+      window.webContents.reload();
+
+      return;
+    }
+
+    openLogFolder();
+  }
+}
+
+function openLogFolder(): void {
+  if (!existsSync(logPath)) {
+    log.info(`Version ${app.getVersion()}`);
+  }
+
+  shell.showItemInFolder(logPath);
 }
 
 /** Opens a link in the user's browser only if it is https and on an allow-listed host. */
@@ -134,30 +346,69 @@ function configureSession(): void {
   ses.setPermissionCheckHandler(() => false);
   ses.setDevicePermissionHandler(() => false);
 
-  if (!isDev) {
-    // Packaged builds load over file://, so the CSP is delivered as a response
-    // header from here. It is skipped in dev because Vite injects an inline
-    // React-refresh preamble that `script-src 'self'` would block.
+  if (!usesDevServer) {
+    // The policy is skipped in dev because Vite injects an inline React-refresh
+    // preamble that `script-src 'self'` would block.
     const csp = buildContentSecurityPolicy();
 
-    ses.webRequest.onHeadersReceived({ urls: ["file://*/*"] }, (details, callback) => {
-      if (details.resourceType !== "mainFrame" && details.resourceType !== "subFrame") {
-        callback({});
+    protocol.handle(APP_SCHEME, (request) => serveAppFile(request.url, DIST_DIRECTORY, csp));
+  }
+}
 
-        return;
-      }
+/**
+ * Up to version 1.3 the page ran on file://, and the browser keeps settings
+ * (language, sound) per address. Reads the old ones once so the page can take
+ * them over on its first start at the new address.
+ */
+let legacyStorage: Record<string, string> = {};
+let legacyStorageFailed = false;
+const legacyStorageMarker = path.join(app.getPath("userData"), "settings-moved");
+const legacyStoragePage = path.join(app.getPath("userData"), "read-old-settings.html");
+// Checked before Chromium starts, because it creates the folder in a new profile.
+const hasLegacyStorage = !usesDevServer && !existsSync(legacyStorageMarker) && existsSync(path.join(app.getPath("userData"), "Local Storage"));
 
-      const responseHeaders: Record<string, string[]> = {};
+/** Returns the hidden window it used. Close it after the real one exists, or the app quits with its last window. */
+async function readLegacyStorage(): Promise<BrowserWindow | undefined> {
+  if (!hasLegacyStorage) {
+    return undefined;
+  }
 
-      for (const [name, value] of Object.entries(details.responseHeaders ?? {})) {
-        if (name.toLowerCase() !== "content-security-policy") {
-          responseHeaders[name] = value;
-        }
-      }
+  const window = new BrowserWindow({ show: false, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
 
-      responseHeaders["Content-Security-Policy"] = [csp];
-      callback({ responseHeaders });
-    });
+  try {
+    // Any file:// page shares the old settings. Do not switch off the Electron fuse grantFileProtocolExtraPrivileges
+    // (package.json) while this is needed: file:// pages have no storage without it.
+    writeFileSync(legacyStoragePage, "<!doctype html>");
+    await window.loadURL(pathToFileURL(legacyStoragePage).href);
+
+    const entries = JSON.parse(await window.webContents.executeJavaScript("JSON.stringify(Object.entries(localStorage))")) as [string, string][];
+    legacyStorage = Object.fromEntries(entries);
+    log.info(`Read ${entries.length} settings of the previous version`); // scripts/smokeTestPackaged.mjs waits for this
+  } catch (error) {
+    legacyStorageFailed = true;
+    log.warn(`Could not read the settings of the previous version: ${errorMessage(error)}`);
+  } finally {
+    rmSync(legacyStoragePage, { force: true });
+  }
+
+  return window;
+}
+
+// The page stores them (src/desktop/oldSettings.ts). Not emptied afterwards: the preload script already runs
+// once for the blank document before the page.
+ipcMain.on("desktop:take-old-settings", (event) => {
+  event.returnValue = mainWindow && event.sender === mainWindow.webContents ? legacyStorage : {};
+});
+
+function rememberSettingsMoved(): void {
+  if (usesDevServer || legacyStorageFailed || existsSync(legacyStorageMarker)) {
+    return;
+  }
+
+  try {
+    writeFileSync(legacyStorageMarker, "");
+  } catch {
+    // Tried again on the next start.
   }
 }
 
@@ -375,44 +626,58 @@ async function checkForUpdates(manual = false): Promise<DesktopUpdateEvent> {
 }
 
 function buildApplicationMenu(): void {
+  const text = nativeTexts;
   const template: Electron.MenuItemConstructorOptions[] = [
     {
-      label: "File",
+      label: text.file,
       submenu: [
         {
           accelerator: "CmdOrCtrl+O",
           click: () => {
             mainWindow?.webContents.send("desktop:request-open");
           },
-          label: "Open Save",
+          label: text.open,
         },
         {
           accelerator: "CmdOrCtrl+S",
           click: () => {
             mainWindow?.webContents.send("desktop:request-save");
           },
-          label: "Save",
+          label: text.save,
         },
         { type: "separator" },
-        { role: "quit" },
+        { label: text.quit, role: "quit" },
       ],
     },
     {
-      label: "Help",
+      label: text.view,
+      submenu: [
+        { accelerator: "CmdOrCtrl+Plus", label: text.zoomIn, role: "zoomIn" },
+        // The same key without Shift.
+        { accelerator: "CmdOrCtrl+=", label: text.zoomIn, role: "zoomIn", visible: false },
+        { label: text.zoomOut, role: "zoomOut" },
+        { label: text.actualSize, role: "resetZoom" },
+        { type: "separator" },
+        { label: text.fullScreen, role: "togglefullscreen" },
+      ],
+    },
+    {
+      label: text.help,
       submenu: [
         {
           click: () => {
             void checkForUpdates(true);
           },
-          label: "Check for Updates",
+          label: text.checkForUpdates,
         },
         {
           click: () => {
             openExternalSafely(GITHUB_LATEST_RELEASE_URL);
           },
-          label: "Open GitHub Releases",
+          label: text.openReleases,
         },
-        { role: "toggleDevTools" },
+        { click: openLogFolder, label: text.openLogs },
+        { label: text.devTools, role: "toggleDevTools" },
       ],
     },
   ];
@@ -420,173 +685,23 @@ function buildApplicationMenu(): void {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
-function saveFilters(): Electron.FileFilter[] {
-  return [{ extensions: ["sav"], name: "FF7 Rebirth Steam Save" }];
+function saveFilters(extensions = ["sav"]): Electron.FileFilter[] {
+  return [{ extensions, name: nativeTexts.saveFileType }];
 }
 
 function materiaLoadoutProfilesPath(): string {
   return path.join(app.getPath("userData"), "materia-loadouts.json");
 }
 
-// All disk writes go through one queue so overlapping saves can never interleave.
-let writeQueue: Promise<unknown> = Promise.resolve();
+/** Where the Steam and Epic versions of the game keep their saves. */
+function saveRoots(): string[] {
+  const game = path.join(app.getPath("documents"), "My Games", "FINAL FANTASY VII REBIRTH");
 
-function serialized<T>(task: () => Promise<T>): Promise<T> {
-  const run = writeQueue.then(task, task);
-
-  writeQueue = run.catch(() => undefined);
-
-  return run;
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function renameWithRetry(from: string, to: string): Promise<void> {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      await fs.rename(from, to);
-
-      return;
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
-
-      // Windows can transiently lock the destination (AV scanners, indexers).
-      if (attempt >= 5 || (code !== "EPERM" && code !== "EBUSY" && code !== "EACCES")) {
-        throw error;
-      }
-
-      await delay(50 * attempt);
-    }
-  }
-}
-
-/** Writes to a sibling temp file, fsyncs, then renames over the target. */
-async function atomicWriteFile(targetPath: string, data: string | Uint8Array): Promise<void> {
-  const tempPath = path.join(path.dirname(targetPath), `.${path.basename(targetPath)}.${process.pid}.${Date.now()}.tmp`);
-  let fileHandle: Awaited<ReturnType<typeof fs.open>> | undefined;
-
-  try {
-    fileHandle = await fs.open(tempPath, "w");
-    await (typeof data === "string" ? fileHandle.writeFile(data, "utf8") : fileHandle.writeFile(data));
-    await fileHandle.sync();
-    await fileHandle.close();
-    fileHandle = undefined;
-    await renameWithRetry(tempPath, targetPath);
-  } catch (error) {
-    await fileHandle?.close().catch(() => undefined);
-    await fs.rm(tempPath, { force: true }).catch(() => undefined);
-
-    throw error;
-  }
-}
-
-// Saves already backed up this session (path -> backup path); only the first
-// overwrite of a file per session creates a backup.
-const sessionBackups = new Map<string, string | undefined>();
-
-function backupKey(targetPath: string): string {
-  const resolved = path.resolve(targetPath);
-
-  return process.platform === "win32" ? resolved.toLowerCase() : resolved;
-}
-
-async function backupBeforeOverwrite(targetPath: string): Promise<string | undefined> {
-  const key = backupKey(targetPath);
-
-  if (sessionBackups.has(key)) {
-    return sessionBackups.get(key);
-  }
-
-  const directory = path.dirname(targetPath);
-  const filename = path.basename(targetPath);
-  let backupPath: string | undefined;
-
-  try {
-    await fs.access(targetPath);
-    backupPath = path.join(directory, backupFilename(filename, new Date()));
-
-    try {
-      await fs.copyFile(targetPath, backupPath, fsConstants.COPYFILE_EXCL);
-    } catch (error) {
-      // A backup with this exact timestamp already exists; that is good enough.
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
-        throw error;
-      }
-    }
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT" || backupPath) {
-      throw error;
-    }
-  }
-
-  sessionBackups.set(key, backupPath);
-
-  if (backupPath) {
-    try {
-      const entries = await fs.readdir(directory);
-
-      await Promise.all(
-        backupsToPrune(entries, filename).map((entry) => fs.rm(path.join(directory, entry), { force: true })),
-      );
-    } catch {
-      // Pruning is best-effort.
-    }
-  }
-
-  return backupPath;
+  return [path.join(game, "Steam"), path.join(game, "EOS")];
 }
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-function saveBytes(bytes: Uint8Array, targetPath: string): Promise<DesktopSaveResult> {
-  const filename = path.basename(targetPath);
-
-  if (!isValidDesktopSaveFilename(filename)) {
-    return Promise.resolve({
-      canceled: false,
-      error: 'Save files must be named like "ff7rebirth001.sav".',
-      saved: false,
-    });
-  }
-
-  return serialized(async (): Promise<DesktopSaveResult> => {
-    let backupPath: string | undefined;
-
-    try {
-      backupPath = await backupBeforeOverwrite(targetPath);
-    } catch (error) {
-      return {
-        canceled: false,
-        error: `Could not back up the existing save, so it was left untouched: ${errorMessage(error)}`,
-        saved: false,
-      };
-    }
-
-    try {
-      await atomicWriteFile(targetPath, bytes);
-    } catch (error) {
-      return {
-        backupPath,
-        canceled: false,
-        error: `Could not write the save file: ${errorMessage(error)}`,
-        saved: false,
-      };
-    }
-
-    currentSavePath = targetPath;
-
-    return {
-      backupPath,
-      canceled: false,
-      filename,
-      path: targetPath,
-      saved: true,
-    };
-  });
 }
 
 function showSaveDialog(options: Electron.SaveDialogOptions): Promise<Electron.SaveDialogReturnValue> {
@@ -597,99 +712,120 @@ function showOpenDialog(options: Electron.OpenDialogOptions): Promise<Electron.O
   return mainWindow ? dialog.showOpenDialog(mainWindow, options) : dialog.showOpenDialog(options);
 }
 
-async function saveAs(bytes: Uint8Array, suggestedName: string): Promise<DesktopSaveResult> {
+function readTarget(value: unknown): string | undefined {
+  return typeof value === "string" && saves.has(value) ? value : undefined;
+}
+
+function logFailure<T extends DesktopOpenSaveResult | DesktopSaveResult>(action: string, result: T): T {
+  if (result.error || result.errorCode) {
+    log.warn(`${action} failed (${result.errorCode ?? "unknown"}): ${result.error ?? ""}`);
+  }
+
+  return result;
+}
+
+async function saveAs(bytes: Uint8Array, suggestedName: unknown, target: string | undefined): Promise<DesktopSaveResult> {
+  const name = validateSuggestedName(suggestedName);
+  const filename = name && isValidDesktopSaveFilename(name) ? name : "ff7rebirth001.sav";
   const result = await showSaveDialog({
-    defaultPath: isValidDesktopSaveFilename(suggestedName) ? suggestedName : "ff7rebirth001.sav",
+    defaultPath: path.join(saves.directoryOf(target) ?? (await defaultSaveFolder()), filename),
     filters: saveFilters(),
-    title: "Save FF7 Rebirth Save",
   });
 
   if (result.canceled || !result.filePath) {
     return { canceled: true, saved: false };
   }
 
-  return saveBytes(bytes, result.filePath);
+  const written = await saves.saveTo(result.filePath, bytes);
+
+  if (written.saved && target) {
+    saves.release(target);
+  }
+
+  return logFailure("Save As", written);
+}
+
+/** The folder with the most recent save, or Documents when the game's folder is not found. */
+async function defaultSaveFolder(): Promise<string> {
+  const newest = (await saves.findSaves(saveRoots()))[0];
+
+  return saves.directoryOf(newest?.target) ?? app.getPath("documents");
 }
 
 handle("desktop:open-save-file", async (): Promise<DesktopOpenSaveResult> => {
   const result = await showOpenDialog({
-    filters: saveFilters(),
+    defaultPath: await defaultSaveFolder(),
+    filters: saveFilters(["sav", "bak"]),
     properties: ["openFile"],
-    title: "Open FF7 Rebirth Save",
   });
 
   if (result.canceled || !result.filePaths[0]) {
     return { canceled: true };
   }
 
-  const filePath = result.filePaths[0];
-  const filename = path.basename(filePath);
-
-  if (!isValidDesktopSaveFilename(filename)) {
-    return {
-      canceled: false,
-      error: 'Works with "ff7rebirth{xxx}.sav" files.',
-    };
-  }
-
-  const stats = await fs.stat(filePath);
-
-  if (stats.size > MAX_SAVE_BYTES) {
-    return {
-      canceled: false,
-      error: "This file is too large to be an FF7 Rebirth save.",
-    };
-  }
-
-  const bytes = await fs.readFile(filePath);
-  currentSavePath = filePath;
-
-  return {
-    bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
-    canceled: false,
-    filename,
-    path: filePath,
-  };
+  return logFailure("Open", await saves.open(result.filePaths[0]));
 });
 
-handle("desktop:save-save-file", async (_event, bytes, suggestedName): Promise<DesktopSaveResult> => {
+// The path comes from the preload script, which only gets it from a real file the user dropped.
+handle("desktop:open-dropped-file", async (_event, filePath): Promise<DesktopOpenSaveResult> => {
+  if (typeof filePath !== "string" || !path.isAbsolute(filePath)) {
+    return { canceled: true };
+  }
+
+  return logFailure("Open", await saves.open(filePath));
+});
+
+handle("desktop:open-target", async (_event, target): Promise<DesktopOpenSaveResult> => (
+  logFailure("Open", await saves.reopen(String(target)))
+));
+
+handle("desktop:release-target", (_event, target) => {
+  saves.release(String(target));
+});
+
+handle("desktop:find-saves", () => saves.findSaves(saveRoots()));
+
+handle("desktop:list-backups", (_event, target) => saves.listBackups(String(target)));
+
+handle("desktop:restore-backup", async (_event, target, backupName): Promise<DesktopOpenSaveResult> => (
+  logFailure("Restore", await saves.restoreBackup(String(target), String(backupName)))
+));
+
+handle("desktop:save-save-file", async (_event, bytes, suggestedName, target, overwriteChanged): Promise<DesktopSaveResult> => {
   const validated = validateSaveBytes(bytes);
 
   if ("error" in validated) {
-    return { canceled: false, error: validated.error, saved: false };
+    return { canceled: false, error: validated.error, errorCode: "write-failed", saved: false };
   }
 
-  if (currentSavePath) {
-    return saveBytes(validated.bytes, currentSavePath);
-  }
+  const known = readTarget(target);
 
-  return saveAs(validated.bytes, validateSuggestedName(suggestedName) ?? "ff7rebirth001.sav");
+  return known
+    ? logFailure("Save", await saves.save(known, validated.bytes, overwriteChanged === true))
+    : saveAs(validated.bytes, suggestedName, undefined);
 });
 
-handle("desktop:save-save-file-as", async (_event, bytes, suggestedName): Promise<DesktopSaveResult> => {
+handle("desktop:save-save-file-as", async (_event, bytes, suggestedName, target): Promise<DesktopSaveResult> => {
   const validated = validateSaveBytes(bytes);
 
   if ("error" in validated) {
-    return { canceled: false, error: validated.error, saved: false };
+    return { canceled: false, error: validated.error, errorCode: "write-failed", saved: false };
   }
 
-  return saveAs(validated.bytes, validateSuggestedName(suggestedName) ?? "ff7rebirth001.sav");
+  return saveAs(validated.bytes, suggestedName, readTarget(target));
 });
 
-handle("desktop:save-backup-file", async (_event, bytes, suggestedName): Promise<DesktopSaveResult> => {
+handle("desktop:save-backup-file", async (_event, bytes, suggestedName, target): Promise<DesktopSaveResult> => {
   const validated = validateSaveBytes(bytes);
 
   if ("error" in validated) {
-    return { canceled: false, error: validated.error, saved: false };
+    return { canceled: false, error: validated.error, errorCode: "write-failed", saved: false };
   }
 
   const name = validateSuggestedName(suggestedName);
   const defaultName = name && isValidDesktopBackupFilename(name) ? name : "ff7rebirth001.backup.sav";
-  const result = await showSaveDialog({
-    defaultPath: currentSavePath ? path.join(path.dirname(currentSavePath), defaultName) : defaultName,
-    filters: saveFilters(),
-    title: "Save FF7 Rebirth Backup",
-  });
+  const directory = saves.directoryOf(readTarget(target)) ?? app.getPath("documents");
+  const result = await showSaveDialog({ defaultPath: path.join(directory, defaultName), filters: saveFilters() });
 
   if (result.canceled || !result.filePath) {
     return { canceled: true, saved: false };
@@ -699,22 +835,30 @@ handle("desktop:save-backup-file", async (_event, bytes, suggestedName): Promise
 
   // A backup must never land on a live slot file (or become the Save target).
   if (!isValidDesktopBackupFilename(filename)) {
-    return {
-      canceled: false,
-      error: 'Backups must be named like "ff7rebirth001.backup.sav" so they are not mistaken for a live save.',
-      saved: false,
-    };
+    return { canceled: false, errorCode: "invalid-backup-name", saved: false };
   }
 
-  return serialized(async (): Promise<DesktopSaveResult> => {
-    try {
-      await atomicWriteFile(result.filePath!, validated.bytes);
-    } catch (error) {
-      return { canceled: false, error: `Could not write the backup: ${errorMessage(error)}`, saved: false };
-    }
+  try {
+    await saves.writeFile(result.filePath, validated.bytes);
+  } catch (error) {
+    return logFailure<DesktopSaveResult>("Backup", { canceled: false, error: errorMessage(error), errorCode: "write-failed", saved: false });
+  }
 
-    return { canceled: false, filename, path: result.filePath, saved: true };
-  });
+  return { canceled: false, filename, path: result.filePath, saved: true };
+});
+
+handle("desktop:set-unsaved-edits", (_event, unsaved) => {
+  unsavedEdits = unsaved === true;
+});
+
+handle("desktop:set-native-texts", (_event, texts) => {
+  nativeTexts = readNativeTexts(texts);
+  buildApplicationMenu();
+});
+
+handle("desktop:close-window", () => {
+  closeConfirmed = true;
+  mainWindow?.close();
 });
 
 handle("desktop:get-app-version", () => app.getVersion());
@@ -736,10 +880,8 @@ handle("desktop:save-materia-loadout-profiles", async (_event, contents): Promis
     throw new Error("Materia loadout profiles must be a string under 10 MB.");
   }
 
-  await serialized(async () => {
-    await fs.mkdir(app.getPath("userData"), { recursive: true });
-    await atomicWriteFile(materiaLoadoutProfilesPath(), contents);
-  });
+  await fs.mkdir(app.getPath("userData"), { recursive: true });
+  await saves.writeFile(materiaLoadoutProfilesPath(), contents);
 });
 
 handle("desktop:check-for-updates", async (_event, manual) => checkForUpdates(manual === true));
@@ -777,14 +919,22 @@ handle("desktop:download-update", async (): Promise<DesktopUpdateEvent> => {
   }
 });
 
-handle("desktop:install-update", () => {
+handle("desktop:install-update", (_event, discardUnsaved): boolean => {
   if (!updateDownloaded) {
     emitUpdate({ error: "No update has been downloaded yet.", installable: false, manual: true, type: "error" });
 
-    return;
+    return false;
   }
 
+  // The installer closes the app by force, so it must not start while edits are unsaved.
+  if (unsavedEdits && discardUnsaved !== true) {
+    return false;
+  }
+
+  closeConfirmed = true;
   autoUpdater.quitAndInstall(false, true);
+
+  return true;
 });
 
 handle("desktop:open-update-page", () => {
@@ -818,12 +968,18 @@ autoUpdater.on("update-downloaded", (info) => {
 });
 
 autoUpdater.on("error", (error) => {
+  // An installer that could not be started leaves the app open: ask again before closing.
+  closeConfirmed = false;
+
   // Check/download calls report their own failure (and the GitHub fallback);
   // only surface errors raised outside of them.
   if (updaterOperations === 0) {
     emitUpdate(updateError(error));
   }
 });
+
+process.on("uncaughtExceptionMonitor", (error) => log.error(error));
+process.on("unhandledRejection", (reason) => log.error(reason));
 
 const hasLock = app.requestSingleInstanceLock();
 
@@ -840,10 +996,15 @@ if (!hasLock) {
     }
   });
 
-  app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
+    log.info(`Started version ${app.getVersion()} (Electron ${process.versions.electron})`);
     configureSession();
     buildApplicationMenu();
+
+    const legacyWindow = await readLegacyStorage();
+
     createWindow();
+    legacyWindow?.destroy();
   });
 }
 

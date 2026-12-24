@@ -1,5 +1,3 @@
-import "../../core/prototype";
-
 import { assertInBounds, dataTypeToLength, getBitflag, getInt, setActiveDataView, setBitflag, setInt } from "../../core/byteOps";
 import {
   activateEditorContext,
@@ -11,6 +9,7 @@ import {
   resetEditorContext,
   runHook,
   setEditorDataView,
+  setOriginalDataView,
   updateResources,
   utilsExists,
   type EditorContextHandle,
@@ -30,6 +29,7 @@ import type {
   MateriaInventoryRecord,
   MateriaLoadoutProfile,
   SaveFile,
+  UnnamedChanges,
 } from "../../core/model";
 import type { GameJson, Item, ItemBitflag, ItemBitflagChecked, ItemBitflags, ItemInt, ItemSection } from "../../core/types";
 import {
@@ -38,7 +38,6 @@ import {
   bulkAddCategories,
   deleteInventoryEntry,
   getInventorySnapshot,
-  prioritizeCategory,
   type AddInventoryEntryOptions,
   type DeleteInventoryEntryOptions,
   type InventoryMutationResult,
@@ -54,14 +53,12 @@ import {
   type TransferableSection,
 } from "./dashboardDefinitions";
 import {
-  applyGilgameshResetCandidate,
   scanGilgameshGauntletDiagnostics,
+  refreshExperimentalProgress,
   scanExperimentalProgress,
   scanPartyFormationDiagnostics,
   type DiagnosticsReferenceSave,
   type GauntletDiagnosticsReport,
-  type GilgameshIslandState,
-  type GilgameshResetCandidateResult,
   type PartyFormationDiagnosticsReport,
   writeExperimentalCandidate,
 } from "./experimentalProgress";
@@ -74,6 +71,8 @@ import {
   type GilgameshPhaseRevertPreview,
   type GilgameshPhaseRevertResult,
 } from "./gilgameshPhases";
+import { resolveEquipmentTypeIndex, scanEquipmentInventory, type EquipmentInventoryKind } from "./equipmentInventory";
+import { repairEquipmentProblems, repairableEquipmentProblems, type EquipmentProblem } from "./equipmentChecks";
 import * as hooks from "./hooks";
 import { invalidateInventoryCaches } from "./hooks";
 import { validateInventorySafety as validateRebirthInventorySafety } from "./inventorySafety";
@@ -90,11 +89,33 @@ import {
   type PartyFormationSnapshot,
   type PartyFormationWriteResult,
 } from "./partyFormation";
-import { challenges, enemies, pianoPieces } from "./resource";
-import { REBIRTH_SAVE_HEADER, REBIRTH_SAVE_SIZE } from "./saveLayout";
+import { syncQueensBloodCounter } from "./queensBlood";
+import { challenges, enemies, outfits, pianoPieces } from "./resource";
+import {
+  CHALLENGE_PROGRESS_BASE,
+  CHALLENGE_RECORD_BASE,
+  CHALLENGE_RECORD_LENGTH,
+  CHALLENGE_UNSET_TIME,
+  ENEMY_INTEL_BASE,
+  ENEMY_INTEL_RECORD_LENGTH,
+  PIANO_RECORD_LENGTH,
+  PIANO_REWARD_COUNT,
+  PIANO_SCORE_BASE,
+  REBIRTH_SAVE_HEADER,
+  REBIRTH_SAVE_SIZE,
+  pianoRewardFlag,
+} from "./saveLayout";
 import template from "./template";
 
-const VALID_FILE_NAME = /^ff7rebirth([0-9]+)\.sav$/i;
+/**
+ * The slot name inside a file name. Browsers and this editor's own backups add to it:
+ * "ff7rebirth001 (1).sav", "ff7rebirth001.original-backup-20261222-101500.sav".
+ */
+export function slotFileName(filename: string): string {
+  const slot = /ff7rebirth(\d+)/i.exec(filename)?.[1] ?? "001";
+
+  return `ff7rebirth${slot}.sav`;
+}
 
 /**
  * Exact validation messages returned by `validateRebirthSave`. They are stable
@@ -102,7 +123,6 @@ const VALID_FILE_NAME = /^ff7rebirth([0-9]+)\.sav$/i;
  * `validation.code`).
  */
 export const SAVE_VALIDATION_MESSAGES = {
-  invalidFilename: 'Works with "ff7rebirth{xxx}.sav" files.',
   empty: "The save file is empty.",
   truncated: "The save file is smaller than an FF7 Rebirth save (23,381,104 bytes). It may be truncated or damaged.",
   oversized: "The save file is larger than an FF7 Rebirth save (23,381,104 bytes). It may be damaged or from another game.",
@@ -114,12 +134,6 @@ export type SaveValidationCode = keyof typeof SAVE_VALIDATION_MESSAGES;
 /** Thrown by importSection when the source save is not the same size as the open save. */
 export const SECTION_IMPORT_SIZE_MISMATCH_MESSAGE =
   "The source save is not the same size as the open save, so no section was imported.";
-const ENEMY_INTEL_BASE_OFFSET = 0x450d0;
-const ENEMY_INTEL_RECORD_SIZE = 0x10;
-const CHALLENGE_PROGRESS_BASE_OFFSET = 0x44f79;
-const CHALLENGE_RECORD_BASE_OFFSET = 0x4adf4;
-const CHALLENGE_RECORD_SIZE = 0x40;
-const CHALLENGE_UNSET_TIME = 0x7fffffff;
 
 const challengeDifficulties = [
   { key: "easy", label: "Easy", bit: 2, timeShift: 0x4 },
@@ -198,6 +212,8 @@ export class RebirthSaveEditor {
   private saveFile?: SaveFile;
   private gameJson?: GameJson;
   private featureSections?: FeatureSection[];
+  /** Candidates as found in the opened file; only their current values change with edits. */
+  private experimentalBase?: ExperimentalProgressReport;
   private experimentalProgressReport?: ExperimentalProgressReport;
   /** This editor's module-level context (schema, hooks, data view, dirty callback). */
   private contextHandle?: EditorContextHandle;
@@ -213,10 +229,11 @@ export class RebirthSaveEditor {
     const dataView = new DataView(workingBuffer);
 
     this.featureSections = undefined;
+    this.experimentalBase = undefined;
     this.experimentalProgressReport = undefined;
 
     this.saveFile = {
-      filename,
+      filename: slotFileName(filename),
       originalBytes: buffer.slice(0),
       dataView,
       dirty: false,
@@ -229,6 +246,7 @@ export class RebirthSaveEditor {
           this.saveFile.dirty = true;
         }
       });
+      setOriginalDataView(new DataView(this.saveFile.originalBytes));
     } else {
       resetEditorContext();
       setEditorDataView(dataView);
@@ -244,6 +262,7 @@ export class RebirthSaveEditor {
     this.saveFile = undefined;
     this.gameJson = undefined;
     this.featureSections = undefined;
+    this.experimentalBase = undefined;
     this.experimentalProgressReport = undefined;
     this.contextHandle = undefined;
     resetEditorContext();
@@ -429,12 +448,6 @@ export class RebirthSaveEditor {
     return result;
   }
 
-  prioritizeCategory(category: BulkAddOptions["category"]): { count: number } {
-    this.assertLoaded();
-
-    return prioritizeCategory(category);
-  }
-
   validateInventorySafety(): InventorySafetyReport {
     this.assertLoaded();
 
@@ -442,6 +455,33 @@ export class RebirthSaveEditor {
       this.saveFile!.dataView,
       new DataView(this.saveFile!.originalBytes),
     );
+  }
+
+  /** Damage with one safe answer, e.g. the owner marks version 1.3.0 wiped. Changes nothing. */
+  getRepairableEquipment(): EquipmentProblem[] {
+    this.assertLoaded();
+
+    return repairableEquipmentProblems(this.saveFile!.dataView);
+  }
+
+  repairEquipment(kind: "ownerMark" | "strandedMateria"): number {
+    this.assertLoaded();
+
+    const repaired = this.transaction(() => repairEquipmentProblems(this.saveFile!.dataView, kind));
+
+    if (repaired > 0) {
+      this.markMateriaChanged();
+    }
+
+    return repaired;
+  }
+
+  private markMateriaChanged(): void {
+    this.saveFile!.dirty = true;
+    this.invalidateDerivedState();
+    updateResources("equippableMateriaNames");
+    updateResources("inventoryMateriaNames");
+    updateResources("summons");
   }
 
   getPartyFormation(): PartyFormationSnapshot {
@@ -453,7 +493,11 @@ export class RebirthSaveEditor {
   applyPartyFormation(formation: readonly number[]): PartyFormationWriteResult {
     this.assertLoaded();
 
-    const result = this.transaction(() => writePartyFormation(this.saveFile!.dataView, formation));
+    const result = this.transaction(() => writePartyFormation(
+      this.saveFile!.dataView,
+      formation,
+      new DataView(this.saveFile!.originalBytes),
+    ));
 
     if (result.changed > 0) {
       this.saveFile!.dirty = true;
@@ -475,16 +519,37 @@ export class RebirthSaveEditor {
     return getCharacterLoadout(this.saveFile!.dataView, characterId);
   }
 
+  /**
+   * Equipment dropdowns are keyed by save-local instance ID; loadout recipes also store
+   * the stable item type index so they survive being applied to a different save.
+   */
+  getEquipmentTypeIndex(instanceId: number, kind: EquipmentInventoryKind): number | undefined {
+    this.assertLoaded();
+
+    return resolveEquipmentTypeIndex(this.saveFile!.dataView, kind, instanceId);
+  }
+
+  /** Item type of every weapon (`weapon`) or item row, by the row's instance id. */
+  getEquipmentTypeIndexes(kind: EquipmentInventoryKind): Map<number, number> {
+    this.assertLoaded();
+
+    return new Map(scanEquipmentInventory(this.saveFile!.dataView, kind).map((row) => [row.id, row.typeIndex]));
+  }
+
   getMateriaInventory(): MateriaInventoryRecord[] {
     this.assertLoaded();
 
     return getMateriaInventory(this.saveFile!.dataView);
   }
 
-  previewApplyLoadout(profile: MateriaLoadoutProfile, targets: number[]): LoadoutApplyPlan {
+  previewApplyLoadout(
+    profile: MateriaLoadoutProfile,
+    targets: number[],
+    resolutions: Record<string, LoadoutConflictResolution> = {},
+  ): LoadoutApplyPlan {
     this.assertLoaded();
 
-    return previewApplyLoadout(this.saveFile!.dataView, profile, targets);
+    return previewApplyLoadout(this.saveFile!.dataView, profile, targets, resolutions);
   }
 
   applyLoadout(
@@ -496,12 +561,8 @@ export class RebirthSaveEditor {
 
     const result = this.transaction(() => applyLoadout(this.saveFile!.dataView, profile, targets, resolutions));
 
-    if (result.applied > 0 || result.created > 0) {
-      this.saveFile!.dirty = true;
-      this.invalidateDerivedState();
-      updateResources("equippableMateriaNames");
-      updateResources("inventoryMateriaNames");
-      updateResources("summons");
+    if (result.changed) {
+      this.markMateriaChanged();
     }
 
     return result;
@@ -511,7 +572,8 @@ export class RebirthSaveEditor {
     this.assertLoaded();
 
     if (!this.experimentalProgressReport) {
-      this.experimentalProgressReport = scanExperimentalProgress(this.getGameJson(), this.saveFile!.dataView);
+      this.experimentalBase ??= scanExperimentalProgress(this.getGameJson(), new DataView(this.saveFile!.originalBytes));
+      this.experimentalProgressReport = refreshExperimentalProgress(this.experimentalBase, this.saveFile!.dataView);
     }
 
     return this.experimentalProgressReport;
@@ -581,23 +643,6 @@ export class RebirthSaveEditor {
     const result = this.transaction(() => applyGilgameshPhaseRevert(this.saveFile!.dataView, targetIndex, options));
 
     if (result.bytesChanged > 0 || result.countersAdjusted > 0) {
-      this.saveFile!.dirty = true;
-      this.invalidateDerivedState();
-    }
-
-    return result;
-  }
-
-  applyGilgameshResetCandidate(state: GilgameshIslandState = "retry"): GilgameshResetCandidateResult {
-    this.assertLoaded();
-
-    if (state === "gauntlet") {
-      throw new Error("Full gauntlet reset is disabled pending diagnostics.");
-    }
-
-    const result = this.transaction(() => applyGilgameshResetCandidate(this.saveFile!.dataView, state));
-
-    if (result.changed > 0) {
       this.saveFile!.dirty = true;
       this.invalidateDerivedState();
     }
@@ -690,11 +735,16 @@ export class RebirthSaveEditor {
     this.activate();
 
     const prepared = this.prepareItem(item);
-    const normalized = typeof value === "boolean" ? (value ? 1 : 0) : value;
-    let isOverriden = false;
 
     // Single-field write: validate the target before any hook or byte write.
     this.assertItemInBounds(prepared);
+
+    const normalized = this.valueForField(prepared, value);
+    let isOverriden = false;
+
+    if (normalized === undefined) {
+      return;
+    }
 
     if (utilsExists("overrideSetInt")) {
       isOverriden = Boolean(runHook("overrideSetInt", prepared, `${normalized}`));
@@ -718,6 +768,37 @@ export class RebirthSaveEditor {
 
     notifyAfterSet(prepared);
     this.invalidateDerivedState();
+  }
+
+  /**
+   * The value to store, within the field's own limits, or undefined when there is
+   * nothing to write: the text is empty or no number, or the field already shows it.
+   * A stored value beyond the limits is only moved toward them, never pushed there.
+   */
+  private valueForField(item: ItemInt, value: number | string | boolean): number | string | undefined {
+    const number = typeof value === "string" && !value.trim() ? NaN : Number(value);
+
+    if (!Number.isFinite(number)) {
+      // An emptied party slot is a choice ("nobody"), not a typing mistake.
+      return item.id?.startsWith("partySlot-") ? String(value) : undefined;
+    }
+
+    const current = this.readInt(item);
+
+    if (number === current) {
+      return undefined;
+    }
+
+    if (item.resource || item.dataType === "bit") {
+      return number;
+    }
+
+    const isTimePart = item.operations?.some((operation) => "convert" in operation);
+    const min = item.min ?? (isTimePart ? 0 : -Infinity);
+    const max = item.max ?? Infinity;
+    const limited = Math.min(Math.max(number, Math.min(min, current)), Math.max(max, current));
+
+    return limited === current ? undefined : limited;
   }
 
   readBitflags(item: ItemBitflags): ItemBitflagChecked[] {
@@ -786,14 +867,40 @@ export class RebirthSaveEditor {
     return bytes.buffer;
   }
 
-  markClean(filename?: string): SaveFile {
+  /**
+   * Marks the save as written. With `savedBytes` (what was actually written),
+   * an edit made while the file was being written keeps the save dirty.
+   */
+  markClean(filename?: string, savedBytes?: ArrayBuffer): SaveFile {
     this.assertLoaded();
 
     if (filename) {
       this.saveFile!.filename = filename;
     }
 
-    this.saveFile!.dirty = false;
+    this.saveFile!.dirty = savedBytes !== undefined && !sameBytes(savedBytes, this.saveFile!.dataView);
+
+    return this.getSaveFile();
+  }
+
+  /**
+   * Restores a previously captured working buffer alongside its original
+   * baseline and dirty flag (used when rolling back a failed save swap).
+   */
+  restoreSnapshot(
+    filename: string,
+    workingBytes: ArrayBuffer,
+    originalBytes: ArrayBuffer,
+    dirty: boolean,
+  ): SaveFile {
+    const loaded = this.loadArrayBuffer(filename, workingBytes);
+
+    if (this.saveFile && loaded.validation.isValid) {
+      this.saveFile.originalBytes = originalBytes.slice(0);
+      this.experimentalBase = undefined;
+      setOriginalDataView(new DataView(this.saveFile.originalBytes));
+      this.saveFile.dirty = dirty;
+    }
 
     return this.getSaveFile();
   }
@@ -867,6 +974,10 @@ export class RebirthSaveEditor {
           destView.setUint8(offset, next);
           changedBytes += 1;
         }
+      }
+
+      if (knownSection?.id === "queens-blood-flags") {
+        syncQueensBloodCounter();
       }
 
       if (changedBytes > 0) {
@@ -963,16 +1074,14 @@ export class RebirthSaveEditor {
     // Piano – 8 pieces: rank > 0 means played; rewards only exist for pieces 0-5
     let pianoPlayed = 0;
     let pianoRewardsClaimed = 0;
-    const pianoRewardsTotal = 6; // only pieces 0-5 have rewards
+    const pianoRewardsTotal = PIANO_REWARD_COUNT; // only pieces 0-5 have rewards
 
     for (let i = 0; i < pianoPieces.length; i++) {
-      const rank = getInt(0xe12cc + i * 0x10, "uint32");
+      const rank = getInt(PIANO_SCORE_BASE + i * PIANO_RECORD_LENGTH, "uint32");
       if (rank > 0) pianoPlayed++;
       if (i < pianoRewardsTotal) {
-        const rewardBitIndex = 6 + i;
-        const rewardOffset = 0x45067 + Math.floor(rewardBitIndex / 8);
-        const rewardBit = rewardBitIndex % 8;
-        if (getBitflag(rewardOffset, rewardBit)) pianoRewardsClaimed++;
+        const reward = pianoRewardFlag(i);
+        if (getBitflag(reward.offset, reward.bit)) pianoRewardsClaimed++;
       }
     }
 
@@ -1180,35 +1289,75 @@ export class RebirthSaveEditor {
     return this.export({ markClean: false });
   }
 
+  /**
+   * Changed bytes that no line of `diffAgainstBuffer` stands for, as ranges. Some
+   * features (party, Gilgamesh replay, experimental values) write mostly there.
+   */
+  getUnnamedChanges(other: ArrayBuffer): UnnamedChanges {
+    this.assertLoaded();
+
+    const mine = this.saveFile!.dataView;
+    const theirs = new DataView(other);
+    const named = new Set<number>();
+
+    try {
+      for (const section of this.getFeatureSections()) {
+        if (section.kind === "schema" || section.kind === "active-party") diffWalkItems(section.items ?? [], mine, theirs, named);
+      }
+    } finally {
+      setActiveDataView(mine);
+    }
+
+    const length = Math.min(mine.byteLength, theirs.byteLength);
+    const mineWords = new Uint32Array(mine.buffer, 0, length >> 2);
+    const theirWords = new Uint32Array(other, 0, length >> 2);
+    const ranges: UnnamedChanges["ranges"] = [];
+    let bytes = 0;
+
+    for (let word = 0; word < mineWords.length; word += 1) {
+      if (mineWords[word] === theirWords[word]) continue;
+
+      for (let offset = word * 4; offset < word * 4 + 4; offset += 1) {
+        if (mine.getUint8(offset) === theirs.getUint8(offset) || named.has(offset)) continue;
+
+        const last = ranges.at(-1);
+
+        bytes += 1;
+        if (last && offset - last.end < 0x10) last.end = offset + 1;
+        else ranges.push({ end: offset + 1, start: offset });
+      }
+    }
+
+    return { bytes, ranges };
+  }
+
   diffAgainstBuffer(other: ArrayBuffer): DiffResult {
     this.assertLoaded();
 
     const myView = this.saveFile!.dataView;
-    const otherView = new DataView(other.slice(0));
-
+    const otherView = new DataView(other);
     const result: DiffResult = [];
     const sections = this.getFeatureSections();
 
-    for (const section of sections) {
-      if (section.kind !== "schema" || !section.items?.length) continue;
-      const changes = diffWalkItems(section.items, myView, otherView);
-      if (changes.length > 0) {
-        result.push({ sectionId: section.id, sectionLabel: section.label, changes });
+    try {
+      for (const section of sections) {
+        if (section.kind !== "schema" || !section.items?.length) continue;
+        const changes = diffWalkItems(section.items, myView, otherView);
+        if (changes.length > 0) {
+          result.push({ sectionId: section.id, sectionLabel: section.label, changes });
+        }
       }
+    } finally {
+      // Restore this editor's DataView as active after any hooked reads.
+      setActiveDataView(myView);
     }
-
-    // Restore this editor's DataView as active after any reads
-    setActiveDataView(myView);
 
     return result;
   }
 }
 
-export function validateRebirthSave(filename: string, buffer: ArrayBuffer): SaveFile["validation"] {
-  if (!VALID_FILE_NAME.test(filename)) {
-    return invalid("invalidFilename");
-  }
-
+/** Any file name will do: size and header say more, and backups must open too. */
+export function validateRebirthSave(_filename: string, buffer: ArrayBuffer): SaveFile["validation"] {
   return validateRebirthSaveBytes(buffer);
 }
 
@@ -1251,20 +1400,27 @@ function fullByteMasks(ranges: readonly { end: number; start: number }[]): Map<n
   return masks;
 }
 
+function sameBytes(buffer: ArrayBuffer, view: DataView): boolean {
+  const left = new Uint8Array(buffer);
+  const right = new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+
+  return left.length === right.length && left.every((byte, index) => byte === right[index]);
+}
+
 function slugify(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
 function enemyIntelBase(enemyIndex: number): number {
-  return ENEMY_INTEL_BASE_OFFSET + enemyIndex * ENEMY_INTEL_RECORD_SIZE;
+  return ENEMY_INTEL_BASE + enemyIndex * ENEMY_INTEL_RECORD_LENGTH;
 }
 
 function challengeProgressionOffset(challenge: ChallengeDefinition): number {
-  return CHALLENGE_PROGRESS_BASE_OFFSET + challenge.completionIndex;
+  return CHALLENGE_PROGRESS_BASE + challenge.completionIndex;
 }
 
 function challengeRecordOffset(challenge: ChallengeDefinition): number {
-  return CHALLENGE_RECORD_BASE_OFFSET + challenge.recordIndex * CHALLENGE_RECORD_SIZE;
+  return CHALLENGE_RECORD_BASE + challenge.recordIndex * CHALLENGE_RECORD_LENGTH;
 }
 
 function readChallengeCompletion(challenge: ChallengeDefinition): Omit<
@@ -1353,31 +1509,32 @@ function isNumericVariableItem(item: Item): item is ItemInt {
   return item.type === "variable" && item.dataType !== "boolean" && item.dataType !== "string";
 }
 
-/** Read a raw integer from a DataView without going through the hook chain. */
-function readRawInt(view: DataView, item: ItemInt): number {
-  const { offset, dataType, bigEndian } = item;
-  const le = !bigEndian;
-  switch (dataType) {
-    case "bit":
-    case "uint8":
-    case "lower4":
-    case "upper4":
-      return view.getUint8(offset);
-    case "int8":
-      return view.getInt8(offset);
-    case "uint16":
-      return view.getUint16(offset, le);
-    case "int16":
-      return view.getInt16(offset, le);
-    case "uint32":
-      return view.getUint32(offset, le);
-    case "int32":
-      return view.getInt32(offset, le);
-    case "float32":
-      return view.getFloat32(offset, le);
-    default:
-      return 0;
+/**
+ * Reads a numeric schema item from `view`, honoring bit/nibble/bitfield
+ * extraction, operations, and `overrideGetInt` hooks (e.g. `gil`, `outfit-*`).
+ */
+function readDiffInt(view: DataView, item: ItemInt): number {
+  if (item.id && utilsExists("overrideGetInt")) {
+    setActiveDataView(view);
+    const overridden = runHook<[boolean, number | undefined]>("overrideGetInt", item);
+
+    if (overridden?.[0]) {
+      return Number(overridden[1] ?? 0);
+    }
   }
+
+  return getInt(
+    item.offset,
+    item.dataType as Exclude<ItemInt["dataType"], "int64" | "uint64" | "string">,
+    {
+      bigEndian: item.bigEndian,
+      binary: item.binary,
+      binaryCodedDecimal: item.binaryCodedDecimal,
+      bit: item.bit,
+      operations: item.operations,
+    },
+    view,
+  );
 }
 
 /** Recursively walk schema items and collect diffs between two DataViews. */
@@ -1385,6 +1542,8 @@ function diffWalkItems(
   items: Item[],
   myView: DataView,
   otherView: DataView,
+  /** Collects the bytes that the returned changes stand for. */
+  named?: Set<number>,
 ): import("../../core/model").FieldDiff[] {
   const changes: import("../../core/model").FieldDiff[] = [];
 
@@ -1396,6 +1555,7 @@ function diffWalkItems(
         const myBit = (myView.getUint8(flag.offset) >> flag.bit) & 1;
         const otherBit = (otherView.getUint8(flag.offset) >> flag.bit) & 1;
         if (myBit !== otherBit) {
+          named?.add(flag.offset);
           changes.push({
             label: flag.label ?? `bit@0x${flag.offset.toString(16)}:${flag.bit}`,
             oldValue: otherBit === 1,
@@ -1409,9 +1569,10 @@ function diffWalkItems(
         continue;
       }
       try {
-        const myVal = readRawInt(myView, vi);
-        const otherVal = readRawInt(otherView, vi);
+        const myVal = readDiffInt(myView, vi);
+        const otherVal = readDiffInt(otherView, vi);
         if (myVal !== otherVal) {
+          if (named) nameBytes(vi, named);
           changes.push({
             label: (vi as unknown as { name?: string }).name ?? `int@0x${vi.offset.toString(16)}`,
             itemId: (vi as unknown as { id?: string }).id,
@@ -1423,12 +1584,24 @@ function diffWalkItems(
         // skip items that throw (e.g. out-of-bounds)
       }
     } else if ("items" in item && Array.isArray((item as unknown as { items: Item[] }).items)) {
-      const nested = diffWalkItems((item as unknown as { items: Item[] }).items, myView, otherView);
+      const nested = diffWalkItems((item as unknown as { items: Item[] }).items, myView, otherView, named);
       changes.push(...nested);
     }
   }
 
   return changes;
+}
+
+function nameBytes(item: ItemInt, named: Set<number>): void {
+  // An outfit choice is stored as one bit per outfit, away from the field itself.
+  if (item.id?.startsWith("outfit-")) {
+    outfits[item.id.slice("outfit-".length)]?.forEach((outfit) => named.add(outfit.offset));
+    return;
+  }
+
+  for (let shift = 0; shift < dataTypeToLength(item.dataType); shift += 1) {
+    named.add(item.offset + shift);
+  }
 }
 
 export const rebirthTemplate = template;

@@ -1,5 +1,7 @@
 import type { InventorySafetyIssue, InventorySafetyReport } from "../../core/model";
-import { characters, itemList } from "./resource";
+import { findEquipmentProblems, type EquipmentProblemKind } from "./equipmentChecks";
+import { RESERVED_ROWS } from "./inventoryRules";
+import { characters, itemList, materias } from "./resource";
 import {
   CHARACTER_ACCESSORY_OFFSET,
   CHARACTER_ARMOR_OFFSET,
@@ -57,7 +59,11 @@ export function validateInventorySafety(currentView: DataView, originalView?: Da
     const currentOccurrence = incrementCount(currentCounts, slotKey(slot));
     const isNewOccurrence = !originalView || currentOccurrence > (originalCounts.get(slotKey(slot)) || 0);
 
+    // Entries that were already in the opened file stay as they are: a later game
+    // version may have items this list does not know yet.
     if (!known) {
+      if (!isNewOccurrence) continue;
+
       issues.push(
         issue(
           "error",
@@ -70,7 +76,7 @@ export function validateInventorySafety(currentView: DataView, originalView?: Da
       continue;
     }
 
-    if (known.type !== slot.type) {
+    if (isNewOccurrence && known.type !== slot.type) {
       issues.push(
         issue(
           "error",
@@ -108,6 +114,9 @@ export function validateInventorySafety(currentView: DataView, originalView?: Da
   }
 
   issues.push(...findDanglingEquipmentReferences(currentView, current, originalView));
+  issues.push(...findNewEquipmentProblems(currentView, originalView));
+  issues.push(...findUnknownMateria(currentView, originalView));
+  issues.push(...findCrowdedTables(currentView, originalView));
 
   if (current.length >= ITEM_SLOTS) {
     issues.push({
@@ -126,6 +135,83 @@ export function validateInventorySafety(currentView: DataView, originalView?: Da
     safe: errors.length === 0 && warnings.length === 0,
     warnings,
   };
+}
+
+const BLOCKING_PROBLEMS: readonly EquipmentProblemKind[] = ["materiaTwice", "noWeapon", "wrongMateriaKind", "wrongWeapon"];
+
+/** Reports only what changed since the file was opened, so odd but untouched saves can still be saved. */
+function findNewEquipmentProblems(view: DataView, originalView?: DataView): InventorySafetyIssue[] {
+  const known = new Set(originalView ? findEquipmentProblems(originalView).map((problem) => problem.key) : []);
+
+  return findEquipmentProblems(view)
+    .filter((problem) => !known.has(problem.key))
+    .map((problem) => {
+      const character = characters[problem.characterId] ?? "?";
+
+      return {
+        details: [character, problem.item],
+        message: `${character}: ${problem.item} (${problem.kind})`,
+        messageKey: `app.inventorySafety.equipment.${problem.kind}`,
+        messageParams: { character, item: problem.item },
+        severity: BLOCKING_PROBLEMS.includes(problem.kind) ? "error" as const : "warning" as const,
+        type: "equipment" as const,
+      };
+    });
+}
+
+function countRows(view: DataView, rows: number, indexOffset: (slot: number) => number): Map<number, number> {
+  const counts = new Map<number, number>();
+
+  for (let slot = 0; slot < rows; slot += 1) {
+    const offset = indexOffset(slot);
+
+    if (offset + 4 > view.byteLength) break;
+
+    const index = view.getUint32(offset, true);
+
+    if (index !== EMPTY) counts.set(index, (counts.get(index) ?? 0) + 1);
+  }
+
+  return counts;
+}
+
+const materiaRows = (view: DataView) => countRows(view, MATERIA_SLOTS, (slot) => materiaDataOffset(slot) + MATERIA_DATA_INDEX_SHIFT);
+const weaponRows = (view: DataView) => countRows(view, WEAPON_SLOTS, (slot) => weaponDataOffset(slot) + WEAPON_DATA_INDEX_SHIFT);
+const total = (counts: Map<number, number>) => [...counts.values()].reduce((sum, count) => sum + count, 0);
+
+function findUnknownMateria(view: DataView, originalView?: DataView): InventorySafetyIssue[] {
+  const original = originalView ? materiaRows(originalView) : new Map<number, number>();
+
+  return [...materiaRows(view)]
+    .filter(([index, count]) => materias[index] === undefined && count > (original.get(index) ?? 0))
+    .map(([index]) => ({
+      details: [toHex(index)],
+      message: `The materia list contains an unknown materia ${toHex(index)}.`,
+      messageKey: "app.inventorySafety.unknownMateria",
+      messageParams: { index: toHex(index) },
+      severity: "error" as const,
+      type: "invalid-entry" as const,
+    }));
+}
+
+/** The game needs a free row for every weapon or materia it hands out. */
+function findCrowdedTables(view: DataView, originalView?: DataView): InventorySafetyIssue[] {
+  return ([["weapons", weaponRows, WEAPON_SLOTS], ["materia", materiaRows, MATERIA_SLOTS]] as const)
+    .filter(([, count, size]) => {
+      const used = total(count(view));
+      return size - used < RESERVED_ROWS && (!originalView || used > total(count(originalView)));
+    })
+    .map(([table, count, size]) => {
+      const free = size - total(count(view));
+
+      return {
+        message: `Only ${free} free ${table} rows are left. The game may have no room for the next one you get.`,
+        messageKey: `app.inventorySafety.crowded.${table}`,
+        messageParams: { free },
+        severity: "warning" as const,
+        type: "capacity" as const,
+      };
+    });
 }
 
 function scanItemSlots(view: DataView): ItemSlotSnapshot[] {

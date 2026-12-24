@@ -1,26 +1,26 @@
 /**
  * Ctrl+K command palette — searches every page, action, and schema field.
- * Selecting a field deep-links to its section page; actions open their
+ * Selecting a field opens its page with the cursor on that field; actions open their
  * dialogs via query params so results are shareable URLs.
  */
 import type { TFunction } from "i18next";
-import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useCallback, useDeferredValue, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 
 import { track, type CommandPaletteActionId } from "../analytics";
 import { RouteGlyph } from "../app/routeIcons";
-import { APP_ROUTES, routeForSection, type AppRouteDef } from "../app/routes";
+import { fieldsPath, MENU_ROUTES, type AppRouteDef } from "../app/routes";
 import type { RebirthSaveEditor } from "../domain/rebirth/RebirthSaveEditor";
-import { type SchemaIndexEntry, buildSchemaIndex } from "../domain/rebirth/schemaIndex";
+import { type SchemaIndexEntry, buildSchemaIndex, hiddenInSchema } from "../domain/rebirth/schemaIndex";
 import { BULK_PARAM, DIFF_PARAM, IMPORT_PARAM } from "../layouts/EditorLayout";
 import { useHints } from "../input/hints";
 import { localizeSectionLabel } from "../i18nUtils";
 import { useSave } from "../providers/SaveProvider";
 import { playSfx, useTypingSfx } from "../sfx";
 import "./dialogs.css";
-import { Badge, EmptyState, Icons, Kbd, type BadgeTone } from "./ui";
+import { Badge, EmptyState, Icons, Kbd, useModalFocus, type BadgeTone } from "./ui";
 import type { LucideIcon } from "./ui/icons";
 
 interface CommandPaletteProps {
@@ -59,7 +59,13 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     { action: "back", label: t("hints.close", "Close") },
   ]);
 
-  const index = useMemo(() => buildSchemaIndex(sections), [sections]);
+  const index = useMemo(
+    () => buildSchemaIndex(sections, (item) => (
+      // The open save can hide more, such as the abilities of other characters.
+      hiddenInSchema(item) || ("type" in item && "id" in item && Boolean(item.id) && hiddenInSchema(editor.prepareItem(item)))
+    )),
+    [editor, sections],
+  );
 
   const actions = useMemo<ActionCommand[]>(() => [
     {
@@ -74,7 +80,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       id: "bulk-items",
       icon: Icons.Package,
       label: t("palette.bulkItems", "Bulk Add Items"),
-      description: t("home.bulkItemsDesc", "Add many items at once"),
+      description: t("home.bulkItemsDesc"),
       keywords: ["bulk add", "items", "materials", "inventory"],
       run: () => navigate(`/inventory?${BULK_PARAM}=items`),
     },
@@ -121,18 +127,17 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     },
   ], [createBackup, navigate, t]);
 
-  const results = useMemo<CommandResult[]>(() => {
-    if (!open) return [];
-    const q = deferredQuery.trim().toLowerCase();
+  const search = useCallback((text: string): CommandResult[] => {
+    const q = text.trim().toLowerCase();
 
     if (q.length < 2) {
       return [
-        ...APP_ROUTES.slice(0, 6).map((route): CommandResult => ({ kind: "route", route })),
+        ...MENU_ROUTES.slice(0, 6).map((route): CommandResult => ({ kind: "route", route })),
         ...actions.slice(0, 4).map((action): CommandResult => ({ kind: "action", action })),
       ];
     }
 
-    const routeResults = APP_ROUTES
+    const routeResults = MENU_ROUTES
       .filter((route) => [
         t(route.labelKey, route.fallback),
         route.fallback,
@@ -154,7 +159,8 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       .map((entry): CommandResult => ({ kind: "field", entry }));
 
     return [...routeResults, ...actionResults, ...fieldResults].slice(0, 100);
-  }, [actions, deferredQuery, index, open, t]);
+  }, [actions, index, t]);
+  const results = useMemo(() => (open ? search(deferredQuery) : []), [deferredQuery, open, search]);
 
   // Field values are read straight from the save buffer (up to 80 per query), so
   // compute them once per result set / save revision instead of on every render.
@@ -169,14 +175,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     onClose();
   }, [onClose]);
 
-  // Esc / pad-B: subscribe once per open (with cleanup) instead of from a ref callback.
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!open || !dialog) return;
-    const onBack = (event: Event) => { event.preventDefault(); event.stopPropagation(); handleClose(); };
-    dialog.addEventListener("game-back", onBack);
-    return () => dialog.removeEventListener("game-back", onBack);
-  }, [open, handleClose]);
+  useModalFocus(dialogRef, { open, onClose: handleClose, initialFocus: (dialog) => dialog.querySelector("input") });
 
   if (!open) return null;
 
@@ -186,6 +185,8 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   }
 
   function runResult(result: CommandResult): void {
+    // Close first: the page that opens decides where the focus goes.
+    onClose();
     playSfx("nav");
     if (result.kind === "route") {
       navigate(result.route.path);
@@ -193,10 +194,8 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       track("command_palette_action", { action: result.action.id });
       result.action.run();
     } else {
-      const route = routeForSection(result.entry.sectionId);
-      navigate(route?.path ?? "/home");
+      navigate(fieldsPath(result.entry.sectionId), { state: { field: result.entry.fieldKey } });
     }
-    handleClose();
   }
 
   const trimmedLength = deferredQuery.trim().length;
@@ -210,7 +209,11 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       const first = dialogRef.current?.querySelector<HTMLElement>(".rb-palette__row");
       if (first) { event.preventDefault(); first.focus(); }
     } else if (event.key === "Enter") {
-      if (results.length > 0) { event.preventDefault(); runResult(results[0]); }
+      event.preventDefault();
+      if (event.repeat || event.nativeEvent.isComposing) return;
+      // The list may still belong to an earlier word, so look up what is typed now.
+      const [first] = search(query);
+      if (first) runResult(first);
     } else if (event.key === "Escape") {
       event.preventDefault();
       handleClose();
@@ -230,7 +233,6 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         <div className="rb-palette__search">
           <Icons.Search size={20} strokeWidth={2.2} aria-hidden />
           <input
-            autoFocus
             data-nav=""
             aria-label={t("palette.searchLabel", "Search pages, actions, and fields")}
             placeholder={t("palette.placeholder", "Try Zack, bulk add materia, Gilgamesh, reset Queen's Blood, Gil…")}
@@ -264,7 +266,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                     icon={<RouteGlyph path={route.path} size={16} />}
                     title={t(route.labelKey, route.fallback)}
                     sub={t(route.descriptionKey, route.descriptionFallback)}
-                    end={route.badge && <Badge tone={routeBadgeTone(route.badge)}>{route.badge}</Badge>}
+                    end={route.badge && <Badge tone={routeBadgeTone(route.badge)}>{t(`nav.badge.${route.badge}`)}</Badge>}
                     onRun={() => runResult(result)}
                   />
                 </Fragment>

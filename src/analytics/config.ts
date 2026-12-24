@@ -14,6 +14,9 @@
  */
 export const GA_MEASUREMENT_ID: string = "G-2QFJYK65ZN";
 
+/** Only the public website counts visits; preview deployments and copies do not. */
+export const ANALYTICS_HOSTNAME = "ff-7-rebirth-save-editor.vercel.app";
+
 const GA_MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{4,20}$/;
 
 /** The id ends up in a script URL and in cookie names, so only the real GA4 shape is accepted. */

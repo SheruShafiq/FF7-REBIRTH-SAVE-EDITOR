@@ -48,13 +48,11 @@
 .pc-bar__label--off { opacity: 0.4; }
 .pc-bar__orbs { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); min-width: 0; }
 .pc-bar__group { display: inline-flex; align-items: center; gap: 2px; }
-.pc-scrim { position: fixed; inset: 0; z-index: 1190; }
 .pc-opt { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; width: 100%; }
 .pc-opt .rb-orb__img-wrap { width: 22px; height: 22px; flex-shrink: 0; }
 .pc-opt .rb-orb__empty { flex-shrink: 0; }
 .pc-opt__text { flex: 1; min-width: 0; }
 .pc-opt__name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pc-popup-empty { padding: var(--sp-4); text-align: center; }
 .pc-gear {
   display: block;
   margin-bottom: var(--sp-1);
@@ -129,3 +127,12 @@
 .pc-gil > .rb-panel { align-self: start; }
 .pc-import-item { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-base); color: var(--text-1); }
 .pc-import-item > svg { color: var(--text-3); }
+
+/* Materia in a slot the chosen gear does not have. */
+.pc-orb--extra { border-style: dashed; border-color: var(--warning); opacity: 0.75; }
+
+/* Loadout review: what changes per character. */
+.pc-changes { display: flex; flex-direction: column; gap: var(--sp-3); }
+.pc-change { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; overflow-wrap: anywhere; }
+.pc-change__name { font-weight: 700; color: var(--text-1); }
+.pc-change__line { font-size: var(--fs-sm); color: var(--text-2); }

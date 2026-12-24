@@ -1,7 +1,5 @@
-import "./prototype";
-
 import { getInt, setActiveDataView, setDirtyCallback } from "./byteOps";
-import { clone, getObjKey } from "./format";
+import { clone, fillPlaceholders, getObjKey } from "./format";
 
 import type {
   GameJson,
@@ -40,6 +38,8 @@ interface EditorContextState {
   gameJson: GameJson;
   hooks: EditorHooks;
   onDirty?: () => void;
+  /** The save exactly as it was opened (read-only), for rules that restore an original value. */
+  originalView?: DataView;
   template: GameJson;
 }
 
@@ -285,7 +285,7 @@ export function parseItem(
   }
 
   if (newItem.name !== undefined) {
-    newItem.name = newItem.name.format(instanceIndex + 1);
+    newItem.name = fillPlaceholders(newItem.name, instanceIndex + 1);
   }
 
   if (utilsExists("overrideShift")) {
@@ -438,7 +438,7 @@ function parseContainer(
 
     if (item.instanceType === "section") {
       if (item.enumeration) {
-        parsedSubitem.name = item.enumeration.format(i + 1);
+        parsedSubitem.name = fillPlaceholders(item.enumeration, i + 1);
       }
 
       parsedSubitem.type = "section";
@@ -522,6 +522,11 @@ export function getResource(key = ""): Resource | undefined {
 
 export function updateResources(resource = "", overrideValues?: Resource): void {
   const templateResources = state.template.resources || {};
+
+  if (resource && !(resource in templateResources) && state.dataView) {
+    throw new Error(`Unknown list of names: ${resource}`);
+  }
+
   let resources: Record<string, Resource | string | Resource[]> = { ...templateResources };
 
   if (resource && templateResources[resource]) {
@@ -547,6 +552,13 @@ export function updateResources(resource = "", overrideValues?: Resource): void 
     ...state.gameJson,
     resources,
   };
+}
+
+/** Sets the list of one single field, which the shared lists cannot express. */
+export function setFieldResource(resource: string, values: Resource): void {
+  if (state.gameJson.resources) {
+    state.gameJson.resources[resource] = values;
+  }
 }
 
 export function updateResourcesGroups(resource = "", overrideValues?: ResourceGroups): void {
@@ -687,6 +699,16 @@ export function readCondition(condition: ItemIntCondition | LogicalOperator<Item
 export function setEditorDataView(dataView: DataView): void {
   state.dataView = dataView;
   setActiveDataView(dataView);
+}
+
+/** Points rules that restore an original value at the save as it was opened. */
+export function setOriginalDataView(originalView: DataView | undefined): void {
+  state.originalView = originalView;
+}
+
+/** The save as it was opened, when the active editor knows it. */
+export function getOriginalDataView(): DataView | undefined {
+  return state.originalView;
 }
 
 export function getEditorDataView(): DataView | undefined {

@@ -109,6 +109,22 @@
 
 .rb-topbar__actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 .rb-topbar__save { margin: 0 var(--sp-1); }
+.rb-topbar__save--unsaved { overflow: visible; }
+.rb-topbar__save--unsaved::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--warning);
+  border: 2px solid var(--bg);
+}
+.rb-topbar__save--unsaved::after { display: none; }
+.rb-topbar .rb-topbar__more { display: none; }
+.rb-more { display: flex; flex-direction: column; gap: var(--sp-2); }
+.rb-more .rb-btn { width: 100%; justify-content: flex-start; min-height: 44px; }
 .rb-topbar__divider { width: 1px; height: 22px; margin: 0 var(--sp-1); background: var(--line-2); }
 
 .rb-langbtn {
@@ -147,9 +163,9 @@
   min-height: 0;
   overflow-y: auto;
   padding: var(--sp-4) var(--sp-3) var(--sp-7) 0;
-  scrollbar-width: none;
+  /* The last entries fade out while there is more below */
+  mask-image: linear-gradient(#000 calc(100% - var(--sp-7)), transparent);
 }
-.rb-nav__scroll::-webkit-scrollbar { display: none; }
 .rb-nav__group { margin-top: var(--sp-4); }
 .rb-nav__heading {
   display: flex;
@@ -287,6 +303,10 @@
 
 /* --- Responsive shell ---------------------------------------------------------- */
 @media (max-width: 1180px) {
+  /* The page name must stay readable, so the group and then the file name give way */
+  .rb-topbar__crumbs { flex-shrink: 0; }
+  .rb-topbar__group,
+  .rb-topbar__group + .rb-topbar__sep { display: none; }
   .rb-topbar__search { flex-basis: 40px; flex-grow: 0; padding: 0; justify-content: center; width: 36px; }
   .rb-topbar__search-text,
   .rb-topbar__search .rb-kbd { display: none; }
@@ -305,11 +325,13 @@
     width: min(300px, 86vw);
     z-index: 60;
     transform: translateX(-102%);
-    transition: transform 200ms var(--ease);
+    /* Hidden, not only moved away: its links must not take the focus while it is closed */
+    visibility: hidden;
+    transition: transform 200ms var(--ease), visibility 0s 200ms;
     background: var(--surface-solid);
     box-shadow: var(--shadow-pop);
   }
-  .rb-nav--open { transform: none; }
+  .rb-nav--open { transform: none; visibility: visible; transition: transform 200ms var(--ease), visibility 0s; }
   .rb-nav-scrim {
     display: block;
     position: fixed;
@@ -321,18 +343,28 @@
   .rb-nav__item::before { left: -8px; }
 }
 @media (max-width: 860px) {
-  .rb-topbar__file .rb-badge { display: none; }
+  /* Seen as a dot on the Save button; screen readers still get the words */
+  .rb-topbar__file .rb-badge { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); }
   .rb-hintbar { display: none; }
 }
-@media (max-width: 640px) {
+@media (max-width: 860px) {
   :root { --topbar-h: 52px; }
   .rb-topbar { gap: var(--sp-1); padding: 0 var(--sp-2); }
-  .rb-topbar__crumbs,
-  .rb-topbar__file,
-  .rb-topbar__divider { display: none; }
+  .rb-topbar__crumbs { flex: 1 1 0; padding-left: var(--sp-2); }
+  .rb-topbar__crumbs > :not(:last-child),
+  .rb-topbar__filename,
+  .rb-topbar__divider,
   .rb-topbar__brandtext { display: none; }
-  .rb-topbar__actions .rb-iconbtn:not(:last-child) { width: 32px; }
-  .rb-topbar__save { padding: 0 var(--sp-2); }
+  /* Everything else is in the "More" dialog */
+  .rb-topbar__actions > :not(.rb-topbar__save, .rb-topbar__more, .rb-update-button) { display: none; }
+  .rb-topbar .rb-topbar__more { display: inline-flex; }
+  .rb-row__label-text {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.25;
+  }
   .rb-statusbar { gap: var(--sp-3); }
 }
 
@@ -391,11 +423,6 @@
   backdrop-filter: blur(6px);
   transition: border-color var(--speed), background var(--speed), box-shadow var(--speed);
 }
-.rb-load__dropzone--over {
-  border-color: var(--value);
-  background: rgba(20, 50, 96, 0.6);
-  box-shadow: 0 0 0 4px rgba(59, 139, 255, 0.18), 0 0 32px rgba(59, 139, 255, 0.3);
-}
 .rb-load__drop-icon { color: var(--value); }
 .rb-load__title { font-size: var(--fs-lg); font-weight: 700; color: var(--text-1); }
 .rb-load__hint { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.5; }
@@ -408,6 +435,23 @@
   color: var(--value);
 }
 
+.rb-load__facts { list-style: none; margin: 0; padding: var(--sp-4); width: 100%; background: var(--surface-1); border-radius: var(--radius-lg); backdrop-filter: blur(6px); display: flex; flex-direction: column; gap: var(--sp-3); font-size: var(--fs-sm); line-height: 1.5; color: var(--text-2); }
+.rb-load__facts li { display: flex; gap: var(--sp-3); }
+.rb-load__facts li > svg { flex-shrink: 0; margin-top: 2px; color: var(--value); }
+.rb-load__facts li > span { min-width: 0; }
+.rb-folder { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-1); }
+.rb-folder code {
+  min-width: 0;
+  padding: 3px var(--sp-2);
+  font-family: var(--font);
+  color: var(--value);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.rb-steps { margin: 0; padding-left: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3); font-size: var(--fs-base); line-height: 1.5; color: var(--text-1); }
+
 /* --- Promo (support card) ---------------------------------------------------------- */
 .rb-promo {
   display: flex;
@@ -419,6 +463,8 @@
   border: 1px solid var(--line-1);
   border-radius: var(--radius-lg);
 }
+.rb-promo--compact { padding: var(--sp-3) var(--sp-4); background: none; }
+.rb-promo--compact .rb-promo__pitch { display: none; }
 .rb-promo__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .rb-promo__title { font-size: var(--fs-base); font-weight: 700; }
 .rb-promo__pitch { font-size: var(--fs-sm); color: var(--text-2); }
@@ -431,9 +477,7 @@
   border: 1px solid var(--line-2);
   transition: box-shadow var(--speed), border-color var(--speed);
 }
-.rb-promo__qr:hover img,
-.rb-promo__qr:focus img { border-color: var(--gold); box-shadow: 0 0 16px rgba(220, 188, 106, 0.4); }
-.rb-promo__qr span { font-size: 10.5px; color: var(--text-3); }
+.rb-promo__qr span { max-width: 110px; font-size: 10.5px; text-align: center; color: var(--text-3); }
 @media (max-width: 520px) {
   .rb-promo { flex-direction: column; align-items: stretch; }
   .rb-promo__qr { align-self: center; }
@@ -585,6 +629,10 @@
   border-radius: var(--radius);
 }
 .rb-issue-list li svg { flex-shrink: 0; margin-top: 2px; color: var(--warning); }
+
+.rb-issue-list--danger li { flex-wrap: wrap; color: #ffc6c6; background: var(--danger-soft); border-color: rgba(255, 111, 111, 0.35); }
+.rb-issue-list--danger li svg { color: var(--danger); }
+.rb-issue-list--danger li > span { flex: 1 1 260px; }
 
 /* Toasts sit above the status bar, bottom-right */
 .notistack-SnackbarContainer { bottom: calc(var(--statusbar-h) + 10px) !important; right: 16px !important; }

@@ -47,7 +47,7 @@ export const EVENT_SCHEMA = {
   save_closed: {},
   language_switch: { to: ["en", "ja"] },
   sfx_toggle: { state: ["on", "off"] },
-  promo_click: { id: ["github", "x", "paypal"] },
+  promo_click: { id: ["github", "x", "linkedin", "paypal"] },
   update_prompt: { action: ["shown", "reload", "download", "open_releases", "restart"] },
   app_error: { kind: ["render", "global"], route: "route" },
 } as const satisfies Record<string, Record<string, ParamSpec>>;

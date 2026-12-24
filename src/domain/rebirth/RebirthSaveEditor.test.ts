@@ -4,11 +4,12 @@ import { describe, expect, it } from "vitest";
 
 import { getItem } from "../../core/editorContext";
 import { getInt, setBitflag, setInt } from "../../core/byteOps";
+import { numbersInId } from "../../core/format";
+import { openFixture, trackChanges } from "../../test/saveFixtures";
 import { RebirthSaveEditor, validateRebirthSave } from "./RebirthSaveEditor";
 import type { BulkAddOptions } from "../../core/model";
 import type { Item, ItemBitflags, ItemInt } from "../../core/types";
 import {
-  gilgameshResetCandidatePatches,
   scanGilgameshGauntletDiagnostics,
   scanPartyFormationDiagnostics,
 } from "./experimentalProgress";
@@ -79,7 +80,7 @@ function bulkOptions(options: Partial<BulkAddOptions>): BulkAddOptions {
 const TEST_EMPTY = 0xffffffff;
 const TEST_ITEM_BASE = 0x4fa68;
 const TEST_ITEM_LENGTH = 0x20;
-const TEST_ITEM_SLOTS = 0x3e8;
+const TEST_ITEM_SLOTS = 0x800;
 const TEST_MATERIA_DATA_BASE = 0xbfa68;
 const TEST_MATERIA_DATA_LENGTH = 0x20;
 const TEST_CHALLENGE_PROGRESS_BASE = 0x44f79;
@@ -169,21 +170,6 @@ function expectBuffersEqual(actual: ArrayBuffer, expected: ArrayBuffer): void {
   }
 }
 
-/** Puts the Gilgamesh island rewards into the rows the reset candidate clears. */
-function placeGilgameshRewards(): void {
-  const itemRow = itemOffset(688);
-  const materiaDetail = 0x60a68 + 182 * 0x20;
-  const materiaData = materiaDataOffset(182);
-
-  setInt(itemRow + 0x2, "uint8", 0xa);
-  setInt(itemRow + 0x8, "uint32", 0x4e3f);
-  setInt(itemRow + 0xc, "uint32", 1);
-  setInt(materiaDetail + 0x2, "uint8", 0x6);
-  setInt(materiaDetail + 0x8, "uint32", 0x36c1);
-  setInt(materiaDetail + 0xc, "uint32", 1);
-  setInt(materiaData + 0x4, "uint32", 0x36c1);
-}
-
 function walkItems(items: Item[], callback: (item: Item) => void): void {
   items.forEach((item) => {
     callback(item);
@@ -195,13 +181,15 @@ function walkItems(items: Item[], callback: (item: Item) => void): void {
 }
 
 describe("RebirthSaveEditor", () => {
-  it("validates Steam Rebirth save names", () => {
-    expect(validateRebirthSave("ff7rebirth001.sav", fixtureBuffer()).isValid).toBe(true);
-    expect(validateRebirthSave("cloud.sav", fixtureBuffer())).toMatchObject({
-      code: "invalidFilename",
-      isValid: false,
-      message: 'Works with "ff7rebirth{xxx}.sav" files.',
-    });
+  it.each([
+    ["ff7rebirth004.sav", "ff7rebirth004.sav"],
+    ["ff7rebirth004 (1).sav", "ff7rebirth004.sav"],
+    ["ff7rebirth004.original-backup-20261222-101500.sav", "ff7rebirth004.sav"],
+    ["ff7rebirth004.sav.20261222-101500.bak", "ff7rebirth004.sav"],
+    ["cloud.sav", "ff7rebirth001.sav"],
+  ])("opens %s and saves it as %s", (opened, saved) => {
+    expect(validateRebirthSave(opened, fixtureBuffer()).isValid).toBe(true);
+    expect(new RebirthSaveEditor().loadArrayBuffer(opened, fixtureBuffer()).filename).toBe(saved);
   });
 
   it("loads the upstream fixture and reads the known gil value", () => {
@@ -347,7 +335,7 @@ describe("RebirthSaveEditor", () => {
   });
 
   it("writes the verified party structures and marks the save dirty", () => {
-    const editor = loadFixture();
+    const editor = loadZeroQuantityRowsFixture();
 
     const result = editor.applyPartyFormation([7, 8, 0]);
 
@@ -393,7 +381,7 @@ describe("RebirthSaveEditor", () => {
   });
 
   it("benches members removed from the active party instead of deleting them", () => {
-    const editor = loadFixture();
+    const editor = loadZeroQuantityRowsFixture();
 
     editor.applyPartyFormation([0, 2, 5]);
     editor.applyPartyFormation([0, 3, 4]);
@@ -452,7 +440,7 @@ describe("RebirthSaveEditor", () => {
   });
 
   it("mirrors schema party slot edits into the verified structures", () => {
-    const editor = loadFixture();
+    const editor = loadZeroQuantityRowsFixture();
 
     editor.write("partySlot-0", 7);
     editor.write("partySlot-1", 8);
@@ -502,8 +490,8 @@ describe("RebirthSaveEditor", () => {
 
   it("safely writes representative editable behavior families", () => {
     const editor = loadFixture();
-    const itemSlot = getItem("item-0") as ItemInt;
-    const weaponSlot = getItem("weapon-0") as ItemInt;
+    const itemSlot = getItem("item-900") as ItemInt;
+    const weaponSlot = getItem("weapon-50") as ItemInt;
     const materiaSlot = getItem("materia-0") as ItemInt;
     const materiaLevel = getItem("materiaLevel") as ItemInt;
     const hiddenEvents = getItem("hiddenEvents") as ItemBitflags;
@@ -517,7 +505,7 @@ describe("RebirthSaveEditor", () => {
 
       const itemInt = item as ItemInt;
       if (!completionTime && itemInt.id?.startsWith("completionTime-") && itemInt.operations?.some((operation) => "convert" in operation)) {
-        const [recordIndex] = itemInt.id.splitInt();
+        const [recordIndex] = numbersInId(itemInt.id);
 
         if (!getItem(`challengeProgression-${recordIndex}`)) {
           return;
@@ -595,6 +583,30 @@ describe("RebirthSaveEditor", () => {
     ).toBe(true);
   });
 
+  it("keeps an experimental flag in the list after it is switched off, and can restore it", () => {
+    const editor = openFixture("late");
+    const [bit] = editor.getExperimentalProgressReport().candidates.filter((candidate) => candidate.editable && candidate.dataType === "bit");
+    const [raw] = editor.getExperimentalProgressReport().candidates.filter((candidate) => candidate.editable && candidate.dataType === "uint8");
+    const find = (id: string) => editor.getExperimentalProgressReport().candidates.find((candidate) => candidate.id === id);
+
+    expect(trackChanges(editor, () => {
+      editor.writeExperimentalCandidate(bit.id, false);
+      editor.writeExperimentalCandidate(raw.id, 0);
+      expect(find(bit.id)).toMatchObject({ currentValue: false, originalValue: true });
+      expect(find(raw.id)).toMatchObject({ currentValue: 0, originalValue: raw.originalValue });
+      editor.writeExperimentalCandidate(bit.id, true);
+      editor.writeExperimentalCandidate(raw.id, raw.originalValue);
+    })).toEqual([]);
+  });
+
+  it("offers no raw value for editing where single bits are locked", () => {
+    const { candidates } = openFixture("late").getExperimentalProgressReport();
+    const locked = new Set(candidates.filter((candidate) => candidate.dataType === "bit" && !candidate.editable).map((candidate) => candidate.offset));
+
+    expect(locked.size).toBeGreaterThan(0);
+    expect(candidates.filter((candidate) => candidate.dataType === "uint8" && candidate.editable && locked.has(candidate.offset))).toEqual([]);
+  });
+
   it("writes experimental bit and raw value candidates and preserves them after reload", () => {
     const editor = loadFixture();
     const report = editor.getExperimentalProgressReport();
@@ -617,51 +629,6 @@ describe("RebirthSaveEditor", () => {
     expect(getInt(bitCandidate.offset, "bit", { bit: bitCandidate.bit })).toBe(0);
     expect(getInt(rawCandidate.offset, "uint8")).toBe(Number(rawCandidate.currentValue) + 1);
   }, 15_000);
-
-  it("applies the guarded Gilgamesh retry-state candidate bytes", () => {
-    const editor = loadFixture();
-    const patchOffsets = new Set(gilgameshResetCandidatePatches.map((patch) => patch.offset));
-
-    expect(patchOffsets.size).toBe(gilgameshResetCandidatePatches.length);
-
-    gilgameshResetCandidatePatches.forEach((patch) => {
-      setInt(patch.offset, "uint8", (patch.value ^ patch.mask) & 0xff);
-    });
-    // Reward rows are only cleared when they still hold the island rewards.
-    placeGilgameshRewards();
-
-    const result = editor.applyGilgameshResetCandidate();
-
-    expect(result.skippedPatches).toBe(0);
-    expect(result.changed + result.alreadyTarget).toBe(gilgameshResetCandidatePatches.length);
-    expect(result.changes.length).toBe(result.changed);
-    expect(result.total).toBe(gilgameshResetCandidatePatches.length);
-    expect(result.changes.map((change) => change.offset)).toEqual(
-      gilgameshResetCandidatePatches.map((patch) => patch.offset).filter((offset) => result.changes.some((change) => change.offset === offset)),
-    );
-
-    gilgameshResetCandidatePatches.forEach((patch) => {
-      expect(getInt(patch.offset, "uint8") & patch.mask).toBe(patch.value & patch.mask);
-    });
-
-    expect(getInt(0x44a41, "uint8") & 0xe0).toBe(0x00); // Genji unlock upper bits cleared
-    expect(getInt(0xe1f84, "uint8")).toBe(0x2b);
-    expect(getInt(0xe1f88, "uint8")).toBe(0x01);
-    expect(getInt(0xe3e78, "uint8")).toBe(0xdf);
-    expect(getInt(0xe3f71, "uint8")).toBe(0x00);
-    expect(getInt(0x628d34, "uint8")).toBe(0xcb);
-    expect(getInt(0x636863, "uint8")).toBe(0x01);
-    expect(editor.getSaveFile().dirty).toBe(true);
-  });
-
-  it("blocks the failed full-gauntlet write path without mutating the save", () => {
-    const editor = loadFixture();
-    const before = editor.snapshot();
-
-    expect(() => editor.applyGilgameshResetCandidate("gauntlet")).toThrow("Full gauntlet reset is disabled");
-    expectBuffersEqual(editor.snapshot(), before);
-    expect(editor.getSaveFile().dirty).toBe(false);
-  });
 
   it("creates read-only party and gauntlet diagnostics without mutating the save", () => {
     const editor = loadFixture();
@@ -883,17 +850,6 @@ describe("RebirthSaveEditor", () => {
     expect(refreshedReport.summary.totalCandidates).toBe(initialReport.summary.totalCandidates);
   });
 
-  it("leaves battle ordering untouched while prioritization is disabled", () => {
-    const editor = loadFixture();
-    const itemSlot = editor.getInventorySnapshot().items.find((slot) => slot.type === 0x0)!;
-    const beforeOrder = getInt(itemOffset(itemSlot.slot, 0x10), "uint32");
-
-    const result = editor.prioritizeCategory("items");
-
-    expect(result.count).toBe(0);
-    expect(getInt(itemOffset(itemSlot.slot, 0x10), "uint32")).toBe(beforeOrder);
-  });
-
   it("bulk adds only real Queen's Blood cards and skips booster packs", () => {
     const editor = loadFixture();
     clearInventoryType(0x0d);
@@ -985,9 +941,10 @@ describe("RebirthSaveEditor", () => {
     const result = editor.bulkAdd(bulkOptions({ allowDuplicates: true, category: "weapons", copiesPerEntry: 3 }));
     const weapons = editor.getInventorySnapshot().weapons;
 
-    expect(result.added).toBe(119);
-    expect(result.skippedNoSpace).toBe(weaponList.length * 3 - 119);
-    expect(weapons.length).toBe(128);
+    // 16 rows stay free, so the game can still hand out weapons.
+    expect(result.added).toBe(103);
+    expect(result.skippedNoSpace).toBe(weaponList.length * 3 - 103);
+    expect(weapons.length).toBe(112);
   });
 
   it("captures and applies a partial materia loadout with equipped-by recomputation", () => {
@@ -1165,7 +1122,6 @@ describe("RebirthSaveEditor", () => {
   it("uses mapped armor capacity to warn and skip overflow materia slots", () => {
     const editor = loadFixture();
     const materia = editor.getMateriaInventory()[0];
-    const before = editor.getCharacterLoadout(0);
     // Equipment fields hold instance ids, so give the save a Cetran Bangle row.
     const added = editor.addInventoryEntry({ index: 0x835, kind: "generic" });
     const cetranBangleId = getInt(itemOffset(added.slot!, 0x4), "uint32");
@@ -1175,6 +1131,7 @@ describe("RebirthSaveEditor", () => {
       name: "Overflow Armor",
       recipe: {
         armor: cetranBangleId,
+        armorIndex: 0x835,
         armorMateria: [{
           ap: materia.ap,
           container: "armor" as const,
@@ -1209,7 +1166,8 @@ describe("RebirthSaveEditor", () => {
     expect(result.skipped).toBe(1);
     expect(result.gearConflicts).toEqual([]);
     expect(after.armor).toBe(cetranBangleId);
-    expect(after.armorMateria[0].materiaId).toBe(before.armorMateria[0].materiaId);
+    // The new armor has no slots, so nothing may stay behind in them.
+    expect(after.armorMateria.every((slot) => slot.materiaId === 0xffffffff)).toBe(true);
   });
 
   it("getDashboardSummary returns valid structure for fixture save", () => {
@@ -1412,6 +1370,7 @@ describe("RebirthSaveEditor", () => {
 
   it("diffAgainstBuffer() detects a scalar change after writing gil", () => {
     const editor = loadFixture();
+    const beforeGil = Number(editor.read("gil"));
     const snap = editor.snapshot(); // save state BEFORE edit
 
     editor.write("gil", 999999);
@@ -1419,12 +1378,13 @@ describe("RebirthSaveEditor", () => {
     const diff = editor.diffAgainstBuffer(snap);
     expect(diff.length).toBeGreaterThan(0);
 
-    const allChanges = diff.flatMap((s) => s.changes);
-    // Look for the gil change either by label or by its known new value
-    const gilChange =
-      allChanges.find((c) => (c.label as string).toLowerCase().includes("gil")) ??
-      allChanges.find((c) => c.newValue === 999999);
-    expect(gilChange, `changes found: ${allChanges.map((c) => `${c.label}=${c.newValue}`).join(", ")}`).toBeDefined();
+    const generalSection = diff.find((section) => section.sectionId === "general");
+    const gilChange = generalSection?.changes.find((c) => c.itemId === "gil");
+    expect(gilChange).toEqual(expect.objectContaining({
+      itemId: "gil",
+      newValue: 999999,
+      oldValue: beforeGil,
+    }));
   });
 
   it("diffAgainstBuffer() detects a bitflag change after toggling a flag", () => {

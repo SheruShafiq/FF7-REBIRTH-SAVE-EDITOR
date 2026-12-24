@@ -82,6 +82,7 @@ const ARMOR_SLOT_ROWS: readonly EquipmentSlotRow[] = [
   [0x836, "Cetran Armband", 0, 0, 0, []],
   [0x837, "Cetran Armlet", 8, 4, 0, ["L", "L", "L", "L"]],
   [0x838, "Chocobo Armband", 2, 1, 0, ["L"]],
+  [0x839, "Midgar Bangle Mk. II", 1, 0, 1, ["S"]],
   [0x83a, "Orchid Bracelet", 3, 1, 1, ["L", "S"]],
 ];
 
@@ -106,7 +107,7 @@ const WEAPON_SLOT_ROWS: readonly EquipmentSlotRow[] = [
   [0x3fa, "Dragon Claws", 6, 3, 0, ["L", "L", "L"]],
   [0x3fb, "Tiger Fangs", 6, 3, 0, ["L", "L", "L"]],
   [0x3fc, "Crystal Gloves", 6, 3, 0, ["L", "L", "L"]],
-  [0x3fd, "J\\u00e1rngreipr", 6, 3, 0, ["L", "L", "L"]],
+  [0x3fd, "Járngreipr", 6, 3, 0, ["L", "L", "L"]],
   [0x3fe, "Guard Stick", 6, 3, 0, ["L", "L", "L"]],
   [0x3ff, "Timeless Rod", 6, 3, 0, ["L", "L", "L"]],
   [0x400, "Empress's Scepter", 6, 3, 0, ["L", "L", "L"]],
@@ -120,7 +121,7 @@ const WEAPON_SLOT_ROWS: readonly EquipmentSlotRow[] = [
   [0x408, "Amethyst Collar", 6, 3, 0, ["L", "L", "L"]],
   [0x409, "Golden Collar", 6, 3, 0, ["L", "L", "L"]],
   [0x40a, "Mystic Collar", 6, 3, 0, ["L", "L", "L"]],
-  [0x40b, "Br\\u00edsingamen", 6, 3, 0, ["L", "L", "L"]],
+  [0x40b, "Brísingamen", 6, 3, 0, ["L", "L", "L"]],
   [0x40c, "4-Point Shuriken", 6, 3, 0, ["L", "L", "L"]],
   [0x40d, "Savage Dagger", 6, 3, 0, ["L", "L", "L"]],
   [0x40e, "Twin Viper", 6, 3, 0, ["L", "L", "L"]],
