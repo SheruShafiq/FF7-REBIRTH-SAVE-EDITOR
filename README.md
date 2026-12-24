@@ -71,7 +71,7 @@ When a new web version is available, the page shows an update prompt. If it stil
 
 ### Languages
 
-The menus and messages are available in **English** and **Japanese**. Names of items, enemies and save fields are in English in both. Switch languages from the language selector.
+The menus and messages are available in **English**, **Japanese** and **Spanish**. Names of items, enemies and save fields are in English in all of them. Switch languages from the language selector.
 
 ## Where your saves are
 
@@ -149,7 +149,7 @@ To release: raise the version in `package.json`, add a section for it to `CHANGE
 | `src/pages/` | Route-level pages (Home, Load, Party, Operations, Experimental, and so on) |
 | `src/components/` | Reusable UI panels and dialogs |
 | `src/app/routes.ts` | App navigation: every route, its group, and its badge |
-| `src/locales/` | English (`en.json`) and Japanese (`ja.json`) strings |
+| `src/locales/` | English (`en.json`), Japanese (`ja.json`) and Spanish (`es.json`) strings |
 | `electron/` | The desktop app: window, menu, updater (`main.ts`), and everything that touches save files (`saveStore.ts`) |
 | `scripts/` | Build and asset scripts (`buildDesktop.mjs`, asset generators) |
 | `tools/research/` | Save-research scripts and probes used to map save offsets |

@@ -9,6 +9,8 @@ describe("language", () => {
     ["ja-JP", "ja", "閉じる"],
     ["en-GB", "en", "Close"],
     ["ja", "ja", "閉じる"],
+    ["es-CL", "es", "Cerrar"],
+    ["es", "es", "Cerrar"],
     ["de", "en", "Close"],
   ])("a browser set to %s gets %s", async (browser, language, close) => {
     await i18next.changeLanguage(browser);

@@ -2,6 +2,10 @@
 
 What changed for players, newest version first. The section of a version is also the text of its release on GitHub.
 
+## Unreleased
+
+- **Spanish.** The menus and messages are now also available in Spanish (Español). Pick it in the language selector, or it is used automatically when your browser is set to Spanish.
+
 ## 1.4.0 — Your progress comes first
 
 If you use the Windows app, please update: this version fixes problems that could cost you a save.

@@ -45,7 +45,7 @@ export const EVENT_SCHEMA = {
   save_export: { mode: ["save", "save_as"], warned: "boolean" },
   backup_made: {},
   save_closed: {},
-  language_switch: { to: ["en", "ja"] },
+  language_switch: { to: ["en", "ja", "es"] },
   sfx_toggle: { state: ["on", "off"] },
   promo_click: { id: ["github", "x", "linkedin", "paypal"] },
   update_prompt: { action: ["shown", "reload", "download", "open_releases", "restart"] },
@@ -85,7 +85,7 @@ export type AnalyticsPayload = Record<string, string | boolean>;
 export interface CommonParams {
   platform: "web" | "desktop";
   app_version: string;
-  locale: "en" | "ja";
+  locale: "en" | "ja" | "es";
 }
 
 const SAVE_LOAD_FAILURE_CODES: readonly string[] = EVENT_SCHEMA.save_load_failed.code;

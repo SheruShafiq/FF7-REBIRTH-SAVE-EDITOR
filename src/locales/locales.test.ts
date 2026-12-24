@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import en from "./en.json";
+import es from "./es.json";
 import ja from "./ja.json";
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
@@ -38,8 +39,8 @@ function placeholders(text: string, ignorePluralHelpers: boolean): string[] {
 
 const enFlat = flatten(en as Json);
 const jaFlat = flatten(ja as Json);
+const esFlat = flatten(es as Json);
 const enKeys = Object.keys(enFlat);
-const jaKeys = Object.keys(jaFlat);
 
 /** Every key that the source asks for by name, with the file it is in. */
 function usedKeys(): Map<string, string> {
@@ -67,18 +68,22 @@ describe("locale files", () => {
     expect(missing, `Used in the source, but in neither language file:\n${missing.join("\n")}`).toEqual([]);
   });
 
-  it("have the same key sets", () => {
-    const missingInJa = enKeys.filter((key) => !(key in jaFlat));
-    const missingInEn = jaKeys.filter((key) => !(key in enFlat));
+  it.each([
+    ["ja", jaFlat],
+    ["es", esFlat],
+  ] as const)("%s has the same key set as en", (name, flat) => {
+    const missingInTranslation = enKeys.filter((key) => !(key in flat));
+    const missingInEn = Object.keys(flat).filter((key) => !(key in enFlat));
     expect(
-      { missingInJa, missingInEn },
-      `Locale key mismatch.\nMissing in ja.json:\n${missingInJa.join("\n") || "(none)"}\nMissing in en.json:\n${missingInEn.join("\n") || "(none)"}`,
-    ).toEqual({ missingInJa: [], missingInEn: [] });
+      { missingInTranslation, missingInEn },
+      `Locale key mismatch.\nMissing in ${name}.json:\n${missingInTranslation.join("\n") || "(none)"}\nMissing in en.json:\n${missingInEn.join("\n") || "(none)"}`,
+    ).toEqual({ missingInTranslation: [], missingInEn: [] });
   });
 
   it.each([
     ["en", enFlat],
     ["ja", jaFlat],
+    ["es", esFlat],
   ] as const)("%s values are all non-empty strings", (_name, flat) => {
     const bad = Object.entries(flat)
       .filter(([, value]) => typeof value !== "string" || value.trim() === "")
@@ -86,16 +91,19 @@ describe("locale files", () => {
     expect(bad, `Empty or non-string values:\n${bad.join("\n")}`).toEqual([]);
   });
 
-  it("ja values use the same {{placeholders}} as en", () => {
+  it.each([
+    ["ja", jaFlat],
+    ["es", esFlat],
+  ] as const)("%s values use the same {{placeholders}} as en", (name, flat) => {
     const mismatches: string[] = [];
     for (const key of enKeys) {
       const enValue = enFlat[key];
-      const jaValue = jaFlat[key];
-      if (typeof enValue !== "string" || typeof jaValue !== "string") continue;
+      const value = flat[key];
+      if (typeof enValue !== "string" || typeof value !== "string") continue;
       const expected = placeholders(enValue, true);
-      const actual = placeholders(jaValue, false);
+      const actual = placeholders(value, false);
       if (expected.join("|") !== actual.join("|")) {
-        mismatches.push(`${key}: en {${expected.join(", ")}} vs ja {${actual.join(", ")}}`);
+        mismatches.push(`${key}: en {${expected.join(", ")}} vs ${name} {${actual.join(", ")}}`);
       }
     }
     expect(mismatches, `Placeholder mismatches:\n${mismatches.join("\n")}`).toEqual([]);

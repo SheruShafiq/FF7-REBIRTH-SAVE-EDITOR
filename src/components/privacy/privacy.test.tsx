@@ -7,6 +7,7 @@ import { getConsent, initAnalytics, setConsent } from "../../analytics";
 import { CONSENT_STORAGE_KEY } from "../../analytics/consent";
 import { isAllowedExternalUrl } from "../../desktop/desktopSecurity";
 import en from "../../locales/en.json";
+import es from "../../locales/es.json";
 import ja from "../../locales/ja.json";
 import { createMemoryStorage } from "../../test/memoryStorage";
 import { ConsentBanner } from "./ConsentBanner";
@@ -205,6 +206,7 @@ describe("privacy text", () => {
   it.each([
     ["en", en.privacy],
     ["ja", ja.privacy],
+    ["es", es.privacy],
   ] as const)("%s has a title and body for every section", (_language, privacy) => {
     for (const id of PRIVACY_SECTIONS) {
       expect(privacy.sections[id].title.trim()).not.toBe("");
@@ -219,10 +221,14 @@ describe("privacy text", () => {
       expect(ja.privacy.sections[id].body).toMatch(/[\u3040-\u30ff\u4e00-\u9faf]/);
     }
     expect(ja.privacy.banner.text).toMatch(/[\u3040-\u30ff\u4e00-\u9faf]/);
+    for (const id of PRIVACY_SECTIONS) {
+      expect(es.privacy.sections[id].body).not.toBe(en.privacy.sections[id].body);
+    }
+    expect(es.privacy.banner.text).not.toBe(en.privacy.banner.text);
   });
 
   it("names no analytics host, so the desktop bundle stays free of them", () => {
-    const text = JSON.stringify([en.privacy, ja.privacy]);
+    const text = JSON.stringify([en.privacy, ja.privacy, es.privacy]);
     expect(text).not.toMatch(/googletagmanager\.com|google-analytics\.com|analytics\.google\.com/i);
   });
 });
