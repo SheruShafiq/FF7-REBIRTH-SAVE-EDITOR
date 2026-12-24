@@ -63,7 +63,10 @@ const env: AnalyticsEnv = {
   protocol: () => window.location.protocol,
   hostname: () => window.location.hostname,
   isAutomated: () => navigator.webdriver === true,
-  locale: () => ((i18next.resolvedLanguage ?? i18next.language ?? "").startsWith("ja") ? "ja" : "en"),
+  locale: () => {
+    const language = i18next.resolvedLanguage ?? i18next.language ?? "";
+    return language.startsWith("ja") ? "ja" : language.startsWith("es") ? "es" : "en";
+  },
   initialPath: () => window.location.pathname,
 };
 

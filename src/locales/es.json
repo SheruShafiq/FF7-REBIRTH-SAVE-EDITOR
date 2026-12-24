@@ -1,0 +1,1173 @@
+{
+  "common": {
+    "add": "Agregar",
+    "all": "Todo",
+    "apply": "Aplicar",
+    "cancel": "Cancelar",
+    "characterWithId": "Personaje {{id}}",
+    "clear": "Borrar",
+    "close": "Cerrar",
+    "delete": "Eliminar",
+    "download": "Descargar",
+    "empty": "Vacío",
+    "import": "Importar",
+    "later": "Más tarde",
+    "off": "Desactivado",
+    "on": "Activado",
+    "restart": "Reiniciar",
+    "risk": {
+      "blocked": "Bloqueado",
+      "guarded": "Protegido",
+      "safe": "Seguro"
+    },
+    "slot": "Ranura {{number}}",
+    "unknown": "Desconocido"
+  },
+  "sections": {
+    "activeParty": "Grupo activo",
+    "challenges": "Desafíos",
+    "characters": "Personajes",
+    "completionDashboard": "Panel de progreso",
+    "enemyIntel": "Datos de enemigos",
+    "equipment": "Equipo",
+    "events": "Eventos",
+    "experimentalProgress": "Experimental",
+    "general": "General",
+    "inventory": "Inventario",
+    "itemTransmuter": "Transmutador de objetos",
+    "materia": "Materia",
+    "materiaLoadouts": "Configuraciones de materia",
+    "miniGames": "Minijuegos",
+    "operations": "Operaciones",
+    "party": "Grupo",
+    "queensBlood": "Queen's Blood",
+    "weapons": "Armas",
+    "worldExplorer": "Explorador del mundo",
+    "worldIntel": "Datos del mundo"
+  },
+  "file": {
+    "selectFile": "Seleccionar archivo de guardado",
+    "dropHint": "Suelta un archivo .sav en cualquier parte",
+    "loading": "Cargando…",
+    "selectFileDesc": "Elige un archivo de guardado de ff7rebirth desde tu disco",
+    "dropTitle": "Suelta aquí tu partida",
+    "where": "Steam guarda tus partidas en la carpeta de abajo, dentro de una carpeta con un número largo:",
+    "staysHere": "Tu partida se queda en este dispositivo. No se sube nada.",
+    "copyFirst": "Haz una copia del archivo antes de editarlo.",
+    "afterSaving": "Al guardar obtienes un archivo nuevo en tus descargas. Luego lo copias de vuelta a esa carpeta; el editor te muestra cómo.",
+    "copyFolder": "Copiar",
+    "copyFolderNamed": "Copiar la ruta de la carpeta",
+    "copied": "Copiado",
+    "folderCopied": "Ruta de la carpeta copiada",
+    "dropOnlyOne": "Solo se puede abrir una partida a la vez. Abriendo {{filename}}.",
+    "dropToOpen": "Suelta para abrir esta partida"
+  },
+  "editor": {
+    "fieldsCount_one": "{{count}} campo",
+    "fieldsCount_other": "{{count}} campos",
+    "flagsCount_one": "{{count}} indicador",
+    "flagsCount_other": "{{count}} indicadores",
+    "section": "Sección",
+    "searchPlaceholder": "Buscar",
+    "showHiddenFields": "Mostrar campos ocultos",
+    "filterEntries": "Filtrar entradas…",
+    "entryCount_one": "{{count}} entrada",
+    "entryCount_other": "{{count}} entradas",
+    "testedField": "Campo verificado",
+    "sectionMissing": "Esta sección no está disponible en la partida cargada.",
+    "showHiddenDesc": "Muestra los campos sin mapear o en bruto. Edítalos con cuidado.",
+    "noMatches": "No hay nada que coincida con “{{query}}”.",
+    "clearSearch": "Borrar búsqueda",
+    "parts": {
+      "current": "actual",
+      "maximum": "máximo",
+      "hours": "horas",
+      "minutes": "minutos",
+      "seconds": "segundos",
+      "milliseconds": "milisegundos"
+    }
+  },
+  "app": {
+    "inventoryRiskDialog": {
+      "body": "Esta partida tiene entradas de inventario que el juego podría verificar. Revísalas antes de guardar.",
+      "saveAnyway": "Guardar de todos modos",
+      "title": "Revisar cambios de inventario riesgosos"
+    },
+    "inventorySafety": {
+      "capacity": "La tabla de inventario de objetos no tiene ranuras libres. Más ediciones de objetos pueden fallar o sobrescribir datos si no liberas espacio antes.",
+      "invalidEntry": "La ranura de inventario {{slot}} contiene una entrada no válida.",
+      "qbBooster": "{{item}} es un sobre de refuerzo de Queen's Blood, no una carta. Los sobres están ligados al progreso y no deben crearse en masa.",
+      "treasureTrove": "{{item}} es un trofeo del Tesoro. El juego podría verificar los trofeos con los registros de minijuegos y desafíos.",
+      "unknownItem": "La ranura de inventario {{slot}} contiene un índice de objeto desconocido: {{index}}.",
+      "wrongType": "La ranura de inventario {{slot}} tiene {{item}} guardado como tipo {{actual}}, pero se esperaba {{expected}}.",
+      "zeroQuantity": "La ranura de inventario {{slot}} contiene {{item}} con cantidad cero.",
+      "danglingEquipment": "{{character}} lleva algo como {{where}} que ya no está en el inventario ({{item}}). Elige otro para esa ranura.",
+      "danglingSlot": "{{field}}, ranura {{slot}}",
+      "unknownMateria": "La lista de materia contiene una materia desconocida ({{index}}).",
+      "crowded": {
+        "weapons": "Solo quedan {{free}} ranuras de arma libres. Puede que el juego no tenga espacio para la próxima arma que consigas.",
+        "materia": "Solo quedan {{free}} ranuras de materia libres. Puede que el juego no tenga espacio para la próxima materia que consigas."
+      },
+      "equipment": {
+        "materiaTwice": "{{character}}: {{item}} está equipada en dos lugares a la vez. Quítala de uno antes de guardar.",
+        "noArmor": "{{character}} no tiene armadura. No se sabe si el juego lo acepta.",
+        "noWeapon": "{{character}} no tiene arma. Equipa una antes de guardar.",
+        "ownerMark": "{{item}} está registrada como equipada por el personaje equivocado ({{character}}). Puedes repararlo en Configuraciones de materia.",
+        "strandedMateria": "{{character}}: {{item}} está en una ranura que la armadura equipada no tiene. Quítala, o deja que Configuraciones de materia lo haga.",
+        "tooFewCopies": "Hay más personajes con {{item}} que copias que tienes.",
+        "wrongMateriaKind": "{{character}}: {{item}} está en un tipo de ranura incorrecto. La materia de invocación va en la ranura de invocación y el resto de la materia en armas y armaduras.",
+        "wrongWeapon": "{{character}} tiene {{item}}, que pertenece a otro personaje. Equipa una de sus propias armas antes de guardar."
+      }
+    },
+    "saveFileWritten": "Guardado: {{filename}}",
+    "saveNameHint": "Las partidas de Steam se llaman ff7rebirth001.sav, ff7rebirth002.sav, etc.",
+    "saveLoaded": "Partida cargada: {{filename}}",
+    "backupWritten": "Copia de seguridad creada: {{filename}}",
+    "nothingToSave": "Abre un archivo de guardado antes de guardar.",
+    "previousSaveBackedUp": "Se hizo una copia del archivo anterior en {{path}}",
+    "discardDialog": {
+      "title": "¿Descartar los cambios sin guardar?",
+      "body": "Tus cambios en {{filename}} aún no están guardados. Si continúas, se perderán.",
+      "keep": "Seguir editando",
+      "discard": "Descartar cambios"
+    },
+    "blockedDialog": {
+      "title": "Aún no se ha guardado",
+      "body": "El juego podría tener problemas con esta partida, así que no se escribió nada. Corrige los puntos de abajo y vuelve a guardar.",
+      "open": "Abrir {{page}}"
+    }
+  },
+  "validation": {
+    "invalidSave": "No es un archivo de guardado válido.",
+    "openFailed": "No se pudo abrir el archivo de guardado.",
+    "saveEmpty": "El archivo de guardado está vacío.",
+    "saveNameRequired": "Los archivos de guardado deben llamarse como \"ff7rebirth001.sav\".",
+    "saveWriteFailed": "No se pudo escribir el archivo de guardado.",
+    "selectedSaveReadFailed": "No se pudo leer el archivo de guardado seleccionado.",
+    "wrongFilename": "El editor no puede usar este nombre de archivo. Renombra el archivo a ff7rebirth001.sav e inténtalo de nuevo.",
+    "saveTruncated": "Este archivo es más pequeño que una partida de FF7 Rebirth para PC, así que puede estar truncado o venir de otro juego o plataforma. Vuelve a copiar la partida original e inténtalo de nuevo.",
+    "saveOversized": "Este archivo es más grande que una partida de FF7 Rebirth para PC, así que puede estar dañado o venir de otro juego o plataforma.",
+    "invalidHeader": "Esto no parece una partida de FF7 Rebirth: el encabezado del archivo no coincide. Puede estar dañado o ser de otro juego."
+  },
+  "developerPromo": {
+    "builtBy": "Creado por Sheru",
+    "message": "¡Este editor es gratis :))) Si quieres, invítame un café!",
+    "paypalAlt": "Código QR de PayPal",
+    "paypalLabel": "Escanea con tu teléfono para usar PayPal",
+    "pitch": "¿Quieres una app hecha como esta? Contáctame en X o LinkedIn."
+  },
+  "activeParty": {
+    "activeSlots": "Ranuras activas",
+    "backupHint": "Haz una copia de seguridad antes de guardar formaciones de invitados poco comunes.",
+    "storySplitNotice": "La historia ha dividido al grupo en esta partida, así que algunos personajes están en otro lugar ahora mismo. Cambiar el grupo aquí puede poner a alguien en una escena que no lo espera. Tus preajustes de grupo guardados se quedan como están.",
+    "extraMembersNotice": "Esta partida tiene {{count}} miembros en el grupo, probablemente por un mod de grupo. El editor solo puede fijar tres. Si cambias el grupo aquí, {{names}} pasará a la reserva.",
+    "guestNotice": "{{names}} normalmente no estaría disponible aquí. Los grupos con invitados (incluidos Zack/Sephiroth, líderes personalizados y grupos cortos) se verificaron en el juego el 2026-06-12; aun así, guarda una copia de las partidas que te importan.",
+    "guestPair": "Pareja de invitados",
+    "guestPairDesc": "Zack + Sephiroth como invitados con tu líder actual",
+    "leader": "Líder: {{name}}",
+    "leaderDesc": "El líder carga primero y es el que se controla en el campo.",
+    "leaderSlot": "Líder",
+    "noReserveData": "Sin datos de reserva",
+    "presetActive": "Preajuste {{number}} activo",
+    "quickFormations": "Formaciones rápidas",
+    "reserveOrder": "Orden de la reserva",
+    "slotDesc": "Cualquier personaje jugable, incluidos Zack y Sephiroth como invitados.",
+    "solo": "Líder en solitario",
+    "soloDesc": "Solo el líder: verificado que carga y combate",
+    "specialCharacters": "Personajes especiales",
+    "storySafe": "Seguro para la historia",
+    "storySafeDesc": "Cloud / Barret / Tifa: el trío predeterminado de la historia",
+    "twoMember": "Dos miembros",
+    "twoMemberDesc": "Mantiene las dos primeras ranuras y vacía la tercera",
+    "verifiedWriter": "Escritor de grupo verificado",
+    "moved": "{{name}} pasó a la ranura {{slot}}.",
+    "swapped": "{{first}} y {{second}} cambiaron de lugar."
+  },
+  "weapons": {
+    "emptyPlaceholder": "Vacío: elige un arma para agregar",
+    "filter": "Filtrar por nombre de arma...",
+    "noMatches": "Ninguna ranura de arma coincide con tu filtro.",
+    "occupiedSlots": "{{occupied}} / {{total}} ranuras ocupadas",
+    "removeFromInventory": "Quitar del inventario",
+    "showEmptyDesc": "Muestra las ranuras de inventario libres para que puedas llenarlas.",
+    "showEmptySlots": "Mostrar ranuras vacías",
+    "shownSlots": "{{count}} mostradas",
+    "slotsTitle": "Ranuras de arma",
+    "usage": "Cada fila contiene un arma. Elige una fila para cambiar su arma, o el cubo para eliminarla. No se puede eliminar un arma que lleva un personaje.",
+    "removeNamed": "Eliminar {{name}}, fila {{row}}",
+    "row": "Fila {{row}}: {{name}}",
+    "rowWorn": "Fila {{row}}: {{name}}, equipada por {{characters}}",
+    "rowEmpty": "Fila {{row}}: vacía",
+    "wornBy": "Equipada por {{characters}}",
+    "pickFor": "Arma para la fila {{row}}",
+    "deleteBody": "¿Eliminar {{name}} de esta partida?"
+  },
+  "materia": {
+    "loadouts": "Configuraciones",
+    "title": "Materia"
+  },
+  "inventory": {
+    "quantity": "Cantidad"
+  },
+  "bulkInventory": {
+    "addAll": "Agregar todo",
+    "allowDuplicates": "Permitir duplicados",
+    "allowDuplicatesDesc": "Agrega copias extra de las entradas que ya tienes. Los trajes, objetos clave, cartas y otras piezas únicas nunca se agregan dos veces.",
+    "categories": {
+      "accessories": "Accesorios",
+      "armor": "Armaduras",
+      "chocoboGear": "Equipo de chocobo",
+      "foliosManuscripts": "Folios y manuscritos",
+      "items": "Objetos",
+      "keyItems": "Objetos clave",
+      "materials": "Materiales",
+      "materia": "Materia",
+      "outfits": "Trajes",
+      "queensBloodCards": "Cartas de Queen's Blood",
+      "tradingTokens": "Fichas de intercambio",
+      "transmuterChips": "Chips de transmutador",
+      "treasureTrove": "Tesoro",
+      "weapons": "Armas"
+    },
+    "category": "Categoría",
+    "copies": "Copias",
+    "intro": "Agrega todas las entradas seguras de la categoría seleccionada, opcionalmente con copias duplicadas. Usa Agregar / Eliminar en las páginas de inventario cuando solo quieras un objeto, materia o arma en concreto. Siempre quedan libres 16 ranuras de armas y materia, para que el juego tenga espacio para las nuevas.",
+    "level": "Nivel",
+    "materiaLevel": "Nivel de materia",
+    "maxLevelAp": "Nivel/AP máx.",
+    "options": "Opciones",
+    "queensBloodInfo": "Agrega solo cartas reales y omite los sobres. Los oponentes que has derrotado no cambian.",
+    "result": "{{label}}: {{added}} agregados, {{updated}} actualizados, {{skippedExisting}} ya los tenías, {{skippedNoSpace}} omitidos por falta de espacio.",
+    "specificLevel": "Nivel específico",
+    "title": "Inventario en masa",
+    "treasureBlocked": "La adición en masa de Tesoro está bloqueada.",
+    "treasureDisabledReason": "Los trofeos del Tesoro se verifican con el progreso de minijuegos y desafíos, así que la creación en masa está bloqueada hasta que se mapeen las dependencias de los trofeos.",
+    "keyItemsWarning": "Esto agrega objetos de misión de toda la historia, incluso algunos que se excluyen entre sí. Las misiones podrían saltarse pasos o detenerse. Agrega objetos clave individuales con Agregar / Eliminar.",
+    "preview": "Agrega {{added}} y actualiza {{updated}}. Ya los tienes: {{skippedExisting}}. Filas libres después: {{free}} de {{total}}.",
+    "previewNoSpace": "{{count}} no caben, porque el inventario está lleno.",
+    "previewNothing": "Nada que agregar. Ya tienes todo lo de esta categoría."
+  },
+  "dashboard": {
+    "chocoboStops": "Paradas de chocobo",
+    "enemyIntel": "Datos de enemigos",
+    "enemiesAssessed": "Indicadores analizados",
+    "entriesUnlocked": "Entradas desbloqueadas",
+    "gameCounter": "Contador del juego: {{count}} jugadores derrotados",
+    "labels": {
+      "cosmoCanyon": "Cañón Cosmo",
+      "corel": "Corel",
+      "discovered": "Descubierto",
+      "gilgameshIsland": "Isla de Gilgamesh",
+      "gongaga": "Gongaga",
+      "grasslands": "Praderas",
+      "junon": "Junon",
+      "meridianOcean": "Océano Meridiano",
+      "nibel": "Nibel",
+      "repaired": "Reparado"
+    },
+    "piano": "Piano",
+    "piecesPlayed": "Piezas tocadas",
+    "playersDefeatedFlags": "Jugadores derrotados (indicadores)",
+    "queenBlood": "Queen's Blood",
+    "rewardsClaimed": "Recompensas reclamadas",
+    "worldIntel": "Datos del mundo",
+    "mappingNote": "Este panel lee los indicadores y registros mapeados por el editor. El Registro de juego del juego puede mostrar 100 % mientras los Datos de enemigos, los desafíos, las misiones o los requisitos de Chadley usan estados adicionales que aún no están mapeados aquí.",
+    "readSummary": "Resumen de solo lectura: nada cambia hasta que abras un editor",
+    "readOnly": "Solo lectura"
+  },
+  "enemyIntel": {
+    "assessed": "Analizado",
+    "assessFiltered": "Analizar filtrados",
+    "bulk": {
+      "assessed": {
+        "body": "Marcar {{count}} registros de enemigos filtrados como entrada desbloqueada y analizada.",
+        "title": "¿Analizar los enemigos filtrados?"
+      },
+      "clear": {
+        "body": "Borrar los indicadores de entrada y análisis de {{count}} registros de enemigos filtrados. Las notas de combate y los conteos de derrotas no se tocan.",
+        "title": "¿Borrar los datos filtrados?"
+      },
+      "entry": {
+        "body": "Desbloquear las entradas de {{count}} registros de enemigos filtrados sin cambiar los indicadores de análisis existentes.",
+        "title": "¿Desbloquear las entradas filtradas?"
+      }
+    },
+    "bulkApplied": "Datos de enemigos actualizados: {{count}} registros modificados.",
+    "clearFiltered": "Borrar filtrados",
+    "combatNotes": "Notas de combate",
+    "currentState": "Estado de los datos",
+    "defeatedDesc": "Cantidad de veces que se derrotó a este enemigo.",
+    "enemyNumber": "Enemigo n.º {{number}}",
+    "entries": "Entradas",
+    "fields": {
+      "defeated": "Cantidad derrotada",
+      "limitBreakLanded": "Límite acertado",
+      "partCrippled": "Parte inutilizada",
+      "skillLearned": "Habilidad aprendida",
+      "staggered": "Aturdido"
+    },
+    "filters": {
+      "all": "Todos",
+      "assessed": "Analizados",
+      "combat": "Notas de combate",
+      "missing": "Faltantes",
+      "needsAssess": "Por analizar"
+    },
+    "headline": "Define qué enemigos aparecen en Datos de enemigos, cuáles están analizados y las notas de combate opcionales que registra la partida. El Registro de juego puede usar registros de progreso adicionales que aún no están del todo mapeados aquí.",
+    "missing": "Faltante",
+    "needsAssess": "Por analizar",
+    "noMatches": "Ningún registro de enemigo coincide con la búsqueda y el filtro actuales.",
+    "noVisibleRecords": "No hay registros de enemigos visibles para actualizar.",
+    "stateMeaning": {
+      "assessed": "Aparece en Datos de enemigos y está marcado como analizado.",
+      "entry": "Aparece en Datos de enemigos pero no está analizado.",
+      "missing": "No aparece como una entrada desbloqueada de Datos de enemigos."
+    },
+    "states": {
+      "assessed": "Analizado",
+      "entry": "Entrada",
+      "missing": "Faltante"
+    },
+    "unlockFiltered": "Desbloquear filtrados",
+    "visibleCount": "{{visible}} / {{total}} visibles"
+  },
+  "desktopUpdate": {
+    "available": "Hay una actualización de escritorio disponible.",
+    "availableGithub": "Hay una actualización de escritorio disponible en GitHub.",
+    "availableGithubVersion": "La actualización de escritorio {{version}} está disponible en GitHub.",
+    "availableVersion": "La actualización de escritorio {{version}} está disponible.",
+    "checking": "Buscando actualizaciones de escritorio...",
+    "downloaded": "Actualización de escritorio descargada. Reinicia para instalarla.",
+    "downloadedWithVersion": "La versión {{version}} se descargó y está lista para instalar.",
+    "downloadedWithoutVersion": "Se descargó una actualización de escritorio y está lista para instalar.",
+    "downloading": "Descargando actualización {{progress}}%",
+    "openReleases": "Abrir Releases",
+    "readyTitle": "Actualización lista",
+    "unavailable": "No hay actualizaciones de escritorio disponibles.",
+    "unknownError": "No se pudo buscar actualizaciones.",
+    "discardAndRestart": "Descartar y reiniciar",
+    "restartToUpdate": "Reiniciar para actualizar",
+    "saveAndRestart": "Guardar y reiniciar",
+    "unsavedEdits": "Tienes cambios sin guardar. Al instalar la actualización se cierra el editor."
+  },
+  "globalSearch": {
+    "noMatches": "No se encontraron campos coincidentes."
+  },
+  "challenge": {
+    "complete": "Completo",
+    "filters": {
+      "all": "Todos",
+      "complete": "Completos",
+      "flagOnly": "Solo indicador",
+      "incomplete": "Incompletos",
+      "recordOnly": "Solo registro"
+    },
+    "flag": "Indicador",
+    "headlineFlags": "Indicadores principales",
+    "incomplete": "Incompleto",
+    "mappingNote": "La finalización de los desafíos se muestra a partir de los indicadores principales mapeados más las filas de registro mapeadas. Si el Registro de juego dice completo pero esta página muestra vacíos, probablemente falta un estado de otro desafío o dependencia de recompensa que aún necesita evidencia de captura.",
+    "noMatches": "Ningún registro de desafío coincide con la búsqueda y el filtro actuales.",
+    "noTime": "Sin tiempo",
+    "playLogComplete": "Completo en el Registro de juego",
+    "rawFields": "Campos en bruto",
+    "reachedBattle": "Combate",
+    "record": "Registro",
+    "recordCompletions": "Finalizaciones de registro",
+    "staleFlags": "Solo registro"
+  },
+  "character": {
+    "aerith": "Aerith",
+    "barret": "Barret",
+    "caitSith": "Cait Sith",
+    "cloud": "Cloud",
+    "redXIII": "Red XIII",
+    "sephiroth": "Sephiroth",
+    "tifa": "Tifa",
+    "yuffie": "Yuffie",
+    "zack": "Zack"
+  },
+  "experimentalProgress": {
+    "candidateGroup": "Grupo de candidatos",
+    "candidateScanDeferred": "Análisis de candidatos pospuesto",
+    "candidates_one": "{{count}} candidato",
+    "candidates_other": "{{count}} candidatos",
+    "categories": {
+      "questStory": "Candidatos de misión / historia",
+      "rawProgressValues": "Valores de progreso en bruto",
+      "regionalEvents": "Indicadores de eventos regionales",
+      "unknownProgressBits": "Bits de progreso desconocidos"
+    },
+    "clear": "Borrar",
+    "confidenceLevel": {
+      "high": "Alta",
+      "low": "Baja",
+      "medium": "Media"
+    },
+    "copyGauntletJson": "Copiar JSON del desafío",
+    "copyPartyJson": "Copiar JSON del grupo",
+    "diagnostics": "Diagnóstico",
+    "diagnosticsCopied": "Diagnóstico de {{label}} copiado.",
+    "diagnosticsCopyFailed": "No se pudo copiar el diagnóstico de {{label}} en este entorno; usa Exportar JSON.",
+    "diagnosticsExported": "Diagnóstico de {{label}} exportado.",
+    "diagnosticsDescription": "Informes de solo lectura sobre pistas falsas antiguas del grupo y el reinicio completo del desafío, que está en pausa. No modifican la partida.",
+    "editable": "{{count}} editables",
+    "exportGauntletJson": "Exportar JSON del desafío",
+    "exportPartyJson": "Exportar JSON del grupo",
+    "gauntlet": "Desafío",
+    "gilgameshPhases": {
+      "alreadyAtTarget": "La partida ya está en esta fase.",
+      "applied": "Aplicado: {{bytes}} bytes modificados, {{counters}} contadores ajustados. Guarda el archivo y cárgalo en el juego.",
+      "apply": "Fijar la isla en esta fase",
+      "countersSkipped": "No se pudo detectar la fase actual de la isla, así que no se ajustarán los contadores globales de progreso. Los indicadores y el estado de los actores se restauran igualmente.",
+      "description": "Repite la Isla de Gilgamesh en una partida completada: rehaz todo el desafío de invocaciones o vuelve a enfrentarte a Gilgamesh. Ambas acciones funcionaron en el juego en junio de 2026. Desde entonces no tocan tus conteos de derrotas ni el Nivel de grupo. Haz primero una copia de seguridad de tu partida.",
+      "detected": "Fase detectada: {{label}}",
+      "detectedUnknown": "Fase actual: desconocida",
+      "options": {
+        "redoGauntlet": {
+          "description": "Reinicia la isla justo después de la puerta Genji: las tres batallas del desafío de invocaciones (Titán y Bahamut, Odín y Alexander, Fénix y Kujata) y luego Gilgamesh vuelven a poder combatirse.",
+          "label": "Rehacer el desafío completo"
+        },
+        "refightGilgamesh": {
+          "description": "Mantiene completadas las tres batallas del desafío y devuelve a Gilgamesh a su sala para poder repetir el duelo.",
+          "label": "Volver a enfrentar a Gilgamesh"
+        }
+      },
+      "items": {
+        "arrival": {
+          "description": "Recién llegado a la Isla de Gilgamesh. La puerta Genji no se ha tocado y el desafío está bloqueado.",
+          "label": "Llegada"
+        },
+        "before-gilgamesh": {
+          "description": "Las tres batallas terminadas y de pie en la sala de Gilgamesh, con el duelo sin iniciar.",
+          "label": "Antes de Gilgamesh"
+        },
+        "complete": {
+          "description": "Gilgamesh derrotado, con todas las recompensas y escenas completadas.",
+          "label": "Completado"
+        },
+        "fight-1-done": {
+          "description": "Titán y Bahamut Arisen derrotados. Quedan dos batallas del desafío.",
+          "label": "Tras el combate 1"
+        },
+        "fight-2-done": {
+          "description": "Odín y Alexander Arisen también derrotados. Queda una batalla del desafío.",
+          "label": "Tras el combate 2"
+        },
+        "fight-3-done": {
+          "description": "Fénix y Kujata Arisen también derrotados. El camino hacia Gilgamesh está abierto.",
+          "label": "Tras el combate 3"
+        },
+        "gauntlet-unlocked": {
+          "description": "La puerta se activó y las tres batallas del desafío de invocaciones están disponibles.",
+          "label": "Desafío desbloqueado"
+        }
+      },
+      "previewLine": "Se modificarán {{bytes}} byte(s) y se ajustarán {{counters}} contador(es).",
+      "title": "Isla de Gilgamesh - Revertir fase",
+      "untouchedNote": "El grupo, el Nivel de grupo, el inventario (incluidos los protorrelics y las recompensas), la materia y los registros de Datos de enemigos con sus conteos de derrotas nunca se modifican.",
+      "applyFailed": "Falló la reversión de Gilgamesh: {{message}}",
+      "confirmTitle": "¿Revertir el progreso de Gilgamesh?",
+      "confirmUnknownApply": "Revertir de todos modos",
+      "confirmApply": "Revertir progreso",
+      "confirmUnknownWarning": "No se pudo detectar la fase actual de Gilgamesh. Revertir un estado de partida no reconocido no está verificado y puede corromper tu progreso. Continúa solo si tienes una copia de seguridad y aceptas el riesgo.",
+      "confirmBody": "Esto reescribe el progreso de Gilgamesh en tu partida abierta. Haz primero una copia de seguridad.",
+      "unknownPhase": "No se pudo detectar con seguridad la fase actual de la Isla de Gilgamesh, así que no se cambió nada. Confirma explícitamente la reversión de fase desconocida para continuar.",
+      "outOfRange": "Esta partida es demasiado pequeña para los datos de fase de Gilgamesh, así que no se cambió nada."
+    },
+    "highConfidence": "{{count}} de confianza alta",
+    "hiddenProgressCandidates": "Candidatos de progreso oculto",
+    "lockedUntilVerified": "Bloqueado hasta verificar",
+    "nearbyKnownFields": "Campos conocidos cercanos",
+    "noCandidates": "No hay candidatos en este rango.",
+    "noNearbySchemaLabel": "Sin etiqueta de esquema cercana",
+    "nonzero": "{{count}} distintos de cero",
+    "party": "Grupo",
+    "scanDeferredDescription": "El análisis de candidatos se pospone para que la pestaña Experimental pueda abrirse sin bloquear las herramientas de reinicio de Gilgamesh.",
+    "scanProgressCandidates": "Analizar candidatos de progreso",
+    "set": "Fijar",
+    "showAll": "Mostrar los {{count}}",
+    "showFewer": "Mostrar menos",
+    "showingCandidates": "Mostrando {{visible}} de {{total}} candidatos",
+    "showMore": "Mostrar {{count}} candidatos más",
+    "title": "Progreso experimental",
+    "warning": "No se afirma el significado de misiones o historia desconocidas a menos que el mapa de la partida circundante sea lo bastante sólido.",
+    "cutOff": "Esta área contiene más de lo que cabe aquí. La lista muestra los primeros {{count}}.",
+    "changedTitle": "Cambiado desde que abriste la partida",
+    "restore": "Restaurar {{label}}"
+  },
+  "materiaLoadouts": {
+    "accessory": "Accesorio",
+    "applyProfile": "Aplicar perfil",
+    "applyReview": "Revisar y aplicar configuración",
+    "applySuccess": "Aplicado: {{applied}} campos cambiados, {{created}} materias creadas, {{skipped}} omitidos.",
+    "applyTitle": "Aplicar - {{name}}",
+    "applyToAll": "Aplicar a todas las ranuras ({{count}})",
+    "armor": "Armadura",
+    "armorMateria": "Materia de armadura",
+    "bestMatch": "Mejor coincidencia",
+    "capture": "Capturar",
+    "captureAsNew": "Capturar como nueva",
+    "captureFrom": "Capturar de",
+    "commitEdits": "Confirmar ediciones",
+    "conflict": {
+      "autoCreate": "Crear copia [truco]",
+      "autoCreateShort": "Crear copias",
+      "bestMatch": "Mejor coincidencia",
+      "createTooltip": "Crear copias nuevas de la materia que falta [truco]",
+      "equippedBy": "{{slotLabel}} usa {{materia}}, que ahora está equipada por {{owner}}.",
+      "inUsePlanned": "{{slotLabel}} usa {{materia}}, que ya está planificada para {{owner}} en {{container}}, ranura {{slot}}.",
+      "missing": "{{slotLabel}} necesita {{materia}}, pero esta partida no la tiene en el mismo lugar.",
+      "noConflicts": "Sin conflictos. Todo en la configuración encaja.",
+      "overflow": "{{character}}: {{gear}} tiene espacio para {{totalSlots}} materias, así que se dejan fuera: {{materia}}.",
+      "replace": "Intercambiar",
+      "skip": "Omitir",
+      "skipTooltip": "Deja vacías las ranuras con conflicto",
+      "unverifiedCapacity": "{{container}} de {{character}} podría tener menos de {{limit}} ranuras de materia. Comprueba esta configuración en el juego.",
+      "summonMateria": "{{slotLabel}}: {{materia}} es una materia de invocación y solo cabe en la ranura de invocación, así que se deja fuera."
+    },
+    "container": {
+      "armor": "armadura",
+      "weapon": "arma"
+    },
+    "copyGauntletJson": "Copiar JSON del desafío",
+    "copyPartyJson": "Copiar JSON del grupo",
+    "created": "Se creó {{name}}.",
+    "currentBuild": "Configuración actual de {{character}}",
+    "deleteBody": "¿Eliminar \"{{name}}\"? Esto borra la configuración guardada de forma permanente. Tu archivo de guardado y la materia equipada no se ven afectados.",
+    "deleteTitle": "¿Eliminar el perfil de configuración?",
+    "deleted": "Se eliminó \"{{name}}\".",
+    "directEdit": "Edición directa de {{character}}",
+    "exportCsv": "Exportar como CSV",
+    "exportJson": "Exportar como JSON",
+    "importAdds": "Al importar se agregan a la biblioteca local de perfiles.",
+    "importParsed": "Perfiles analizados correctamente: {{count}}. Al importarlos se agregan a la biblioteca local de perfiles.",
+    "importPreview": "Vista previa de perfiles para importar: {{count}}.",
+    "importProfiles": "Importar perfiles",
+    "importSuccess": "Perfiles importados: {{count}}.",
+    "importedLoadout": "Configuración importada",
+    "loadError": "No se pudieron cargar los perfiles de configuración de materia.",
+    "maxAp": "AP MÁX.",
+    "mixed": "mixto",
+    "moreProfiles": "+{{count}} más",
+    "newLoadout": "Nueva configuración",
+    "newMateriaLoadout": "Nueva configuración de materia",
+    "noMateriaFound": "No se encontró materia.",
+    "noProfiles": "Aún no hay perfiles.",
+    "noProfilesImported": "No se encontraron perfiles de configuración en ese archivo.",
+    "overwriteTooltip": "Sobrescribe la materia de este perfil con la configuración actual del personaje seleccionado",
+    "override": "anulación",
+    "perSlotOverrides": "Anulaciones por ranura",
+    "profileFileInvalid": "El archivo del perfil de configuración no es válido.",
+    "profileName": "Nombre del perfil",
+    "reviewImport": "Revisar importación de configuración",
+    "saveChanges": "Guardar cambios",
+    "saveError": "No se pudieron guardar los perfiles de configuración de materia.",
+    "saved": "Se guardó \"{{name}}\".",
+    "savedProfiles": "Perfiles guardados",
+    "searchMateria": "Buscar materia...",
+    "selectProfilePrompt": "Selecciona o crea un perfil para empezar a editar.",
+    "slotAria": "Ranura {{slot}}: {{label}}",
+    "slotEmptyAria": "Ranura {{slot}} vacía",
+    "slotEmptyTooltip": "Ranura {{slot}} - vacía (Enter/clic para asignar)",
+    "slotLabel": "{{container}}, ranura de materia {{slot}}",
+    "slotTooltip": "{{label}} - Ranura {{slot}} (Enter para cambiar, Supr para borrar)",
+    "subheader": "Selecciona un personaje para aplicarle este perfil o editar su materia directamente.",
+    "summon": "Invocación",
+    "title": "Configuraciones de materia",
+    "unableToImport": "No se pudieron importar los perfiles de configuración de materia.",
+    "updated": "Se actualizó {{name}}.",
+    "weapon": "Arma",
+    "weaponMateria": "Materia de arma",
+    "captureFailed": "No se pudo leer la configuración de ese personaje.",
+    "previewFailed": "No se pudo previsualizar esta configuración.",
+    "applyFailed": "No se pudo aplicar esta configuración.",
+    "loading": "Cargando configuraciones…",
+    "loadFailedNote": "Tus configuraciones guardadas no se han modificado y no se guardará nada hasta que se carguen correctamente.",
+    "retryLoad": "Reintentar",
+    "previewApply": "Previsualizar aplicación",
+    "library": "Biblioteca de configuraciones",
+    "buildEditor": "Editor de configuración",
+    "applyPanel": "Aplicar configuración",
+    "applySuccessGear": "Aplicado: {{applied}} campos cambiados, {{created}} materias creadas, {{skipped}} omitidos. Equipo omitido: {{gear}}.",
+    "gearConflict": {
+      "title": "Equipo que se omitirá",
+      "intro": "Estos cambios de equipo no se pueden aplicar a esta partida, así que ese equipo se queda como está. El resto de la configuración sí se aplica.",
+      "line": "Omitido: {{field}} de {{character}} ({{item}}) — {{reason}}",
+      "short": "{{field}} de {{character}}",
+      "reason": {
+        "missing": "no está en esta partida",
+        "wrongKind": "no es el tipo de equipo adecuado",
+        "wrongCharacter": "pertenece a otro personaje",
+        "inUse": "ya lo tiene equipado {{owner}}",
+        "outOfStock": "todas las copias que tienes ya están equipadas",
+        "emptyWeapon": "un personaje no puede quedarse sin arma",
+        "emptyArmor": "un personaje no puede quedarse sin armadura",
+        "needsRecapture": "esta configuración se hizo con una versión anterior. Elige el objeto de nuevo o vuelve a capturar al personaje"
+      }
+    },
+    "pageDescription": "Guarda configuraciones de materia, edítalas y vuelve a aplicarlas a cualquier personaje. Cada aplicación se previsualiza antes para detectar conflictos.",
+    "exportJsonShort": "Exportar JSON",
+    "exportCsvShort": "Exportar CSV",
+    "libraryShort": "Biblioteca",
+    "emptyTitle": "Aún no hay configuraciones",
+    "emptyBody": "Una configuración es una distribución de materia guardada. Crea una y captura en ella la materia actual de un personaje, o importa perfiles desde un archivo.",
+    "targetsSelected": "{{count}} seleccionados",
+    "targets": "Aplicar a",
+    "includeAccessory": "Accesorio",
+    "includeArmor": "Armadura",
+    "includeSummon": "Invocación",
+    "includeWeapon": "Arma",
+    "weaponTransferNote": "Las armas están ligadas al personaje: al aplicar a otro personaje se omite la ranura de arma. Haz una copia de seguridad de tu partida y verifica los cambios de arma en el juego.",
+    "sectionInclude": "Incluir en la configuración",
+    "sectionMateria": "Ranuras de materia",
+    "sectionGear": "Equipo e invocación",
+    "savedCount_one": "{{count}} configuración guardada",
+    "savedCount_other": "{{count}} configuraciones guardadas",
+    "changes": {
+      "title": "Qué cambiará",
+      "others": "También afectados",
+      "none": "Nada. Los personajes seleccionados ya están así, o nada de la configuración se puede aplicar.",
+      "gear": "{{field}}: {{from}} → {{to}}",
+      "gained": "Obtiene: {{materia}}",
+      "lost": "Pierde: {{materia}}",
+      "materia": "{{name}} Nv. {{level}}"
+    },
+    "swap": {
+      "title": "Equipado por otro personaje",
+      "line": "{{character}}: {{item}} lo tiene equipado {{owner}}",
+      "skip": "Omitir",
+      "swap": "Intercambiar"
+    },
+    "gearNotSet": "Sin definir, se mantiene el actual",
+    "gearRemove": "Quitar",
+    "gearPickAgain": "Elegir de nuevo (hecho con una versión anterior)",
+    "notInSave": "{{name}} (no está en esta partida)",
+    "doesNotFit": "{{name}} (no encaja con este equipo)",
+    "weaponSlotsNote": "Las armas empiezan con menos ranuras de materia y ganan más al subir de nivel. Las ranuras mostradas son el máximo que puede tener un arma.",
+    "csvInvalid": "Este archivo CSV no es una exportación de configuraciones: necesita las columnas profileId, characterId y field.",
+    "draftKept": "Tus cambios de materia para {{characters}} aún no están en la partida. Están esperando en la página Configuraciones de materia.",
+    "notApplied": "Aún sin aplicar",
+    "discardEdits": "Descartar",
+    "deleteNamed": "Eliminar la configuración {{name}}"
+  },
+  "presets": {
+    "applied": "Aplicado: {{label}}",
+    "applyAnyway": "Aplicar de todos modos",
+    "applyFailed": "No se pudo aplicar {{label}}: {{message}}",
+    "applyGuardedTitle": "¿Aplicar preajuste protegido?",
+    "applyResetTitle": "¿Aplicar operación de reinicio?",
+    "dynamic": {
+      "worldIntelCompleted": {
+        "description": "Marca como completados los datos de Activación, Moogle, Divinos, Demonios y Clasificados de la región {{region}}. Las cacerías clasificadas que la partida aún no ha desbloqueado se dejan fuera, para no perder su recompensa. Los datos de Expedición, Chocobo, Excavación y Fenómeno (Protorrelic) se dejan fuera, porque marcarlos por sí solos puede bloquear misiones o hacerte perder sus recompensas.",
+        "label": "Indicadores de datos del mundo completados: {{region}}"
+      },
+      "worldIntelExcavationReset": {
+        "description": "Borra los indicadores completados de datos de Excavación mapeados en {{region}} y quita los chips de transmutador desenterrados allí. El juego oculta los iconos de excavación de un sitio mientras sigas teniendo sus chips, así que quitarlos es necesario para que el sitio reaparezca y se pueda volver a excavar.",
+        "label": "Reinicio de datos de Excavación: {{region}}"
+      },
+      "worldIntelReset": {
+        "description": "Borra los indicadores completados de Activación, Moogle, Divinos, Demonios y Clasificados mapeados en {{region}}. Los datos de Expedición, Chocobo y Fenómeno (Protorrelic) se excluyen porque un reinicio solo de indicadores bloquea el juego al repetirlos. Los datos de Excavación tienen su propio reinicio, que además libera los chips de transmutador desenterrados. Los indicadores de descubrimiento/entrada, el estado de desarrollo de Chadley, las misiones y las recompensas no se modifican.",
+        "label": "Reinicio de indicadores de datos del mundo completados: {{region}}"
+      }
+    },
+    "guardedNotice": "Los preajustes protegidos modifican valores que el juego podría verificar. Revisa tu partida antes de continuar.",
+    "guardedPresets": "Preajustes protegidos",
+    "guardedPresetsDescription": "Estos preajustes requieren confirmación: el juego podría validar los valores escritos.",
+    "items": {
+      "challenges-all-completed": {
+        "description": "Marca como completado cada desafío mapeado, tal como los cuenta el Registro de juego. Protegido: los tiempos de finalización, los registros de dificultad, las recompensas y los requisitos de desbloqueo no se modifican.",
+        "label": "Todos los desafíos: completados"
+      },
+      "chocobo-stops-all-complete": {
+        "description": "Fija los indicadores de descubierta y reparada de todas las paradas de todas las regiones.",
+        "label": "Todas las paradas de chocobo: descubiertas + reparadas"
+      },
+      "chocobo-stops-all-discovered": {
+        "description": "Marca todas las paradas de chocobo de todas las regiones como descubiertas.",
+        "label": "Todas las paradas de chocobo: descubiertas"
+      },
+      "chocobo-stops-all-repaired": {
+        "description": "Marca todas las paradas de chocobo de todas las regiones como reparadas.",
+        "label": "Todas las paradas de chocobo: reparadas"
+      },
+      "piano-all-rewards": {
+        "description": "Reclama el indicador de recompensa de las 6 piezas de piano que tienen recompensa.",
+        "label": "Piano: todas las recompensas reclamadas"
+      },
+      "piano-all-s-rank": {
+        "description": "Da a las 8 piezas de piano el rango máximo (★) con la puntuación más baja para él. Las piezas que ya lo tienen conservan su puntuación.",
+        "label": "Piano: todas las piezas con rango máximo (★)"
+      },
+      "qb-all-player-flags": {
+        "description": "Marca a los 30 oponentes con nombre de Queen's Blood como derrotados y ajusta el contador de victorias para que coincida.",
+        "label": "Queen's Blood: todos los jugadores derrotados"
+      },
+      "qb-reset-all": {
+        "description": "Borra el indicador de derrotado de los 30 oponentes con nombre de Queen's Blood y pone el contador de jugadores derrotados en 0. Las cartas, los mazos y las recompensas no se modifican.",
+        "label": "Queen's Blood: reiniciar todos los oponentes"
+      },
+      "world-intel-all-completed": {
+        "description": "Marca como completados los datos de Activación, Moogle, Divinos, Demonios y Clasificados de todas las regiones. Las cacerías clasificadas que la partida aún no ha desbloqueado se dejan fuera, para no perder su recompensa. Los datos de Expedición, Chocobo, Excavación y Fenómeno (Protorrelic) se dejan fuera, porque marcarlos por sí solos puede bloquear misiones o hacerte perder sus recompensas.",
+        "label": "Todos los datos del mundo: indicadores completados"
+      }
+    },
+    "preview": {
+      "alreadyApplied": "{{count}} valor(es) ya están en el estado objetivo y no cambiarán.",
+      "noChanges": "Nada que cambiar: esta partida ya está en el estado objetivo.",
+      "qbCounter": "Contador de jugadores derrotados",
+      "title": "Cambios exactos ({{count}})",
+      "failed": "No se pudieron calcular los cambios, así que este preajuste no se puede aplicar: {{message}}"
+    },
+    "resetChip": "Reiniciar",
+    "resetDisabledNote": "Los reinicios de datos de Protorrelic (Fenómeno), Expedición y Chocobo están desactivados a propósito. Repetirlos requiere editar actores de escena, no solo indicadores de la partida: borrar solo los indicadores bloquea el juego al repetirlos, así que siguen desactivados hasta que se mapee cada uno. Los reinicios de datos de Excavación también eliminan los chips de transmutador que desenterraste allí, porque el juego oculta los sitios de excavación mientras sigas teniendo los chips.",
+    "resetNotice": "Las operaciones de reinicio borran el progreso para poder repetir el contenido. Son experimentales hasta que se verifiquen en el juego: exporta primero una copia de seguridad de tu partida.",
+    "resetOperations": "Operaciones de reinicio (experimental)",
+    "resetOperationsDescription": "Borra indicadores de progreso para poder repetir contenido permanente del mundo abierto. Aún no verificado en el juego: haz una copia de seguridad de tu partida antes de aplicar.",
+    "safePresets": "Preajustes seguros",
+    "applyNamed": "Aplicar: {{label}}"
+  },
+  "saveDiff": {
+    "changeCount": "{{count}} cambios",
+    "changesLabel": "Campos cambiados",
+    "current": "Actual",
+    "field": "Campo",
+    "loadSnapshot": "Cargar instantánea desde archivo...",
+    "noChanges": "No hay cambios en los campos que conoce el editor.",
+    "noSnapshot": "Toma o carga una instantánea y vuelve a abrir la comparación para ver los cambios.",
+    "sectionsLabel": "Secciones cambiadas",
+    "snapshot": "Instantánea",
+    "snapshotLabel": "Instantánea",
+    "takeSnapshot": "Tomar instantánea (estado actual)",
+    "takeSnapshotDesc": "Recuerda el estado actual para compararlo más adelante",
+    "title": "Comparar partida",
+    "typeAdded": "Agregado",
+    "typeCleared": "Borrado",
+    "typeDecreased": "Disminuido",
+    "typeIncreased": "Aumentado",
+    "typeRemoved": "Quitado",
+    "typeSet": "Fijado",
+    "unnamed_one": "{{count}} byte más cambió en un área sin nombre",
+    "unnamed_other": "{{count}} bytes más cambiaron en áreas sin nombre",
+    "unnamedDesc": "El editor no sabe qué significan estas partes de la partida, o una función como Grupo activo o la repetición de Gilgamesh escribió allí. Estas son sus posiciones en el archivo:",
+    "unnamedNone": "No cambió nada en el resto del archivo."
+  },
+  "sectionImport": {
+    "browse": "Examinar...",
+    "chooseSections": "Paso 2: elige las secciones que importar",
+    "confirmBody": "Se copiarán bytes de {{filename}} a la partida actual. Esta acción marca la partida como modificada.",
+    "confirmTitle": "¿Importar sección?",
+    "invalidSource": "No es un archivo de guardado válido de FF7 Rebirth.",
+    "selectSource": "Paso 1: selecciona el archivo de guardado de origen",
+    "sections": {
+      "chocobo-stops": {
+        "description": "Copia todos los indicadores de paradas de chocobo descubiertas y reparadas de todas las regiones.",
+        "label": "Paradas de chocobo (todas las regiones)"
+      },
+      "piano": {
+        "description": "Copia todos los rangos, puntuaciones, recompensas e indicadores de finalización de las piezas de piano.",
+        "label": "Progreso del piano"
+      },
+      "queens-blood-flags": {
+        "description": "Copia qué oponentes están derrotados y ajusta el contador de victorias para que coincida.",
+        "label": "Indicadores de jugadores de Queen's Blood"
+      },
+      "world-intel-corel": {
+        "description": "Copia todos los indicadores de datos del mundo de Corel.",
+        "label": "Datos del mundo - Corel"
+      },
+      "world-intel-cosmo-canyon": {
+        "description": "Copia todos los indicadores de datos del mundo del Cañón Cosmo.",
+        "label": "Datos del mundo - Cañón Cosmo"
+      },
+      "world-intel-gongaga": {
+        "description": "Copia todos los indicadores de datos del mundo de Gongaga.",
+        "label": "Datos del mundo - Gongaga"
+      },
+      "world-intel-grasslands": {
+        "description": "Copia todos los indicadores de finalización, descubrimiento y entrada de datos del mundo de las Praderas.",
+        "label": "Datos del mundo - Praderas"
+      },
+      "world-intel-junon": {
+        "description": "Copia todos los indicadores de datos del mundo de Junon.",
+        "label": "Datos del mundo - Junon"
+      },
+      "world-intel-nibel": {
+        "description": "Copia todos los indicadores de datos del mundo de Nibel.",
+        "label": "Datos del mundo - Nibel"
+      }
+    },
+    "title": "Importar sección desde otra partida",
+    "importFailed": "No se pudo importar {{label}}: {{message}}",
+    "sizeMismatch": "La partida de origen no tiene el mismo tamaño que la partida abierta, así que no se importó nada.",
+    "importedBytes": "Importado: {{label}} ({{changed}} bytes cambiados)",
+    "importNamed": "Importar: {{label}}"
+  },
+  "ui": {
+    "on": "Activado",
+    "off": "Desactivado",
+    "clearSearch": "Borrar búsqueda",
+    "numberTooHigh": "El valor máximo aquí es {{value}}.",
+    "numberTooLow": "El valor mínimo aquí es {{value}}.",
+    "numberInvalid": "Sin cambios: escribe un número, por ejemplo 1000.",
+    "previousChoice": "Opción anterior: {{label}}",
+    "nextChoice": "Opción siguiente: {{label}}",
+    "decrease": "Disminuir {{label}}",
+    "increase": "Aumentar {{label}}",
+    "search": "Buscar",
+    "searchIn": "Buscar en {{label}}",
+    "noMatches": "No se encontró nada."
+  },
+  "hints": {
+    "navigate": "Navegar",
+    "confirm": "Confirmar",
+    "back": "Volver",
+    "adjust": "Cambiar valor",
+    "search": "Buscar",
+    "save": "Guardar",
+    "close": "Cerrar",
+    "run": "Ejecutar",
+    "pickWeapon": "Elegir arma",
+    "selectEnemy": "Seleccionar enemigo",
+    "openEditor": "Abrir editor",
+    "sections": "Secciones",
+    "overview": "Resumen"
+  },
+  "nav": {
+    "home": "Menú principal",
+    "homeDesc": "Resumen de la partida cargada y de todas las herramientas disponibles.",
+    "groups": {
+      "start": "Inicio",
+      "party": "Grupo y configuraciones",
+      "inventory": "Inventario",
+      "completion": "Progreso y mundo",
+      "operations": "Operaciones",
+      "labs": "Laboratorio",
+      "featured": "Destacado"
+    },
+    "overview": "Resumen",
+    "badge": {
+      "experimental": "Experimental",
+      "guarded": "Vista previa antes de aplicar",
+      "verified": "Verificado"
+    }
+  },
+  "shell": {
+    "unsaved": "Cambios sin guardar",
+    "clean": "Sin cambios",
+    "search": "Buscar",
+    "backup": "Copia",
+    "save": "Guardar",
+    "saveDesc": "Escribe los cambios en el archivo de guardado (Ctrl+S)",
+    "saveAs": "Guardar como",
+    "saveAsDesc": "Escribe la partida editada en un archivo nuevo",
+    "eject": "Cerrar partida",
+    "ejectDesc": "Cierra esta partida y vuelve a la pantalla de carga",
+    "navigation": "Navegación",
+    "soundOffDesc": "Silenciar los efectos de sonido de la interfaz",
+    "soundOnDesc": "Activar los efectos de sonido de la interfaz",
+    "backupOriginalDesc": "Escribe una copia de seguridad con fecha y hora del archivo de guardado original sin editar",
+    "openMenu": "Abrir menú",
+    "brand": "Rebirth",
+    "brandSub": "Editor de partidas",
+    "searchPlaceholder": "Buscar herramientas y campos",
+    "saved": "Guardado",
+    "playtime": "Tiempo de juego",
+    "gil": "Gil",
+    "language": "Idioma",
+    "languageNamed": "Idioma: {{language}}",
+    "appName": "FF7 Rebirth Save Editor",
+    "more": "Más"
+  },
+  "inventoryTools": {
+    "addFailed": "No se pudo agregar esa entrada.",
+    "added": "Inventario actualizado.",
+    "deleteBody": "¿Quitar {{name}} de esta partida? La materia equipada también se quitará de las ranuras de los personajes.",
+    "deleteFailed": "No se pudo quitar esa entrada.",
+    "deleted": "Se quitó {{name}}.",
+    "deleteTitle": "¿Eliminar entrada?",
+    "description": "Agrega una entrada seleccionada, filtra las entradas que tienes por tipo o quita entradas de esta partida. Agregar en masa sigue disponible para llenar categorías completas.",
+    "entry": "Entrada",
+    "items": "Objetos / Equipo",
+    "kind": "Tipo de inventario",
+    "materia": "Materia",
+    "noEntries": "Ninguna entrada coincide con los filtros actuales.",
+    "noSelection": "Primero elige una entrada para agregar.",
+    "open": "Agregar / Eliminar",
+    "openDesc": "Agrega una entrada seleccionada, elimina una que tengas o filtra por tipo.",
+    "owned": "Entradas que tienes",
+    "title": "Administrador de inventario",
+    "type": "Filtrar por tipo",
+    "weapons": "Armas",
+    "equippedGearDelete": "Un personaje tiene este equipo puesto. Desequípalo en el juego (o equipa otra cosa) antes de eliminarlo.",
+    "equippedGearDeleteBy": "{{name}} está equipado por {{characters}} y no se puede eliminar. Desequípalo (o equipa otra cosa) primero.",
+    "add": "Agregar entrada",
+    "levelShort": "Nv. {{level}}",
+    "deleteNamed": "Eliminar {{name}}, ranura {{slot}}"
+  },
+  "home": {
+    "gil": "Gil",
+    "activeParty": "Grupo activo",
+    "leader": "Líder",
+    "bulkMateriaDesc": "Agrega mucha materia de una vez",
+    "bulkItemsDesc": "Agrega muchos objetos de una vez",
+    "loadedSave": "Partida cargada",
+    "editParty": "Editar grupo"
+  },
+  "operations": {
+    "previewRequired": "Vista previa antes de aplicar",
+    "intro": "Los preajustes seguros se aplican de inmediato. Las operaciones protegidas y de reinicio muestran los cambios exactos antes de escribir nada. Haz primero una copia de seguridad.",
+    "importTitle": "Importar desde otra partida",
+    "importDesc": "Copia secciones seleccionadas de una partida de origen tras revisar la transferencia.",
+    "openImport": "Abrir importación",
+    "diffTitle": "Comparar partida / Instantánea",
+    "diffDesc": "Compara la partida actual con una instantánea antes de decidir qué conservar.",
+    "openDiff": "Abrir comparación",
+    "backupTitle": "Copia de seguridad",
+    "createBackup": "Crear copia de seguridad"
+  },
+  "palette": {
+    "title": "Paleta de comandos",
+    "placeholder": "Prueba Zack, agregar materia en masa, Gilgamesh, reiniciar Queen's Blood, Gil…",
+    "suggested": "Sugeridos",
+    "resultCount_one": "{{count}} resultado",
+    "resultCount_other": "{{count}} resultados",
+    "guarded": "Protegido",
+    "createBackup": "Crear copia de seguridad",
+    "bulkItems": "Agregar objetos en masa",
+    "bulkMateria": "Agregar materia en masa",
+    "bulkWeapons": "Agregar armas en masa",
+    "bulkTransmuter": "Agregar chips de transmutador en masa",
+    "importSave": "Importar desde otra partida",
+    "saveDiff": "Comparar partida / Instantánea",
+    "searchLabel": "Buscar páginas, acciones y campos",
+    "groupPages": "Páginas",
+    "groupActions": "Acciones",
+    "groupFields": "Campos",
+    "emptyHint": "Prueba con el nombre de una página, un campo o una acción como “agregar en masa”.",
+    "hintNavigate": "navegar",
+    "hintOpen": "abrir",
+    "hintClose": "cerrar"
+  },
+  "bulk": {
+    "open": "Agregar en masa",
+    "openDesc": "Agrega muchas entradas a esta categoría de una vez",
+    "openWeaponsDesc": "Llena las ranuras vacías con muchas armas de una vez"
+  },
+  "pwa": {
+    "updateAvailable": "Hay una versión nueva disponible.",
+    "reload": "Recargar"
+  },
+  "gilgamesh": {
+    "title": "Revancha contra Gilgamesh",
+    "verified": "Probado en el juego, junio de 2026",
+    "open": "Abrir Revancha contra Gilgamesh",
+    "openLabs": "Diagnóstico y laboratorio",
+    "labsDesc": "Diagnóstico y candidatos de progreso oculto",
+    "intro": "Repite el desafío de invocaciones de Gilgamesh. Revierte a la fase verificada que te permite rehacer el desafío o volver a enfrentarte a Gilgamesh. Haz siempre una copia de seguridad antes de aplicar.",
+    "revertTo": "Revertir a"
+  },
+  "tools": {
+    "activeParty": {
+      "description": "Cambia quién carga en el grupo: líderes, invitados, incluidos Zack y Sephiroth."
+    },
+    "challenges": {
+      "description": "Registros de desafíos del simulador de combate, indicadores de finalización y comprobaciones de discrepancias con los datos de desafíos mapeados."
+    },
+    "characters": {
+      "description": "Niveles, estadísticas, equipo e indicadores de habilidades de cada personaje. Los selectores de traje actual están en General."
+    },
+    "completionDashboard": {
+      "description": "Vista rápida de los indicadores mapeados de Datos del mundo, Queen's Blood, piano, desafíos y Datos de enemigos. La paridad con el Registro de juego puede variar."
+    },
+    "enemyIntel": {
+      "description": "Desbloquea registros de enemigos mapeados, marca enemigos como analizados y edita indicadores de notas de combate. El Registro de juego puede usar registros adicionales."
+    },
+    "events": {
+      "description": "Indicadores de historia y mundo en bruto. Los indicadores de Datos del mundo no completan por sí solos el desarrollo de Chadley, las misiones, las recompensas ni los registros del simulador."
+    },
+    "experimentalProgress": {
+      "description": "Revancha de Gilgamesh, diagnóstico y candidatos experimentales."
+    },
+    "general": {
+      "description": "Gil, tiempo de juego, menú de Ajustes adicionales / Registro de juego, trajes de personajes, capítulos e indicadores generales de la partida."
+    },
+    "inventory": {
+      "description": "Objetos que tienes, trajes y cantidades, con adición en masa más agregar/eliminar entradas individuales."
+    },
+    "itemTransmuter": {
+      "description": "Chips de transmutador e inventario de desbloqueo de fabricación."
+    },
+    "materia": {
+      "description": "Inventario de materia, AP, niveles, niveles de invocación y posesión."
+    },
+    "materiaLoadouts": {
+      "description": "Captura, edita, previsualiza y aplica configuraciones de materia."
+    },
+    "miniGames": {
+      "description": "Progreso de minijuegos, piano e indicadores de recompensa."
+    },
+    "operations": {
+      "description": "Preajustes, reinicios protegidos, importación de partidas, comparación y copias de seguridad: vista previa antes de aplicar."
+    },
+    "weapons": {
+      "description": "Ranuras de inventario de armas, posesión y niveles de arma."
+    }
+  },
+  "privacy": {
+    "entry": "Privacidad y analítica",
+    "entryDesc": "Lee el texto de privacidad y cambia tu elección sobre la analítica",
+    "title": "Privacidad y analítica",
+    "summary": "Tus archivos de guardado nunca salen de este dispositivo. El sitio web solo mide el uso si tú lo permites.",
+    "allow": "Permitir",
+    "decline": "Rechazar",
+    "choiceLabel": "Elección de analítica",
+    "banner": {
+      "label": "Consentimiento de analítica",
+      "text": "¿Permites las cookies de Google Analytics para que pueda ver qué funciones se usan? Tus archivos de guardado y lo que contienen nunca salen de este dispositivo.",
+      "more": "Privacidad y analítica"
+    },
+    "status": {
+      "desktop": "Esta app de escritorio no contiene analítica. No se envía a ninguna parte nada sobre cómo la usas.",
+      "unavailable": "La analítica no está activa aquí. No se recopila nada.",
+      "unset": "Aún no has elegido. No se recopila nada a menos que lo permitas.",
+      "denied": "La analítica está desactivada. No se recopila nada.",
+      "granted": "La analítica está activada. Gracias, muestra qué funciones vale la pena mejorar."
+    },
+    "links": {
+      "maintainer": "Sheru Shafiq en GitHub",
+      "contact": "Contacto: issues de GitHub"
+    },
+    "sections": {
+      "who": {
+        "title": "Quién es el responsable",
+        "body": "Este editor lo crea y gestiona Sheru Shafiq, un desarrollador independiente. Para cualquier pregunta o solicitud sobre tus datos, abre un issue en la página de GitHub del proyecto. Los issues son públicos, así que no incluyas datos personales."
+      },
+      "saves": {
+        "title": "Tus archivos de guardado se quedan en tu dispositivo",
+        "body": "Los archivos de guardado se abren, editan y escriben íntegramente en tu dispositivo. Una partida, cualquier cosa que contenga (gil, niveles, objetos, tiempo de juego, datos de personajes y del grupo), su nombre de archivo y carpeta, y tus configuraciones de materia nunca se suben y nunca forman parte de ninguna estadística."
+      },
+      "analytics": {
+        "title": "Analítica en el sitio web, solo si lo permites",
+        "body": "La versión web usa Google Analytics 4, un servicio de Google Ireland Limited, y solo después de que elijas Permitir. Hasta entonces no se carga ningún script de analítica ni se instala ninguna cookie de analítica. Si lo permites, Google Analytics guarda dos cookies, _ga y {{cookie}}, con un número de visitante aleatorio. Duran hasta 13 meses. Google puede procesar estos datos en servidores fuera de la UE, incluidos los de Estados Unidos, y conserva los datos de eventos como máximo 14 meses."
+      },
+      "measured": {
+        "title": "Qué se mide",
+        "body": "Qué pantallas del editor abres. Qué funciones usas, por ejemplo que se aplicó un preajuste o se hizo una adición en masa, pero nunca qué se cambió. Si cargar o guardar un archivo funcionó y, si no, un código de error fijo, nunca el texto del error. La versión de la app y el idioma de la interfaz. El tipo de dispositivo y de navegador. Tu ubicación aproximada (país y ciudad), que Google deduce de tu dirección IP; Google Analytics 4 no almacena la dirección IP. El sitio que te enlazó aquí (solo su dominio)."
+      },
+      "noAds": {
+        "title": "Sin publicidad",
+        "body": "Las funciones publicitarias están desactivadas: sin señales de Google, sin personalización de anuncios y sin cookies publicitarias. Las estadísticas solo se usan para decidir qué corregir y mejorar en este editor."
+      },
+      "desktop": {
+        "title": "App de escritorio",
+        "body": "La app de escritorio para Windows no contiene analítica y no envía datos de uso. Su único contacto de red es con GitHub, para buscar y descargar actualizaciones."
+      },
+      "hosting": {
+        "title": "Alojamiento",
+        "body": "El sitio web está alojado en Vercel. Como cualquier proveedor de alojamiento, Vercel trata datos técnicos de las solicitudes, como tu dirección IP, en sus registros del servidor para entregar el sitio y mantenerlo seguro."
+      },
+      "storage": {
+        "title": "Qué se almacena en tu dispositivo",
+        "body": "Tu elección de analítica, el idioma de la interfaz, el ajuste de sonido, las configuraciones de materia y si ocultaste los pasos que se muestran tras guardar se almacenan solo en este dispositivo, para que sobrevivan a un reinicio. No son cookies y no se envían a ninguna parte."
+      },
+      "withdraw": {
+        "title": "Cambiar de opinión",
+        "body": "Puedes cambiar tu elección en cualquier momento en esta ventana. Se abre desde Privacidad y analítica en la pantalla de inicio y desde el botón del escudo en la barra superior. Rechazar detiene la medición de inmediato y borra las cookies de analítica de este navegador. Se te volverá a preguntar pasados 13 meses."
+      },
+      "rights": {
+        "title": "Tus derechos",
+        "body": "La analítica se basa en tu consentimiento, que puedes retirar en cualquier momento. Según el RGPD también puedes solicitar el acceso a tus datos, su rectificación o supresión, la limitación de su uso, u oponerte a él. El editor no tiene cuentas, por lo que las estadísticas no pueden vincularse a tu nombre; borrar las cookies de analítica (rechazar lo hace) rompe el vínculo con tu navegador. También puedes presentar una reclamación ante tu autoridad de protección de datos; en los Países Bajos, la Autoriteit Persoonsgegevens."
+      }
+    }
+  },
+  "equipmentRepair": {
+    "entry": "{{item}} ({{character}})",
+    "more": "y {{count}} más",
+    "action": "Reparar",
+    "done": "Se repararon {{count}} entradas. Guarda el archivo para conservarlo.",
+    "ownerMark": {
+      "title": "Alguna materia está registrada con el dueño equivocado",
+      "body": "Tus personajes tienen esta materia equipada, pero el inventario dice otra cosa. La versión 1.3.0 de este editor lo causó cada vez que se aplicaba una configuración. Reparar solo corrige el dueño de estas entradas. No cambia nada hasta que pulses Reparar y guardes."
+    },
+    "strandedMateria": {
+      "title": "Alguna materia está en ranuras que la armadura no tiene",
+      "body": "Al reparar se quita esta materia. Se queda en tu inventario, libre para equipar."
+    }
+  },
+  "errorBoundary": {
+    "title": "Algo salió mal",
+    "body": "Esta página encontró un error inesperado. Tus ediciones siguen en memoria. Descarga la partida actual antes de hacer nada más y luego inténtalo de nuevo.",
+    "download": "Descargar partida actual",
+    "downloaded": "Partida descargada.",
+    "downloadFailed": "No se pudo descargar la partida.",
+    "noSave": "No hay ninguna partida en memoria para descargar.",
+    "retry": "Intentar de nuevo"
+  },
+  "putBack": {
+    "title": "Vuelve a poner la partida en el juego",
+    "intro": "Tu navegador guardó {{filename}} en tu carpeta de descargas. El juego no lo ve hasta que lo copies de vuelta.",
+    "closeGame": "Cierra el juego.",
+    "openFolder": "Abre la carpeta de guardado en el explorador de archivos de Windows y luego la carpeta con el número largo:",
+    "keepOld": "Copia el archivo antiguo a un lugar seguro.",
+    "move": "Mueve el archivo nuevo a esta carpeta y reemplaza el antiguo. Debe llamarse {{filename}}; quita el \"(1)\" que haya agregado tu navegador.",
+    "cloud": "Inicia el juego. Si Steam pregunta qué partida conservar, elige la de este PC.",
+    "done": "Entendido",
+    "never": "No mostrar más"
+  },
+  "saveErrors": {
+    "backupFailed": "No se pudo hacer una copia de seguridad de la partida existente, así que no se escribió nada. Comprueba que el disco no esté lleno o usa Guardar como.",
+    "invalidBackupName": "Dale a la copia de seguridad un nombre como \"ff7rebirth001.backup.sav\", para que no se confunda con una ranura de guardado.",
+    "locked": "Otro programa está usando este archivo, o es de solo lectura. Cierra el juego o pausa la sincronización en la nube e inténtalo de nuevo, o usa Guardar como.",
+    "writeFailed": "No se pudo escribir el archivo de guardado. Tu archivo original no ha cambiado. Comprueba que el disco no esté lleno o usa Guardar como."
+  },
+  "saveConflict": {
+    "body": "{{filename}} fue modificado por otro programa, probablemente el juego, después de que lo abrieras aquí. Todavía no se ha escrito nada.",
+    "bodyWithTime": "{{filename}} fue modificado el {{time}} por otro programa, probablemente el juego, después de que lo abrieras aquí. Todavía no se ha escrito nada.",
+    "choices": "Guarda tu versión en otra ranura, abre el archivo más reciente y pierde tus cambios, o reemplázalo con tu versión. Si lo reemplazas, primero se hace una copia del archivo más reciente.",
+    "overwrite": "Reemplazar de todos modos",
+    "reload": "Abrir archivo más reciente",
+    "saveAs": "Guardar como",
+    "title": "La partida cambió en el disco"
+  },
+  "backups": {
+    "confirm": "¿Volver a poner esta copia ({{backup}}) como {{filename}}? Primero se hace una copia del archivo actual.",
+    "description": "Versiones anteriores de esta partida, guardadas en la misma carpeta",
+    "fromEditor": "Guardada por este editor",
+    "fromGame": "Antes de editar",
+    "none": "Todavía no hay copias de seguridad de esta partida. El editor crea una cada vez que reemplaza un archivo.",
+    "open": "Restaurar copia",
+    "openFor": "Restaurar una copia de {{filename}}",
+    "restore": "Restaurar",
+    "restored": "Copia restaurada en {{filename}}",
+    "title": "Copias de {{filename}}"
+  },
+  "foundSaves": {
+    "title": "Partidas encontradas en este PC"
+  },
+  "desktopNative": {
+    "actualSize": "Tamaño real",
+    "cancel": "Cancelar",
+    "checkForUpdates": "Buscar actualizaciones",
+    "closeDetail": "Tus cambios en el archivo de guardado abierto no se han escrito en el disco.",
+    "closeMessage": "¿Guardar los cambios antes de cerrar?",
+    "crashMessage": "El editor dejó de funcionar y debe recargarse. Los cambios que no se guardaron se pierden.",
+    "devTools": "Alternar herramientas de desarrollador",
+    "dontSave": "No guardar",
+    "file": "Archivo",
+    "fullScreen": "Pantalla completa",
+    "hangMessage": "El editor no responde. Puedes esperar o recargarlo. Al recargar se pierden los cambios que no se guardaron.",
+    "help": "Ayuda",
+    "open": "Abrir partida",
+    "openLogs": "Abrir carpeta de registros",
+    "openReleases": "Abrir GitHub Releases",
+    "quit": "Salir",
+    "reload": "Recargar",
+    "reloadMessage": "¿Recargar y perder tus cambios sin guardar?",
+    "save": "Guardar",
+    "saveFileType": "Partida de FF7 Rebirth",
+    "view": "Ver",
+    "wait": "Esperar",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar"
+  }
+}

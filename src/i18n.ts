@@ -3,12 +3,14 @@ import LanguageDetector from "i18next-browser-languagedetector";
 import { initReactI18next } from "react-i18next";
 
 import en from "./locales/en.json";
+import es from "./locales/es.json";
 import ja from "./locales/ja.json";
 
 // Supported languages
 export const SUPPORTED_LANGUAGES = {
   en: { name: "English", nativeName: "English" },
   ja: { name: "Japanese", nativeName: "日本語" },
+  es: { name: "Spanish", nativeName: "Español" },
 } as const;
 
 export type SupportedLanguage = keyof typeof SUPPORTED_LANGUAGES;
@@ -16,10 +18,12 @@ export type SupportedLanguage = keyof typeof SUPPORTED_LANGUAGES;
 const resources = {
   en: { translation: en },
   ja: { translation: ja },
+  es: { translation: es },
 };
 
 export function currentLanguage(): SupportedLanguage {
-  return i18next.resolvedLanguage === "ja" ? "ja" : "en";
+  const language = i18next.resolvedLanguage;
+  return language === "ja" || language === "es" ? language : "en";
 }
 
 /** Tells browsers and screen readers which language the page is in. */
@@ -37,7 +41,7 @@ void i18next
   .init({
     resources,
     fallbackLng: "en",
-    // "ja-JP" is Japanese and "en-GB" is English.
+    // "ja-JP" is Japanese, "es-CL" is Spanish and "en-GB" is English.
     supportedLngs: Object.keys(SUPPORTED_LANGUAGES),
     nonExplicitSupportedLngs: true,
     load: "languageOnly",

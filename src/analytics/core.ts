@@ -35,7 +35,7 @@ export interface AnalyticsEnv {
   hostname(): string;
   /** `navigator.webdriver` */
   isAutomated(): boolean;
-  locale(): "en" | "ja";
+  locale(): "en" | "ja" | "es";
   /** Router path at start-up, used until the first page view is reported. */
   initialPath(): string;
 }
@@ -119,7 +119,8 @@ export function createAnalytics(deps: {
     let locale: CommonParams["locale"] = "en";
     try {
       desktop ||= env.hasDesktopBridge() || env.protocol() === "file:";
-      locale = env.locale() === "ja" ? "ja" : "en";
+      const reported = env.locale();
+      locale = reported === "ja" || reported === "es" ? reported : "en";
     } catch {
       // Keep the defaults.
     }

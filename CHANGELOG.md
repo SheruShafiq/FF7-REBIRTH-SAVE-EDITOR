@@ -2,6 +2,9 @@
 
 What changed for players, newest version first. The section of a version is also the text of its release on GitHub.
 
+## Unreleased
+
+- **Spanish.** The menus and messages are now also available in Spanish (Español). Pick it in the language selector, or it is used automatically when your browser is set to Spanish.
 ## 1.4.1 — Presets the Play Log agrees with
 
 Checked in the game itself: the World Intel, Chocobo Stop and challenge presets, the summon repair and both Gilgamesh modes.
