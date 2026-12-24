@@ -658,7 +658,7 @@
     "applyResetTitle": "¿Aplicar operación de reinicio?",
     "dynamic": {
       "worldIntelCompleted": {
-        "description": "Marca como completados los datos de Activación, Moogle, Divinos, Demonios y Clasificados de la región {{region}}. Los datos de Expedición, Chocobo, Excavación y Fenómeno (Protorrelic) se dejan fuera, porque marcarlos por sí solos puede bloquear misiones o hacerte perder sus recompensas. Aún no probado en el juego.",
+        "description": "Marca como completados los datos de Activación, Moogle, Divinos, Demonios y Clasificados de la región {{region}}. Las cacerías clasificadas que la partida aún no ha desbloqueado se dejan fuera, para no perder su recompensa. Los datos de Expedición, Chocobo, Excavación y Fenómeno (Protorrelic) se dejan fuera, porque marcarlos por sí solos puede bloquear misiones o hacerte perder sus recompensas.",
         "label": "Indicadores de datos del mundo completados: {{region}}"
       },
       "worldIntelExcavationReset": {
@@ -675,8 +675,8 @@
     "guardedPresetsDescription": "Estos preajustes requieren confirmación: el juego podría validar los valores escritos.",
     "items": {
       "challenges-all-completed": {
-        "description": "Fija el indicador principal de progreso de todos los desafíos mapeados. Protegido: los tiempos de finalización, los registros de dificultad, las recompensas y los requisitos de desbloqueo no se modifican.",
-        "label": "Todos los desafíos: indicadores principales"
+        "description": "Marca como completado cada desafío mapeado, tal como los cuenta el Registro de juego. Protegido: los tiempos de finalización, los registros de dificultad, las recompensas y los requisitos de desbloqueo no se modifican.",
+        "label": "Todos los desafíos: completados"
       },
       "chocobo-stops-all-complete": {
         "description": "Fija los indicadores de descubierta y reparada de todas las paradas de todas las regiones.",
@@ -707,7 +707,7 @@
         "label": "Queen's Blood: reiniciar todos los oponentes"
       },
       "world-intel-all-completed": {
-        "description": "Marca como completados los datos de Activación, Moogle, Divinos, Demonios y Clasificados de todas las regiones. Los datos de Expedición, Chocobo, Excavación y Fenómeno (Protorrelic) se dejan fuera, porque marcarlos por sí solos puede bloquear misiones o hacerte perder sus recompensas. Aún no probado en el juego.",
+        "description": "Marca como completados los datos de Activación, Moogle, Divinos, Demonios y Clasificados de todas las regiones. Las cacerías clasificadas que la partida aún no ha desbloqueado se dejan fuera, para no perder su recompensa. Los datos de Expedición, Chocobo, Excavación y Fenómeno (Protorrelic) se dejan fuera, porque marcarlos por sí solos puede bloquear misiones o hacerte perder sus recompensas.",
         "label": "Todos los datos del mundo: indicadores completados"
       }
     },
