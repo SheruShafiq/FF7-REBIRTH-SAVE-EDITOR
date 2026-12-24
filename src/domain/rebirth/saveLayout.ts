@@ -149,6 +149,20 @@ export const CHALLENGE_PROGRESS_BASE = 0x44f79;
 export const CHALLENGE_RECORD_BASE = 0x4adf4;
 export const CHALLENGE_RECORD_LENGTH = 0x40;
 export const CHALLENGE_UNSET_TIME = 0x7fffffff;
+/**
+ * Challenges that belong to a quest have a second "completed" bit in the quest data, and that is the
+ * one the Play Log counts: the five of Gus's Party and the UPA Challenge.
+ */
+export function challengeQuestFlag({ completionBit, completionIndex, recordIndex }: {
+  completionBit: number;
+  completionIndex: number;
+  recordIndex: number;
+}): { offset: number; bit: number } | undefined {
+  const offset = CHALLENGE_PROGRESS_BASE + completionIndex;
+  if ([0x3, 0x2c, 0x39, 0x30, 0x58].includes(recordIndex)) return { offset: offset - 0x285, bit: completionBit };
+  if (recordIndex === 0x5e) return { offset: offset - 0x288, bit: 3 };
+  return undefined;
+}
 /** One 0x10-byte record per piano piece; uint32 best score. */
 export const PIANO_SCORE_BASE = 0xe12cc;
 export const PIANO_RECORD_LENGTH = 0x10;

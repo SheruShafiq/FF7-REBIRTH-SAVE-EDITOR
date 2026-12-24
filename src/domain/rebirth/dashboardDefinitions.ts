@@ -526,7 +526,7 @@ export const queensBloodPlayerFlags: FlagRef[] = [
 // Excavation, Classified and some Protorelic entries of all regions share the bytes
 // 0x44a1a-0x44a27, so an import copies them bit by bit.
 
-const separateEntryFlags: Record<string, FlagRef[]> = {
+export const separateEntryFlags: Record<string, FlagRef[]> = {
   Grasslands: [
     { offset: 0x44a1b, bit: 5, label: "Excavation 1: Bygone Settlement" },
     { offset: 0x44a1b, bit: 6, label: "Excavation 2: Pipeline Depository" },

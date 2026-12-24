@@ -1,9 +1,9 @@
 [size=4][b]Description[/b][/size]
 [color=#D4D4D8]The most comprehensive save editor for FINAL FANTASY VII REBIRTH on PC. Freely modify Gil, party stats, materia, weapons, inventory, crafting, folio abilities, equipment, mini-game progress, world exploration completion, enemy intel, relationships, character outfits, active party formation, materia loadout profiles, and much, much more.[/color]
 
-[color=#D4D4D8]Three features stand alone as things [b]no other tool can do[/b]: re-battle Gilgamesh after defeating him, freely assign any of the 9 playable characters (including Zack and Sephiroth) to your active combat party, and save and apply materia builds as reusable named profiles.[/color]
+[color=#D4D4D8]Three features make this editor stand out: re-battle Gilgamesh after defeating him, freely assign any of the 9 playable characters (including Zack and Sephiroth) to your active combat party, and save and apply materia builds as reusable named profiles.[/color]
 
-[color=#D4D4D8][b]New in 1.4.0:[/b] the desktop app never writes over progress the game made in the meantime, lists the saves on your PC, and can restore every backup it made. Loadouts no longer damage summon data. See the Changelog below.[/color]
+[color=#D4D4D8][b]New in 1.4.0:[/b] the desktop app never writes over progress the game made in the meantime, lists the saves on your PC, and can restore every backup it made. Loadouts no longer damage summon data. 1.4.1 makes the presets match the in-game Play Log. See the Changelog below.[/color]
 
 [size=4][b]Installation Instructions[/b][/size]
 [size=3][color=#D4D4D8]Download and run the installer. The desktop app checks for updates on its own and offers to install new versions. Once open, load your save file from:[/color][/size]
@@ -152,7 +152,7 @@
 [*]Glide de Chocobo[/*]
 [*]Hustle de Chocobo[/*]
 [*]Jumpfrog[/*]
-[*]Piano – per-piece rank (up to S), reward claim flags for all 8 pieces[/*]
+[*]Piano – per-piece rank (up to ★), reward claim flags for the 6 pieces that have rewards[/*]
 [*]Pirate Rampage[/*]
 [*]Queen's Blood – per-opponent defeat flags for all 30 named opponents (Grasslands through Gongaga), plus regional stats[/*]
 [*]Run Wild[/*]
@@ -171,8 +171,8 @@
 [*][b]Northwood:[/b] Temple of the Ancients, Sleeping Forest, Forgotten Capital[/*]
 [/list]
 
-[size=3][b][color=#ff0000]★ Active Party Formation – Exclusive Feature[/color][/b][/size]
-[color=#D4D4D8]This is the [b]only tool[/b] that lets you freely assign any of the 9 playable characters — including Zack and Sephiroth — to your active combat party and save that formation to your file.[/color]
+[size=3][b][color=#ff0000]★ Active Party Formation[/color][/b][/size]
+[color=#D4D4D8]Freely assign any of the 9 playable characters — including Zack and Sephiroth — to your active combat party and save that formation to your file. No mod needs to be installed in the game.[/color]
 
 [color=#D4D4D8]The game normally locks party composition based on story progression. This editor writes directly to the formation data so the characters you choose actually load into battle, with the correct leader controlling the field. Arbitrary parties, Zack and Sephiroth as guests, custom leaders and two-member or solo parties have all been verified to load and fight in game.[/color]
 
@@ -204,8 +204,8 @@
 - [b]Always keep a backup[/b] of your save before applying unusual guest formations such as Zack and Sephiroth — they may behave unexpectedly in certain cutscenes or chapter transitions
 - Guest characters (Zack, Sephiroth) and locked/absent characters are flagged with a notice in the editor so you always know when you are in unusual territory[/color]
 
-[size=3][b][color=#ff0000]★ Materia Loadout Profiles – Exclusive Feature[/color][/b][/size]
-[color=#D4D4D8]This is the [b]only tool[/b] that lets you save a character's entire materia and summon configuration as a named, reusable profile — and apply it to any other character with full conflict resolution.[/color]
+[size=3][b][color=#ff0000]★ Materia Loadout Profiles[/color][/b][/size]
+[color=#D4D4D8]Save a character's entire materia and summon configuration as a named, reusable profile — and apply it to any other character with full conflict resolution. It works directly on your save file, so nothing has to be installed in the game.[/color]
 
 [color=#D4D4D8]Think of it like a build planner that writes directly into your save file. You can snapshot exactly what Tifa is running right now, give it a name, and paste it onto Cloud or any other character in seconds. Profiles persist between sessions and can be exported to share with others.[/color]
 
@@ -222,7 +222,7 @@
 [*][b]Auto-create[/b] – write the materia entry directly into inventory if it doesn't exist[/*]
 [/list]
 [/*]
-[*][b]Gear checks[/b] (new in 1.3.0) — weapons, armor or accessories from a profile that don't exist in the target save, belong to another character or are already held by someone else are skipped and listed in the preview, instead of being written blindly[/*]
+[*][b]Gear checks[/b] (new in 1.3.0) — weapons, armor or accessories from a profile that don't exist in the target save or belong to another character are skipped and listed in the preview, instead of being written blindly. Gear someone else is wearing can be swapped between the two characters[/*]
 [*][b]Choose what each profile captures[/b] — toggle individual fields before capturing: weapon materia, armor materia, summon, accessory. Only the ticked fields are written when the profile is applied, so a "just materia" profile won't touch your equipped gear[/*]
 [*][b]Direct slot editing[/b] — when targeting a single character, their current weapon and armor materia rows are shown live in the Apply panel so you can make slot-by-slot tweaks before committing[/*]
 [*][b]Profile library[/b] — all profiles are listed by name and last-updated date. Create blank profiles from scratch, capture over an existing one, or save as a new profile alongside your collection[/*]
@@ -274,10 +274,10 @@
 [*][b]Presets[/b] – one-click bulk operations:
 [list]
 [*]All Chocobo Stops: Discovered / Repaired / Both[/*]
-[*]World Intel Completed flags (per region or all at once)[/*]
+[*]World Intel Completed flags (per region or all at once) – Activation, Moogle, Divine, Fiend and Classified intel. Classified hunts you haven't unlocked yet are left out, so you keep their reward[/*]
 [*]Queen's Blood: All players defeated (flags)[/*]
-[*]Piano: All rewards claimed / All pieces set to S rank[/*]
-[*]All Challenges: headline completion flags[/*]
+[*]Piano: All rewards claimed / All pieces set to the top rank (★)[/*]
+[*]All Challenges: completed, as the Play Log counts them (times and rewards are not changed)[/*]
 [/list]
 [/*]
 [*][b]Reset Operations (Experimental)[/b] – replay content on a completed save: reset all Queen's Blood opponents, reset World Intel per region, and reset Excavation Intel per region (also removes the dug Transmuter Chips so the sites respawn). Every change is listed in a preview before you confirm. Expedition, Chocobo and Protorelic intel are deliberately excluded because clearing their flags alone can softlock the game[/*]
@@ -382,10 +382,17 @@ Web version: any modern desktop browser (Chrome, Edge, Firefox, Safari).[/color]
 [*][b]Newer progress is safe[/b] – if the game changed the file after you opened it, the editor writes nothing and asks first (desktop)[/*]
 [*][b]Every replaced version is backed up[/b], and [b]Restore Backup[/b] puts one back by date, playtime and Gil (desktop)[/*]
 [*][b]Ctrl+S[/b] includes the number you are still typing[/*]
-[*][b]Loadouts[/b] no longer damage summon materia (a 1.3.0 bug; damaged saves can be repaired), carry gear and summons, and show every change before you apply them[/*]
+[*][b]Loadouts[/b] no longer damage summon materia (a 1.3.0 bug; open a damaged save and press [b]Repair[/b] on the Overview page, then save), carry gear and summons, and show every change before you apply them[/*]
 [*][b]Desktop[/b] – lists the saves on your PC, asks before closing or updating with unsaved changes, zoom, clear messages for locked files, own icon in Windows[/*]
 [*][b]Drop a save anywhere[/b] in the editor to open it[/*]
 [*][b]Keyboard & controller[/b] – dropdowns, number fields and search work everywhere[/*]
+[/list]
+
+[code]1.4.1[/code] — Presets the Play Log agrees with
+[list]
+[*][b]All Challenges[/b] now also counts Gus's Party and the UPA Challenge in the Play Log. If you used it in 1.4.0, apply it once more[/*]
+[*][b]World Intel presets[/b] leave out Classified hunts you haven't unlocked yet, so you keep their reward[/*]
+[*]Checked in the game itself: the World Intel, Chocobo Stop and challenge presets, the summon repair and both Gilgamesh modes[/*]
 [/list]
 
 [font=Courier New][b][size=4]CURRENTLY WORK IN PROGRESS[/size]

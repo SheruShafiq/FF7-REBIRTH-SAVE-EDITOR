@@ -658,7 +658,7 @@
     "applyResetTitle": "Apply Reset Operation?",
     "dynamic": {
       "worldIntelCompleted": {
-        "description": "Marks Activation, Moogle, Divine, Fiend, and Classified intel in the {{region}} region as completed. Expedition, Chocobo, Excavation, and Phenomenon (Protorelic) intel are left out, because marking them alone can block quests or cost you their rewards. Not tried in the game yet.",
+        "description": "Marks Activation, Moogle, Divine, Fiend, and Classified intel in the {{region}} region as completed. Classified hunts the save has not unlocked yet are left out, so that their reward is not lost. Expedition, Chocobo, Excavation, and Phenomenon (Protorelic) intel are left out, because marking them alone can block quests or cost you their rewards.",
         "label": "World Intel Completed Flags: {{region}}"
       },
       "worldIntelExcavationReset": {
@@ -675,8 +675,8 @@
     "guardedPresetsDescription": "These presets require confirmation - the game may validate the written values.",
     "items": {
       "challenges-all-completed": {
-        "description": "Sets the headline progression flag for every mapped challenge. Guarded - completion times, difficulty records, rewards, and unlock requirements are not modified.",
-        "label": "All Challenges: Headline Flags"
+        "description": "Marks every mapped challenge as completed, as the Play Log counts them. Guarded - completion times, difficulty records, rewards, and unlock requirements are not modified.",
+        "label": "All Challenges: Completed"
       },
       "chocobo-stops-all-complete": {
         "description": "Sets both discovered and repaired flags for every stop in all regions.",
@@ -707,7 +707,7 @@
         "label": "Queen's Blood: Reset All Opponents"
       },
       "world-intel-all-completed": {
-        "description": "Marks Activation, Moogle, Divine, Fiend, and Classified intel in every region as completed. Expedition, Chocobo, Excavation, and Phenomenon (Protorelic) intel are left out, because marking them alone can block quests or cost you their rewards. Not tried in the game yet.",
+        "description": "Marks Activation, Moogle, Divine, Fiend, and Classified intel in every region as completed. Classified hunts the save has not unlocked yet are left out, so that their reward is not lost. Expedition, Chocobo, Excavation, and Phenomenon (Protorelic) intel are left out, because marking them alone can block quests or cost you their rewards.",
         "label": "All World Intel: Completed Flags"
       }
     },
