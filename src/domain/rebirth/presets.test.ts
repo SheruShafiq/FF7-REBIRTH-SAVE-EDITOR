@@ -8,6 +8,7 @@ import {
   RESETTABLE_WORLD_INTEL_CATEGORIES,
   getTransferableSectionMasks,
   queensBloodPlayerFlags,
+  separateEntryFlags,
   transferableSections,
   worldIntelCategory,
   worldIntelRegions,
@@ -106,6 +107,60 @@ describe("completion presets", () => {
 });
 
 const IMPORT_REGIONS = ["Grasslands", "Junon", "Corel", "Gongaga", "Cosmo Canyon", "Nibel"];
+
+describe("what the Play Log counts", () => {
+  /** Second "completed" bits of Gus's Party (five) and the UPA Challenge, checked in the game on 2026-12-24. */
+  const QUEST_BITS = [[0x44d05, 7], [0x44d06, 0], [0x44d06, 1], [0x44d06, 2], [0x44d06, 3], [0x44d05, 3]] as const;
+
+  it("completes the challenges that belong to a quest in the quest data too, and nothing else there", () => {
+    expect(QUEST_BITS.every(([offset, bit]) => (openFixture("late"), getBitflag(offset, bit)))).toBe(true);
+
+    const editor = openFixture("early");
+    expect(QUEST_BITS.some(([offset, bit]) => getBitflag(offset, bit))).toBe(false);
+    const original = new Uint8Array(fixtureBytes("early"));
+    const preset = getPreset("challenges-all-completed");
+    const listed = preset.preview!(editor).changes.length;
+
+    preset.apply(editor);
+
+    const saved = new Uint8Array(editor.export({ markClean: false }));
+    let written = 0;
+    saved.forEach((byte, offset) => {
+      for (let changed = byte ^ original[offset]; changed; changed &= changed - 1) written += 1;
+    });
+    expect(written).toBe(listed);
+    expect(QUEST_BITS.every(([offset, bit]) => getBitflag(offset, bit))).toBe(true);
+    expect(saved[0x44d05] & ~original[0x44d05]).toBe(0x88);
+    expect(saved[0x44d06] & ~original[0x44d06]).toBe(0x0f);
+    expect(preset.preview!(editor).changes).toEqual([]);
+  });
+
+  it.each(IMPORT_REGIONS)("completes the Classified hunt of %s only once it is unlocked", (label) => {
+    const editor = openFixture("early");
+    const hunt = regionFlags(label).find((flag) => worldIntelCategory(flag.label) === "classified")!;
+    const entry = separateEntryFlags[label].find((flag) => flag.label === hunt.label)!;
+    const ids = [`world-intel-completed-${label.toLowerCase().replace(" ", "-")}`, "world-intel-all-completed"];
+    const listed = () => ids.map((id) => getPreset(id).preview!(editor).changes.some((change) => change.label === hunt.label));
+
+    expect(getBitflag(entry.offset, entry.bit)).toBe(false);
+    expect(listed()).toEqual([false, false]);
+    for (const id of ids) getPreset(id).apply(editor);
+    expect(getBitflag(hunt.offset, hunt.bit)).toBe(false);
+
+    editor.writeBitflag({ flags: [entry], type: "bitflags" }, entry, true);
+    expect(listed()).toEqual([true, true]);
+    getPreset(ids[0]).apply(editor);
+    expect(getBitflag(hunt.offset, hunt.bit)).toBe(true);
+  });
+
+  it("does not take back a hunt that is already completed", () => {
+    const editor = openFixture("early");
+    const hunt = regionFlags("Corel").find((flag) => worldIntelCategory(flag.label) === "classified")!;
+    editor.writeBitflag({ flags: [hunt], type: "bitflags" }, hunt, true);
+    getPreset("world-intel-all-completed").apply(editor);
+    expect(getBitflag(hunt.offset, hunt.bit)).toBe(true);
+  });
+});
 
 describe("World Intel import", () => {
   it.each(IMPORT_REGIONS)("copies every %s flag the schema knows", (label) => {

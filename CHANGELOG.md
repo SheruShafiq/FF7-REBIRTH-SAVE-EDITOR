@@ -2,6 +2,13 @@
 
 What changed for players, newest version first. The section of a version is also the text of its release on GitHub.
 
+## 1.4.1 — Presets the Play Log agrees with
+
+Checked in the game itself: the World Intel, Chocobo Stop and challenge presets, the summon repair and both Gilgamesh modes.
+
+- **"All Challenges" now counts completely in the Play Log.** Five fights of Gus's Party and the UPA Challenge were missing, so Beast Battleground stopped at 6/11 and the Musclehead Colosseum at 32/33. If you used the preset in 1.4.0, apply it once more.
+- **The World Intel presets leave out Classified hunts you have not unlocked yet.** Completing them early did not count, and could cost you their reward.
+
 ## 1.4.0 — Your progress comes first
 
 If you use the Windows app, please update: this version fixes problems that could cost you a save.

@@ -14,6 +14,7 @@ import {
   RESETTABLE_WORLD_INTEL_CATEGORIES,
   chocoboStopRegions,
   queensBloodPlayerFlags,
+  separateEntryFlags,
   worldIntelCategory,
   worldIntelRegions,
   type FlagRef,
@@ -21,7 +22,7 @@ import {
 } from "./dashboardDefinitions";
 import { syncQueensBloodCounter } from "./queensBlood";
 import { challenges, itemList, pianoPieces } from "./resource";
-import { CHALLENGE_PROGRESS_BASE, PIANO_REWARD_COUNT, pianoRewardFlag } from "./saveLayout";
+import { CHALLENGE_PROGRESS_BASE, challengeQuestFlag, PIANO_REWARD_COUNT, pianoRewardFlag } from "./saveLayout";
 
 export type PresetCategory = "complete" | "reset";
 
@@ -83,11 +84,18 @@ function allChocoboFlags(type: "discovered" | "repaired") {
   return chocoboStopRegions.flatMap((r) => (type === "discovered" ? r.discoveredFlags : r.repairedFlags));
 }
 
-/** Collect all challenge completion flags. */
-function allChallengeFlags() {
+/** Collect all challenge completion flags, with the second one of the challenges that belong to a quest. */
+function allChallengeFlags(): FlagRef[] {
   return challenges.flatMap((sim) =>
     sim.types.flatMap((t) =>
-      t.challenges.map((c) => ({ offset: CHALLENGE_PROGRESS_BASE + c.completionIndex, bit: c.completionBit, label: `${sim.name} › ${c.name}` })),
+      t.challenges.flatMap((c) => {
+        const label = `${sim.name} › ${c.name}`;
+        const questFlag = challengeQuestFlag(c);
+        return [
+          { offset: CHALLENGE_PROGRESS_BASE + c.completionIndex, bit: c.completionBit, label },
+          ...(questFlag ? [{ ...questFlag, label: `${label} (Play Log)` }] : []),
+        ];
+      }),
     ),
   );
 }
@@ -133,6 +141,18 @@ function flagOnlyRegionFlags(region: WorldIntelRegion): FlagRef[] {
   return region.completedFlags.filter((flag) => {
     const category = worldIntelCategory(flag.label);
     return category !== undefined && RESETTABLE_WORLD_INTEL_CATEGORIES.includes(category);
+  });
+}
+
+/**
+ * What the completion presets may set right now. A Classified hunt appears only after its entry is
+ * unlocked; completing it before that is not counted and could cost its reward.
+ */
+function completableRegionFlags(region: WorldIntelRegion): FlagRef[] {
+  return flagOnlyRegionFlags(region).filter((flag) => {
+    if (worldIntelCategory(flag.label) !== "classified") return true;
+    const entry = separateEntryFlags[region.label]?.find((candidate) => candidate.label === flag.label);
+    return entry !== undefined && getBitflag(entry.offset, entry.bit);
   });
 }
 
@@ -232,22 +252,22 @@ const presetDefinitions: Preset[] = [
   ...worldIntelRegions
     .map((region) => ({ region, flags: flagOnlyRegionFlags(region) }))
     .filter(({ flags }) => flags.length > 0)
-    .map(({ region, flags }): Preset => ({
+    .map(({ region }): Preset => ({
       id: `world-intel-completed-${worldIntelRegionSlug(region.label)}`,
       label: `World Intel Completed Flags: ${region.label}`,
-      description: `Marks Activation, Moogle, Divine, Fiend, and Classified intel in the ${region.label} region as completed. Expedition, Chocobo, Excavation, and Phenomenon (Protorelic) intel are left out, because marking them alone can block quests or cost you their rewards. Not tried in the game yet.`,
+      description: `Marks Activation, Moogle, Divine, Fiend, and Classified intel in the ${region.label} region as completed. Classified hunts the save has not unlocked yet are left out, so that their reward is not lost. Expedition, Chocobo, Excavation, and Phenomenon (Protorelic) intel are left out, because marking them alone can block quests or cost you their rewards.`,
       risk: "guarded",
-      preview: () => previewFlagChanges(flags, true),
-      apply: (editor) => setAllFlags(editor, flags, true),
+      preview: () => previewFlagChanges(completableRegionFlags(region), true),
+      apply: (editor) => setAllFlags(editor, completableRegionFlags(region), true),
     })),
   {
     id: "world-intel-all-completed",
     label: "All World Intel: Completed Flags",
     description:
-      "Marks Activation, Moogle, Divine, Fiend, and Classified intel in every region as completed. Expedition, Chocobo, Excavation, and Phenomenon (Protorelic) intel are left out, because marking them alone can block quests or cost you their rewards. Not tried in the game yet.",
+      "Marks Activation, Moogle, Divine, Fiend, and Classified intel in every region as completed. Classified hunts the save has not unlocked yet are left out, so that their reward is not lost. Expedition, Chocobo, Excavation, and Phenomenon (Protorelic) intel are left out, because marking them alone can block quests or cost you their rewards.",
     risk: "guarded",
-    preview: () => previewFlagChanges(worldIntelRegions.flatMap(flagOnlyRegionFlags), true),
-    apply: (editor) => setAllFlags(editor, worldIntelRegions.flatMap(flagOnlyRegionFlags), true),
+    preview: () => previewFlagChanges(worldIntelRegions.flatMap(completableRegionFlags), true),
+    apply: (editor) => setAllFlags(editor, worldIntelRegions.flatMap(completableRegionFlags), true),
   },
 
   // ── Queen's Blood ──────────────────────────────────────────────────────────
@@ -294,9 +314,9 @@ const presetDefinitions: Preset[] = [
   // ── Challenges ─────────────────────────────────────────────────────────────
   {
     id: "challenges-all-completed",
-    label: "All Challenges: Headline Flags",
+    label: "All Challenges: Completed",
     description:
-      "Sets the headline progression flag for every mapped challenge. Guarded - completion times, difficulty records, rewards, and unlock requirements are not modified.",
+      "Marks every mapped challenge as completed, as the Play Log counts them. Guarded - completion times, difficulty records, rewards, and unlock requirements are not modified.",
     risk: "guarded",
     preview: () => previewFlagChanges(allChallengeFlags(), true),
     apply: (editor) => setAllFlags(editor, allChallengeFlags(), true),
