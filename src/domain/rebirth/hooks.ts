@@ -30,6 +30,7 @@ import { PARTY_FORMATION_EMPTY_ID, readActivePartyFormation, writeActivePartyFor
 import { syncQueensBloodCounter } from "./queensBlood";
 import { changeItemRow, changeMateriaRow, changeWeaponRow, itemRowWearers, materiaLevelForAp } from "./rowEdits";
 import {
+  CHALLENGE_PROGRESS_BASE,
   CHALLENGE_UNSET_TIME,
   EMPTY_SLOT,
   GIL_ITEM_INDEX,
@@ -52,6 +53,7 @@ import {
   WEAPON_DATA_INDEX_SHIFT,
   WEAPON_DATA_LENGTH,
   WEAPON_SLOTS,
+  challengeQuestFlag,
   isSummonMateriaIndex,
 } from "./saveLayout";
 
@@ -483,14 +485,12 @@ function updateChallengeRecord(record: number, recordIndex: number, index: numbe
 
   setInt(progression.offset, "bit", completed, { bit: progression.bit });
 
-  // Challenges that belong to a quest are also counted there.
-  if ([0x3, 0x2c, 0x39, 0x30, 0x58].includes(recordIndex)) {
-    setInt(progression.offset - 0x285, "bit", completed, { bit: progression.bit }); // Gus's Party
-  }
-
-  if (recordIndex === 0x5e) {
-    setInt(progression.offset - 0x288, "bit", completed, { bit: 3 }); // UPA Challenge
-  }
+  const questFlag = challengeQuestFlag({
+    completionBit: progression.bit!,
+    completionIndex: progression.offset - CHALLENGE_PROGRESS_BASE,
+    recordIndex,
+  });
+  if (questFlag) setInt(questFlag.offset, "bit", completed, { bit: questFlag.bit });
 }
 
 /** Dropdown lists whose names or stock depend on who wears what. */

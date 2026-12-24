@@ -174,7 +174,7 @@ describe("Save Diff", () => {
 });
 
 describe("Operations page", () => {
-  it.each(["Piano: All Pieces Top Rank (★)", "All Challenges: Headline Flags"])("lists the changes of %s without writing them", async (name) => {
+  it.each(["Piano: All Pieces Top Rank (★)", "All Challenges: Completed"])("lists the changes of %s without writing them", async (name) => {
     const user = userEvent.setup();
     const before = bytesOf(store.editor);
     render(<MemoryRouter><OperationsPage /></MemoryRouter>);

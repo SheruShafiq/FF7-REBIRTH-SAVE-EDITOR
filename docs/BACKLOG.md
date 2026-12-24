@@ -820,6 +820,8 @@ Acceptance criteria:
 - [x] Stranded materia is reported, stays visible until it is taken out, and can be freed
   with one click.
 - [x] Changing armor through a loadout frees what no longer fits, and the review names it.
+- Seen in the game on 2026-12-24: weapons at weapon level 7 and 8 show 6 slots; the Buster Sword
+  shows 5 at level 7 and 6 at level 9.
 - [ ] Weapon slots per weapon level. The table describes level 9; the numbers for lower
   levels, and for Warmage's Armband, Shinra Bangle Mk. II and
   Masamune, have to be read in the game.
@@ -840,21 +842,31 @@ Difficulty: 2/5 — Open. `originalBytes` is already retained at load; add per-f
 
 Difficulty: 5/5 — Open. Requires phase-capture reverse engineering like Gilgamesh Island before re-enabling those excluded World Intel reset categories.
 
-## In-Game Checks Before 1.4
+## In-Game Checks
 
-Everything below is tested on save bytes only. Make a backup, change one thing at a time,
+Done on 2026-12-24 with saves made by 1.4.0 and 1.4.1, in the game without mods. After each
+check the game saved, and that file was compared with the editor's:
+
+- Repair of saves that 1.3.0 damaged: owners are right in the materia menu, a summon can be moved
+  and taken off, and a repaired Ifrit was summoned in a fight. (The summon gauge only appears after
+  an enemy is staggered.)
+- Loadout with swap, party change in both directions, and Bulk Add of weapons and materia.
+- Gilgamesh: "Re-fight" was won with its reward. "Redo Full Gauntlet": all three summon pairs were
+  beaten and the gate opened. Party Level was unchanged and each boss count went up by one.
+- Presets: World Intel, Chocobo Stops and Challenges match the Play Log. It counts Gus's Party and the
+  UPA Challenge by a second flag in the quest data (`challengeQuestFlag`), and Classified hunts only
+  once their entry is unlocked. Queen's Blood: an open rival disappeared from the map.
+
+Still to do. These are tested on save bytes only. Make a backup, change one thing at a time,
 load, play a little, save in the game, and compare with Save Diff.
 
 1. Active Party: a story part where the group is split keeps the saved preset; a guest who
    leaves the party gets the old status back.
-2. Gilgamesh replay: both actions again, because the table no longer writes defeat counts
-   and Party Level.
-3. Loadouts: gear, swap, armor with fewer slots (tickets 15 and 17).
-4. Repair of saves that 1.3.0 damaged: the summons still work after the repair.
-5. A weapon added into a row that held another weapon starts without ability and skills.
-6. Changing a materia type keeps AP within the new type's table.
-7. Presets: World Intel completion, piano top rank, Queen's Blood wins and counter.
-8. Queen's Blood card 013 is Crystalline Crab.
+2. Loadouts: armor with fewer slots (tickets 15 and 17).
+3. A weapon added into a row that held another weapon starts without ability and skills.
+4. Changing a materia type keeps AP within the new type's table.
+5. Presets: piano top rank at a piano, and a talk with a beaten Queen's Blood player.
+6. Queen's Blood card 013 is Crystalline Crab.
 
 ## Rules Learned From Real Saves (2026-12-22)
 
